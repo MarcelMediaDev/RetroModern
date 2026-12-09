@@ -54,6 +54,10 @@ public:
     // Binds the shadow block and maps for lit shaders.
     void bind() const;
 
+    // GPU memory of the maps and uniform buffers.
+    [[nodiscard]] uint64_t textureBytes() const;
+    [[nodiscard]] uint64_t bufferBytes() const;
+
 private:
     void resize(uint32_t resolution);
 

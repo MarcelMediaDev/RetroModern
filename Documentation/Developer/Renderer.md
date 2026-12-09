@@ -1,6 +1,6 @@
 # Renderer: frames, cameras, meshes, materials and shaders
 
-This page explains how to draw 3D objects with the renderer as it exists after slice 6a of Phase 2 (shadows). Diagnostic views and renderer statistics are not available yet, and textures cannot be loaded from image files until the asset pipeline (Phase 6). See `ROADMAP.md`.
+This page explains how to draw 3D objects with the renderer as it exists after the last slice of Phase 2 (debug views and statistics). Shader hot reload is not available yet, and textures cannot be loaded from image files until the asset pipeline (Phase 6). See `ROADMAP.md`.
 
 ## Overview
 
@@ -145,6 +145,41 @@ Every object casts and receives shadows; there is no per-object switch yet. Shad
 In per-vertex lighting mode the light is still calculated at the vertices, but shadows are looked up for every pixel, so shadow shapes stay crisp.
 
 The sun has one shadow map that covers the area around the camera, so shadows far away are coarser than shadows close by. In the runtime, press **K** to switch shadows off and on. Like the lighting mode, this setting moves into the retro render settings in Phase 3.
+
+## Debug views
+
+Set `frame.debugView` to see what the renderer is working with. In the runtime, **Tab** cycles through them.
+
+| View | Shows |
+|---|---|
+| `None` | The normal image. |
+| `Wireframe` | The normal image with every triangle edge drawn in black, to see how detailed meshes are. |
+| `Normals` | Which way each surface faces, as colour: red = +X, green = +Y (up), blue = +Z. A floor is light green. |
+| `Uvs` | Texture coordinates as red (U) and green (V), with a checker pattern: stretched or squashed squares mean a texture would be stretched there. |
+| `Depth` | Distance from the camera: white is near, darker is farther. |
+| `LightingOnly` | Every surface painted white, so you see only the light and shadows reaching it (in the current lighting mode). |
+| `Shadows` | White where the sun and shadow-casting spot lights reach, black where something blocks them. |
+
+All views except `None` and `Wireframe` draw every object with the built-in `Debug/View` shader instead of its material's shader, and hide the sky and grid in front of a dark background. If `Debug/View` is missing, an error is logged once and frames render normally. Like the lighting mode, this setting moves into the retro render settings in Phase 3.
+
+## Renderer statistics
+
+`renderer.stats()` describes the most recent `render()` call:
+
+```cpp
+const RendererStats& stats = renderer().stats();
+RM_LOG_INFO("Game", "{} draws, {:.2f} ms GPU", stats.drawCalls, stats.gpuMilliseconds);
+```
+
+| Field | Meaning |
+|---|---|
+| `drawCalls`, `triangles` | Everything drawn in the frame, including shadow maps, the sky and the grid. Each object costs one draw call per shadow map plus one for the scene (two in the wireframe view). |
+| `shadowMapPasses` | How many shadow maps were drawn (sun plus shadowed spot lights). |
+| `cpuMilliseconds` | Time spent inside `render()` on the CPU. |
+| `gpuMilliseconds`, `passGpuMilliseconds` | Time the graphics card spent on the frame, in total and per `RenderPass` (shadows, opaque, sky, grid, present). Measured without making the CPU wait, so they describe a frame from a few frames ago and are 0 for the first frames. |
+| `textureBytes`, `bufferBytes` | GPU memory the renderer allocated: textures with their mip levels, the scene target and shadow maps; meshes and uniform buffers. |
+
+The runtime shows these in its window title. The editor will show them in its diagnostics panel (Phase 5).
 
 ## Cameras
 

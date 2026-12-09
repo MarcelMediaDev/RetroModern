@@ -13,6 +13,8 @@
 #include "Engine/Application/Application.h"
 #include "Engine/Application/PrimitiveShowcase.h"
 
+#include <cstddef>
+
 namespace rm
 {
 
@@ -31,6 +33,8 @@ private:
     bool m_showSky = true;
     LightingMode m_lightingMode = LightingMode::PerPixel;
     bool m_showShadows = true;
+    std::size_t m_debugViewIndex = 0;
+    float m_secondsSinceStats = 0.0f;
 };
 
 } // namespace rm

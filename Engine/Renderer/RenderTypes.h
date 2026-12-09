@@ -5,7 +5,8 @@
 //  Date:        2026-12-09
 //  File:        Engine/Renderer/RenderTypes.h
 //  Description: Backend-neutral renderer vocabulary: resource handles, vertex and mesh data, the per-frame view
-//               (camera, draw list, optional grid and sky, lights, shadows) and device information.
+//               (camera, draw list, optional grid and sky, lights, shadows, debug view), frame statistics and
+//               device information.
 // =====================================================================================================================
 
 #pragma once
@@ -17,6 +18,7 @@
 #include <glm/vec3.hpp>
 #include <glm/vec4.hpp>
 
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <limits>
@@ -171,6 +173,19 @@ enum class LightingMode : uint8_t
     PerVertex, // Lighting computed at the vertices and blended across each triangle (PS1-era look).
 };
 
+// Diagnostic views. The data views (Normals to Shadows) draw every object with the built-in Debug/View shader,
+// whatever its material, and hide the sky and grid on a dark background.
+enum class DebugView : uint8_t
+{
+    None,         // Normal rendering.
+    Wireframe,    // Normal rendering with every triangle edge drawn over it.
+    Normals,      // Surface direction as colour (x = red, y = green, z = blue).
+    Uvs,          // Texture coordinates as red/green, with a checker to show stretching.
+    Depth,        // Distance from the camera: near is white, far is black.
+    LightingOnly, // Every surface white, so only light and shadows are visible.
+    Shadows,      // White where the sun and shadow-casting spot lights reach, dark where they are blocked.
+};
+
 // Everything the renderer needs for one frame. Built by the application (later by scene systems); the renderer
 // keeps no reference to it after render() returns.
 struct FrameView
@@ -191,6 +206,36 @@ struct FrameView
     LightingMode lightingMode = LightingMode::PerPixel;
     // No shadows when empty. Temporary: moves into the Phase 3 render settings.
     std::optional<ShadowSettings> shadows;
+    // Temporary: moves into the Phase 3 render settings.
+    DebugView debugView = DebugView::None;
+};
+
+// Parts of a frame, in drawing order. Shadows covers every shadow map; Opaque includes the wireframe overlay;
+// Present is the copy to the window.
+enum class RenderPass : uint8_t
+{
+    Shadows,
+    Opaque,
+    Sky,
+    Grid,
+    Present,
+};
+inline constexpr std::size_t kRenderPassCount = 5;
+
+// Measurements of the most recent Renderer::render() call.
+struct RendererStats
+{
+    uint32_t drawCalls = 0; // all passes, including shadow maps
+    uint64_t triangles = 0; // all passes
+    uint32_t shadowMapPasses = 0;
+    float cpuMilliseconds = 0.0f; // time spent inside render()
+    // Measured on the GPU a few frames after the work was submitted (so the CPU never waits), so they describe a
+    // slightly older frame; 0 until the first measurement arrives.
+    float gpuMilliseconds = 0.0f;
+    std::array<float, kRenderPassCount> passGpuMilliseconds{}; // indexed by RenderPass
+    // GPU memory the renderer has allocated for textures and render targets, and for buffers.
+    uint64_t textureBytes = 0;
+    uint64_t bufferBytes = 0;
 };
 
 struct RendererInfo

@@ -33,6 +33,8 @@ All notable changes to RetroModern are documented here. The format follows [Keep
 - Procedural sky: a frame can request a physically based sky (`FrameView::sky`: sun direction, sun intensity, haze, exposure) with a blue gradient, sun glow, sun disc and red sunsets. Its sunlight and sky light light the scene, including light bounced off the ground.
 - Lights: up to 16 directional, point and spot lights per frame (`FrameView::lights`), lit per pixel or per vertex for the PS1-era look (`FrameView::lightingMode`). New standard lit shader `Lit/Standard`. The showcase has a warm lamp and a circling spotlight; the runtime switches the lighting mode with L (gamepad X/Square).
 - Shadows: a frame can request shadows from the sun and from up to 4 spot lights that have `castsShadows` set (`FrameView::shadows`: resolution, distance, soft or hard pixelated edges). Shadows stay crisp in per-vertex lighting mode. The showcase's sun and spotlight cast shadows; the runtime switches shadows with K (gamepad Y/Triangle).
+- Debug views (`FrameView::debugView`): wireframe, normals, texture coordinates, depth, lighting only and shadows. The runtime cycles through them with Tab (gamepad right shoulder).
+- Renderer statistics (`Renderer::stats()`): draw calls, triangles, shadow-map passes, CPU and per-pass GPU time, and texture and buffer memory. The runtime shows them in its window title.
 
 ### Changed
 

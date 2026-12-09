@@ -53,6 +53,9 @@ public:
 
     [[nodiscard]] const RendererInfo& info() const;
 
+    // Statistics of the most recent render() call (GPU times are from a few frames earlier).
+    [[nodiscard]] const RendererStats& stats() const;
+
     // Loads `<shaderDirectory>/<name>.vert` and `.frag`, e.g. name "Lit/Standard". Shader files may use
     // `#include "Common/File.glsl"` (paths relative to the shader directory). Repeated loads of the same name return
     // the same handle.
@@ -77,7 +80,8 @@ public:
     // and mesh to reduce state changes. Then, when requested by the frame, the sky ("Environment/Sky") fills the
     // background and the grid ("Environment/Grid") is drawn. Both shaders load on first use; if their files are
     // missing, the error is logged once and that pass is skipped. The frame's sky also sets the sun and ambient
-    // light shaders receive in Common/Frame.glsl.
+    // light shaders receive in Common/Frame.glsl. Debug views use "Debug/View" (loaded on first use; if missing,
+    // the error is logged once and the frame renders normally).
     void render(const FrameView& frame);
 
 private:

@@ -6,8 +6,8 @@
 //  File:        Engine/Renderer/Backend/OpenGL/GLRenderer.cpp
 //  Description: OpenGL 4.5 implementation of rm::Renderer: function loading, device checks, debug output,
 //               mesh, shader (with the error-shader fallback), texture and material resources, uniform buffers,
-//               the sRGB / float-depth scene target, the light list and frame rendering (shadow maps, opaque
-//               draws, sky, floor grid).
+//               the sRGB / float-depth scene target, the light list, frame rendering (shadow maps, opaque
+//               draws, debug views, sky, floor grid) and frame statistics.
 // =====================================================================================================================
 
 #include "Engine/Renderer/Renderer.h"
@@ -15,6 +15,7 @@
 #include "Engine/Core/Assert.h"
 #include "Engine/Core/FileSystem.h"
 #include "Engine/Core/Log.h"
+#include "Engine/Renderer/Backend/OpenGL/GLFrameTimer.h"
 #include "Engine/Renderer/Backend/OpenGL/GLObjects.h"
 #include "Engine/Renderer/Backend/OpenGL/GLShaderCompiler.h"
 #include "Engine/Renderer/Backend/OpenGL/GLShadowMaps.h"
@@ -30,6 +31,7 @@
 #include <algorithm>
 #include <array>
 #include <bit>
+#include <chrono>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -122,9 +124,25 @@ static_assert(static_cast<int>(LightType::Directional) == 0 && static_cast<int>(
 static_assert(static_cast<int>(LightingMode::PerPixel) == 0 && static_cast<int>(LightingMode::PerVertex) == 1,
               "Lighting mode values are mirrored in Shaders/Common/Lights.glsl");
 
+// std140 mirror of Shaders/Common/DebugView.glsl.
+struct DebugUniforms
+{
+    int32_t view;
+    int32_t padding[3];
+};
+static_assert(sizeof(DebugUniforms) == 16);
+static_assert(static_cast<int>(DebugView::Wireframe) == 1 && static_cast<int>(DebugView::Normals) == 2 &&
+                  static_cast<int>(DebugView::Uvs) == 3 && static_cast<int>(DebugView::Depth) == 4 &&
+                  static_cast<int>(DebugView::LightingOnly) == 5 && static_cast<int>(DebugView::Shadows) == 6,
+              "Debug view values are mirrored in Shaders/Common/DebugView.glsl");
+
 constexpr std::string_view kGridShaderName = "Environment/Grid";
 constexpr std::string_view kSkyShaderName = "Environment/Sky";
 constexpr std::string_view kShadowShaderName = "Shadow/Depth";
+constexpr std::string_view kDebugShaderName = "Debug/View";
+
+// Background of the data debug views (linear).
+constexpr glm::vec4 kDebugBackground{0.02f, 0.02f, 0.02f, 1.0f};
 
 constexpr uint32_t kMinShadowResolution = 256;
 constexpr uint32_t kMaxShadowResolution = 8192;
@@ -200,10 +218,15 @@ struct SceneTarget
     uint32_t height = 0;
 };
 
+GLsizei mipLevelCount(const TextureData& data)
+{
+    return static_cast<GLsizei>(std::bit_width(std::max(data.width, data.height)));
+}
+
 // `data` must already be validated (non-zero size, matching pixel count).
 gl::GLTexture uploadTexture(const TextureData& data, std::string_view label)
 {
-    const auto levels = static_cast<GLsizei>(std::bit_width(std::max(data.width, data.height)));
+    const GLsizei levels = mipLevelCount(data);
     gl::GLTexture texture =
         gl::createTexture2D(data.width, data.height, levels, data.srgb ? GL_SRGB8_ALPHA8 : GL_RGBA8, label);
     glTextureSubImage2D(texture.id(), 0, 0, 0, static_cast<GLsizei>(data.width), static_cast<GLsizei>(data.height),
@@ -315,6 +338,40 @@ bool isValid(const GridSettings& grid)
     return grid.cellSize > 0.0f && grid.majorLineEvery >= 1 && grid.fadeDistance > 0.0f;
 }
 
+uint64_t textureByteSize(uint32_t width, uint32_t height, GLsizei levels, uint64_t bytesPerTexel)
+{
+    uint64_t bytes = 0;
+    for (GLsizei level = 0; level < levels; ++level)
+    {
+        bytes += uint64_t{std::max(width >> level, 1u)} * std::max(height >> level, 1u) * bytesPerTexel;
+    }
+    return bytes;
+}
+
+uint64_t uploadedTextureBytes(const TextureData& data)
+{
+    constexpr uint64_t kBytesPerTexel = 4; // RGBA8
+    return textureByteSize(data.width, data.height, mipLevelCount(data), kBytesPerTexel);
+}
+
+// The data views replace every material's shader; None and Wireframe draw the materials.
+bool isDataView(DebugView view)
+{
+    switch (view)
+    {
+    case DebugView::None:
+    case DebugView::Wireframe:
+        return false;
+    case DebugView::Normals:
+    case DebugView::Uvs:
+    case DebugView::Depth:
+    case DebugView::LightingOnly:
+    case DebugView::Shadows:
+        return true;
+    }
+    return false;
+}
+
 bool isValid(const ShadowSettings& shadows)
 {
     return std::has_single_bit(shadows.resolution) && shadows.resolution >= kMinShadowResolution &&
@@ -389,9 +446,11 @@ struct Renderer::Impl
     LazyShader gridShader;
     LazyShader skyShader;
     LazyShader shadowShader;
+    LazyShader debugShader;
     gl::GLBuffer gridUniforms;
     gl::GLBuffer skyUniforms;
     gl::GLBuffer lightUniforms;
+    gl::GLBuffer debugUniforms;
     bool warnedAboutLightCount = false;
     gl::GLShadowMaps shadowMaps;
     // The frame's shadow-casting spot lights; index = shadow map layer.
@@ -403,6 +462,12 @@ struct Renderer::Impl
     SkyLighting cachedSkyLighting;
     // Core profile draws need a bound vertex array even when the vertex shader reads no attributes.
     gl::GLVertexArray emptyVertexArray;
+
+    gl::GLFrameTimer frameTimer;
+    RendererStats stats;
+    // Memory of resources owned directly by Impl (the shadow maps count their own).
+    uint64_t textureBytes = 0;
+    uint64_t bufferBytes = 0;
 
     // Reused every frame so steady-state rendering does not allocate.
     std::vector<uint32_t> drawOrder;
@@ -431,6 +496,9 @@ struct Renderer::Impl
         {
             return;
         }
+        constexpr uint64_t kSceneBytesPerPixel = 4 + 4; // sRGB8 alpha8 colour + 32-bit float depth
+        textureBytes -= uint64_t{sceneTarget.width} * sceneTarget.height * kSceneBytesPerPixel;
+        textureBytes += uint64_t{width} * height * kSceneBytesPerPixel;
         sceneTarget.color = gl::createTexture2D(width, height, 1, GL_SRGB8_ALPHA8, "Scene colour");
         sceneTarget.depth = gl::createTexture2D(width, height, 1, GL_DEPTH_COMPONENT32F, "Scene depth");
         GLuint framebuffer = 0;
@@ -453,8 +521,16 @@ struct Renderer::Impl
     [[nodiscard]] SunLight uploadFrameUniforms(const FrameView& frame, const SkySettings* sky, bool shadows);
     // Validates and sorts the draws and uploads their object uniforms, for the shadow and scene passes.
     void prepareDraws(const FrameView& frame);
-    void drawShadowCasters(const FrameView& frame, GLuint program);
-    void drawItems(const FrameView& frame);
+    // Draws every prepared item with `program` and its material's cull mode (shadow maps, wireframe).
+    void drawAllWith(const FrameView& frame, GLuint program);
+    // Draws the prepared items with their materials, or all with `overrideProgram` when it is not 0.
+    void drawItems(const FrameView& frame, GLuint overrideProgram);
+    void drawWireframe(const FrameView& frame, GLuint program);
+    void countDraw(GLsizei indexCount)
+    {
+        ++stats.drawCalls;
+        stats.triangles += static_cast<uint64_t>(indexCount) / 3;
+    }
     void drawGrid(const GridSettings& grid);
     void drawSky(const SkySettings& sky, const Camera& camera, float aspectRatio);
     [[nodiscard]] const SkyLighting& skyLighting(const SkySettings& sky);
@@ -466,7 +542,9 @@ struct Renderer::Impl
         {
             return;
         }
+        bufferBytes -= objectUniformCapacity;
         objectUniformCapacity = std::max({required, objectUniformCapacity * 2, objectUniformStride * 64});
+        bufferBytes += objectUniformCapacity;
         objectUniforms = gl::createDynamicBuffer(objectUniformCapacity, "Object uniforms");
     }
 };
@@ -522,6 +600,10 @@ Result<std::unique_ptr<Renderer>> Renderer::create(const RendererDesc& desc)
     impl->gridUniforms = gl::createDynamicBuffer(sizeof(GridUniforms), "Grid uniforms");
     impl->skyUniforms = gl::createDynamicBuffer(sizeof(SkyUniforms), "Sky uniforms");
     impl->lightUniforms = gl::createDynamicBuffer(sizeof(LightsUniforms), "Light uniforms");
+    impl->debugUniforms = gl::createDynamicBuffer(sizeof(DebugUniforms), "Debug uniforms");
+    impl->bufferBytes = sizeof(FrameUniforms) + sizeof(GridUniforms) + sizeof(SkyUniforms) + sizeof(LightsUniforms) +
+                        sizeof(DebugUniforms);
+    impl->frameTimer = gl::GLFrameTimer::create();
     GLuint emptyVertexArray = 0;
     glCreateVertexArrays(1, &emptyVertexArray);
     impl->emptyVertexArray = gl::GLVertexArray(emptyVertexArray);
@@ -529,8 +611,9 @@ Result<std::unique_ptr<Renderer>> Renderer::create(const RendererDesc& desc)
     impl->shadowMaps = gl::GLShadowMaps::create();
 
     glGetIntegerv(GL_MAX_TEXTURE_SIZE, &impl->maxTextureSize);
-    impl->whiteTexture =
-        uploadTexture(TextureData{.width = 1, .height = 1, .pixels = {255, 255, 255, 255}}, "Built-in white");
+    const TextureData white{.width = 1, .height = 1, .pixels = {255, 255, 255, 255}};
+    impl->whiteTexture = uploadTexture(white, "Built-in white");
+    impl->textureBytes += uploadedTextureBytes(white);
 
     GLuint sampler = 0;
     glCreateSamplers(1, &sampler);
@@ -555,6 +638,11 @@ Renderer::~Renderer() = default;
 const RendererInfo& Renderer::info() const
 {
     return m_impl->info;
+}
+
+const RendererStats& Renderer::stats() const
+{
+    return m_impl->stats;
 }
 
 Result<ShaderHandle> Renderer::loadShader(std::string_view name)
@@ -628,6 +716,7 @@ Result<MeshHandle> Renderer::createMesh(const MeshData& data)
     mesh.indexBuffer =
         gl::createStaticBuffer(std::as_bytes(std::span(data.indices)), std::format("Mesh {} indices", meshIndex));
     mesh.indexCount = static_cast<GLsizei>(data.indices.size());
+    m_impl->bufferBytes += data.vertices.size() * sizeof(Vertex) + data.indices.size() * sizeof(uint32_t);
 
     GLuint vertexArray = 0;
     glCreateVertexArrays(1, &vertexArray);
@@ -663,6 +752,7 @@ Result<TextureHandle> Renderer::createTexture(const TextureData& data)
 
     const TextureHandle handle{static_cast<uint32_t>(m_impl->textures.size())};
     m_impl->textures.push_back(uploadTexture(data, std::format("Texture {}", handle.index)));
+    m_impl->textureBytes += uploadedTextureBytes(data);
     return handle;
 }
 
@@ -685,6 +775,7 @@ Result<MaterialHandle> Renderer::createMaterial(const MaterialDesc& desc)
         .uniforms = gl::createStaticBuffer(std::as_bytes(std::span(&uniforms, 1)),
                                            std::format("Material {} uniforms", handle.index)),
     });
+    m_impl->bufferBytes += sizeof(MaterialUniforms);
     return handle;
 }
 
@@ -695,6 +786,11 @@ void Renderer::render(const FrameView& frame)
     {
         return;
     }
+    const auto cpuStart = std::chrono::steady_clock::now();
+    impl.stats.drawCalls = 0;
+    impl.stats.triangles = 0;
+    impl.stats.shadowMapPasses = 0;
+    impl.frameTimer.beginFrame();
 
     const auto ensureShader = [this](LazyShader& shader, std::string_view name, std::string_view feature)
     {
@@ -732,6 +828,25 @@ void Renderer::render(const FrameView& frame)
             shadows = &*frame.shadows;
         }
     }
+    // Falls back to normal rendering when the debug shader is missing or failed to build (logged once).
+    DebugView debugView = frame.debugView;
+    GLuint debugProgram = 0;
+    if (debugView != DebugView::None)
+    {
+        if (ensureShader(impl.debugShader, kDebugShaderName, "debug view") &&
+            impl.shaders[impl.debugShader.handle.index].program)
+        {
+            debugProgram = impl.shaders[impl.debugShader.handle.index].program.id();
+        }
+        else
+        {
+            debugView = DebugView::None;
+        }
+    }
+    const bool dataView = isDataView(debugView);
+    const DebugUniforms debugData{.view = static_cast<int32_t>(debugView), .padding = {}};
+    glNamedBufferSubData(impl.debugUniforms.id(), 0, sizeof(DebugUniforms), &debugData);
+    glBindBufferBase(GL_UNIFORM_BUFFER, shader_bindings::kUniformBlockDebug, impl.debugUniforms.id());
     const float aspectRatio = static_cast<float>(frame.width) / static_cast<float>(frame.height);
 
     const SunLight sun = impl.uploadFrameUniforms(frame, sky, shadows != nullptr);
@@ -750,15 +865,17 @@ void Renderer::render(const FrameView& frame)
         for (uint32_t pass = 0; pass < passCount; ++pass)
         {
             impl.shadowMaps.beginPass(pass);
-            impl.drawShadowCasters(frame, shadowProgram);
+            impl.drawAllWith(frame, shadowProgram);
         }
         impl.shadowMaps.endPasses();
+        impl.stats.shadowMapPasses = passCount;
     }
     else
     {
         impl.shadowMaps.disable();
     }
     impl.shadowMaps.bind();
+    impl.frameTimer.endPass(RenderPass::Shadows);
 
     impl.resizeSceneTarget(frame.width, frame.height);
     const GLuint sceneFramebuffer = impl.sceneTarget.framebuffer.id();
@@ -767,16 +884,25 @@ void Renderer::render(const FrameView& frame)
     // Shaders output linear colour; the sRGB target encodes it on write (including the clear colour).
     glEnable(GL_FRAMEBUFFER_SRGB);
     glDepthMask(GL_TRUE);
-    glClearNamedFramebufferfv(sceneFramebuffer, GL_COLOR, 0, &frame.clearColor.r);
+    const glm::vec4& clearColor = dataView ? kDebugBackground : frame.clearColor;
+    glClearNamedFramebufferfv(sceneFramebuffer, GL_COLOR, 0, &clearColor.r);
     constexpr float kFarDepth = 0.0f;
     glClearNamedFramebufferfv(sceneFramebuffer, GL_DEPTH, 0, &kFarDepth);
 
-    impl.drawItems(frame);
-    if (sky != nullptr && ensureShader(impl.skyShader, kSkyShaderName, "sky"))
+    impl.drawItems(frame, dataView ? debugProgram : 0);
+    if (debugView == DebugView::Wireframe)
+    {
+        impl.drawWireframe(frame, debugProgram);
+    }
+    impl.frameTimer.endPass(RenderPass::Opaque);
+
+    // The data views show only the objects.
+    if (!dataView && sky != nullptr && ensureShader(impl.skyShader, kSkyShaderName, "sky"))
     {
         impl.drawSky(*sky, frame.camera, aspectRatio);
     }
-    if (frame.grid)
+    impl.frameTimer.endPass(RenderPass::Sky);
+    if (!dataView && frame.grid)
     {
         const bool validGrid = isValid(*frame.grid);
         RM_ASSERT(validGrid, "Grid settings need a positive cell size and fade distance and majorLineEvery >= 1");
@@ -785,6 +911,7 @@ void Renderer::render(const FrameView& frame)
             impl.drawGrid(*frame.grid);
         }
     }
+    impl.frameTimer.endPass(RenderPass::Grid);
 
     // Copy the already-encoded sRGB values unchanged into the window's back buffer.
     glDisable(GL_FRAMEBUFFER_SRGB);
@@ -793,6 +920,15 @@ void Renderer::render(const FrameView& frame)
     glBlitNamedFramebuffer(sceneFramebuffer, 0, 0, 0, width, height, 0, 0, width, height, GL_COLOR_BUFFER_BIT,
                            GL_NEAREST);
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
+    impl.frameTimer.endPass(RenderPass::Present);
+
+    RendererStats& stats = impl.stats;
+    stats.gpuMilliseconds = impl.frameTimer.frameMilliseconds();
+    stats.passGpuMilliseconds = impl.frameTimer.passMilliseconds();
+    stats.textureBytes = impl.textureBytes + impl.shadowMaps.textureBytes();
+    stats.bufferBytes = impl.bufferBytes + impl.shadowMaps.bufferBytes();
+    stats.cpuMilliseconds =
+        std::chrono::duration<float, std::milli>(std::chrono::steady_clock::now() - cpuStart).count();
 }
 
 const SkyLighting& Renderer::Impl::skyLighting(const SkySettings& sky)
@@ -906,7 +1042,7 @@ void Renderer::Impl::prepareDraws(const FrameView& frame)
                          objectUniformData.data());
 }
 
-void Renderer::Impl::drawShadowCasters(const FrameView& frame, GLuint program)
+void Renderer::Impl::drawAllWith(const FrameView& frame, GLuint program)
 {
     glUseProgram(program);
     uint32_t currentMaterial = MaterialHandle::kInvalidIndex;
@@ -923,10 +1059,29 @@ void Renderer::Impl::drawShadowCasters(const FrameView& frame, GLuint program)
         glBindBufferRange(GL_UNIFORM_BUFFER, shader_bindings::kUniformBlockObject, objectUniforms.id(),
                           static_cast<GLintptr>(slot * objectUniformStride), sizeof(ObjectUniforms));
         glDrawElements(GL_TRIANGLES, mesh.indexCount, GL_UNSIGNED_INT, nullptr);
+        countDraw(mesh.indexCount);
     }
 }
 
-void Renderer::Impl::drawItems(const FrameView& frame)
+void Renderer::Impl::drawWireframe(const FrameView& frame, GLuint program)
+{
+    // Edges lie exactly on the drawn surfaces: test with GL_GEQUAL and pull them towards the camera (larger depth
+    // under reverse-Z) so the surfaces do not hide them.
+    glEnable(GL_DEPTH_TEST);
+    glDepthFunc(GL_GEQUAL);
+    glDepthMask(GL_FALSE);
+    glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
+    glEnable(GL_POLYGON_OFFSET_LINE);
+    glPolygonOffset(1.0f, 1.0f);
+
+    drawAllWith(frame, program);
+
+    glDisable(GL_POLYGON_OFFSET_LINE);
+    glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
+    glDepthMask(GL_TRUE);
+}
+
+void Renderer::Impl::drawItems(const FrameView& frame, GLuint overrideProgram)
 {
     if (drawOrder.empty())
     {
@@ -945,7 +1100,7 @@ void Renderer::Impl::drawItems(const FrameView& frame)
         const GLMaterial& material = materials[item.material.index];
         if (item.material.index != currentMaterial)
         {
-            const GLuint program = programFor(material.desc);
+            const GLuint program = overrideProgram != 0 ? overrideProgram : programFor(material.desc);
             if (program != currentProgram)
             {
                 glUseProgram(program);
@@ -961,6 +1116,7 @@ void Renderer::Impl::drawItems(const FrameView& frame)
         glBindBufferRange(GL_UNIFORM_BUFFER, shader_bindings::kUniformBlockObject, objectUniforms.id(),
                           static_cast<GLintptr>(slot * objectUniformStride), sizeof(ObjectUniforms));
         glDrawElements(GL_TRIANGLES, mesh.indexCount, GL_UNSIGNED_INT, nullptr);
+        countDraw(mesh.indexCount);
     }
 }
 
@@ -997,6 +1153,7 @@ void Renderer::Impl::drawGrid(const GridSettings& grid)
     glUseProgram(program.id());
     glBindVertexArray(emptyVertexArray.id());
     glDrawArrays(GL_TRIANGLES, 0, 6);
+    countDraw(6);
 
     glDisable(GL_BLEND);
     glDisable(GL_POLYGON_OFFSET_FILL);
@@ -1031,6 +1188,7 @@ void Renderer::Impl::drawSky(const SkySettings& sky, const Camera& camera, float
     glUseProgram(program.id());
     glBindVertexArray(emptyVertexArray.id());
     glDrawArrays(GL_TRIANGLES, 0, 3);
+    countDraw(3);
 
     glDepthMask(GL_TRUE);
 }

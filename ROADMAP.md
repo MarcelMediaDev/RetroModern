@@ -2,7 +2,7 @@
 
 Checkboxes are ticked only for functionality that is implemented, built and verified.
 
-**Current milestone: Phase 2 — Renderer foundation** (Phases 0 and 1 complete; Phase 2 slices 1–5 and 6a done; next: slice 6b, diagnostic view modes and renderer stats).
+**Current milestone: Phase 2 — Renderer foundation** (Phases 0 and 1 complete; all six Phase 2 slices done; still open in Phase 2: shader hot reload, which was not part of the slice plan).
 
 ## First functional milestone: The Sandbox
 
@@ -61,7 +61,7 @@ Built in six slices, one per task: (1) shaders, camera, meshes, primitives; (2) 
 - [x] Procedural sky + sun driving lighting  *(sandbox)*
 - [x] Directional/point/spot lights, vertex and per-pixel lighting
 - [x] Shadow maps
-- [ ] Diagnostic view modes and renderer stats
+- [x] Diagnostic view modes and renderer stats
 - [ ] Shader hot reload in Dev builds
 
 Slice 1 notes: the editor and runtime show a temporary `PrimitiveShowcase` (floor, cube, sphere, cylinder, orbiting camera) shaded by the `Debug/NormalShaded` shader, which is debug shading, not lighting. It is removed when scenes exist (Phase 4). 68/68 tests pass in Debug and Release.
@@ -75,6 +75,8 @@ Slice 4 notes: the frame can request a procedural sky (`FrameView::sky`: sun dir
 Slice 5 notes: frames carry up to 16 lights (`FrameView::lights`: directional, point, spot; diffuse only) and a temporary `FrameView::lightingMode` (per pixel or per vertex, moving into `RenderSettings` in Phase 3). The `Lit/Standard` shader replaces `Debug/NormalShaded` and combines the sun, sky light, ground bounce and the lights. The showcase has a warm point light and a circling spot light; the runtime switches the lighting mode with L. Both modes were checked visually by day and with the sky off. Not included: shadows (slice 6), specular highlights, per-object light selection. 80/80 tests pass in Debug and Release.
 
 Slice 6a notes: a frame can request shadows (`FrameView::shadows`: resolution, distance, soft/hard; temporary until Phase 3 `RenderSettings`). The sun (or the neutral light without a sky) uses one orthographic map fitted around the camera's view up to the shadow distance and snapped to whole texels; up to 4 spot lights with `Light::castsShadows` get perspective maps at half resolution. Shadows dim only the sun and those spot lights, are looked up per pixel in both lighting modes, and use a normal offset plus slope depth bias against self-shadowing. Sun and spot shadows were checked visually by day, at night and in per-vertex mode. Not included: point-light shadows, cascades (shadows get coarser with distance), per-object cast/receive flags (Phase 4 `MeshRenderer`), transparency. The GPU tests check that shadow frames render without errors; there is no pixel readback, so shadow placement is covered by unit tests of the shadow projections. 86/86 tests pass in Debug and Release.
+
+Slice 6b notes: `FrameView::debugView` (temporary until Phase 3 `RenderSettings`) selects wireframe (edges over the normal image), normals, texture coordinates, depth, lighting-only or shadow views; the data views draw every object with the built-in `Debug/View` shader on a dark background without sky and grid. `Renderer::stats()` returns `RendererStats`: draw calls, triangles, shadow-map passes, CPU time in `render()`, GPU time per pass from timestamp queries read back without stalling (a few frames late), and texture and buffer memory the renderer allocated. The runtime cycles views with Tab and shows the stats in the window title (until the editor's diagnostics panel, Phase 5). All six views were checked visually. Not included: a shadow-map texture viewer, overdraw view, driver-reported memory. 89/89 tests pass in Debug and Release.
 
 ## Phase 3 — Retro renderer
 

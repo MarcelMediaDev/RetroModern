@@ -201,6 +201,19 @@ void GLShadowMaps::disable()
     glNamedBufferSubData(m_shadowUniforms.id(), 0, sizeof(ShadowUniforms), &data);
 }
 
+uint64_t GLShadowMaps::textureBytes() const
+{
+    constexpr uint64_t kBytesPerTexel = 4; // GL_DEPTH_COMPONENT32F
+    const uint64_t sun = uint64_t{m_resolution} * m_resolution;
+    const uint64_t spot = uint64_t{spotResolution(m_resolution)} * spotResolution(m_resolution);
+    return (sun + spot * kMaxShadowedSpotLights) * kBytesPerTexel;
+}
+
+uint64_t GLShadowMaps::bufferBytes() const
+{
+    return sizeof(ShadowUniforms) + sizeof(ShadowPassUniforms);
+}
+
 void GLShadowMaps::bind() const
 {
     glBindBufferBase(GL_UNIFORM_BUFFER, shader_bindings::kUniformBlockShadows, m_shadowUniforms.id());

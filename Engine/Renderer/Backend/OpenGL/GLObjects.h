@@ -5,7 +5,7 @@
 //  Date:        2026-12-09
 //  File:        Engine/Renderer/Backend/OpenGL/GLObjects.h
 //  Description: Move-only RAII owners for OpenGL objects (buffers, vertex arrays, shaders, programs, textures,
-//               samplers, framebuffers). Destroying the owner deletes the GL object; no other code calls
+//               samplers, framebuffers, queries). Destroying the owner deletes the GL object; no other code calls
 //               glDelete*.
 // =====================================================================================================================
 
@@ -29,6 +29,7 @@ void destroyProgram(GLuint id);
 void destroyTexture(GLuint id);
 void destroySampler(GLuint id);
 void destroyFramebuffer(GLuint id);
+void destroyQuery(GLuint id);
 
 template <void (*Destroy)(GLuint)>
 class GLObject
@@ -83,6 +84,7 @@ using GLProgram = GLObject<&destroyProgram>;
 using GLTexture = GLObject<&destroyTexture>;
 using GLSampler = GLObject<&destroySampler>;
 using GLFramebuffer = GLObject<&destroyFramebuffer>;
+using GLQuery = GLObject<&destroyQuery>;
 
 // Creates an immutable buffer initialised with `data` and labels it for graphics debuggers.
 [[nodiscard]] GLBuffer createStaticBuffer(std::span<const std::byte> data, std::string_view label);

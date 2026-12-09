@@ -6,7 +6,8 @@
 //  File:        Tests/Renderer/RendererGpuTests.cpp
 //  Description: GPU tests ([gpu]): create a hidden window with an OpenGL 4.5 debug context, start the renderer,
 //               load shaders (including the error-shader fallback), create meshes, textures and materials, and
-//               render frames (with and without the floor grid, sky, lights and shadows) without any driver errors.
+//               render frames (with and without the floor grid, sky, lights, shadows and debug views) without any
+//               driver errors, and check the frame statistics.
 // =====================================================================================================================
 
 #include "Engine/Input/InputState.h"
@@ -16,6 +17,7 @@
 #include "Engine/Renderer/Renderer.h"
 #include "Tests/TestUtilities.h"
 
+#include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
 #include <glm/gtc/matrix_transform.hpp>
 
@@ -72,6 +74,7 @@ struct FrameOptions
     std::span<const rm::Light> lights;
     rm::LightingMode lightingMode = rm::LightingMode::PerPixel;
     std::optional<rm::ShadowSettings> shadows;
+    rm::DebugView debugView = rm::DebugView::None;
 };
 
 void renderFrame(GpuContext& context, std::span<const rm::DrawItem> draws, const FrameOptions& options = {})
@@ -86,7 +89,8 @@ void renderFrame(GpuContext& context, std::span<const rm::DrawItem> draws, const
                         .sky = options.sky,
                         .lights = options.lights,
                         .lightingMode = options.lightingMode,
-                        .shadows = options.shadows};
+                        .shadows = options.shadows,
+                        .debugView = options.debugView};
     frame.camera.position = {0.0f, 2.0f, 5.0f};
     frame.camera.lookAt({0.0f, 0.0f, 0.0f});
     context.renderer->render(frame);
@@ -317,7 +321,116 @@ TEST_CASE("Shadow-casting spot lights beyond the limit light without shadows, wi
     CHECK(capture.countAtLeast(rm::LogLevel::Error) == 0);
 }
 
-TEST_CASE("Missing grid, sky and shadow shaders disable those passes with one error each", "[gpu][renderer]")
+TEST_CASE("Renderer draws every debug view in both lighting modes", "[gpu][renderer]")
+{
+    const rm::test::LogCapture capture;
+    GpuContext context = createContext();
+
+    const auto shader = context.renderer->loadShader("Lit/Standard");
+    const auto sphere = context.renderer->createMesh(rm::primitives::sphere());
+    const auto plane = context.renderer->createMesh(rm::primitives::plane(10.0f, 4));
+    REQUIRE(shader.has_value());
+    REQUIRE(sphere.has_value());
+    REQUIRE(plane.has_value());
+    const rm::MaterialHandle material = makeMaterial(context, {.shader = *shader});
+    const std::array draws{rm::DrawItem{*plane, material, glm::mat4(1.0f)},
+                           rm::DrawItem{*sphere, material, glm::translate(glm::mat4(1.0f), {0.0f, 1.0f, 0.0f})}};
+    const std::array lights{rm::Light{
+        .type = rm::LightType::Spot, .position = {0.0f, 4.0f, 0.0f}, .intensity = 40.0f, .castsShadows = true}};
+
+    for (const rm::LightingMode mode : {rm::LightingMode::PerPixel, rm::LightingMode::PerVertex})
+    {
+        for (const rm::DebugView view :
+             {rm::DebugView::None, rm::DebugView::Wireframe, rm::DebugView::Normals, rm::DebugView::Uvs,
+              rm::DebugView::Depth, rm::DebugView::LightingOnly, rm::DebugView::Shadows})
+        {
+            renderFrame(context, draws,
+                        {.grid = rm::GridSettings{},
+                         .sky = rm::SkySettings{},
+                         .lights = lights,
+                         .lightingMode = mode,
+                         .shadows = rm::ShadowSettings{},
+                         .debugView = view});
+            renderFrame(context, draws, {.lightingMode = mode, .debugView = view}); // no shadows, sky or lights
+        }
+    }
+    CHECK(capture.countAtLeast(rm::LogLevel::Error) == 0);
+    CHECK(capture.countAtLeast(rm::LogLevel::Warn) == 0);
+}
+
+TEST_CASE("Renderer stats count draws, triangles, shadow passes and memory", "[gpu][renderer]")
+{
+    const rm::test::LogCapture capture;
+    GpuContext context = createContext();
+
+    const rm::MeshData cubeData = rm::primitives::cube();
+    const rm::MeshData planeData = rm::primitives::plane(10.0f, 2);
+    const auto shader = context.renderer->loadShader("Lit/Standard");
+    const auto cube = context.renderer->createMesh(cubeData);
+    const auto plane = context.renderer->createMesh(planeData);
+    REQUIRE(shader.has_value());
+    REQUIRE(cube.has_value());
+    REQUIRE(plane.has_value());
+    const rm::MaterialHandle material = makeMaterial(context, {.shader = *shader});
+    const std::array draws{rm::DrawItem{*plane, material, glm::mat4(1.0f)},
+                           rm::DrawItem{*cube, material, glm::translate(glm::mat4(1.0f), {0.0f, 0.5f, 0.0f})}};
+    const uint64_t drawTriangles = (cubeData.indices.size() + planeData.indices.size()) / 3;
+    const rm::RendererStats& stats = context.renderer->stats();
+
+    renderFrame(context, draws);
+    CHECK(stats.drawCalls == 2);
+    CHECK(stats.triangles == drawTriangles);
+    CHECK(stats.shadowMapPasses == 0);
+    CHECK(stats.cpuMilliseconds > 0.0f);
+
+    renderFrame(context, draws, {.grid = rm::GridSettings{}, .sky = rm::SkySettings{}});
+    CHECK(stats.drawCalls == 4);
+    CHECK(stats.triangles == drawTriangles + 2 + 1); // grid quad and sky triangle
+
+    renderFrame(context, draws, {.shadows = rm::ShadowSettings{}}); // the neutral sun casts shadows
+    CHECK(stats.shadowMapPasses == 1);
+    CHECK(stats.drawCalls == 4);
+    CHECK(stats.triangles == drawTriangles * 2);
+
+    renderFrame(context, draws, {.debugView = rm::DebugView::Wireframe});
+    CHECK(stats.drawCalls == 4);
+    renderFrame(context, draws,
+                {.grid = rm::GridSettings{}, .sky = rm::SkySettings{}, .debugView = rm::DebugView::Normals});
+    CHECK(stats.drawCalls == 2); // data views hide the sky and grid
+
+    const uint64_t texturesBefore = stats.textureBytes;
+    const uint64_t buffersBefore = stats.bufferBytes;
+    REQUIRE(context.renderer
+                ->createTexture(rm::TextureData{.width = 4, .height = 4, .pixels = std::vector<uint8_t>(4 * 4 * 4, 0)})
+                .has_value());
+    REQUIRE(context.renderer->createMesh(cubeData).has_value());
+    renderFrame(context, draws);
+    CHECK(stats.textureBytes == texturesBefore + (4 * 4 + 2 * 2 + 1) * 4); // all mip levels
+    CHECK(stats.bufferBytes ==
+          buffersBefore + cubeData.vertices.size() * sizeof(rm::Vertex) + cubeData.indices.size() * sizeof(uint32_t));
+
+    CHECK(capture.countAtLeast(rm::LogLevel::Error) == 0);
+}
+
+TEST_CASE("Renderer stats report GPU time per pass a few frames later", "[gpu][renderer]")
+{
+    GpuContext context = createContext();
+    const rm::RendererStats& stats = context.renderer->stats();
+    for (int frame = 0; frame < 60 && stats.gpuMilliseconds <= 0.0f; ++frame)
+    {
+        renderFrame(context, {}, {.sky = rm::SkySettings{}});
+    }
+    REQUIRE(stats.gpuMilliseconds > 0.0f);
+    float passTotal = 0.0f;
+    for (const float pass : stats.passGpuMilliseconds)
+    {
+        CHECK(pass >= 0.0f);
+        passTotal += pass;
+    }
+    CHECK(passTotal == Catch::Approx(stats.gpuMilliseconds).epsilon(1e-3));
+}
+
+TEST_CASE("Missing grid, sky, shadow and debug shaders disable those passes with one error each", "[gpu][renderer]")
 {
     const rm::test::TemporaryDirectory emptyShaders;
     const rm::test::LogCapture capture;
@@ -326,9 +439,12 @@ TEST_CASE("Missing grid, sky and shadow shaders disable those passes with one er
     for (int frame = 0; frame < 3; ++frame)
     {
         renderFrame(context, {},
-                    {.grid = rm::GridSettings{}, .sky = rm::SkySettings{}, .shadows = rm::ShadowSettings{}});
+                    {.grid = rm::GridSettings{},
+                     .sky = rm::SkySettings{},
+                     .shadows = rm::ShadowSettings{},
+                     .debugView = rm::DebugView::Normals});
     }
-    CHECK(countErrors(capture, "Renderer") == 3);
+    CHECK(countErrors(capture, "Renderer") == 4);
     CHECK(countErrors(capture, "GL") == 0);
 }
 

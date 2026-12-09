@@ -49,6 +49,11 @@ void destroyFramebuffer(GLuint id)
     glDeleteFramebuffers(1, &id);
 }
 
+void destroyQuery(GLuint id)
+{
+    glDeleteQueries(1, &id);
+}
+
 GLBuffer createStaticBuffer(std::span<const std::byte> data, std::string_view label)
 {
     GLuint id = 0;
