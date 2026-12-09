@@ -1,6 +1,6 @@
 # Renderer: frames, cameras, meshes, materials and shaders
 
-This page explains how to draw 3D objects with the renderer as it exists after the third slice of Phase 2. Lighting and the sky are not available yet, and textures cannot be loaded from image files until the asset pipeline (Phase 6). See `ROADMAP.md`.
+This page explains how to draw 3D objects with the renderer as it exists after the fourth slice of Phase 2. Light sources (lamps, spotlights) and shadows are not available yet, and textures cannot be loaded from image files until the asset pipeline (Phase 6). See `ROADMAP.md`.
 
 ## Overview
 
@@ -11,7 +11,7 @@ Once per frame, the application describes what to draw in a `FrameView`:
 - the window size and background (clear) colour, filled in by `rm::Application`;
 - a `Camera`: position, rotation, field of view and near/far distances;
 - a list of `DrawItem`s, each a mesh (the shape), a material (how its surface looks) and a transform matrix (where the object is, how it is rotated and scaled);
-- optionally, a floor grid (see below).
+- optionally, a floor grid and a sky (see below).
 
 The renderer draws the list, sorted by shader, material and mesh, with depth testing (nearer objects hide farther ones) and back-face culling (the inside of closed shapes is not drawn, unless the material is two-sided).
 
@@ -52,6 +52,7 @@ void PrimitiveShowcase::buildFrame(FrameView& frame) const
     frame.camera = m_camera;
     frame.draws = m_draws;
     frame.grid = GridSettings{};
+    frame.sky = SkySettings{};
 }
 ```
 
@@ -69,6 +70,23 @@ Setting `frame.grid` draws a reference grid on the ground plane (Y = 0) for that
 | `fadeDistance` | 50 m | Distance from the camera at which the grid has faded out (must be > 0) |
 
 Lines stay about one pixel wide at every distance and fade where they would be too dense to see. The grid is a helper for building and judging scale; once scenes exist, the editor viewport turns it on and the game runtime leaves it off.
+
+## Sky and sunlight
+
+Setting `frame.sky` replaces the plain background with a procedural sky and lights the scene with it. The sky is computed per pixel from how sunlight scatters in an Earth-like atmosphere, so it is blue overhead, paler and hazier towards the horizon, glows around the sun and turns orange and red when the sun is low. Below the horizon it shows sunlit ground seen through the haze.
+
+| Field | Default | Meaning |
+|---|---|---|
+| `sunDirection` | afternoon sun, about 37° high | Direction from the ground towards the sun; any length except zero. Negative `y` puts the sun below the horizon (night: no sunlight, a dark sky) |
+| `sunIntensity` | 10 | Strength of the sunlight; scales the sky and the light on objects together |
+| `haze` | 1 | Dust and moisture in the air. 0 is perfectly clear, larger values give a whiter sky, a bigger glow and a weaker, redder sun |
+| `exposure` | 1 | Brightness multiplier, like a camera's exposure. Raise it for sunsets, which are much darker than midday |
+
+The same model also runs on the CPU (`evaluateSkyLighting` in `Engine/Renderer/Sky.h`) to work out the **sunlight colour** (white at midday, orange at sunset, nothing at night) and the **sky light** falling on the ground (bluish). Shaders receive both, already multiplied by the exposure, in `Common/Frame.glsl` as `uSunDirection`, `uSunColor` and `uAmbientColor`. Without a sky, the renderer uses a neutral white light from above instead.
+
+Bright values such as the sun cannot be stored directly in the 8-bit scene image, so the sky and lit shaders finish with `tonemap()` from `Common/Tonemap.glsl`, which leaves normal colours almost unchanged and gently compresses highlights.
+
+Not included yet: clouds, stars and a moon, a time-of-day clock (set `sunDirection` yourself), and automatic exposure.
 
 ## Cameras
 
@@ -134,9 +152,9 @@ Shaders live in `Engine/Renderer/Shaders/` and are copied next to each executabl
 
 - **Includes:** after the `#version` line, a shader can write `#include "Common/Frame.glsl"`. Paths are relative to the shader folder. Each file is included once per shader, even if several files include it.
 - **Bindings:** attribute locations and uniform-block numbers come from `Engine/Renderer/ShaderBindings.h` and are available as defines such as `RM_ATTRIB_POSITION` and `RM_UBO_FRAME`. Never write the numbers by hand.
-- **Shared data:** `Common/Frame.glsl` provides the camera matrices (`uView`, `uProjection`, `uViewProjection`, `uCameraPosition`), `Common/Object.glsl` provides the object's `uModel` and `uNormalMatrix`, and `Common/Material.glsl` provides `uBaseColor` and `uBaseColorTexture`.
+- **Shared data:** `Common/Frame.glsl` provides the camera matrices (`uView`, `uProjection`, `uViewProjection`, `uCameraPosition`) and the sun and sky light (`uSunDirection`, `uSunColor`, `uAmbientColor`), `Common/Object.glsl` provides the object's `uModel` and `uNormalMatrix`, and `Common/Material.glsl` provides `uBaseColor` and `uBaseColorTexture`.
 
-`Debug/NormalShaded` multiplies the material colour, texture and vertex colour, then darkens surfaces by the angle they face so shapes are readable. The darkening is a debug aid, not lighting.
+`Debug/NormalShaded` multiplies the material colour, texture and vertex colour and lights the result with the sun, the sky light and light bounced off a grey ground. It is simple debug lighting without shadows or highlights; the lighting system (next slice) replaces it.
 
 ## Troubleshooting
 
@@ -144,5 +162,6 @@ Shaders live in `Engine/Renderer/Shaders/` and are copied next to each executabl
 - **`loadShader` returns `NotFound`.** The `.vert` or `.frag` file does not exist in the deployed `Shaders` folder. Check the name and rebuild.
 - **An object is missing.** Check that its triangles are counter-clockwise from the outside (clockwise faces are culled, unless the material uses `CullMode::None`) and that it is in front of the camera, between the near and far distances.
 - **Colours look washed out or too bright.** A display colour was passed without `glm::convertSRGBToLinear`, or a colour image was created with `srgb = false`.
+- **The sky is missing or the scene is very dark.** If the background is the plain clear colour, the log says the `Environment/Sky` shader files are missing (objects are still lit by the sky's light). If everything is dark, the sun is below or near the horizon; raise `exposure`.
 - **The grid does not appear.** The frame's `grid` is not set, or the log says the `Environment/Grid` shader files are missing from the deployed `Shaders` folder (the grid is then disabled until restart). A floor placed above Y = 0 hides the grid.
 - **`createMaterial` fails.** The shader or texture handle came from another renderer or was never created; check the error message.

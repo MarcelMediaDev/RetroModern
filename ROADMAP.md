@@ -2,7 +2,7 @@
 
 Checkboxes are ticked only for functionality that is implemented, built and verified.
 
-**Current milestone: Phase 2 — Renderer foundation** (Phases 0 and 1 complete; Phase 2 slices 1–3 of 6 done; next: procedural sky and sun).
+**Current milestone: Phase 2 — Renderer foundation** (Phases 0 and 1 complete; Phase 2 slices 1–4 of 6 done; next: lights).
 
 ## First functional milestone: The Sandbox
 
@@ -58,7 +58,7 @@ Built in six slices, one per task: (1) shaders, camera, meshes, primitives; (2) 
 - [x] Camera, meshes, primitives (cube, plane, sphere, cylinder)  *(sandbox)*
 - [x] Materials, textures, depth (reverse-Z)  *(sandbox)* — materials and textures are created from code; loading them from files is Phase 6
 - [x] Floor grid  *(sandbox)*
-- [ ] Procedural sky + sun driving lighting  *(sandbox)*
+- [x] Procedural sky + sun driving lighting  *(sandbox)*
 - [ ] Directional/point/spot lights, vertex and per-pixel lighting
 - [ ] Shadow maps
 - [ ] Diagnostic view modes and renderer stats
@@ -69,6 +69,8 @@ Slice 1 notes: the editor and runtime show a temporary `PrimitiveShowcase` (floo
 Slice 2 notes: materials (shader, linear base colour, optional base-colour texture, cull mode) and RGBA8 textures with mipmaps; the scene renders into an sRGB colour + 32-bit float depth target that is copied to the window (verified by sampling a screen pixel: the background is exactly the expected sRGB value). Textures are sampled with linear filtering until Phase 3 makes filtering a setting. 69/69 tests pass in Debug and Release.
 
 Slice 3 notes: the frame can request a reference grid on Y = 0 (`FrameView::grid`: cell size, major-line interval, linear line colours, fade distance), drawn by the renderer over the scene and hidden behind objects. The showcase now has a plain white 40 m floor with the default grid in both executables; once scenes exist (Phase 4/5) only the editor viewport should request it. 71/71 tests pass in Debug and Release; the grid was checked visually in the running runtime.
+
+Slice 4 notes: the frame can request a procedural sky (`FrameView::sky`: sun direction, intensity, haze, exposure) drawn with a single-scattering atmosphere (Rayleigh, Mie, ozone) per pixel and tone mapped in its own shader; the scene target stays 8-bit sRGB. `evaluateSkyLighting` computes the same model on the CPU to give the sunlight and sky-light colours, which reach shaders through the frame uniform block and light the `Debug/NormalShaded` shader (with ground bounce). Day and sunset views and the runtime's sky toggle were checked visually. Not included: clouds, a time-of-day clock, stars/night sky, multiple scattering (the sky is somewhat darker and the ambient weaker than reality) and auto-exposure. 78/78 tests pass in Debug and Release.
 
 ## Phase 3 — Retro renderer
 

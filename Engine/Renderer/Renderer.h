@@ -72,9 +72,10 @@ public:
 
     // Renders the frame into the scene target (sRGB colour, 32-bit float reverse-Z depth), then copies it to the
     // window's back buffer. Draws use depth testing and their material's cull mode, reordered by shader, material
-    // and mesh to reduce state changes. When the frame has a grid, it is drawn afterwards with the
-    // "Environment/Grid" shader (loaded on first use; if its files are missing the error is logged once and no grid
-    // is drawn).
+    // and mesh to reduce state changes. Then, when requested by the frame, the sky ("Environment/Sky") fills the
+    // background and the grid ("Environment/Grid") is drawn. Both shaders load on first use; if their files are
+    // missing, the error is logged once and that pass is skipped. The frame's sky also sets the sun and ambient
+    // light shaders receive in Common/Frame.glsl.
     void render(const FrameView& frame);
 
 private:

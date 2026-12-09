@@ -5,7 +5,7 @@
 //  Date:        2026-12-09
 //  File:        Engine/Renderer/RenderTypes.h
 //  Description: Backend-neutral renderer vocabulary: resource handles, vertex and mesh data, the per-frame view
-//               (camera, draw list, optional grid) and device information.
+//               (camera, draw list, optional grid and sky) and device information.
 // =====================================================================================================================
 
 #pragma once
@@ -105,6 +105,19 @@ struct GridSettings
     float fadeDistance = 50.0f; // metres from the camera, > 0
 };
 
+// Procedural sky with a sun (single-scattering atmosphere). Drawn behind everything instead of the clear colour,
+// and its sunlight and sky light light the scene.
+struct SkySettings
+{
+    // Points from the ground towards the sun; normalised by the renderer, must not be zero. y < 0 is below the horizon.
+    glm::vec3 sunDirection{-0.44f, 0.61f, -0.66f};
+    float sunIntensity = 10.0f; // >= 0, relative sunlight strength at the top of the atmosphere
+    float haze = 1.0f;         // >= 0, amount of dust and moisture in the air; 0 is perfectly clear
+    float exposure = 1.0f;     // > 0, brightness multiplier applied before tone mapping
+
+    bool operator==(const SkySettings&) const = default;
+};
+
 // Everything the renderer needs for one frame. Built by the application (later by scene systems); the renderer
 // keeps no reference to it after render() returns.
 struct FrameView
@@ -117,6 +130,8 @@ struct FrameView
     std::span<const DrawItem> draws;
     // No grid is drawn when empty.
     std::optional<GridSettings> grid;
+    // When empty, the background is clearColor and a neutral white light from a fixed direction is used.
+    std::optional<SkySettings> sky;
 };
 
 struct RendererInfo

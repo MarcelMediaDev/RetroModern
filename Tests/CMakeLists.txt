@@ -25,6 +25,7 @@ target_sources(rm_tests PRIVATE
     Unit/Renderer/CameraTests.cpp
     Unit/Renderer/PrimitivesTests.cpp
     Unit/Renderer/ShaderPreprocessTests.cpp
+    Unit/Renderer/SkyTests.cpp
     Renderer/RendererGpuTests.cpp
     Dependencies/ThirdPartyImplementations.cpp
     Dependencies/ThirdPartySmokeTests.cpp)

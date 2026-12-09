@@ -102,6 +102,7 @@ void PrimitiveShowcase::buildFrame(FrameView& frame) const
     frame.camera = m_camera;
     frame.draws = m_draws;
     frame.grid = GridSettings{};
+    frame.sky = SkySettings{};
 }
 
 } // namespace rm

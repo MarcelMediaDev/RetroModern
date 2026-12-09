@@ -30,6 +30,7 @@ All notable changes to RetroModern are documented here. The format follows [Keep
 - Materials (shader, base colour, optional texture, one- or two-sided) and textures created from pixel data.
 - Colour-correct rendering: the scene is drawn in linear colour into an sRGB target with 32-bit floating-point depth, then shown in the window.
 - Floor grid: a frame can request a smooth, endless-looking reference grid on the ground with minor and major lines that fade with distance (`FrameView::grid`). The showcase now shows a white floor with a grey grid.
+- Procedural sky: a frame can request a physically based sky (`FrameView::sky`: sun direction, sun intensity, haze, exposure) with a blue gradient, sun glow, sun disc and red sunsets. Its sunlight and sky light light the scene, including light bounced off the ground.
 
 ### Changed
 
@@ -37,6 +38,8 @@ All notable changes to RetroModern are documented here. The format follows [Keep
 - Vertices carry a normal and texture coordinates in addition to position and colour.
 - Draw items name a material instead of a shader (`DrawItem{mesh, material, transform}`).
 - Colours passed to the renderer (clear colour, material and vertex colours) are linear; convert display colours with `glm::convertSRGBToLinear`.
+- The runtime's Space key (gamepad A/Cross) now switches the sky off and on instead of changing the background colour.
+- The `Debug/NormalShaded` shader is lit by the frame's sun and sky light and tone mapped, instead of being darkened from a fixed direction.
 - Engine shaders are copied beside the executables on every build, so editing only a shader takes effect after rebuilding, and deleted shaders no longer linger.
 
 ### Removed

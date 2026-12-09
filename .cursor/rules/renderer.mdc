@@ -30,7 +30,8 @@ alwaysApply: false
 - GLSL `#version 450 core` in `Engine/Renderer/Shaders/` (`.vert`, `.frag`, `.comp`, shared `.glsl` includes). Never embed shader source as C++ string literals except a minimal fallback error shader.
 - Vertex attribute locations, uniform block / SSBO binding points and texture units are defined once in `Engine/Renderer/ShaderBindings.h` (`kDefines`). The shader compiler injects them as `#define RM_*` lines after `#version` (followed by a `#line` directive so error line numbers stay correct); shaders use those names, e.g. `layout(location = RM_ATTRIB_POSITION)`. No magic binding numbers elsewhere. UBOs use `std140`.
 - Shared GLSL goes in `Shaders/Common/*.glsl` and is pulled in with `#include "Common/File.glsl"` after `#version`. The engine preprocessor resolves includes (paths relative to the shader folder, `/` only, no `.`/`..`), expands each file once and emits `#line <line> <file index>`; never rely on driver `#include` extensions.
-- Uniform blocks shared with C++ (`Common/Frame.glsl`, `Common/Object.glsl`, `Common/Material.glsl`, `Common/Grid.glsl`) have a `static_assert`-checked std140 mirror struct in the backend; change both together. Per-draw data uses uniform blocks, not plain uniforms.
+- `Common/Atmosphere.glsl` and `Engine/Renderer/Sky.cpp` implement the same atmosphere model (GPU for the sky, CPU for the sky lighting); change constants and formulas in both.
+- Uniform blocks shared with C++ (`Common/Frame.glsl`, `Common/Object.glsl`, `Common/Material.glsl`, `Common/Grid.glsl`, `Common/Sky.glsl`) have a `static_assert`-checked std140 mirror struct in the backend; change both together. Per-draw data uses uniform blocks, not plain uniforms.
 - Shader preprocess/compile/link errors are logged with the shader name, the source-file legend and the driver's `file(line)` messages, and the shader handle falls back to the built-in error shader (magenta) instead of failing. A missing stage file is returned as `NotFound`. Hot reload in Dev builds is planned (see `ROADMAP.md`), not implemented.
 
 ## Frame pipeline (keep stages separate)
@@ -49,6 +50,7 @@ UI and editor overlays never render into the internal-resolution target. Excepti
 
 - Linear workflow. Every colour the renderer receives (clear colour, material base colour, vertex colour) is linear; code that starts from a display colour converts it with `glm::convertSRGBToLinear`. Colour textures are created with `srgb = true` and decoded on sampling; non-colour data (masks, later normal maps) uses `srgb = false`.
 - The scene target is sRGB-encoded (`GL_FRAMEBUFFER_SRGB` enabled while drawing into it) and copied unchanged to the window. Shaders always output linear colour and never apply gamma themselves.
+- The scene target is 8-bit, so values above 1 clip. Shaders that produce light-scaled colours (the sky, lit surfaces) apply `tonemap()` from `Common/Tonemap.glsl` to their exposed result as the last step. Light values in the frame block (`uSunColor`, `uAmbientColor`) already include the exposure; the sky shader applies `uSkyExposure` itself.
 
 ## Materials and diagnostics
 

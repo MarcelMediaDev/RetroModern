@@ -6,7 +6,7 @@
 //  File:        Engine/Renderer/Backend/OpenGL/GLRenderer.cpp
 //  Description: OpenGL 4.5 implementation of rm::Renderer: function loading, device checks, debug output,
 //               mesh, shader (with the error-shader fallback), texture and material resources, uniform buffers,
-//               the sRGB / float-depth scene target and frame rendering (opaque draws, then the floor grid).
+//               the sRGB / float-depth scene target and frame rendering (opaque draws, sky, floor grid).
 // =====================================================================================================================
 
 #include "Engine/Renderer/Renderer.h"
@@ -17,9 +17,11 @@
 #include "Engine/Renderer/Backend/OpenGL/GLObjects.h"
 #include "Engine/Renderer/Backend/OpenGL/GLShaderCompiler.h"
 #include "Engine/Renderer/ShaderBindings.h"
+#include "Engine/Renderer/Sky.h"
 
 #include <glad/glad.h>
 #include <glm/gtc/matrix_inverse.hpp>
+#include <glm/matrix.hpp>
 
 #include <algorithm>
 #include <bit>
@@ -47,8 +49,11 @@ struct FrameUniforms
     glm::mat4 projection;
     glm::mat4 viewProjection;
     glm::vec4 cameraPosition;
+    glm::vec4 sunDirection;
+    glm::vec4 sunColor;
+    glm::vec4 ambientColor;
 };
-static_assert(sizeof(FrameUniforms) == 208);
+static_assert(sizeof(FrameUniforms) == 256);
 
 struct ObjectUniforms
 {
@@ -76,7 +81,24 @@ struct GridUniforms
 };
 static_assert(sizeof(GridUniforms) == 48);
 
+// std140 mirror of Shaders/Common/Sky.glsl.
+struct SkyUniforms
+{
+    glm::mat4 inverseViewProjection;
+    float sunIntensity;
+    float haze;
+    float exposure;
+    float padding;
+};
+static_assert(sizeof(SkyUniforms) == 80);
+
 constexpr std::string_view kGridShaderName = "Environment/Grid";
+constexpr std::string_view kSkyShaderName = "Environment/Sky";
+
+// Light used when the frame has no sky: white, from above and slightly to the side.
+constexpr glm::vec3 kNeutralSunDirection{0.4f, 1.0f, 0.3f}; // normalised before use
+constexpr float kNeutralSunColor = 5.0f;
+constexpr float kNeutralAmbientColor = 1.0f;
 
 // Minimal built-in shader used when a shader fails to build, so mistakes show up as magenta objects instead of
 // missing ones. Kept in C++ so it works even when the shader folder is broken.
@@ -120,6 +142,12 @@ struct ShaderSlot
 {
     // Empty when the shader failed to build; drawing then uses the error program.
     gl::GLProgram program;
+};
+
+struct LazyShader
+{
+    ShaderHandle handle;
+    bool unavailable = false;
 };
 
 struct GLMaterial
@@ -284,10 +312,14 @@ struct Renderer::Impl
     std::size_t objectUniformCapacity = 0;
     std::size_t objectUniformStride = 0;
 
-    // Loaded on the first frame that requests a grid. Unavailable when its files are missing (logged once).
-    ShaderHandle gridShader;
-    bool gridShaderUnavailable = false;
+    // Loaded on the first frame that requests a grid or sky. Unavailable when their files are missing (logged once).
+    LazyShader gridShader;
+    LazyShader skyShader;
     gl::GLBuffer gridUniforms;
+    gl::GLBuffer skyUniforms;
+    // evaluateSkyLighting integrates the whole sky, so it only runs when the settings change.
+    std::optional<SkySettings> cachedSky;
+    SkyLighting cachedSkyLighting;
     // Core profile draws need a bound vertex array even when the vertex shader reads no attributes.
     gl::GLVertexArray emptyVertexArray;
 
@@ -336,9 +368,12 @@ struct Renderer::Impl
         sceneTarget.height = height;
     }
 
-    void uploadFrameUniforms(const FrameView& frame);
+    // `sky` is null when the frame has no (valid) sky.
+    void uploadFrameUniforms(const FrameView& frame, const SkySettings* sky);
     void drawItems(const FrameView& frame);
     void drawGrid(const GridSettings& grid);
+    void drawSky(const SkySettings& sky, const Camera& camera, float aspectRatio);
+    [[nodiscard]] const SkyLighting& skyLighting(const SkySettings& sky);
 
     void reserveObjectUniforms(std::size_t drawCount)
     {
@@ -401,6 +436,7 @@ Result<std::unique_ptr<Renderer>> Renderer::create(const RendererDesc& desc)
         alignUp(sizeof(ObjectUniforms), static_cast<std::size_t>(std::max(uniformAlignment, 1)));
     impl->frameUniforms = gl::createDynamicBuffer(sizeof(FrameUniforms), "Frame uniforms");
     impl->gridUniforms = gl::createDynamicBuffer(sizeof(GridUniforms), "Grid uniforms");
+    impl->skyUniforms = gl::createDynamicBuffer(sizeof(SkyUniforms), "Sky uniforms");
     GLuint emptyVertexArray = 0;
     glCreateVertexArrays(1, &emptyVertexArray);
     impl->emptyVertexArray = gl::GLVertexArray(emptyVertexArray);
@@ -585,26 +621,42 @@ void Renderer::render(const FrameView& frame)
     constexpr float kFarDepth = 0.0f;
     glClearNamedFramebufferfv(sceneFramebuffer, GL_DEPTH, 0, &kFarDepth);
 
-    impl.uploadFrameUniforms(frame);
-    impl.drawItems(frame);
+    const auto ensureShader = [this](LazyShader& shader, std::string_view name, std::string_view feature)
+    {
+        if (!shader.handle.isValid() && !shader.unavailable)
+        {
+            if (const Result<ShaderHandle> loaded = loadShader(name))
+            {
+                shader.handle = *loaded;
+            }
+            else
+            {
+                RM_LOG_ERROR("Renderer", "{}\nThe {} is disabled.", loaded.error().message, feature);
+                shader.unavailable = true;
+            }
+        }
+        return shader.handle.isValid();
+    };
 
+    const SkySettings* sky = nullptr;
+    if (frame.sky)
+    {
+        const bool validSky = isValid(*frame.sky);
+        RM_ASSERT(validSky, "Sky settings need a non-zero sun direction, intensity and haze >= 0 and exposure > 0");
+        sky = validSky ? &*frame.sky : nullptr;
+    }
+
+    impl.uploadFrameUniforms(frame, sky);
+    impl.drawItems(frame);
+    if (sky != nullptr && ensureShader(impl.skyShader, kSkyShaderName, "sky"))
+    {
+        impl.drawSky(*sky, frame.camera, static_cast<float>(frame.width) / static_cast<float>(frame.height));
+    }
     if (frame.grid)
     {
         const bool validGrid = isValid(*frame.grid);
         RM_ASSERT(validGrid, "Grid settings need a positive cell size and fade distance and majorLineEvery >= 1");
-        if (validGrid && !impl.gridShader.isValid() && !impl.gridShaderUnavailable)
-        {
-            if (const Result<ShaderHandle> shader = loadShader(kGridShaderName))
-            {
-                impl.gridShader = *shader;
-            }
-            else
-            {
-                RM_LOG_ERROR("Renderer", "{}\nThe floor grid is disabled.", shader.error().message);
-                impl.gridShaderUnavailable = true;
-            }
-        }
-        if (validGrid && impl.gridShader.isValid())
+        if (validGrid && ensureShader(impl.gridShader, kGridShaderName, "floor grid"))
         {
             impl.drawGrid(*frame.grid);
         }
@@ -619,12 +671,37 @@ void Renderer::render(const FrameView& frame)
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
 }
 
-void Renderer::Impl::uploadFrameUniforms(const FrameView& frame)
+const SkyLighting& Renderer::Impl::skyLighting(const SkySettings& sky)
+{
+    if (cachedSky != sky)
+    {
+        cachedSkyLighting = evaluateSkyLighting(sky);
+        cachedSky = sky;
+    }
+    return cachedSkyLighting;
+}
+
+void Renderer::Impl::uploadFrameUniforms(const FrameView& frame, const SkySettings* sky)
 {
     const float aspectRatio = static_cast<float>(frame.width) / static_cast<float>(frame.height);
     const glm::mat4 view = frame.camera.viewMatrix();
     const glm::mat4 projection = frame.camera.projectionMatrix(aspectRatio);
-    const FrameUniforms frameData{view, projection, projection * view, glm::vec4(frame.camera.position, 1.0f)};
+    FrameUniforms frameData{
+        .view = view,
+        .projection = projection,
+        .viewProjection = projection * view,
+        .cameraPosition = glm::vec4(frame.camera.position, 1.0f),
+        .sunDirection = glm::vec4(glm::normalize(kNeutralSunDirection), 0.0f),
+        .sunColor = glm::vec4(glm::vec3(kNeutralSunColor), 0.0f),
+        .ambientColor = glm::vec4(glm::vec3(kNeutralAmbientColor), 0.0f),
+    };
+    if (sky != nullptr)
+    {
+        const SkyLighting& lighting = skyLighting(*sky);
+        frameData.sunDirection = glm::vec4(lighting.sunDirection, 0.0f);
+        frameData.sunColor = glm::vec4(lighting.sunColor * sky->exposure, 0.0f);
+        frameData.ambientColor = glm::vec4(lighting.ambientColor * sky->exposure, 0.0f);
+    }
     glNamedBufferSubData(frameUniforms.id(), 0, sizeof(FrameUniforms), &frameData);
     glBindBufferBase(GL_UNIFORM_BUFFER, shader_bindings::kUniformBlockFrame, frameUniforms.id());
 }
@@ -698,7 +775,7 @@ void Renderer::Impl::drawItems(const FrameView& frame)
 
 void Renderer::Impl::drawGrid(const GridSettings& grid)
 {
-    const gl::GLProgram& program = shaders[gridShader.index].program;
+    const gl::GLProgram& program = shaders[gridShader.handle.index].program;
     if (!program)
     {
         return; // The build error was logged when the shader loaded.
@@ -732,6 +809,38 @@ void Renderer::Impl::drawGrid(const GridSettings& grid)
 
     glDisable(GL_BLEND);
     glDisable(GL_POLYGON_OFFSET_FILL);
+    glDepthMask(GL_TRUE);
+}
+
+void Renderer::Impl::drawSky(const SkySettings& sky, const Camera& camera, float aspectRatio)
+{
+    const gl::GLProgram& program = shaders[skyShader.handle.index].program;
+    if (!program)
+    {
+        return; // The build error was logged when the shader loaded.
+    }
+
+    const glm::mat4 rotationOnly = glm::mat4(glm::mat3(camera.viewMatrix()));
+    const SkyUniforms skyData{
+        .inverseViewProjection = glm::inverse(camera.projectionMatrix(aspectRatio) * rotationOnly),
+        .sunIntensity = sky.sunIntensity,
+        .haze = sky.haze,
+        .exposure = sky.exposure,
+        .padding = 0.0f,
+    };
+    glNamedBufferSubData(skyUniforms.id(), 0, sizeof(SkyUniforms), &skyData);
+    glBindBufferBase(GL_UNIFORM_BUFFER, shader_bindings::kUniformBlockSky, skyUniforms.id());
+
+    // Drawn after the objects at the far depth (0), so it only covers pixels nothing else was drawn on.
+    glEnable(GL_DEPTH_TEST);
+    glDepthFunc(GL_GEQUAL);
+    glDepthMask(GL_FALSE);
+    glDisable(GL_CULL_FACE);
+
+    glUseProgram(program.id());
+    glBindVertexArray(emptyVertexArray.id());
+    glDrawArrays(GL_TRIANGLES, 0, 3);
+
     glDepthMask(GL_TRUE);
 }
 

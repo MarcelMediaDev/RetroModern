@@ -41,8 +41,8 @@ Example from `Runtime/Application/RuntimeApplication.cpp`:
 InputMap& map = input().map();
 map.bindAction("Quit", Key::Escape);
 map.bindAction("Quit", GamepadButton::Back);
-map.bindAction("ToggleBackground", Key::Space);
-map.bindAction("ToggleBackground", GamepadButton::South);
+map.bindAction("ToggleSky", Key::Space);
+map.bindAction("ToggleSky", GamepadButton::South);
 ```
 
 ```cpp

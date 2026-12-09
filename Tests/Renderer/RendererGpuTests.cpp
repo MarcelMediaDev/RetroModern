@@ -6,7 +6,7 @@
 //  File:        Tests/Renderer/RendererGpuTests.cpp
 //  Description: GPU tests ([gpu]): create a hidden window with an OpenGL 4.5 debug context, start the renderer,
 //               load shaders (including the error-shader fallback), create meshes, textures and materials, and
-//               render frames (with and without the floor grid) without any driver errors.
+//               render frames (with and without the floor grid and sky) without any driver errors.
 // =====================================================================================================================
 
 #include "Engine/Input/InputState.h"
@@ -63,13 +63,24 @@ rm::MaterialHandle makeMaterial(GpuContext& context, const rm::MaterialDesc& des
     return *material;
 }
 
-void renderFrame(GpuContext& context, std::span<const rm::DrawItem> draws, uint32_t width = 320, uint32_t height = 240,
-                 std::optional<rm::GridSettings> grid = std::nullopt)
+struct FrameOptions
+{
+    uint32_t width = 320;
+    uint32_t height = 240;
+    std::optional<rm::GridSettings> grid;
+    std::optional<rm::SkySettings> sky;
+};
+
+void renderFrame(GpuContext& context, std::span<const rm::DrawItem> draws, const FrameOptions& options = {})
 {
     rm::InputState input;
     context.platform->pollEvents(input);
-    rm::FrameView frame{
-        .width = width, .height = height, .clearColor = {0.1f, 0.1f, 0.1f, 1.0f}, .draws = draws, .grid = grid};
+    rm::FrameView frame{.width = options.width,
+                        .height = options.height,
+                        .clearColor = {0.1f, 0.1f, 0.1f, 1.0f},
+                        .draws = draws,
+                        .grid = options.grid,
+                        .sky = options.sky};
     frame.camera.position = {0.0f, 2.0f, 5.0f};
     frame.camera.lookAt({0.0f, 0.0f, 0.0f});
     context.renderer->render(frame);
@@ -140,7 +151,7 @@ TEST_CASE("Renderer draws primitives with shaders that use includes", "[gpu][ren
     renderFrame(context, draws);
     renderFrame(context, draws);
     renderFrame(context, {});
-    renderFrame(context, draws, 200, 120); // Resizes the scene target.
+    renderFrame(context, draws, {.width = 200, .height = 120}); // Resizes the scene target.
 
     CHECK(capture.countAtLeast(rm::LogLevel::Error) == 0);
 }
@@ -160,14 +171,34 @@ TEST_CASE("Renderer draws the floor grid over and without scene objects", "[gpu]
     const std::array draws{rm::DrawItem{*plane, material, glm::mat4(1.0f)},
                            rm::DrawItem{*cube, material, glm::translate(glm::mat4(1.0f), {0.0f, 0.5f, 0.0f})}};
 
-    renderFrame(context, draws, 320, 240, rm::GridSettings{});
-    renderFrame(context, {}, 320, 240, rm::GridSettings{.cellSize = 0.5f, .majorLineEvery = 1, .fadeDistance = 5.0f});
+    renderFrame(context, draws, {.grid = rm::GridSettings{}});
+    renderFrame(context, {}, {.grid = rm::GridSettings{.cellSize = 0.5f, .majorLineEvery = 1, .fadeDistance = 5.0f}});
     renderFrame(context, draws); // Grid switched off again.
 
     CHECK(capture.countAtLeast(rm::LogLevel::Error) == 0);
 }
 
-TEST_CASE("A missing grid shader disables the grid with one error", "[gpu][renderer]")
+TEST_CASE("Renderer draws the sky behind objects and under the grid", "[gpu][renderer]")
+{
+    const rm::test::LogCapture capture;
+    GpuContext context = createContext();
+
+    const auto shader = context.renderer->loadShader("Debug/NormalShaded");
+    const auto cube = context.renderer->createMesh(rm::primitives::cube());
+    REQUIRE(shader.has_value());
+    REQUIRE(cube.has_value());
+    const std::array draws{rm::DrawItem{*cube, makeMaterial(context, {.shader = *shader}), glm::mat4(1.0f)}};
+
+    renderFrame(context, draws, {.grid = rm::GridSettings{}, .sky = rm::SkySettings{}});
+    renderFrame(context, {}, {.sky = rm::SkySettings{.sunDirection = {0.0f, -0.3f, 1.0f}, .haze = 0.0f}}); // night
+    renderFrame(context, draws,
+                {.width = 160, .height = 90, .sky = rm::SkySettings{.sunDirection = {1.0f, 0.02f, 0.0f}}});
+    renderFrame(context, draws); // Sky switched off again.
+
+    CHECK(capture.countAtLeast(rm::LogLevel::Error) == 0);
+}
+
+TEST_CASE("Missing grid and sky shaders disable those passes with one error each", "[gpu][renderer]")
 {
     const rm::test::TemporaryDirectory emptyShaders;
     const rm::test::LogCapture capture;
@@ -175,9 +206,9 @@ TEST_CASE("A missing grid shader disables the grid with one error", "[gpu][rende
 
     for (int frame = 0; frame < 3; ++frame)
     {
-        renderFrame(context, {}, 320, 240, rm::GridSettings{});
+        renderFrame(context, {}, {.grid = rm::GridSettings{}, .sky = rm::SkySettings{}});
     }
-    CHECK(countErrors(capture, "Renderer") == 1);
+    CHECK(countErrors(capture, "Renderer") == 2);
     CHECK(countErrors(capture, "GL") == 0);
 }
 

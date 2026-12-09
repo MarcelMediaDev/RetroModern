@@ -28,7 +28,7 @@ protected:
 
 private:
     PrimitiveShowcase m_showcase;
-    bool m_alternateBackground = false;
+    bool m_showSky = true;
 };
 
 } // namespace rm

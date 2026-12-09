@@ -11,17 +11,11 @@
 
 #include "Engine/Core/Log.h"
 
-#include <glm/gtc/color_space.hpp>
-
 namespace rm
 {
 
 namespace
 {
-
-// Display (sRGB) colours; converted to linear before use.
-constexpr glm::vec4 kBackgroundSrgb{0.08f, 0.08f, 0.1f, 1.0f};
-constexpr glm::vec4 kAlternateBackgroundSrgb{0.18f, 0.12f, 0.24f, 1.0f};
 
 ApplicationDesc runtimeDesc()
 {
@@ -43,10 +37,10 @@ Result<void> RuntimeApplication::onInit()
     InputMap& map = input().map();
     map.bindAction("Quit", Key::Escape);
     map.bindAction("Quit", GamepadButton::Back);
-    map.bindAction("ToggleBackground", Key::Space);
-    map.bindAction("ToggleBackground", GamepadButton::South);
+    map.bindAction("ToggleSky", Key::Space);
+    map.bindAction("ToggleSky", GamepadButton::South);
 
-    RM_LOG_INFO("Runtime", "Press Space (or gamepad A/Cross) to toggle the background, Escape to quit");
+    RM_LOG_INFO("Runtime", "Press Space (or gamepad A/Cross) to toggle the sky, Escape to quit");
     return m_showcase.create(renderer());
 }
 
@@ -57,17 +51,20 @@ void RuntimeApplication::onUpdate(float deltaSeconds)
     {
         requestQuit();
     }
-    if (input().wasActionPressed("ToggleBackground"))
+    if (input().wasActionPressed("ToggleSky"))
     {
-        m_alternateBackground = !m_alternateBackground;
-        setClearColor(glm::convertSRGBToLinear(m_alternateBackground ? kAlternateBackgroundSrgb : kBackgroundSrgb));
-        RM_LOG_INFO("Runtime", "Background toggled");
+        m_showSky = !m_showSky;
+        RM_LOG_INFO("Runtime", "Sky {}", m_showSky ? "shown" : "hidden (plain background, neutral light)");
     }
 }
 
 void RuntimeApplication::onRender(FrameView& frame)
 {
     m_showcase.buildFrame(frame);
+    if (!m_showSky)
+    {
+        frame.sky.reset();
+    }
 }
 
 } // namespace rm

@@ -5,8 +5,8 @@
 //  Date:        2026-12-09
 //  File:        Engine/Application/PrimitiveShowcase.h
 //  Description: Temporary Phase 2 render check: a white floor with the reference grid, a cube, sphere and cylinder
-//               seen by a slowly orbiting camera, drawn through the public renderer API. Used by the editor and
-//               runtime until scenes exist (Phase 4), then removed.
+//               under the procedural sky, seen by a slowly orbiting camera, drawn through the public renderer API. Used
+//               by the editor and runtime until scenes exist (Phase 4), then removed.
 // =====================================================================================================================
 
 #pragma once
@@ -26,7 +26,7 @@ class PrimitiveShowcase
 public:
     [[nodiscard]] Result<void> create(Renderer& renderer);
     void update(float deltaSeconds);
-    // Sets the camera, draw list and grid of `frame`. The draw list refers to this object, which must outlive the
+    // Sets the camera, draw list, grid and sky of `frame`. The draw list refers to this object, which must outlive the
     // frame.
     void buildFrame(FrameView& frame) const;
 

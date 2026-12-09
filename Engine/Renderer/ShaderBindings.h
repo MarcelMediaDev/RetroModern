@@ -29,16 +29,17 @@ inline constexpr uint32_t kAttribUv = 2;
 inline constexpr uint32_t kAttribColor = 3;
 
 // Uniform blocks (std140). Frame: camera matrices, set once per frame. Object: per-draw transforms.
-// Material: per-material parameters. Grid: floor grid settings, set once per frame when a grid is drawn.
+// Material: per-material parameters. Grid and Sky: their settings, set once per frame when they are drawn.
 inline constexpr uint32_t kUniformBlockFrame = 0;
 inline constexpr uint32_t kUniformBlockObject = 1;
 inline constexpr uint32_t kUniformBlockMaterial = 2;
 inline constexpr uint32_t kUniformBlockGrid = 3;
+inline constexpr uint32_t kUniformBlockSky = 4;
 
 // Texture units.
 inline constexpr uint32_t kTextureBaseColor = 0;
 
-inline constexpr std::array<Define, 9> kDefines = {{
+inline constexpr std::array<Define, 10> kDefines = {{
     {"RM_ATTRIB_POSITION", kAttribPosition},
     {"RM_ATTRIB_NORMAL", kAttribNormal},
     {"RM_ATTRIB_UV", kAttribUv},
@@ -47,6 +48,7 @@ inline constexpr std::array<Define, 9> kDefines = {{
     {"RM_UBO_OBJECT", kUniformBlockObject},
     {"RM_UBO_MATERIAL", kUniformBlockMaterial},
     {"RM_UBO_GRID", kUniformBlockGrid},
+    {"RM_UBO_SKY", kUniformBlockSky},
     {"RM_TEX_BASE_COLOR", kTextureBaseColor},
 }};
 
