@@ -6,7 +6,7 @@ A custom 3D game engine and editor that combines authentic PlayStation-era visua
 
 ## Status
 
-RetroModern has finished **Phase 1 (core application)** and the first part of **Phase 2 (renderer foundation)**. Both executables open an OpenGL 4.5 window and show a checkered floor, cube, sphere and cylinder seen by a slowly orbiting camera, with colour-correct materials and textures; keyboard, mouse and gamepad input work through named actions. There is no lighting or sky yet (rest of Phase 2), the editor has **no user interface yet** (Phase 5), and there are no scenes or asset loading yet (Phases 4–6). See [ROADMAP.md](ROADMAP.md) for what exists and what is planned, and [ENGINE_ARCHITECTURE.md](ENGINE_ARCHITECTURE.md) for how the engine is organised.
+RetroModern has finished **Phase 1 (core application)** and the first part of **Phase 2 (renderer foundation)**. Both executables open an OpenGL 4.5 window and show a white floor with a grey grid, a cube, sphere and cylinder seen by a slowly orbiting camera, with colour-correct materials and textures; keyboard, mouse and gamepad input work through named actions. There is no lighting or sky yet (rest of Phase 2), the editor has **no user interface yet** (Phase 5), and there are no scenes or asset loading yet (Phases 4–6). See [ROADMAP.md](ROADMAP.md) for what exists and what is planned, and [ENGINE_ARCHITECTURE.md](ENGINE_ARCHITECTURE.md) for how the engine is organised.
 
 ## Requirements (Windows 10/11, x64)
 

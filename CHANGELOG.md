@@ -27,8 +27,9 @@ All notable changes to RetroModern are documented here. The format follows [Keep
 - Built-in primitive meshes: cube, plane, sphere and cylinder, with normals and UVs.
 - Shaders can use `#include "Common/File.glsl"`. A shader with an error is logged with its file and line and draws in magenta instead of stopping the program.
 - The editor and runtime now show a primitive showcase (a floor, cube, sphere and cylinder seen by an orbiting camera).
-- Materials (shader, base colour, optional texture, one- or two-sided) and textures created from pixel data. The showcase floor uses a checker texture.
+- Materials (shader, base colour, optional texture, one- or two-sided) and textures created from pixel data.
 - Colour-correct rendering: the scene is drawn in linear colour into an sRGB target with 32-bit floating-point depth, then shown in the window.
+- Floor grid: a frame can request a smooth, endless-looking reference grid on the ground with minor and major lines that fade with distance (`FrameView::grid`). The showcase now shows a white floor with a grey grid.
 
 ### Changed
 

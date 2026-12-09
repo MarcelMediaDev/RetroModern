@@ -6,7 +6,7 @@
 //  File:        Engine/Renderer/Backend/OpenGL/GLRenderer.cpp
 //  Description: OpenGL 4.5 implementation of rm::Renderer: function loading, device checks, debug output,
 //               mesh, shader (with the error-shader fallback), texture and material resources, uniform buffers,
-//               the sRGB / float-depth scene target and frame rendering.
+//               the sRGB / float-depth scene target and frame rendering (opaque draws, then the floor grid).
 // =====================================================================================================================
 
 #include "Engine/Renderer/Renderer.h"
@@ -63,6 +63,20 @@ struct MaterialUniforms
     glm::vec4 baseColor;
 };
 static_assert(sizeof(MaterialUniforms) == 16);
+
+// std140 mirror of Shaders/Common/Grid.glsl.
+struct GridUniforms
+{
+    glm::vec4 minorColor;
+    glm::vec4 majorColor;
+    float cellSize;
+    float majorEvery;
+    float fadeDistance;
+    float padding;
+};
+static_assert(sizeof(GridUniforms) == 48);
+
+constexpr std::string_view kGridShaderName = "Environment/Grid";
 
 // Minimal built-in shader used when a shader fails to build, so mistakes show up as magenta objects instead of
 // missing ones. Kept in C++ so it works even when the shader folder is broken.
@@ -243,6 +257,11 @@ std::size_t alignUp(std::size_t value, std::size_t alignment)
     return (value + alignment - 1) / alignment * alignment;
 }
 
+bool isValid(const GridSettings& grid)
+{
+    return grid.cellSize > 0.0f && grid.majorLineEvery >= 1 && grid.fadeDistance > 0.0f;
+}
+
 } // namespace
 
 struct Renderer::Impl
@@ -264,6 +283,13 @@ struct Renderer::Impl
     gl::GLBuffer objectUniforms;
     std::size_t objectUniformCapacity = 0;
     std::size_t objectUniformStride = 0;
+
+    // Loaded on the first frame that requests a grid. Unavailable when its files are missing (logged once).
+    ShaderHandle gridShader;
+    bool gridShaderUnavailable = false;
+    gl::GLBuffer gridUniforms;
+    // Core profile draws need a bound vertex array even when the vertex shader reads no attributes.
+    gl::GLVertexArray emptyVertexArray;
 
     // Reused every frame so steady-state rendering does not allocate.
     std::vector<uint32_t> drawOrder;
@@ -310,7 +336,9 @@ struct Renderer::Impl
         sceneTarget.height = height;
     }
 
+    void uploadFrameUniforms(const FrameView& frame);
     void drawItems(const FrameView& frame);
+    void drawGrid(const GridSettings& grid);
 
     void reserveObjectUniforms(std::size_t drawCount)
     {
@@ -372,6 +400,11 @@ Result<std::unique_ptr<Renderer>> Renderer::create(const RendererDesc& desc)
     impl->objectUniformStride =
         alignUp(sizeof(ObjectUniforms), static_cast<std::size_t>(std::max(uniformAlignment, 1)));
     impl->frameUniforms = gl::createDynamicBuffer(sizeof(FrameUniforms), "Frame uniforms");
+    impl->gridUniforms = gl::createDynamicBuffer(sizeof(GridUniforms), "Grid uniforms");
+    GLuint emptyVertexArray = 0;
+    glCreateVertexArrays(1, &emptyVertexArray);
+    impl->emptyVertexArray = gl::GLVertexArray(emptyVertexArray);
+    gl::setObjectLabel(GL_VERTEX_ARRAY, emptyVertexArray, "Empty vertex array");
 
     glGetIntegerv(GL_MAX_TEXTURE_SIZE, &impl->maxTextureSize);
     impl->whiteTexture =
@@ -552,7 +585,30 @@ void Renderer::render(const FrameView& frame)
     constexpr float kFarDepth = 0.0f;
     glClearNamedFramebufferfv(sceneFramebuffer, GL_DEPTH, 0, &kFarDepth);
 
+    impl.uploadFrameUniforms(frame);
     impl.drawItems(frame);
+
+    if (frame.grid)
+    {
+        const bool validGrid = isValid(*frame.grid);
+        RM_ASSERT(validGrid, "Grid settings need a positive cell size and fade distance and majorLineEvery >= 1");
+        if (validGrid && !impl.gridShader.isValid() && !impl.gridShaderUnavailable)
+        {
+            if (const Result<ShaderHandle> shader = loadShader(kGridShaderName))
+            {
+                impl.gridShader = *shader;
+            }
+            else
+            {
+                RM_LOG_ERROR("Renderer", "{}\nThe floor grid is disabled.", shader.error().message);
+                impl.gridShaderUnavailable = true;
+            }
+        }
+        if (validGrid && impl.gridShader.isValid())
+        {
+            impl.drawGrid(*frame.grid);
+        }
+    }
 
     // Copy the already-encoded sRGB values unchanged into the window's back buffer.
     glDisable(GL_FRAMEBUFFER_SRGB);
@@ -563,18 +619,21 @@ void Renderer::render(const FrameView& frame)
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
 }
 
-void Renderer::Impl::drawItems(const FrameView& frame)
+void Renderer::Impl::uploadFrameUniforms(const FrameView& frame)
 {
-    glEnable(GL_DEPTH_TEST);
-    glDepthFunc(GL_GREATER);
-    glFrontFace(GL_CCW);
-
     const float aspectRatio = static_cast<float>(frame.width) / static_cast<float>(frame.height);
     const glm::mat4 view = frame.camera.viewMatrix();
     const glm::mat4 projection = frame.camera.projectionMatrix(aspectRatio);
     const FrameUniforms frameData{view, projection, projection * view, glm::vec4(frame.camera.position, 1.0f)};
     glNamedBufferSubData(frameUniforms.id(), 0, sizeof(FrameUniforms), &frameData);
     glBindBufferBase(GL_UNIFORM_BUFFER, shader_bindings::kUniformBlockFrame, frameUniforms.id());
+}
+
+void Renderer::Impl::drawItems(const FrameView& frame)
+{
+    glEnable(GL_DEPTH_TEST);
+    glDepthFunc(GL_GREATER);
+    glFrontFace(GL_CCW);
 
     drawOrder.clear();
     for (uint32_t index = 0; index < frame.draws.size(); ++index)
@@ -635,6 +694,45 @@ void Renderer::Impl::drawItems(const FrameView& frame)
                           static_cast<GLintptr>(slot * objectUniformStride), sizeof(ObjectUniforms));
         glDrawElements(GL_TRIANGLES, mesh.indexCount, GL_UNSIGNED_INT, nullptr);
     }
+}
+
+void Renderer::Impl::drawGrid(const GridSettings& grid)
+{
+    const gl::GLProgram& program = shaders[gridShader.index].program;
+    if (!program)
+    {
+        return; // The build error was logged when the shader loaded.
+    }
+
+    const GridUniforms gridData{
+        .minorColor = grid.minorLineColor,
+        .majorColor = grid.majorLineColor,
+        .cellSize = grid.cellSize,
+        .majorEvery = static_cast<float>(grid.majorLineEvery),
+        .fadeDistance = grid.fadeDistance,
+        .padding = 0.0f,
+    };
+    glNamedBufferSubData(gridUniforms.id(), 0, sizeof(GridUniforms), &gridData);
+    glBindBufferBase(GL_UNIFORM_BUFFER, shader_bindings::kUniformBlockGrid, gridUniforms.id());
+
+    // Tested against the scene depth but not written, so objects hide the grid and later passes ignore it. The
+    // offset pulls the grid towards the camera (larger depth under reverse-Z) so a floor at Y = 0 does not fight it.
+    glEnable(GL_DEPTH_TEST);
+    glDepthFunc(GL_GREATER);
+    glDepthMask(GL_FALSE);
+    glEnable(GL_POLYGON_OFFSET_FILL);
+    glPolygonOffset(1.0f, 1.0f);
+    glDisable(GL_CULL_FACE);
+    glEnable(GL_BLEND);
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+
+    glUseProgram(program.id());
+    glBindVertexArray(emptyVertexArray.id());
+    glDrawArrays(GL_TRIANGLES, 0, 6);
+
+    glDisable(GL_BLEND);
+    glDisable(GL_POLYGON_OFFSET_FILL);
+    glDepthMask(GL_TRUE);
 }
 
 } // namespace rm

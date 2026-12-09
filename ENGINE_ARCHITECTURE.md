@@ -1,6 +1,6 @@
 # RetroModern — Engine Architecture
 
-> Status: **Phase 2 — renderer foundation in progress** (slices 1–2 of 6: shaders, camera, primitives, materials, textures, depth target). Sections marked *(planned)* describe approved design that is not implemented yet.
+> Status: **Phase 2 — renderer foundation in progress** (slices 1–3 of 6: shaders, camera, primitives, materials, textures, depth target, floor grid). Sections marked *(planned)* describe approved design that is not implemented yet.
 > This document describes the code as it is or as it has been approved. Update it in the same change as any structural change.
 
 ## 1. Goals
@@ -57,7 +57,7 @@ Dependencies point downward only. The runtime executable never links editor code
 |---|---|---|---|---|---|
 | `rm_core` | **exists** | static | Logging (console + file sink), assertions, `Result`/`Error`, GUID, frame clock, fixed-step accumulator, text file reading. Later: config, events, jobs | — | — |
 | `rm_platform` | **exists** | static | SDL3 window, OpenGL 4.5 context, event pump, input (`Engine/Input`: state, action map, SDL translation), discrete-GPU exports | `rm_core`, GLM | SDL3 |
-| `rm_renderer` | **exists** (Phase 2 in progress) | static | Renderer API (`FrameView`, camera, primitives), OpenGL backend (RAII objects, shader preprocessor with includes, error-shader fallback, meshes, uniform buffers). Later: materials, lighting, shadows, sky, retro effects, diagnostics | `rm_core`, GLM | glad |
+| `rm_renderer` | **exists** (Phase 2 in progress) | static | Renderer API (`FrameView`, camera, primitives, materials, textures, floor grid), OpenGL backend (RAII objects, shader preprocessor with includes, error-shader fallback, meshes, textures, materials, uniform buffers, sRGB / float-depth scene target, grid pass). Later: lighting, shadows, sky, retro effects, diagnostics | `rm_core`, GLM | glad |
 | `rm_engine` | **exists** (partial) | static | Now: `Application` lifecycle and the temporary `PrimitiveShowcase`. Phase 4+: scene, ECS/GameObject, component registry, serialization, assets/resources, physics, audio, scripting, runtime UI, animation | `rm_core`, `rm_platform`, `rm_renderer`; later EnTT | Later: nlohmann/json, stb_image, fastgltf, tinyobjloader, Jolt, miniaudio, Lua + sol2 |
 | `rm_gameplay` | Phase 8+ | static | Player controllers, interaction, smartphone, computer, game UI | `rm_engine` | — |
 | `RetroModernRuntime` | **exists** | exe | `Runtime/Application`. Now: primitive showcase. Later: loads a packaged project | `rm_engine` (`rm_gameplay` from Phase 8) | — |
@@ -80,14 +80,15 @@ Targets are created in the phase that gives them real content, so no empty place
 
 ## 6. Renderer design *(partially implemented)*
 
-Implemented (Phase 2, slices 1–2):
+Implemented (Phase 2, slices 1–3):
 
 - Public API is backend-neutral. OpenGL 4.5 (DSA) lives in `Engine/Renderer/Backend/OpenGL/`.
-- Each frame the application fills a plain-data `FrameView` (size, clear colour, `Camera`, a span of `DrawItem{mesh, material, transform}`) and calls `Renderer::render()`. The renderer keeps nothing from it, sorts draws by shader, material, then mesh, and has no knowledge of ECS. Lights and environment will be added to `FrameView` by their slices.
+- Each frame the application fills a plain-data `FrameView` (size, clear colour, `Camera`, a span of `DrawItem{mesh, material, transform}`, optional `GridSettings`) and calls `Renderer::render()`. The renderer keeps nothing from it, sorts draws by shader, material, then mesh, and has no knowledge of ECS. Lights and environment will be added to `FrameView` by their slices.
 - Materials are data (`MaterialDesc`: shader, linear base colour, optional base-colour texture, cull mode) with an immutable per-material uniform buffer. Textures are RGBA8 with a full mip chain, sRGB or linear; a built-in 1x1 white texture stands in when a material has none. One shared sampler (linear, mipmapped, repeat) until Phase 3 adds filtering settings.
 - Colour: linear workflow. The scene is drawn into an offscreen target (`GL_SRGB8_ALPHA8` colour + `GL_DEPTH_COMPONENT32F` depth, resized with the frame) with `GL_FRAMEBUFFER_SRGB` enabled, then blitted unchanged to the window.
 - Uniform data: a per-frame block (camera matrices), a per-draw block (model and normal matrices) and a per-material block. All per-draw blocks of a frame are uploaded in one buffer update and bound with `glBindBufferRange`; the buffer grows when needed and is never shrunk.
 - Shaders: `#include "Path.glsl"` is resolved by the engine (paths relative to the shader folder, each file once) with `#line` mapping, and binding numbers are injected as defines. A shader that fails to preprocess, compile or link keeps its handle and draws with a built-in magenta error shader.
+- Floor grid: when `FrameView::grid` is set, after the draws the renderer draws one camera-centred quad on Y = 0 (generated from `gl_VertexID`) with the `Environment/Grid` shader. Lines are computed per pixel (anti-aliased, minor and major, faded where too dense and towards the fade distance), alpha-blended, depth-tested without depth writes and pulled forward with a polygon offset so a floor at Y = 0 does not fight it. Its settings go through a per-frame grid uniform block. The shader is loaded on first use; missing files disable the grid with one logged error.
 - Reverse-Z projection (`Camera::projectionMatrix`) with `glClipControl(GL_LOWER_LEFT, GL_ZERO_TO_ONE)`, depth cleared to 0 and `GL_GREATER`. Back faces (clockwise) are culled.
 - The scene target currently matches the window size; Phase 3 makes it the low internal-resolution target and replaces the blit with the upscale pass.
 
@@ -182,3 +183,4 @@ None at present. New ones are listed in `ROADMAP.md` under the current phase unt
 | 2026-12-09 | Shader compile/link/include errors fall back to the error shader; a missing `.vert`/`.frag` file is still a `NotFound` error | Authoring mistakes stay visible without crashing; a missing file is a deployment problem the caller must see | Fail on every error; fall back on every error |
 | 2026-12-09 | *(approved by user)* Renderer API adds `createTexture(TextureData)` and `createMaterial(MaterialDesc)`; `DrawItem` names a material instead of a shader | Materials are data (shader + parameters + texture + cull mode); Phase 6 only adds loading them from files | Keep the shader in `DrawItem` beside the material |
 | 2026-12-09 | *(approved by user)* Linear colour workflow: colours given to the renderer are linear, colour textures are sRGB and decoded on sampling, the scene target is sRGB-encoded | Correct lighting and blending; retro looks come from the Phase 3 effects, not from wrong maths | Work directly in display (gamma) space |
+| 2026-12-09 | *(approved by user)* The floor grid is a renderer-drawn overlay requested per frame through `std::optional<GridSettings> FrameView::grid`, drawn in the scene pass (it needs the scene depth) | Editor viewports can show it and the runtime can omit it without scene objects faking it; settings stay plain data | A grid shader used as the floor's material with hard-coded parameters |

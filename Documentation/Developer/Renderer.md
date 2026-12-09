@@ -1,6 +1,6 @@
 # Renderer: frames, cameras, meshes, materials and shaders
 
-This page explains how to draw 3D objects with the renderer as it exists after the second slice of Phase 2. Lighting, the floor grid and the sky are not available yet, and textures cannot be loaded from image files until the asset pipeline (Phase 6). See `ROADMAP.md`.
+This page explains how to draw 3D objects with the renderer as it exists after the third slice of Phase 2. Lighting and the sky are not available yet, and textures cannot be loaded from image files until the asset pipeline (Phase 6). See `ROADMAP.md`.
 
 ## Overview
 
@@ -10,26 +10,23 @@ Once per frame, the application describes what to draw in a `FrameView`:
 
 - the window size and background (clear) colour, filled in by `rm::Application`;
 - a `Camera`: position, rotation, field of view and near/far distances;
-- a list of `DrawItem`s, each a mesh (the shape), a material (how its surface looks) and a transform matrix (where the object is, how it is rotated and scaled).
+- a list of `DrawItem`s, each a mesh (the shape), a material (how its surface looks) and a transform matrix (where the object is, how it is rotated and scaled);
+- optionally, a floor grid (see below).
 
 The renderer draws the list, sorted by shader, material and mesh, with depth testing (nearer objects hide farther ones) and back-face culling (the inside of closed shapes is not drawn, unless the material is two-sided).
 
 ## Example
 
-From `Engine/Application/PrimitiveShowcase.cpp`, which is what the editor and runtime currently show. First the shader and a texture:
+From `Engine/Application/PrimitiveShowcase.cpp`, which is what the editor and runtime currently show. First the shader:
 
 ```cpp
 const Result<ShaderHandle> shader = renderer.loadShader("Debug/NormalShaded");
 ```
 
-```cpp
-const Result<TextureHandle> checker = renderer.createTexture(checkerTexture());
-```
-
-Then one material per object. The floor uses the checker texture; the others only a colour:
+Then one material per object, here a white floor and coloured shapes:
 
 ```cpp
-MaterialDesc{.shader = *shader, .baseColor = glm::vec4(1.0f), .baseColorTexture = *checker},
+MaterialDesc{.shader = *shader, .baseColor = glm::vec4(1.0f)},
 MaterialDesc{.shader = *shader, .baseColor = fromSrgb(0.92f, 0.55f, 0.25f)},
 ```
 
@@ -54,10 +51,24 @@ void PrimitiveShowcase::buildFrame(FrameView& frame) const
 {
     frame.camera = m_camera;
     frame.draws = m_draws;
+    frame.grid = GridSettings{};
 }
 ```
 
 The draw list is a view (`std::span`) of memory owned by the caller, which must stay alive until `render()` returns.
+
+## Floor grid
+
+Setting `frame.grid` draws a reference grid on the ground plane (Y = 0) for that frame; leaving it empty draws none. The grid follows the camera, so it looks endless, and fades out towards `fadeDistance`. Objects hide it, and it is drawn over any floor at Y = 0 without flickering.
+
+| Field | Default | Meaning |
+|---|---|---|
+| `cellSize` | 1 m | Distance between minor lines (must be > 0) |
+| `majorLineEvery` | 10 | Every n-th line is a major line (1 makes every line major) |
+| `minorLineColor` / `majorLineColor` | light / dark grey | Linear colours; alpha is the line opacity |
+| `fadeDistance` | 50 m | Distance from the camera at which the grid has faded out (must be > 0) |
+
+Lines stay about one pixel wide at every distance and fade where they would be too dense to see. The grid is a helper for building and judging scale; once scenes exist, the editor viewport turns it on and the game runtime leaves it off.
 
 ## Cameras
 
@@ -93,6 +104,14 @@ A material (`MaterialDesc`) is plain data:
 
 A texture (`TextureData`) is a width, a height and `width * height * 4` bytes of RGBA pixels, starting with the **bottom** row. `createTexture` fails with a clear message if the sizes do not match. Textures are filtered smoothly and repeat outside the 0–1 UV range; pixel-sharp retro filtering arrives with the Phase 3 render settings.
 
+For example, a 2x2 grey texture on a material:
+
+```cpp
+const Result<TextureHandle> texture =
+    renderer.createTexture(TextureData{.width = 2, .height = 2, .pixels = std::vector<uint8_t>(2 * 2 * 4, 200)});
+MaterialDesc{.shader = *shader, .baseColorTexture = *texture};
+```
+
 ## Colour space
 
 The renderer works in **linear** colour, which makes lighting and blending mathematically correct. Colours you see on screen or pick in a colour picker are **sRGB** (display) colours. Convert them before giving them to the renderer:
@@ -125,4 +144,5 @@ Shaders live in `Engine/Renderer/Shaders/` and are copied next to each executabl
 - **`loadShader` returns `NotFound`.** The `.vert` or `.frag` file does not exist in the deployed `Shaders` folder. Check the name and rebuild.
 - **An object is missing.** Check that its triangles are counter-clockwise from the outside (clockwise faces are culled, unless the material uses `CullMode::None`) and that it is in front of the camera, between the near and far distances.
 - **Colours look washed out or too bright.** A display colour was passed without `glm::convertSRGBToLinear`, or a colour image was created with `srgb = false`.
+- **The grid does not appear.** The frame's `grid` is not set, or the log says the `Environment/Grid` shader files are missing from the deployed `Shaders` folder (the grid is then disabled until restart). A floor placed above Y = 0 hides the grid.
 - **`createMaterial` fails.** The shader or texture handle came from another renderer or was never created; check the error message.

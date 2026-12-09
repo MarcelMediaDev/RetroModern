@@ -2,7 +2,7 @@
 
 Checkboxes are ticked only for functionality that is implemented, built and verified.
 
-**Current milestone: Phase 2 — Renderer foundation** (Phases 0 and 1 complete; Phase 2 slices 1–2 of 6 done; next: floor grid).
+**Current milestone: Phase 2 — Renderer foundation** (Phases 0 and 1 complete; Phase 2 slices 1–3 of 6 done; next: procedural sky and sun).
 
 ## First functional milestone: The Sandbox
 
@@ -57,7 +57,7 @@ Built in six slices, one per task: (1) shaders, camera, meshes, primitives; (2) 
 - [x] GPU resource RAII wrappers, shader loading with includes and error fallback  *(sandbox)*
 - [x] Camera, meshes, primitives (cube, plane, sphere, cylinder)  *(sandbox)*
 - [x] Materials, textures, depth (reverse-Z)  *(sandbox)* — materials and textures are created from code; loading them from files is Phase 6
-- [ ] Floor grid  *(sandbox)*
+- [x] Floor grid  *(sandbox)*
 - [ ] Procedural sky + sun driving lighting  *(sandbox)*
 - [ ] Directional/point/spot lights, vertex and per-pixel lighting
 - [ ] Shadow maps
@@ -67,6 +67,8 @@ Built in six slices, one per task: (1) shaders, camera, meshes, primitives; (2) 
 Slice 1 notes: the editor and runtime show a temporary `PrimitiveShowcase` (floor, cube, sphere, cylinder, orbiting camera) shaded by the `Debug/NormalShaded` shader, which is debug shading, not lighting. It is removed when scenes exist (Phase 4). 68/68 tests pass in Debug and Release.
 
 Slice 2 notes: materials (shader, linear base colour, optional base-colour texture, cull mode) and RGBA8 textures with mipmaps; the scene renders into an sRGB colour + 32-bit float depth target that is copied to the window (verified by sampling a screen pixel: the background is exactly the expected sRGB value). Textures are sampled with linear filtering until Phase 3 makes filtering a setting. 69/69 tests pass in Debug and Release.
+
+Slice 3 notes: the frame can request a reference grid on Y = 0 (`FrameView::grid`: cell size, major-line interval, linear line colours, fade distance), drawn by the renderer over the scene and hidden behind objects. The showcase now has a plain white 40 m floor with the default grid in both executables; once scenes exist (Phase 4/5) only the editor viewport should request it. 71/71 tests pass in Debug and Release; the grid was checked visually in the running runtime.
 
 ## Phase 3 — Retro renderer
 

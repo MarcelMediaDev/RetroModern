@@ -5,7 +5,7 @@
 //  Date:        2026-12-09
 //  File:        Engine/Renderer/RenderTypes.h
 //  Description: Backend-neutral renderer vocabulary: resource handles, vertex and mesh data, the per-frame view
-//               (camera + draw list) and device information.
+//               (camera, draw list, optional grid) and device information.
 // =====================================================================================================================
 
 #pragma once
@@ -19,6 +19,7 @@
 
 #include <cstdint>
 #include <limits>
+#include <optional>
 #include <span>
 #include <string>
 #include <vector>
@@ -91,6 +92,19 @@ struct DrawItem
     glm::mat4 transform{1.0f};
 };
 
+// Reference grid on the ground plane (Y = 0), drawn over the scene's surfaces and hidden behind objects. It follows
+// the camera, so it appears endless and fades out towards `fadeDistance`.
+struct GridSettings
+{
+    float cellSize = 1.0f; // metres, > 0
+    // Every n-th line is a major line; 1 makes every line major.
+    uint32_t majorLineEvery = 10;
+    // Linear colours; alpha is the line opacity. Defaults are sRGB greys 0.55 and 0.35.
+    glm::vec4 minorLineColor{0.26f, 0.26f, 0.26f, 0.6f};
+    glm::vec4 majorLineColor{0.11f, 0.11f, 0.11f, 0.8f};
+    float fadeDistance = 50.0f; // metres from the camera, > 0
+};
+
 // Everything the renderer needs for one frame. Built by the application (later by scene systems); the renderer
 // keeps no reference to it after render() returns.
 struct FrameView
@@ -101,6 +115,8 @@ struct FrameView
     glm::vec4 clearColor{0.0f, 0.0f, 0.0f, 1.0f};
     Camera camera;
     std::span<const DrawItem> draws;
+    // No grid is drawn when empty.
+    std::optional<GridSettings> grid;
 };
 
 struct RendererInfo

@@ -6,7 +6,7 @@
 //  File:        Tests/Renderer/RendererGpuTests.cpp
 //  Description: GPU tests ([gpu]): create a hidden window with an OpenGL 4.5 debug context, start the renderer,
 //               load shaders (including the error-shader fallback), create meshes, textures and materials, and
-//               render frames without any driver errors.
+//               render frames (with and without the floor grid) without any driver errors.
 // =====================================================================================================================
 
 #include "Engine/Input/InputState.h"
@@ -22,6 +22,7 @@
 #include <algorithm>
 #include <array>
 #include <fstream>
+#include <optional>
 
 namespace
 {
@@ -62,11 +63,13 @@ rm::MaterialHandle makeMaterial(GpuContext& context, const rm::MaterialDesc& des
     return *material;
 }
 
-void renderFrame(GpuContext& context, std::span<const rm::DrawItem> draws, uint32_t width = 320, uint32_t height = 240)
+void renderFrame(GpuContext& context, std::span<const rm::DrawItem> draws, uint32_t width = 320, uint32_t height = 240,
+                 std::optional<rm::GridSettings> grid = std::nullopt)
 {
     rm::InputState input;
     context.platform->pollEvents(input);
-    rm::FrameView frame{.width = width, .height = height, .clearColor = {0.1f, 0.1f, 0.1f, 1.0f}, .draws = draws};
+    rm::FrameView frame{
+        .width = width, .height = height, .clearColor = {0.1f, 0.1f, 0.1f, 1.0f}, .draws = draws, .grid = grid};
     frame.camera.position = {0.0f, 2.0f, 5.0f};
     frame.camera.lookAt({0.0f, 0.0f, 0.0f});
     context.renderer->render(frame);
@@ -140,6 +143,42 @@ TEST_CASE("Renderer draws primitives with shaders that use includes", "[gpu][ren
     renderFrame(context, draws, 200, 120); // Resizes the scene target.
 
     CHECK(capture.countAtLeast(rm::LogLevel::Error) == 0);
+}
+
+TEST_CASE("Renderer draws the floor grid over and without scene objects", "[gpu][renderer]")
+{
+    const rm::test::LogCapture capture;
+    GpuContext context = createContext();
+
+    const auto shader = context.renderer->loadShader("Debug/NormalShaded");
+    const auto plane = context.renderer->createMesh(rm::primitives::plane(10.0f, 2));
+    const auto cube = context.renderer->createMesh(rm::primitives::cube());
+    REQUIRE(shader.has_value());
+    REQUIRE(plane.has_value());
+    REQUIRE(cube.has_value());
+    const rm::MaterialHandle material = makeMaterial(context, {.shader = *shader});
+    const std::array draws{rm::DrawItem{*plane, material, glm::mat4(1.0f)},
+                           rm::DrawItem{*cube, material, glm::translate(glm::mat4(1.0f), {0.0f, 0.5f, 0.0f})}};
+
+    renderFrame(context, draws, 320, 240, rm::GridSettings{});
+    renderFrame(context, {}, 320, 240, rm::GridSettings{.cellSize = 0.5f, .majorLineEvery = 1, .fadeDistance = 5.0f});
+    renderFrame(context, draws); // Grid switched off again.
+
+    CHECK(capture.countAtLeast(rm::LogLevel::Error) == 0);
+}
+
+TEST_CASE("A missing grid shader disables the grid with one error", "[gpu][renderer]")
+{
+    const rm::test::TemporaryDirectory emptyShaders;
+    const rm::test::LogCapture capture;
+    GpuContext context = createContext(emptyShaders.path());
+
+    for (int frame = 0; frame < 3; ++frame)
+    {
+        renderFrame(context, {}, 320, 240, rm::GridSettings{});
+    }
+    CHECK(countErrors(capture, "Renderer") == 1);
+    CHECK(countErrors(capture, "GL") == 0);
 }
 
 TEST_CASE("Renderer validates textures and materials", "[gpu][renderer]")

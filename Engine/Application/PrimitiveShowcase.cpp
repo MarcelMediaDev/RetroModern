@@ -32,30 +32,12 @@ constexpr float kOrbitRadius = 7.0f;
 constexpr float kOrbitHeight = 3.5f;
 constexpr float kOrbitSpeed = 0.25f; // radians per second
 constexpr float kSpinSpeed = 0.8f;   // radians per second
-
-constexpr uint32_t kCheckerSize = 64;
-constexpr uint32_t kCheckerCell = 8;
+constexpr float kFloorSize = 40.0f;  // metres
 
 // Material colours are linear; these are picked as display (sRGB) colours.
 glm::vec4 fromSrgb(float red, float green, float blue)
 {
     return glm::convertSRGBToLinear(glm::vec4(red, green, blue, 1.0f));
-}
-
-TextureData checkerTexture()
-{
-    TextureData texture{.width = kCheckerSize, .height = kCheckerSize};
-    texture.pixels.reserve(static_cast<std::size_t>(kCheckerSize) * kCheckerSize * 4);
-    for (uint32_t y = 0; y < kCheckerSize; ++y)
-    {
-        for (uint32_t x = 0; x < kCheckerSize; ++x)
-        {
-            const bool light = ((x / kCheckerCell) + (y / kCheckerCell)) % 2 == 0;
-            const uint8_t value = light ? 168 : 120;
-            texture.pixels.insert(texture.pixels.end(), {value, value, value, 255});
-        }
-    }
-    return texture;
 }
 
 } // namespace
@@ -67,20 +49,15 @@ Result<void> PrimitiveShowcase::create(Renderer& renderer)
     {
         return std::unexpected(shader.error());
     }
-    const Result<TextureHandle> checker = renderer.createTexture(checkerTexture());
-    if (!checker)
-    {
-        return std::unexpected(checker.error());
-    }
 
     const std::array<MeshData, 4> meshes = {
-        primitives::plane(10.0f, 10),
+        primitives::plane(kFloorSize, 8),
         primitives::cube(1.0f),
         primitives::sphere(0.75f, 16, 12),
         primitives::cylinder(0.5f, 1.5f, 12),
     };
     const std::array<MaterialDesc, 4> materials = {
-        MaterialDesc{.shader = *shader, .baseColor = glm::vec4(1.0f), .baseColorTexture = *checker},
+        MaterialDesc{.shader = *shader, .baseColor = glm::vec4(1.0f)},
         MaterialDesc{.shader = *shader, .baseColor = fromSrgb(0.92f, 0.55f, 0.25f)},
         MaterialDesc{.shader = *shader, .baseColor = fromSrgb(0.35f, 0.55f, 0.95f)},
         MaterialDesc{.shader = *shader, .baseColor = fromSrgb(0.4f, 0.8f, 0.45f)},
@@ -124,6 +101,7 @@ void PrimitiveShowcase::buildFrame(FrameView& frame) const
 {
     frame.camera = m_camera;
     frame.draws = m_draws;
+    frame.grid = GridSettings{};
 }
 
 } // namespace rm
