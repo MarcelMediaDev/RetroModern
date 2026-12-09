@@ -34,6 +34,12 @@ constexpr float kOrbitSpeed = 0.25f; // radians per second
 constexpr float kSpinSpeed = 0.8f;   // radians per second
 constexpr float kFloorSize = 40.0f;  // metres
 
+constexpr std::size_t kWarmLight = 0;
+constexpr std::size_t kSpotLight = 1;
+constexpr float kSpotOrbitRadius = 3.0f;
+constexpr float kSpotHeight = 4.0f;
+constexpr float kSpotOrbitSpeed = 0.6f; // radians per second
+
 // Material colours are linear; these are picked as display (sRGB) colours.
 glm::vec4 fromSrgb(float red, float green, float blue)
 {
@@ -44,14 +50,15 @@ glm::vec4 fromSrgb(float red, float green, float blue)
 
 Result<void> PrimitiveShowcase::create(Renderer& renderer)
 {
-    const Result<ShaderHandle> shader = renderer.loadShader("Debug/NormalShaded");
+    const Result<ShaderHandle> shader = renderer.loadShader("Lit/Standard");
     if (!shader)
     {
         return std::unexpected(shader.error());
     }
 
     const std::array<MeshData, 4> meshes = {
-        primitives::plane(kFloorSize, 8),
+        // One vertex per metre, so per-vertex lighting can show the light pools.
+        primitives::plane(kFloorSize, static_cast<uint32_t>(kFloorSize)),
         primitives::cube(1.0f),
         primitives::sphere(0.75f, 16, 12),
         primitives::cylinder(0.5f, 1.5f, 12),
@@ -76,6 +83,19 @@ Result<void> PrimitiveShowcase::create(Renderer& renderer)
         }
         m_draws[index] = DrawItem{*mesh, *material, glm::mat4(1.0f)};
     }
+
+    m_lights[kWarmLight] = Light{.type = LightType::Point,
+                                 .position = {0.0f, 1.2f, 1.6f},
+                                 .color = fromSrgb(1.0f, 0.6f, 0.3f),
+                                 .intensity = 12.0f,
+                                 .range = 8.0f};
+    m_lights[kSpotLight] = Light{.type = LightType::Spot,
+                                 .direction = {0.0f, -1.0f, 0.0f},
+                                 .color = fromSrgb(0.6f, 0.8f, 1.0f),
+                                 .intensity = 60.0f,
+                                 .range = 10.0f,
+                                 .innerConeAngle = 0.3f,
+                                 .outerConeAngle = 0.45f};
     update(0.0f);
     return {};
 }
@@ -92,6 +112,9 @@ void PrimitiveShowcase::update(float deltaSeconds)
     m_draws[kCylinder].transform =
         glm::rotate(glm::translate(glm::mat4(1.0f), {2.2f, 0.75f, 0.0f}), -time * kSpinSpeed, up);
 
+    m_lights[kSpotLight].position = {kSpotOrbitRadius * std::sin(time * kSpotOrbitSpeed), kSpotHeight,
+                                     kSpotOrbitRadius * std::cos(time * kSpotOrbitSpeed)};
+
     const float angle = time * kOrbitSpeed;
     m_camera.position = {kOrbitRadius * std::sin(angle), kOrbitHeight, kOrbitRadius * std::cos(angle)};
     m_camera.lookAt({0.0f, 0.5f, 0.0f});
@@ -103,6 +126,7 @@ void PrimitiveShowcase::buildFrame(FrameView& frame) const
     frame.draws = m_draws;
     frame.grid = GridSettings{};
     frame.sky = SkySettings{};
+    frame.lights = m_lights;
 }
 
 } // namespace rm

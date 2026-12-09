@@ -1,6 +1,6 @@
 # Renderer: frames, cameras, meshes, materials and shaders
 
-This page explains how to draw 3D objects with the renderer as it exists after the fourth slice of Phase 2. Light sources (lamps, spotlights) and shadows are not available yet, and textures cannot be loaded from image files until the asset pipeline (Phase 6). See `ROADMAP.md`.
+This page explains how to draw 3D objects with the renderer as it exists after the fifth slice of Phase 2. Shadows are not available yet, and textures cannot be loaded from image files until the asset pipeline (Phase 6). See `ROADMAP.md`.
 
 ## Overview
 
@@ -11,7 +11,7 @@ Once per frame, the application describes what to draw in a `FrameView`:
 - the window size and background (clear) colour, filled in by `rm::Application`;
 - a `Camera`: position, rotation, field of view and near/far distances;
 - a list of `DrawItem`s, each a mesh (the shape), a material (how its surface looks) and a transform matrix (where the object is, how it is rotated and scaled);
-- optionally, a floor grid and a sky (see below).
+- optionally, a floor grid, a sky and lights (see below).
 
 The renderer draws the list, sorted by shader, material and mesh, with depth testing (nearer objects hide farther ones) and back-face culling (the inside of closed shapes is not drawn, unless the material is two-sided).
 
@@ -20,7 +20,7 @@ The renderer draws the list, sorted by shader, material and mesh, with depth tes
 From `Engine/Application/PrimitiveShowcase.cpp`, which is what the editor and runtime currently show. First the shader:
 
 ```cpp
-const Result<ShaderHandle> shader = renderer.loadShader("Debug/NormalShaded");
+const Result<ShaderHandle> shader = renderer.loadShader("Lit/Standard");
 ```
 
 Then one material per object, here a white floor and coloured shapes:
@@ -53,6 +53,7 @@ void PrimitiveShowcase::buildFrame(FrameView& frame) const
     frame.draws = m_draws;
     frame.grid = GridSettings{};
     frame.sky = SkySettings{};
+    frame.lights = m_lights;
 }
 ```
 
@@ -87,6 +88,35 @@ The same model also runs on the CPU (`evaluateSkyLighting` in `Engine/Renderer/S
 Bright values such as the sun cannot be stored directly in the 8-bit scene image, so the sky and lit shaders finish with `tonemap()` from `Common/Tonemap.glsl`, which leaves normal colours almost unchanged and gently compresses highlights.
 
 Not included yet: clouds, stars and a moon, a time-of-day clock (set `sunDirection` yourself), and automatic exposure.
+
+## Lights
+
+Besides the sun, a frame can carry up to 16 lights in `frame.lights` (a view of an array the caller owns, like the draw list). Lights after the 16th are ignored and a warning is logged once.
+
+```cpp
+m_lights[kWarmLight] = Light{.type = LightType::Point,
+                             .position = {0.0f, 1.2f, 1.6f},
+                             .color = fromSrgb(1.0f, 0.6f, 0.3f),
+                             .intensity = 12.0f,
+                             .range = 8.0f};
+```
+
+| Type | Uses | Behaviour |
+|---|---|---|
+| `Directional` | `direction` | Parallel light from far away, like a second sun |
+| `Point` | `position`, `range` | Shines in every direction; gets dimmer with distance (inverse square) and reaches zero at `range` |
+| `Spot` | `position`, `direction`, `range`, `innerConeAngle`, `outerConeAngle` | A cone of light: full brightness inside the inner angle, fading to nothing at the outer angle (half-angles in radians, below 90°) |
+
+`direction` is the way the light shines (a spotlight pointing at the floor has `{0, -1, 0}`). `color` is linear; `intensity` is the brightness on a surface facing the light (for point and spot lights, at 1 m). Like the sun, lights are scaled by the sky's `exposure`. In daylight the sun is about 5 on this scale, so lights need comparable values to show.
+
+Lighting is diffuse only: surfaces are lit by how directly they face each light, with no shiny highlights, and nothing casts shadows yet. Every light affects every object.
+
+`frame.lightingMode` chooses where lighting is calculated:
+
+- `LightingMode::PerPixel` (default): for every pixel, giving smooth light pools.
+- `LightingMode::PerVertex`: only at the corners of each triangle, blended across it, the way PlayStation-era games lit scenes. Light pools become blocky and can vanish on large triangles, so meshes need enough vertices where lights fall. The showcase floor has one vertex per metre for this reason.
+
+In the runtime, press **L** to switch between the two. This setting moves into the retro render settings in Phase 3.
 
 ## Cameras
 
@@ -148,20 +178,21 @@ The scene is drawn into an offscreen image with an sRGB colour buffer and a 32-b
 
 ## Shaders
 
-Shaders live in `Engine/Renderer/Shaders/` and are copied next to each executable on every build. `loadShader("Debug/NormalShaded")` loads `Debug/NormalShaded.vert` and `Debug/NormalShaded.frag`.
+Shaders live in `Engine/Renderer/Shaders/` and are copied next to each executable on every build. `loadShader("Lit/Standard")` loads `Lit/Standard.vert` and `Lit/Standard.frag`.
 
 - **Includes:** after the `#version` line, a shader can write `#include "Common/Frame.glsl"`. Paths are relative to the shader folder. Each file is included once per shader, even if several files include it.
 - **Bindings:** attribute locations and uniform-block numbers come from `Engine/Renderer/ShaderBindings.h` and are available as defines such as `RM_ATTRIB_POSITION` and `RM_UBO_FRAME`. Never write the numbers by hand.
-- **Shared data:** `Common/Frame.glsl` provides the camera matrices (`uView`, `uProjection`, `uViewProjection`, `uCameraPosition`) and the sun and sky light (`uSunDirection`, `uSunColor`, `uAmbientColor`), `Common/Object.glsl` provides the object's `uModel` and `uNormalMatrix`, and `Common/Material.glsl` provides `uBaseColor` and `uBaseColorTexture`.
+- **Shared data:** `Common/Frame.glsl` provides the camera matrices (`uView`, `uProjection`, `uViewProjection`, `uCameraPosition`) and the sun and sky light (`uSunDirection`, `uSunColor`, `uAmbientColor`), `Common/Object.glsl` provides the object's `uModel` and `uNormalMatrix`,, `Common/Material.glsl` provides `uBaseColor` and `uBaseColorTexture`, and `Common/Lights.glsl` provides the light list and `uLightingMode`.
 
-`Debug/NormalShaded` multiplies the material colour, texture and vertex colour and lights the result with the sun, the sky light and light bounced off a grey ground. It is simple debug lighting without shadows or highlights; the lighting system (next slice) replaces it.
+`Lit/Standard` is the standard surface shader: it multiplies the material colour, texture and vertex colour and lights the result (see "Lights" above). New lit shaders should include `Common/Lighting.glsl` and call `surfaceIrradiance(position, normal)` rather than computing light themselves.
 
 ## Troubleshooting
 
-- **An object is bright magenta.** Its shader failed to build. The log contains an error such as `Shader 'Debug/NormalShaded' (fragment stage) failed to compile. Source files: 0 = Debug/NormalShaded.frag` followed by `0(22) : error ...`. The first number is the file from the "Source files" list, the number in brackets is the line.
+- **An object is bright magenta.** Its shader failed to build. The log contains an error such as `Shader 'Lit/Standard' (fragment stage) failed to compile. Source files: 0 = Lit/Standard.frag` followed by `0(22) : error ...`. The first number is the file from the "Source files" list, the number in brackets is the line.
 - **`loadShader` returns `NotFound`.** The `.vert` or `.frag` file does not exist in the deployed `Shaders` folder. Check the name and rebuild.
 - **An object is missing.** Check that its triangles are counter-clockwise from the outside (clockwise faces are culled, unless the material uses `CullMode::None`) and that it is in front of the camera, between the near and far distances.
 - **Colours look washed out or too bright.** A display colour was passed without `glm::convertSRGBToLinear`, or a colour image was created with `srgb = false`.
 - **The sky is missing or the scene is very dark.** If the background is the plain clear colour, the log says the `Environment/Sky` shader files are missing (objects are still lit by the sky's light). If everything is dark, the sun is below or near the horizon; raise `exposure`.
+- **A light has no visible effect.** It is beyond the 16th light, its `range` does not reach the surface, the surface faces away, or the sun outshines it (try a higher `intensity` or switch the sky off). In per-vertex mode, the light may fall between the vertices of a large triangle.
 - **The grid does not appear.** The frame's `grid` is not set, or the log says the `Environment/Grid` shader files are missing from the deployed `Shaders` folder (the grid is then disabled until restart). A floor placed above Y = 0 hides the grid.
 - **`createMaterial` fails.** The shader or texture handle came from another renderer or was never created; check the error message.

@@ -6,7 +6,8 @@
 //  File:        Engine/Renderer/Backend/OpenGL/GLRenderer.cpp
 //  Description: OpenGL 4.5 implementation of rm::Renderer: function loading, device checks, debug output,
 //               mesh, shader (with the error-shader fallback), texture and material resources, uniform buffers,
-//               the sRGB / float-depth scene target and frame rendering (opaque draws, sky, floor grid).
+//               the sRGB / float-depth scene target, the light list and frame rendering (opaque draws, sky, floor
+//               grid).
 // =====================================================================================================================
 
 #include "Engine/Renderer/Renderer.h"
@@ -20,12 +21,17 @@
 #include "Engine/Renderer/Sky.h"
 
 #include <glad/glad.h>
+#include <glm/geometric.hpp>
+#include <glm/gtc/constants.hpp>
 #include <glm/gtc/matrix_inverse.hpp>
 #include <glm/matrix.hpp>
 
 #include <algorithm>
+#include <array>
 #include <bit>
+#include <cmath>
 #include <cstddef>
+#include <cstdint>
 #include <cstring>
 #include <format>
 #include <functional>
@@ -91,6 +97,29 @@ struct SkyUniforms
     float padding;
 };
 static_assert(sizeof(SkyUniforms) == 80);
+
+// std140 mirror of Shaders/Common/Lights.glsl.
+struct LightUniforms
+{
+    glm::vec4 positionRange;
+    glm::vec4 directionType;
+    glm::vec4 color;
+    glm::vec4 spotCosines;
+};
+struct LightsUniforms
+{
+    std::array<LightUniforms, kMaxLights> lights;
+    int32_t count;
+    int32_t lightingMode;
+    int32_t padding[2];
+};
+static_assert(sizeof(LightsUniforms) == kMaxLights * 64 + 16);
+static_assert(kMaxLights == 16, "Shaders/Common/Lights.glsl declares kMaxLights = 16");
+static_assert(static_cast<int>(LightType::Directional) == 0 && static_cast<int>(LightType::Point) == 1 &&
+                  static_cast<int>(LightType::Spot) == 2,
+              "Light type values are mirrored in Shaders/Common/Lights.glsl");
+static_assert(static_cast<int>(LightingMode::PerPixel) == 0 && static_cast<int>(LightingMode::PerVertex) == 1,
+              "Lighting mode values are mirrored in Shaders/Common/Lights.glsl");
 
 constexpr std::string_view kGridShaderName = "Environment/Grid";
 constexpr std::string_view kSkyShaderName = "Environment/Sky";
@@ -290,6 +319,39 @@ bool isValid(const GridSettings& grid)
     return grid.cellSize > 0.0f && grid.majorLineEvery >= 1 && grid.fadeDistance > 0.0f;
 }
 
+bool isValidLight(const Light& light)
+{
+    const bool hasDirection = glm::dot(light.direction, light.direction) > 0.0f;
+    const bool validCone = light.innerConeAngle >= 0.0f && light.innerConeAngle <= light.outerConeAngle &&
+                           light.outerConeAngle < glm::half_pi<float>();
+    if (light.intensity < 0.0f)
+    {
+        return false;
+    }
+    switch (light.type)
+    {
+    case LightType::Directional:
+        return hasDirection;
+    case LightType::Point:
+        return light.range > 0.0f;
+    case LightType::Spot:
+        return hasDirection && light.range > 0.0f && validCone;
+    }
+    return false;
+}
+
+LightUniforms toUniforms(const Light& light, float exposure)
+{
+    const glm::vec3 direction =
+        light.type == LightType::Point ? glm::vec3(0.0f, -1.0f, 0.0f) : glm::normalize(light.direction);
+    return LightUniforms{
+        .positionRange = glm::vec4(light.position, light.range),
+        .directionType = glm::vec4(direction, static_cast<float>(light.type)),
+        .color = glm::vec4(light.color * (light.intensity * exposure), 0.0f),
+        .spotCosines = glm::vec4(std::cos(light.outerConeAngle), std::cos(light.innerConeAngle), 0.0f, 0.0f),
+    };
+}
+
 } // namespace
 
 struct Renderer::Impl
@@ -317,6 +379,8 @@ struct Renderer::Impl
     LazyShader skyShader;
     gl::GLBuffer gridUniforms;
     gl::GLBuffer skyUniforms;
+    gl::GLBuffer lightUniforms;
+    bool warnedAboutLightCount = false;
     // evaluateSkyLighting integrates the whole sky, so it only runs when the settings change.
     std::optional<SkySettings> cachedSky;
     SkyLighting cachedSkyLighting;
@@ -437,6 +501,7 @@ Result<std::unique_ptr<Renderer>> Renderer::create(const RendererDesc& desc)
     impl->frameUniforms = gl::createDynamicBuffer(sizeof(FrameUniforms), "Frame uniforms");
     impl->gridUniforms = gl::createDynamicBuffer(sizeof(GridUniforms), "Grid uniforms");
     impl->skyUniforms = gl::createDynamicBuffer(sizeof(SkyUniforms), "Sky uniforms");
+    impl->lightUniforms = gl::createDynamicBuffer(sizeof(LightsUniforms), "Light uniforms");
     GLuint emptyVertexArray = 0;
     glCreateVertexArrays(1, &emptyVertexArray);
     impl->emptyVertexArray = gl::GLVertexArray(emptyVertexArray);
@@ -702,6 +767,26 @@ void Renderer::Impl::uploadFrameUniforms(const FrameView& frame, const SkySettin
         frameData.sunColor = glm::vec4(lighting.sunColor * sky->exposure, 0.0f);
         frameData.ambientColor = glm::vec4(lighting.ambientColor * sky->exposure, 0.0f);
     }
+
+    if (frame.lights.size() > kMaxLights && !warnedAboutLightCount)
+    {
+        RM_LOG_WARN("Renderer", "A frame has {} lights; only the first {} are used", frame.lights.size(), kMaxLights);
+        warnedAboutLightCount = true;
+    }
+    const float exposure = sky != nullptr ? sky->exposure : 1.0f;
+    LightsUniforms lightData{};
+    lightData.lightingMode = static_cast<int32_t>(frame.lightingMode);
+    for (const Light& light : frame.lights.first(std::min(frame.lights.size(), kMaxLights)))
+    {
+        const bool valid = isValidLight(light);
+        RM_ASSERT(valid, "Light needs intensity >= 0, a positive range, a non-zero direction and valid cone angles");
+        if (valid)
+        {
+            lightData.lights[static_cast<std::size_t>(lightData.count++)] = toUniforms(light, exposure);
+        }
+    }
+    glNamedBufferSubData(lightUniforms.id(), 0, sizeof(LightsUniforms), &lightData);
+    glBindBufferBase(GL_UNIFORM_BUFFER, shader_bindings::kUniformBlockLights, lightUniforms.id());
     glNamedBufferSubData(frameUniforms.id(), 0, sizeof(FrameUniforms), &frameData);
     glBindBufferBase(GL_UNIFORM_BUFFER, shader_bindings::kUniformBlockFrame, frameUniforms.id());
 }

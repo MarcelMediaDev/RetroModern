@@ -5,7 +5,7 @@
 //  Date:        2026-12-09
 //  File:        Engine/Renderer/RenderTypes.h
 //  Description: Backend-neutral renderer vocabulary: resource handles, vertex and mesh data, the per-frame view
-//               (camera, draw list, optional grid and sky) and device information.
+//               (camera, draw list, optional grid and sky, lights) and device information.
 // =====================================================================================================================
 
 #pragma once
@@ -17,6 +17,7 @@
 #include <glm/vec3.hpp>
 #include <glm/vec4.hpp>
 
+#include <cstddef>
 #include <cstdint>
 #include <limits>
 #include <optional>
@@ -112,10 +113,44 @@ struct SkySettings
     // Points from the ground towards the sun; normalised by the renderer, must not be zero. y < 0 is below the horizon.
     glm::vec3 sunDirection{-0.44f, 0.61f, -0.66f};
     float sunIntensity = 10.0f; // >= 0, relative sunlight strength at the top of the atmosphere
-    float haze = 1.0f;         // >= 0, amount of dust and moisture in the air; 0 is perfectly clear
-    float exposure = 1.0f;     // > 0, brightness multiplier applied before tone mapping
+    float haze = 1.0f;          // >= 0, amount of dust and moisture in the air; 0 is perfectly clear
+    float exposure = 1.0f;      // > 0, brightness multiplier applied before tone mapping
 
     bool operator==(const SkySettings&) const = default;
+};
+
+enum class LightType : uint8_t
+{
+    Directional, // Parallel light from far away, like a second sun; uses `direction` only.
+    Point,       // Shines in all directions from `position`, fading out at `range`.
+    Spot,        // Cone of light from `position` along `direction`, fading out at `range`.
+};
+
+// A light in addition to the sky's sun. Lights are diffuse (no highlights) and cast no shadows yet.
+struct Light
+{
+    LightType type = LightType::Point;
+    glm::vec3 position{0.0f};
+    // The way the light shines (directional and spot); normalised by the renderer, must not be zero.
+    glm::vec3 direction{0.0f, -1.0f, 0.0f};
+    glm::vec3 color{1.0f}; // linear
+    // >= 0. Directional: light on a surface facing it. Point and spot: the same at 1 m, falling off with the
+    // square of the distance.
+    float intensity = 1.0f;
+    float range = 10.0f; // metres, > 0 (point and spot)
+    // Spot only: half-angles in radians, full brightness inside `innerConeAngle`, none outside `outerConeAngle`.
+    // 0 <= inner <= outer < pi / 2.
+    float innerConeAngle = 0.35f;
+    float outerConeAngle = 0.5f;
+};
+
+// Lights after the first kMaxLights of a frame are ignored (with a warning).
+inline constexpr std::size_t kMaxLights = 16;
+
+enum class LightingMode : uint8_t
+{
+    PerPixel,  // Lighting computed for every pixel (modern look).
+    PerVertex, // Lighting computed at the vertices and blended across each triangle (PS1-era look).
 };
 
 // Everything the renderer needs for one frame. Built by the application (later by scene systems); the renderer
@@ -132,6 +167,10 @@ struct FrameView
     std::optional<GridSettings> grid;
     // When empty, the background is clearColor and a neutral white light from a fixed direction is used.
     std::optional<SkySettings> sky;
+    // Added to the sun and sky light. Their brightness is scaled by the sky's exposure, like the sun's.
+    std::span<const Light> lights;
+    // Temporary: moves into the Phase 3 render settings.
+    LightingMode lightingMode = LightingMode::PerPixel;
 };
 
 struct RendererInfo

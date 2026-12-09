@@ -39,8 +39,11 @@ Result<void> RuntimeApplication::onInit()
     map.bindAction("Quit", GamepadButton::Back);
     map.bindAction("ToggleSky", Key::Space);
     map.bindAction("ToggleSky", GamepadButton::South);
+    map.bindAction("ToggleLightingMode", Key::L);
+    map.bindAction("ToggleLightingMode", GamepadButton::West);
 
-    RM_LOG_INFO("Runtime", "Press Space (or gamepad A/Cross) to toggle the sky, Escape to quit");
+    RM_LOG_INFO("Runtime", "Press Space (gamepad A/Cross) to toggle the sky, L (gamepad X/Square) to switch "
+                           "per-pixel/per-vertex lighting, Escape to quit");
     return m_showcase.create(renderer());
 }
 
@@ -56,11 +59,17 @@ void RuntimeApplication::onUpdate(float deltaSeconds)
         m_showSky = !m_showSky;
         RM_LOG_INFO("Runtime", "Sky {}", m_showSky ? "shown" : "hidden (plain background, neutral light)");
     }
+    if (input().wasActionPressed("ToggleLightingMode"))
+    {
+        m_lightingMode = m_lightingMode == LightingMode::PerPixel ? LightingMode::PerVertex : LightingMode::PerPixel;
+        RM_LOG_INFO("Runtime", "Lighting: {}", m_lightingMode == LightingMode::PerPixel ? "per pixel" : "per vertex");
+    }
 }
 
 void RuntimeApplication::onRender(FrameView& frame)
 {
     m_showcase.buildFrame(frame);
+    frame.lightingMode = m_lightingMode;
     if (!m_showSky)
     {
         frame.sky.reset();

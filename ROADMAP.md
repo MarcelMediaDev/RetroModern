@@ -2,7 +2,7 @@
 
 Checkboxes are ticked only for functionality that is implemented, built and verified.
 
-**Current milestone: Phase 2 — Renderer foundation** (Phases 0 and 1 complete; Phase 2 slices 1–4 of 6 done; next: lights).
+**Current milestone: Phase 2 — Renderer foundation** (Phases 0 and 1 complete; Phase 2 slices 1–5 of 6 done; next: shadow maps, diagnostics and stats).
 
 ## First functional milestone: The Sandbox
 
@@ -59,7 +59,7 @@ Built in six slices, one per task: (1) shaders, camera, meshes, primitives; (2) 
 - [x] Materials, textures, depth (reverse-Z)  *(sandbox)* — materials and textures are created from code; loading them from files is Phase 6
 - [x] Floor grid  *(sandbox)*
 - [x] Procedural sky + sun driving lighting  *(sandbox)*
-- [ ] Directional/point/spot lights, vertex and per-pixel lighting
+- [x] Directional/point/spot lights, vertex and per-pixel lighting
 - [ ] Shadow maps
 - [ ] Diagnostic view modes and renderer stats
 - [ ] Shader hot reload in Dev builds
@@ -71,6 +71,8 @@ Slice 2 notes: materials (shader, linear base colour, optional base-colour textu
 Slice 3 notes: the frame can request a reference grid on Y = 0 (`FrameView::grid`: cell size, major-line interval, linear line colours, fade distance), drawn by the renderer over the scene and hidden behind objects. The showcase now has a plain white 40 m floor with the default grid in both executables; once scenes exist (Phase 4/5) only the editor viewport should request it. 71/71 tests pass in Debug and Release; the grid was checked visually in the running runtime.
 
 Slice 4 notes: the frame can request a procedural sky (`FrameView::sky`: sun direction, intensity, haze, exposure) drawn with a single-scattering atmosphere (Rayleigh, Mie, ozone) per pixel and tone mapped in its own shader; the scene target stays 8-bit sRGB. `evaluateSkyLighting` computes the same model on the CPU to give the sunlight and sky-light colours, which reach shaders through the frame uniform block and light the `Debug/NormalShaded` shader (with ground bounce). Day and sunset views and the runtime's sky toggle were checked visually. Not included: clouds, a time-of-day clock, stars/night sky, multiple scattering (the sky is somewhat darker and the ambient weaker than reality) and auto-exposure. 78/78 tests pass in Debug and Release.
+
+Slice 5 notes: frames carry up to 16 lights (`FrameView::lights`: directional, point, spot; diffuse only) and a temporary `FrameView::lightingMode` (per pixel or per vertex, moving into `RenderSettings` in Phase 3). The `Lit/Standard` shader replaces `Debug/NormalShaded` and combines the sun, sky light, ground bounce and the lights. The showcase has a warm point light and a circling spot light; the runtime switches the lighting mode with L. Both modes were checked visually by day and with the sky off. Not included: shadows (slice 6), specular highlights, per-object light selection. 80/80 tests pass in Debug and Release.
 
 ## Phase 3 — Retro renderer
 

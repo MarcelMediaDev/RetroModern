@@ -6,7 +6,7 @@
 //  File:        Tests/Renderer/RendererGpuTests.cpp
 //  Description: GPU tests ([gpu]): create a hidden window with an OpenGL 4.5 debug context, start the renderer,
 //               load shaders (including the error-shader fallback), create meshes, textures and materials, and
-//               render frames (with and without the floor grid and sky) without any driver errors.
+//               render frames (with and without the floor grid, sky and lights) without any driver errors.
 // =====================================================================================================================
 
 #include "Engine/Input/InputState.h"
@@ -69,6 +69,8 @@ struct FrameOptions
     uint32_t height = 240;
     std::optional<rm::GridSettings> grid;
     std::optional<rm::SkySettings> sky;
+    std::span<const rm::Light> lights;
+    rm::LightingMode lightingMode = rm::LightingMode::PerPixel;
 };
 
 void renderFrame(GpuContext& context, std::span<const rm::DrawItem> draws, const FrameOptions& options = {})
@@ -80,7 +82,9 @@ void renderFrame(GpuContext& context, std::span<const rm::DrawItem> draws, const
                         .clearColor = {0.1f, 0.1f, 0.1f, 1.0f},
                         .draws = draws,
                         .grid = options.grid,
-                        .sky = options.sky};
+                        .sky = options.sky,
+                        .lights = options.lights,
+                        .lightingMode = options.lightingMode};
     frame.camera.position = {0.0f, 2.0f, 5.0f};
     frame.camera.lookAt({0.0f, 0.0f, 0.0f});
     context.renderer->render(frame);
@@ -117,7 +121,7 @@ TEST_CASE("Renderer draws primitives with shaders that use includes", "[gpu][ren
     const rm::test::LogCapture capture;
     GpuContext context = createContext();
 
-    const auto shader = context.renderer->loadShader("Debug/NormalShaded");
+    const auto shader = context.renderer->loadShader("Lit/Standard");
     REQUIRE(shader.has_value());
     const auto cube = context.renderer->createMesh(rm::primitives::cube());
     const auto sphere = context.renderer->createMesh(rm::primitives::sphere());
@@ -161,7 +165,7 @@ TEST_CASE("Renderer draws the floor grid over and without scene objects", "[gpu]
     const rm::test::LogCapture capture;
     GpuContext context = createContext();
 
-    const auto shader = context.renderer->loadShader("Debug/NormalShaded");
+    const auto shader = context.renderer->loadShader("Lit/Standard");
     const auto plane = context.renderer->createMesh(rm::primitives::plane(10.0f, 2));
     const auto cube = context.renderer->createMesh(rm::primitives::cube());
     REQUIRE(shader.has_value());
@@ -183,7 +187,7 @@ TEST_CASE("Renderer draws the sky behind objects and under the grid", "[gpu][ren
     const rm::test::LogCapture capture;
     GpuContext context = createContext();
 
-    const auto shader = context.renderer->loadShader("Debug/NormalShaded");
+    const auto shader = context.renderer->loadShader("Lit/Standard");
     const auto cube = context.renderer->createMesh(rm::primitives::cube());
     REQUIRE(shader.has_value());
     REQUIRE(cube.has_value());
@@ -195,6 +199,50 @@ TEST_CASE("Renderer draws the sky behind objects and under the grid", "[gpu][ren
                 {.width = 160, .height = 90, .sky = rm::SkySettings{.sunDirection = {1.0f, 0.02f, 0.0f}}});
     renderFrame(context, draws); // Sky switched off again.
 
+    CHECK(capture.countAtLeast(rm::LogLevel::Error) == 0);
+}
+
+TEST_CASE("Renderer lights objects with every light type in both lighting modes", "[gpu][renderer]")
+{
+    const rm::test::LogCapture capture;
+    GpuContext context = createContext();
+
+    const auto shader = context.renderer->loadShader("Lit/Standard");
+    const auto sphere = context.renderer->createMesh(rm::primitives::sphere());
+    const auto plane = context.renderer->createMesh(rm::primitives::plane(10.0f, 4));
+    REQUIRE(shader.has_value());
+    REQUIRE(sphere.has_value());
+    REQUIRE(plane.has_value());
+    const rm::MaterialHandle material = makeMaterial(context, {.shader = *shader});
+    const std::array draws{rm::DrawItem{*plane, material, glm::mat4(1.0f)},
+                           rm::DrawItem{*sphere, material, glm::translate(glm::mat4(1.0f), {0.0f, 1.0f, 0.0f})}};
+    const std::array lights{
+        rm::Light{.type = rm::LightType::Directional, .direction = {1.0f, -1.0f, 0.0f}, .intensity = 2.0f},
+        rm::Light{.type = rm::LightType::Point, .position = {1.0f, 1.5f, 1.0f}, .intensity = 10.0f},
+        rm::Light{.type = rm::LightType::Spot, .position = {0.0f, 4.0f, 0.0f}, .intensity = 40.0f},
+        // A zero-radius cone and a light at the shaded point are valid edge cases.
+        rm::Light{.type = rm::LightType::Spot, .innerConeAngle = 0.0f, .outerConeAngle = 0.0f},
+        rm::Light{.type = rm::LightType::Point, .position = {0.0f, 0.0f, 0.0f}},
+    };
+
+    for (const rm::LightingMode mode : {rm::LightingMode::PerPixel, rm::LightingMode::PerVertex})
+    {
+        renderFrame(context, draws, {.lights = lights, .lightingMode = mode});
+        renderFrame(context, draws, {.sky = rm::SkySettings{}, .lights = lights, .lightingMode = mode});
+    }
+    CHECK(capture.countAtLeast(rm::LogLevel::Error) == 0);
+    CHECK(capture.countAtLeast(rm::LogLevel::Warn) == 0);
+}
+
+TEST_CASE("Lights beyond the per-frame limit are ignored with one warning", "[gpu][renderer]")
+{
+    const rm::test::LogCapture capture;
+    GpuContext context = createContext();
+    const std::vector<rm::Light> lights(rm::kMaxLights + 4, rm::Light{.position = {0.0f, 2.0f, 0.0f}});
+
+    renderFrame(context, {}, {.lights = lights});
+    renderFrame(context, {}, {.lights = lights});
+    CHECK(capture.countAtLeast(rm::LogLevel::Warn) == 1);
     CHECK(capture.countAtLeast(rm::LogLevel::Error) == 0);
 }
 
@@ -216,7 +264,7 @@ TEST_CASE("Renderer validates textures and materials", "[gpu][renderer]")
 {
     const rm::test::LogCapture capture;
     GpuContext context = createContext();
-    const auto shader = context.renderer->loadShader("Debug/NormalShaded");
+    const auto shader = context.renderer->loadShader("Lit/Standard");
     REQUIRE(shader.has_value());
 
     const auto empty = context.renderer->createTexture(rm::TextureData{});
@@ -252,8 +300,8 @@ TEST_CASE("Loading the same shader twice returns the same handle", "[gpu][render
 {
     const rm::test::LogCapture capture;
     GpuContext context = createContext();
-    const auto first = context.renderer->loadShader("Debug/NormalShaded");
-    const auto second = context.renderer->loadShader("Debug/NormalShaded");
+    const auto first = context.renderer->loadShader("Lit/Standard");
+    const auto second = context.renderer->loadShader("Lit/Standard");
     REQUIRE(first.has_value());
     REQUIRE(second.has_value());
     CHECK(*first == *second);

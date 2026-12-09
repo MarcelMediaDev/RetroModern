@@ -53,7 +53,7 @@ public:
 
     [[nodiscard]] const RendererInfo& info() const;
 
-    // Loads `<shaderDirectory>/<name>.vert` and `.frag`, e.g. name "Debug/NormalShaded". Shader files may use
+    // Loads `<shaderDirectory>/<name>.vert` and `.frag`, e.g. name "Lit/Standard". Shader files may use
     // `#include "Common/File.glsl"` (paths relative to the shader directory). Repeated loads of the same name return
     // the same handle.
     // Fails with NotFound/IoError if a stage file cannot be read. If the source fails to preprocess, compile or link,
