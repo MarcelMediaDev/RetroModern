@@ -1,0 +1,25 @@
+# Changelog
+
+All notable changes to RetroModern are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+
+## [Unreleased]
+
+### Added
+
+- Project-specific Cursor rules in `.cursor/rules/` covering architecture, C++ standards, CMake and dependencies, rendering, ECS and scenes, editor, assets, scripting, serialization, runtime systems, testing and documentation.
+- `ENGINE_ARCHITECTURE.md`, `ROADMAP.md`, `README.md` and `CONTRIBUTING.md`.
+- `.clang-format` and `.gitignore`.
+- CMake build with presets (`windows-debug`, `windows-dev`, `windows-release`) and shared target settings (C++23, warnings as errors, exhaustive enum switches).
+- vcpkg manifest with a pinned registry baseline for SDL3, glad, GLM, EnTT, Dear ImGui (docking), ImGuizmo, Jolt Physics, miniaudio, Lua 5.4, sol2, nlohmann/json, stb, fastgltf, tinyobjloader and Catch2.
+- `rm_core` library: logging with categories and sinks, assertions, `rm::Result`/`rm::Error`, and 128-bit `rm::Guid`.
+- Test suite (`rm_tests`) with unit tests for the core library and a smoke test for every third-party dependency.
+- `Tools/check_includes.py`, which enforces module include boundaries as part of the test suite.
+- Authorship header block (author, date, file path, description) at the top of every code file, defined in `.cursor/rules/file-headers.mdc`.
+- Log file output: each executable writes `Logs/<name>.log` next to itself.
+- Frame clock (with a clamp on long frames) and fixed-step accumulator for simulation updates.
+- `rm_platform`: SDL3 window with an OpenGL 4.5 core context, event handling, gamepad hot-plug, and automatic selection of the dedicated NVIDIA/AMD GPU on laptops and hybrid systems.
+- Input: keyboard, mouse and gamepad state, plus named actions and axes that can be bound to any of them.
+- `rm_renderer`: OpenGL 4.5 backend with RAII GPU objects, shader loading with injected binding defines, mesh creation, reverse-Z depth and driver debug messages routed to the log.
+- `rm_engine` and a shared `rm::Application` lifecycle used by both executables.
+- `RetroModernRuntime` and `RetroModernEditor` executables. Both currently show a test triangle; the runtime toggles the background colour with Space (gamepad A/Cross) and quits with Escape (gamepad Back).
+- Tests for timing, file logging, input state, action mapping, SDL event translation, shader preprocessing and (on a GPU) the renderer.

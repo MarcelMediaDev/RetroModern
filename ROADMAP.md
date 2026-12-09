@@ -1,0 +1,131 @@
+# RetroModern — Roadmap
+
+Checkboxes are ticked only for functionality that is implemented, built and verified.
+
+**Current milestone: Phase 2 — Renderer foundation** (Phases 0 and 1 complete).
+
+## First functional milestone: The Sandbox
+
+The sandbox is a vertical slice through Phases 1–5 (plus a minimal Play mode from Phase 8). Only the parts of those phases it needs are built first; the rest of each phase follows after the sandbox works.
+
+When the editor launches, the developer can:
+
+- [ ] Open the Sandbox project
+- [ ] See an empty 3D world
+- [ ] See a white floor with a grey grid
+- [ ] See a realistic procedural sky
+- [ ] Create a low-poly 3D object
+- [ ] Move, rotate and scale it
+- [ ] Select objects in the viewport or hierarchy
+- [ ] Inspect and edit components
+- [ ] Save and reload the scene
+- [ ] Press Play and enter a working runtime environment
+- [ ] Switch the renderer between Authentic PS1 and Modern Low-Poly
+
+## Phase 0 — Repository and architecture
+
+- [x] Inspect environment and toolchain
+- [x] Project-specific Cursor rules (`.cursor/rules/`)
+- [x] `ENGINE_ARCHITECTURE.md`, `ROADMAP.md`, `README.md`, `CHANGELOG.md`, `CONTRIBUTING.md`
+- [x] `.clang-format`, `.gitignore`
+- [x] Resolve open decisions (recorded in the `ENGINE_ARCHITECTURE.md` decision log)
+- [x] Initialise the git repository
+- [x] `CMakePresets.json` (debug / dev / release), root `CMakeLists.txt`, `CMake/` helpers
+- [x] `vcpkg.json` + pinned baseline; all 15 agreed dependencies configure, build and pass a smoke test
+- [x] `rm_core` (logging, assertions, `Result`/`Error`, GUID) and `rm_tests` build with `/W4 /WX` in Debug and Release
+- [x] `Tools/check_includes.py` boundary check (+ self-test) running under CTest
+- [x] Unit tests for GUID, logging and `Result` passing under CTest (26/26 tests in Debug and Release)
+
+The remaining engine targets are created in the phase that gives them real content (`rm_platform`, `rm_renderer`, `rm_engine` and both executables in Phase 1; `rm_gameplay` in Phase 8).
+
+## Phase 1 — Core application
+
+- [x] Logging core (levels, categories, console output, pluggable sinks), assertions, `Result`/`Error` *(done in Phase 0)*
+- [x] File log sink (`<exe dir>/Logs/<app name>.log`)
+- [x] Timing, frame clock, fixed-step accumulator
+- [x] SDL3 window, OpenGL 4.5 core context, discrete-GPU selection (verified on the RTX 5080 of a hybrid-GPU machine)
+- [x] Application lifecycle (init / loop / shutdown), shared by editor and runtime
+- [x] Input: keyboard, mouse, gamepad, action mapping
+- [x] Clear screen + a test triangle through the renderer API (54/54 tests in Debug, including GPU tests)
+
+Phase 1 notes: the editor opens a window but has no UI until Phase 5. The triangle (`Engine/Application/TestTriangle`) is temporary test content and is removed when Phase 2 brings real meshes and a camera. Gamepad support is covered by unit tests of the event translation; it has not been tried with a physical controller.
+
+## Phase 2 — Renderer foundation
+
+- [ ] GPU resource RAII wrappers, shader loading with includes and error fallback  *(sandbox)*
+- [ ] Camera, meshes, primitives (cube, plane, sphere, cylinder)  *(sandbox)*
+- [ ] Materials, textures, depth (reverse-Z)  *(sandbox)*
+- [ ] Floor grid  *(sandbox)*
+- [ ] Procedural sky + sun driving lighting  *(sandbox)*
+- [ ] Directional/point/spot lights, vertex and per-pixel lighting
+- [ ] Shadow maps
+- [ ] Diagnostic view modes and renderer stats
+
+## Phase 3 — Retro renderer
+
+- [ ] Internal resolution target + nearest/bilinear/integer upscale, letterboxing  *(sandbox)*
+- [ ] Affine UV interpolation (`noperspective`)  *(sandbox)*
+- [ ] Vertex snapping, precision and wobble  *(sandbox)*
+- [ ] Dithering and colour quantisation  *(sandbox)*
+- [ ] Depth precision effects, distance fog
+- [ ] `RenderSettings` presets: Authentic PS1, Enhanced Retro, Modern Low-Poly  *(sandbox: PS1 + Modern)*
+
+## Phase 4 — Scene and ECS
+
+- [ ] EnTT scene, `GameObject` wrapper, GUIDs  *(sandbox)*
+- [ ] Transform, Hierarchy, Metadata, MeshRenderer, Camera, Light components  *(sandbox)*
+- [ ] Component registry + metadata  *(sandbox)*
+- [ ] Scene serialization (versioned JSON) + round-trip tests  *(sandbox)*
+- [ ] Folders, prefabs, multiple scenes
+
+## Phase 5 — Editor foundation
+
+- [ ] ImGui integration, custom theme, docking, default layout  *(sandbox)*
+- [ ] Panel registry, workspaces with saved layouts
+- [ ] Scene viewport, fly/orbit camera, selection (viewport + hierarchy)  *(sandbox)*
+- [ ] Gizmos (move/rotate/scale, world/local, snapping)  *(sandbox)*
+- [ ] Hierarchy panel  *(sandbox: basic)*
+- [ ] Inspector generated from metadata  *(sandbox: basic)*
+- [ ] Command system with undo/redo  *(sandbox)*
+- [ ] Console and diagnostics panels
+- [ ] Play-in-editor via isolated scene copy  *(sandbox)*
+- [ ] Welcome screen / project open
+
+## Phase 6 — Asset pipeline
+
+- [ ] Importer registry, `.meta` sidecars, asset database
+- [ ] OBJ, glTF/GLB, PNG, JPEG, WAV, OGG importers
+- [ ] Asset Browser with thumbnails, drag and drop
+- [ ] Reimport, dependency tracking, missing asset detection, hot reload
+
+## Phase 7 — Terrain
+
+- [ ] Heightmap terrain with chunking
+- [ ] Sculpt tools (raise/lower, smooth, flatten, ramp, noise, erode, terrace)
+- [ ] Layered material painting
+- [ ] Foliage painting with instancing and culling
+
+## Phase 8 — Runtime and gameplay
+
+- [ ] Jolt physics: bodies, colliders, triggers, raycasts, character controller
+- [ ] miniaudio: sources, listener, 3D audio, buses
+- [ ] First- and third-person player controllers
+- [ ] Interaction system
+- [ ] Lua scripting with lifecycle and gameplay API
+- [ ] Visual scripting compiled to Lua
+- [ ] Runtime UI
+
+## Phase 9 — Advanced systems
+
+- [ ] Smartphone system
+- [ ] Interactive computers
+- [ ] Skeletal animation
+- [ ] Cinematic sequencer
+
+## Phase 10 — Packaging and learning
+
+- [ ] Standalone packaging for `RetroModernRuntime`
+- [ ] Guided tutorials with progress tracking
+- [ ] Genre learning paths
+- [ ] Autosave and recovery
+- [ ] Stability and performance pass

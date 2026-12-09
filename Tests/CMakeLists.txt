@@ -1,0 +1,59 @@
+# ======================================================================================================================
+#  RetroModern Engine
+# ----------------------------------------------------------------------------------------------------------------------
+#  Author:      Marcel Ratajewski
+#  Date:        2026-12-09
+#  File:        Tests/CMakeLists.txt
+#  Description: Builds the rm_tests Catch2 executable, registers its tests with CTest and adds the
+#               include-boundary checks.
+# ======================================================================================================================
+
+include(Catch)
+
+add_executable(rm_tests)
+
+target_sources(rm_tests PRIVATE
+    TestUtilities.h
+    Unit/Core/FileTests.cpp
+    Unit/Core/FrameClockTests.cpp
+    Unit/Core/GuidTests.cpp
+    Unit/Core/LogTests.cpp
+    Unit/Core/ResultTests.cpp
+    Unit/Input/InputMapTests.cpp
+    Unit/Input/InputStateTests.cpp
+    Unit/Input/SdlInputTranslationTests.cpp
+    Unit/Renderer/ShaderPreprocessTests.cpp
+    Renderer/RendererGpuTests.cpp
+    Dependencies/ThirdPartyImplementations.cpp
+    Dependencies/ThirdPartySmokeTests.cpp)
+
+rm_set_target_defaults(rm_tests)
+
+target_compile_definitions(rm_tests PRIVATE RM_TEST_SHADER_DIR="${RM_ENGINE_SHADER_DIR}")
+
+target_link_libraries(rm_tests PRIVATE
+    RetroModern::Engine
+    Catch2::Catch2WithMain
+    SDL3::SDL3
+    glad::glad
+    glm::glm
+    EnTT::EnTT
+    imgui::imgui
+    imguizmo::imguizmo
+    Jolt::Jolt
+    rm_dep_lua
+    sol2::sol2
+    nlohmann_json::nlohmann_json
+    rm_dep_stb
+    rm_dep_miniaudio
+    fastgltf::fastgltf
+    tinyobjloader::tinyobjloader)
+
+catch_discover_tests(rm_tests DISCOVERY_MODE PRE_TEST)
+
+find_package(Python3 COMPONENTS Interpreter REQUIRED)
+
+add_test(NAME IncludeBoundaries
+    COMMAND Python3::Interpreter "${PROJECT_SOURCE_DIR}/Tools/check_includes.py" --root "${PROJECT_SOURCE_DIR}")
+add_test(NAME IncludeBoundariesSelfTest
+    COMMAND Python3::Interpreter "${PROJECT_SOURCE_DIR}/Tools/check_includes.py" --self-test)

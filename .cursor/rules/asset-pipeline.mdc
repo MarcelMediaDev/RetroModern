@@ -1,0 +1,38 @@
+---
+description: Asset importer architecture, asset GUIDs and .meta files, dependency tracking, cache, import settings, resource manager and project layout
+globs: Engine/Assets/**,Editor/AssetBrowser/**,Tools/**
+alwaysApply: false
+---
+
+# Asset Pipeline
+
+## Flow
+
+`Source file → Importer → validation/conversion → AssetDatabase → processed file in Cache/ → ResourceManager (runtime)`
+
+- Importers are registered in an `ImporterRegistry` by file extension and implement one interface (`import(source, settings) -> Result<ImportOutput>`). Adding a format means adding an importer, not editing callers.
+- Importers run only in the editor/tools. The runtime loads processed resources and never parses source formats like OBJ/glTF/PNG directly in packaged builds.
+- Import failures return `rm::Error` with file path and reason, are logged, and are shown in the editor; they never crash or partially register an asset.
+
+## Identity
+
+- Each source asset has a sidecar `<file>.meta` JSON next to it containing the asset GUID, importer id, importer version and import settings. The GUID is created once and never regenerated.
+- All references between assets and from scenes use asset GUIDs. File paths are display/lookup data only.
+- Renaming/moving an asset in the editor moves its `.meta` with it. A source file without `.meta` gets a new GUID; a `.meta` without a source is reported as a missing asset.
+- Referenced but unresolvable GUIDs load a visible fallback (error mesh, magenta texture, silent audio) and are reported in the console; never silently skipped.
+
+## Database, dependencies and cache
+
+- The `AssetDatabase` tracks GUID → path, type, dependencies (e.g. material → textures) and reverse dependencies, and content hashes.
+- Reimport is triggered by a change in source hash, import settings or importer version, and propagates to dependents.
+- Processed outputs live in `<Project>/Cache/` keyed by GUID, are fully regenerable, and are gitignored. Never store authoritative data in the cache.
+- Duplicate content (same hash) is reported, not merged automatically.
+
+## Runtime resources
+
+- `ResourceManager` returns typed handles (`ResourceHandle<Texture>`) with reference counting; resources load once per GUID and are shared.
+- Hot reload (Dev/editor) swaps resource contents behind the same handle.
+
+## Project layout
+
+Projects use: `Scenes/`, `Assets/{Models,Textures,Materials,Audio,Animations}`, `Scripts/{Lua,Visual}`, `UI/`, `Prefabs/`, `ProjectSettings/`, plus generated `Cache/`. The project root contains `<Name>.rmproject`. Do not invent new top-level folders without updating `ENGINE_ARCHITECTURE.md`.

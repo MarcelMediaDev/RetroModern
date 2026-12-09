@@ -1,0 +1,61 @@
+---
+description: Every code file starts with an authorship header block (author, date, file description)
+globs: **/*.h,**/*.hpp,**/*.cpp,**/*.inl,**/*.glsl,**/*.vert,**/*.frag,**/*.comp,**/*.geom,**/*.lua,**/*.py,**/CMakeLists.txt,**/*.cmake
+alwaysApply: false
+---
+
+# File Header Block
+
+Every code file (C++, GLSL, Lua, Python, CMake) begins with this header block as its very first lines, before `#pragma once`, includes, docstrings or any code.
+
+- **Author** is always `Marcel Ratajewski`.
+- **Date** is the file's creation date in `YYYY-MM-DD`. Do not change it when editing the file later.
+- **File** is the repository-relative path. Update it if the file is moved or renamed.
+- **Description** explains what the file does and why it exists, in one to four plain-language lines. Update it when the file's responsibility changes.
+- Data files that cannot contain comments (JSON such as `vcpkg.json` and `CMakePresets.json`) and Markdown documents are exempt.
+
+## C++ and GLSL (`.h`, `.hpp`, `.cpp`, `.inl`, `.glsl`, `.vert`, `.frag`, `.comp`, `.geom`)
+
+```cpp
+// =====================================================================================================================
+//  RetroModern Engine
+// ---------------------------------------------------------------------------------------------------------------------
+//  Author:      Marcel Ratajewski
+//  Date:        2026-12-09
+//  File:        Engine/Core/Guid.h
+//  Description: 128-bit persistent identifier used for scene objects and assets.
+//               Provides generation, parsing and string conversion.
+// =====================================================================================================================
+
+#pragma once
+```
+
+In GLSL files the header goes before `#version`. GLSL permits comments there.
+
+## CMake and Python (`CMakeLists.txt`, `.cmake`, `.py`)
+
+```cmake
+# ======================================================================================================================
+#  RetroModern Engine
+# ----------------------------------------------------------------------------------------------------------------------
+#  Author:      Marcel Ratajewski
+#  Date:        2026-12-09
+#  File:        Engine/Core/CMakeLists.txt
+#  Description: Builds the rm_core static library.
+# ======================================================================================================================
+```
+
+In Python the header goes above the module docstring.
+
+## Lua (`.lua`)
+
+```lua
+-- =====================================================================================================================
+--  RetroModern Engine
+-- ---------------------------------------------------------------------------------------------------------------------
+--  Author:      Marcel Ratajewski
+--  Date:        2026-12-09
+--  File:        Projects/Sandbox/Scripts/Lua/Door.lua
+--  Description: Opens and closes a door when the player interacts with it.
+-- =====================================================================================================================
+```

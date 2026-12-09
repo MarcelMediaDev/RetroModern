@@ -1,0 +1,56 @@
+---
+description: C++23 coding standards — naming, formatting, file layout, ownership, RAII, error handling, const correctness, globals, logging
+globs: **/*.h,**/*.hpp,**/*.cpp,**/*.inl
+alwaysApply: false
+---
+
+# C++ Standards
+
+## Naming
+
+| Element | Style | Example |
+|---|---|---|
+| Namespaces | lowercase, root `rm` | `rm`, `rm::render`, `rm::editor` |
+| Types, enums, concepts | PascalCase | `MeshRenderer`, `TextureFilter` |
+| Enum values (`enum class` only) | PascalCase | `TextureFilter::Nearest` |
+| Functions, methods | camelCase | `loadScene()`, `getWorldMatrix()` |
+| Local variables, parameters | camelCase | `frameIndex` |
+| Private/protected members | `m_` + camelCase | `m_registry` |
+| Public struct fields (plain data) | camelCase, no prefix | `transform.position` |
+| Constants / `constexpr` | `k` + PascalCase | `kMaxLights` |
+| Macros (avoid; only when required) | `RM_` + UPPER_SNAKE | `RM_ASSERT` |
+| Files | PascalCase, match main type | `SceneSerializer.h/.cpp` |
+
+## Formatting and file layout
+
+- Formatting is defined by `.clang-format` at the repo root; run clang-format on changed files. Do not hand-format against it.
+- Headers use `.h` with `#pragma once`. One primary type per header. Implementation in `.cpp`; templates may use `.inl` included at the end of the header.
+- Include order: matching header, then `"Engine/..."` project headers, then third-party, then standard library. Prefer forward declarations in headers.
+- First-party headers use quotes with a repository-root path (`"Engine/Core/Guid.h"`); third-party and standard headers use angle brackets. `Tools/check_includes.py` (run by CTest) enforces this and the module boundaries.
+- No `using namespace` at file scope in headers.
+
+## Ownership and RAII
+
+- Owning raw pointers and naked `new`/`delete` are forbidden. Use values, `std::unique_ptr`, or engine handles. `std::shared_ptr` only when ownership is genuinely shared — justify it in a comment.
+- Raw pointers and references are non-owning and must not outlive their target.
+- Every OS/GPU/library resource is wrapped in a move-only RAII type (copy deleted, move defined).
+- Persistent cross-object references use GUIDs or typed handles, never raw pointers stored across frames.
+
+## Error handling
+
+- Recoverable failures (file I/O, parsing, imports, script loading) return `rm::Result<T>` (`std::expected<T, rm::Error>`). Callers must handle or propagate them; never discard silently.
+- Programmer errors and invariant violations use `RM_ASSERT(cond, msg)` (active in Debug/Dev builds).
+- Exceptions must not cross engine API boundaries. Third-party code that throws (e.g. JSON) is wrapped with `try/catch` at the call site and converted to `rm::Error`.
+- Never swallow an error without logging it.
+
+## Correctness
+
+- Mark everything `const` that can be: methods, references, locals. Use `[[nodiscard]]` on functions returning `Result`, handles or computed values.
+- Use `enum class`, `std::span`, `std::string_view`, `std::optional` over sentinel values and raw arrays. Use fixed-width integers (`uint32_t`) for serialized/GPU data.
+- `switch` over an `enum class` lists every enumerator and has no `default:`; put the fallback `return` after the switch. The build treats a missing enumerator as an error (`/we4062`), so new values must be handled everywhere.
+- No mutable global state and no new singletons. Pass services explicitly (constructor injection or an explicitly owned `EngineContext`). The only process-wide services are the logger (`rm::Log`) and, later, the profiler. Function-local `static` caches need a comment and must be thread-safe.
+
+## Logging
+
+- Use the engine logger only: `RM_LOG_INFO("Renderer", "Created {}x{} target", w, h)`. No `printf`, `std::cout` or `OutputDebugString` outside the logger implementation.
+- No logging inside per-frame hot loops except at `Trace` level.

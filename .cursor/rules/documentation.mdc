@@ -1,0 +1,38 @@
+---
+description: Documentation structure, subsystem page template, tutorials, API docs, changelog and decision log conventions
+globs: **/*.md,Documentation/**
+alwaysApply: false
+---
+
+# Documentation
+
+## Structure
+
+```text
+Documentation/
+├── User/          # Beginner-facing guides, one folder per subsystem
+├── Tutorials/     # Numbered guided tutorials (01-CreateProject.md, ...)
+├── LearningPaths/ # Genre guides (FirstPerson.md, Horror.md, ...)
+├── Scripting/API/ # Lua API reference, one page per rm.* domain
+└── Developer/     # Engine internals for contributors
+```
+
+Root documents: `README.md`, `ENGINE_ARCHITECTURE.md`, `ROADMAP.md`, `CHANGELOG.md`, `CONTRIBUTING.md`.
+
+## Subsystem page template (`Documentation/User/<Subsystem>/README.md`)
+
+Every subsystem page contains these sections, in order: **Overview**, **What it's for**, **Beginner tutorial**, **Step-by-step workflow**, **Example**, **API reference** (if scriptable), **Troubleshooting**, **Advanced details**.
+
+## Writing rules
+
+- Write for someone who has never made a game: define terms on first use, one action per numbered step, name the exact menu/panel/button.
+- Only document behaviour that exists. Planned features go in `ROADMAP.md`, or in a clearly labelled "Not yet available" note — never written as if they work.
+- Code examples must be copied from code that runs (tests or sample scripts), not written from memory.
+- Learning paths and templates must state which systems they rely on and must not be presented as production-ready if any of those systems are incomplete.
+- Link editor tooltips' `docLink` targets to an existing heading; update links when renaming headings.
+
+## Maintenance
+
+- `CHANGELOG.md` follows Keep a Changelog: `## [Unreleased]` with `Added / Changed / Fixed / Removed`. Add an entry in the same change that alters user-visible behaviour.
+- `ROADMAP.md` checkboxes are ticked only for verified, working functionality.
+- `ENGINE_ARCHITECTURE.md` is updated in the same change as any structural change. Approved architectural decisions are appended to its **Decision Log** with date, decision, reason and alternatives considered.

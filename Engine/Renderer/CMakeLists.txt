@@ -1,0 +1,32 @@
+# ======================================================================================================================
+#  RetroModern Engine
+# ----------------------------------------------------------------------------------------------------------------------
+#  Author:      Marcel Ratajewski
+#  Date:        2026-12-09
+#  File:        Engine/Renderer/CMakeLists.txt
+#  Description: Builds the rm_renderer static library: the public renderer API and its OpenGL 4.5 backend.
+# ======================================================================================================================
+
+add_library(rm_renderer STATIC)
+add_library(RetroModern::Renderer ALIAS rm_renderer)
+
+target_sources(rm_renderer PRIVATE
+    Renderer.h
+    RenderTypes.h
+    ShaderBindings.h
+    Backend/OpenGL/GLObjects.h
+    Backend/OpenGL/GLObjects.cpp
+    Backend/OpenGL/GLRenderer.cpp
+    Backend/OpenGL/GLShaderCompiler.h
+    Backend/OpenGL/GLShaderCompiler.cpp)
+
+rm_set_target_defaults(rm_renderer)
+
+target_link_libraries(rm_renderer
+    PUBLIC
+        RetroModern::Core
+        glm::glm
+    PRIVATE
+        glad::glad)
+
+set(RM_ENGINE_SHADER_DIR "${CMAKE_CURRENT_SOURCE_DIR}/Shaders" CACHE INTERNAL "Engine shader source directory")

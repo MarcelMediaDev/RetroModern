@@ -1,0 +1,37 @@
+---
+description: EnTT usage, GameObject abstraction, component and system design, GUIDs, hierarchy, folders and prefabs
+globs: Engine/Scene/**,Engine/ECS/**,**/*Component.h,**/*Components.h
+alwaysApply: false
+---
+
+# ECS and Scene
+
+## One object model
+
+- EnTT (`entt::registry`) is the only entity storage. `rm::GameObject` is a thin, copyable value wrapper (`Scene*` + `entt::entity`) offering a beginner-friendly API (`addComponent<T>()`, `getComponent<T>()`, `getTransform()`, `setParent()`). It owns no data. Do not create a parallel object system, base `Actor` class or inheritance-based components.
+- Gameplay and editor code use `GameObject`/`Scene` APIs. Direct `entt::registry` access is limited to `Engine/Scene`, `Engine/ECS` and engine systems that iterate views.
+
+## Components
+
+- Components are plain structs: data plus trivial helpers, no virtual functions, no owning pointers to other entities, no references to editor state.
+- Every component is registered in the `ComponentRegistry` with: display name, description, category, documentation link, default value, property metadata (name, type, range, tooltip) and validation. Inspector and serialization both use this metadata; never hand-write a second property list.
+- Transient runtime data (physics body IDs, audio voice handles, cached matrices, Lua instance refs) is marked non-serialized in metadata or kept in a separate runtime-only component.
+
+## Systems
+
+- Systems are functions or small classes that iterate views; they hold no per-entity state outside components.
+- Update order is explicit in one place (the scene update pipeline), not implied by registration order.
+- Fixed-step systems (physics, character movement) run in `fixedUpdate` at the configured rate; rendering-related systems run once per frame.
+
+## Identity and references
+
+- Every persistent object has `IdComponent { Guid id; }`. Assets are referenced by asset GUID.
+- Persistent references (in components, scripts, serialized data, undo commands) are GUIDs. `entt::entity` values are temporary and must never be serialized or stored across scene loads/play sessions.
+- `Scene::findByGuid()` resolves GUIDs through a maintained GUID→entity map.
+
+## Hierarchy
+
+- `HierarchyComponent { Guid parent; std::vector<Guid> children; }` (or equivalent) defines real transform parenting. World transforms are derived from local transforms and recomputed when dirty.
+- Organisational folders are a separate editor-visible node type with no transform; they never change any child's world transform.
+- Reparenting preserves world transform by default.
+- Prefab instances store the prefab asset GUID plus property overrides; unmodified properties come from the prefab.

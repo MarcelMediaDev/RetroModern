@@ -1,0 +1,45 @@
+---
+description: RetroModern project identity, technology stack, targets and the authoritative documents every task must respect
+alwaysApply: true
+---
+
+# RetroModern — Project Overview
+
+RetroModern is a custom C++ 3D game engine with a professional editor. Identity:
+**authentic retro visuals, modern functionality, accessible development.**
+It is a solo-developer-scale engine. It is not an Unreal clone; prefer focused, working systems over breadth.
+
+## Fixed technology stack (changing any entry requires approval — see `cursor-workflow.mdc`)
+
+| Area | Choice |
+|---|---|
+| Language / compiler | C++23 (`CMAKE_CXX_STANDARD 23`), MSVC, Windows 10/11 x64 |
+| Graphics | OpenGL 4.5 core, Direct State Access. Single backend only |
+| Window / input | SDL3 |
+| Editor UI / gizmos | Dear ImGui (docking branch) / ImGuizmo |
+| ECS | EnTT |
+| Physics / audio | Jolt Physics / miniaudio |
+| Scripting | Lua (one gameplay VM); visual graphs compile to Lua |
+| Math | GLM |
+| Serialization | Versioned JSON |
+| Build | CMake presets + Ninja; dependencies via vcpkg manifest mode with a pinned baseline |
+| Supporting libraries | glad (GL loader), nlohmann/json, stb_image, fastgltf + tinyobjloader (importers), sol2 + Lua 5.4, Catch2 v3 (tests) |
+
+## Executables
+
+- `RetroModernEditor.exe` — editor + play-in-editor.
+- `RetroModernRuntime.exe` — standalone player; links **no** editor code.
+
+Both share the same engine runtime libraries so gameplay behaves identically.
+
+## Authoritative documents (read before structural work)
+
+- `ENGINE_ARCHITECTURE.md` — layers, targets, module boundaries, conventions, decision log.
+- `ROADMAP.md` — phases and current milestone. Only work on the current milestone unless told otherwise.
+- `CHANGELOG.md` — user-visible changes, `Unreleased` section first.
+
+## World conventions (engine-wide, do not deviate per subsystem)
+
+- Right-handed, **Y-up**, forward is **-Z**, 1 unit = 1 metre (matches glTF/OpenGL).
+- Rotations stored as quaternions; editor displays Euler degrees.
+- Time in seconds as `float` for frame deltas, `double` for accumulated time.

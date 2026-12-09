@@ -1,0 +1,39 @@
+---
+description: Test organisation, required test coverage per subsystem, regression tests, diagnostics, profiling and performance rules
+globs: Tests/**,**/*Test.cpp,**/*Tests.cpp,Projects/**
+alwaysApply: false
+---
+
+# Testing and Quality
+
+## Organisation
+
+- Tests use Catch2 v3 (`rm_tests`, discovered by CTest via `catch_discover_tests`). Layout:
+  - `Tests/Unit/<Module>/` — pure logic, no window or GPU.
+  - `Tests/Dependencies/` — one smoke test per third-party library proving it compiles, links and matches our build configuration. Add one when adding a dependency.
+  - `Tests/Integration/` — multiple modules together (scene + serialization, assets + resource manager, scripting + scene).
+  - `Tests/Renderer/` — tests needing a GL context, tagged `[gpu]` so they can be excluded on machines without a GPU.
+  - `Tests/Data/` — committed fixtures (serialization versions, small test assets).
+- Test names describe behaviour: `TEST_CASE("Scene round-trip preserves hierarchy by GUID", "[scene][serialization]")`.
+- Tests must be deterministic: no real time, no network, no dependence on test order, temp files under a per-test directory that is cleaned up.
+
+## Required coverage
+
+- Every new serializable component: a save → load round-trip test.
+- Every format version bump: a migration test from the previous fixture.
+- Every importer: a success test and a malformed-input test that asserts an `rm::Error`, not a crash.
+- Every Lua API binding: a script-driven test of its documented example.
+- Every undo command: execute → undo → redo restores identical serialized state.
+- Every bug fix: a regression test that fails before the fix, when practically testable. If not testable, state why in the report.
+- Renderer: retro math (vertex snapping, quantisation, dithering) is tested on the CPU-side reference functions; image comparisons use small golden images with a tolerance.
+
+## Sample scenes
+
+- Every major subsystem ships a small test scene in `Projects/Sandbox/` demonstrating it. A subsystem is not complete without one.
+
+## Diagnostics and performance
+
+- Instrument non-trivial work with `RM_PROFILE_SCOPE("Name")`. Frame stats (CPU/GPU time, draw calls, memory, physics time, resolution, entity count) are exposed through stats structs shown in the editor diagnostics panel.
+- No heap allocation, file I/O or blocking waits in per-frame hot paths (render submission, physics step, system updates). Reuse buffers.
+- Long operations (imports, scene loads, shader compiles at startup) report progress and never freeze the editor UI without feedback.
+- Validation (scene, asset, project) reports problems in the console with an actionable message rather than asserting in release builds.

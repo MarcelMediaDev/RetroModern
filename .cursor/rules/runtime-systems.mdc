@@ -1,0 +1,36 @@
+---
+description: Platform, input, physics, audio, animation, runtime UI and gameplay systems (player, interaction, smartphone, computer)
+globs: Engine/Platform/**,Engine/Input/**,Engine/Physics/**,Engine/Audio/**,Engine/Animation/**,Engine/UI/**,Runtime/**
+alwaysApply: false
+---
+
+# Runtime Systems
+
+## Platform and input
+
+- SDL3 is used only in `Engine/Platform` and `Engine/Input`. Other code uses `rm::Window`, `rm::Input` and engine key/button enums.
+- Gameplay reads named **actions** (`"Jump"`, `"Interact"`) and axes from an input map stored in project settings, never raw keys. Bindings are user-configurable.
+
+## Physics (Jolt)
+
+- Jolt types and headers stay inside `Engine/Physics`. Components store engine-side settings; Jolt body IDs live in runtime-only components.
+- Physics steps at a fixed rate (default 60 Hz) with an accumulator; rendering interpolates.
+- Collision/trigger events are delivered as engine events (`TriggerEnter`, `CollisionEnter`) carrying GUIDs, then forwarded to scripts.
+- Debug drawing (colliders, contacts, rays) is emitted as renderer debug-line primitives, toggled from the editor.
+
+## Audio (miniaudio)
+
+- miniaudio stays inside `Engine/Audio`. One implementation `.cpp` defines `MINIAUDIO_IMPLEMENTATION`.
+- Audio sources reference clips by asset GUID; buses (Master, Music, SFX, UI, Voice) are defined in project settings.
+
+## Gameplay (`Runtime/`)
+
+- Player controllers, interaction, smartphone and computer systems are built from engine components, systems and the script API. They must not reach into renderer/physics internals.
+- Interaction: an `InteractionComponent` defines prompt text, distance and enabled state; a single interaction system performs the look-at query and dispatches `onInteract` to C++ handlers or scripts. Do not write per-object raycast logic.
+- Smartphone and computer screens render through the runtime UI system into a render target texture shown on the in-world mesh. Applications are data/script-defined, not hard-coded C++ per app.
+
+## Runtime UI and animation
+
+- Runtime UI (`Engine/UI`) is engine-rendered and independent of Dear ImGui. ImGui is editor-only and must never be used for in-game UI.
+- UI renders at output resolution by default, independent of the internal 3D resolution.
+- Animation and sequencer playback are runtime systems; the editor only authors and scrubs them.

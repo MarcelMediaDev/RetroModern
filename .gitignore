@@ -1,0 +1,18 @@
+# Build output
+Build/
+out/
+vcpkg_installed/
+CMakeUserPresets.json
+
+# IDE
+.vs/
+.vscode/
+*.user
+*.suo
+
+# Project caches (regenerable)
+Projects/*/Cache/
+
+# Runtime output
+*.log
+imgui.ini

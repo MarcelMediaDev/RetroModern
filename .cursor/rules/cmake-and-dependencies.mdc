@@ -1,0 +1,34 @@
+---
+description: CMake target structure, presets, warnings, dependency management and third-party isolation
+globs: **/CMakeLists.txt,**/*.cmake,CMakePresets.json,CMakeUserPresets.json,vcpkg.json,vcpkg-configuration.json
+alwaysApply: false
+---
+
+# CMake and Dependencies
+
+## Build organisation
+
+- Minimum `cmake_minimum_required(VERSION 3.28)`, generator Ninja, MSVC x64. All configurations come from `CMakePresets.json` (`windows-debug`, `windows-dev`, `windows-release`). Do not document raw `cmake -D...` invocations as the normal path.
+- Build output goes to `Build/<preset>/` (gitignored). Never write build products into source folders.
+- Each module directory owns its `CMakeLists.txt`. The root file only sets global options, finds packages and calls `add_subdirectory`.
+- Use target-based commands only: `target_sources`, `target_link_libraries`, `target_include_directories`, `target_compile_definitions`. No `include_directories`, `link_libraries`, `add_definitions` or global `CMAKE_CXX_FLAGS` edits.
+- List source files explicitly. No `file(GLOB ...)` for sources.
+- Engine libraries are static. Targets are named `rm_<module>` with alias `RetroModern::<Module>`.
+- Every first-party target calls `rm_set_target_defaults(<target>)` from `CMake/RetroModernTargets.cmake`: C++23, `/W4 /WX /permissive- /utf-8 /Zc:__cplusplus /Zc:preprocessor /we4062`, angle-bracket includes treated as external (`/external:anglebrackets /external:W0`), `NOMINMAX`, `WIN32_LEAN_AND_MEAN`, repo root as include directory. Warnings are fixed, not suppressed; a local suppression needs a comment with the reason.
+- All `find_package` calls live in `CMake/RetroModernDependencies.cmake`. Libraries without an exported target get a `rm_dep_<name>` INTERFACE target there.
+- Editor-only targets must never appear in the link line of `RetroModernRuntime`.
+
+## Dependencies
+
+- All third-party libraries come from the vcpkg manifest (`vcpkg.json`), resolved against the registry baseline pinned in `vcpkg-configuration.json`, with triplet `x64-windows-static-md` (static libraries, dynamic CRT). Do not vendor copies, use `FetchContent`, or rely on system-installed libraries.
+- Version pins that differ from the baseline go in `vcpkg.json` `overrides` with a decision-log entry (currently: `lua` 5.4.8, because sol2 supports Lua ≤ 5.4).
+- The root `CMakeLists.txt` derives `CMAKE_TOOLCHAIN_FILE` from `VCPKG_ROOT` (set by the VS Developer prompt to the bundled vcpkg). Do not hard-code machine paths.
+- Adding, removing or upgrading a dependency requires user approval and an entry in the `ENGINE_ARCHITECTURE.md` decision log (name, version, licence, why, which module owns it).
+- Link third-party libraries `PRIVATE` to the single owning module target (see `architecture.mdc`). Only GLM and EnTT may be linked `PUBLIC`.
+- Libraries that require a compiled-in implementation unit (stb, miniaudio, ImGui backends) get exactly one `.cpp` implementation file inside the owning module.
+- Prefer permissively licensed (MIT/BSD/zlib/Apache-2.0) dependencies. Flag anything else before adding it.
+
+## Reproducibility
+
+- A clean clone must configure and build with only Visual Studio Build Tools 2022 (MSVC v143, with the bundled vcpkg), CMake, Ninja, Git and Python 3 (for tooling tests) installed. Any extra prerequisite must be documented in `README.md`.
+- Never commit `Build/`, `vcpkg_installed/`, `.vs/` or user presets.

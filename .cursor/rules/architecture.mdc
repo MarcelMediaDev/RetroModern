@@ -1,0 +1,46 @@
+---
+description: Module layers, allowed dependency directions, include rules and editor/runtime separation for all engine, editor and runtime code
+globs: Engine/**,Editor/**,Runtime/**,Tools/**,Tests/**,**/CMakeLists.txt
+alwaysApply: false
+---
+
+# Architecture and Module Boundaries
+
+## Layers (dependencies point downward only)
+
+```text
+Editor/            -> RetroModernEditor.exe (editor-only, never linked by Runtime)
+Runtime/           -> rm_gameplay (Player, Interaction, Smartphone, Computer, GameUI) + RetroModernRuntime.exe
+Engine/<runtime>   -> rm_engine  (Scene, ECS, Assets, Serialization, Physics, Audio, Scripting, UI, Animation)
+Engine/Renderer    -> rm_renderer
+Engine/Platform    -> rm_platform (Platform, Input)
+Engine/Core        -> rm_core
+```
+
+| Target | May depend on |
+|---|---|
+| `rm_core` | standard library only (+ header-only utilities approved in the manifest) |
+| `rm_platform` | `rm_core`, SDL3 (private) |
+| `rm_renderer` | `rm_core`, `rm_platform`, OpenGL loader (private), GLM |
+| `rm_engine` | `rm_core`, `rm_platform`, `rm_renderer`, EnTT, Jolt/miniaudio/Lua (private) |
+| `rm_gameplay` | `rm_engine` and below |
+| `RetroModernRuntime` | `rm_gameplay` and below |
+| `RetroModernEditor` | everything above + ImGui, ImGuizmo |
+
+## Enforceable rules
+
+- `Engine/**` must never `#include "Editor/..."` or `"Runtime/..."`. `Runtime/**` must never include `"Editor/..."`.
+- `Engine/Core/**` must not include any other engine module.
+- `Engine/Renderer/**` must not include `Engine/Scene`, `Engine/ECS` or EnTT. Scene systems produce plain-data render lists; the renderer consumes them.
+- Includes are written relative to the repository root: `#include "Engine/Core/Log.h"`. No `../` includes.
+- Editor-only data (selection, gizmo state, undo history, panel state) lives in `Editor/`. Never add editor-only fields to runtime components; use editor-side side tables keyed by GUID.
+- Do not use `#ifdef RM_EDITOR` inside `Engine/` or `Runtime/` to bolt on editor behaviour. Expose a runtime-neutral hook (callback, query API) and implement the editor part in `Editor/`.
+- Third-party headers are included only in the module that owns that library (SDL3 → Platform, GL loader → Renderer, Jolt → Physics, miniaudio → Audio, Lua/sol2 → Scripting, ImGui → Editor). Public engine headers expose engine types, not library types. Allowed exceptions: GLM (math vocabulary), EnTT inside Scene/ECS public headers, and the ImGui SDL3/OpenGL backend files in `Editor/UI/Backend/` (the only GL code outside the renderer).
+- `<windows.h>` and other OS headers are included only in `Engine/Platform/`.
+- One owner per concern. Before adding a manager/registry/system, search for one that already exists.
+- These include rules are enforced by `Tools/check_includes.py` (CTest tests `IncludeBoundaries` and `IncludeBoundariesSelfTest`). When a boundary changes, update the script's tables in the same change.
+
+## Extensibility
+
+- Extend via registration (component registry, importer registry, panel registry, node registry), not by editing central `switch` statements across modules.
+- Keep the renderer backend-neutral at its public API (`Engine/Renderer/*.h`), with OpenGL confined to `Engine/Renderer/Backend/OpenGL/`. Do not add a second backend.

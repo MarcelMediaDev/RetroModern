@@ -1,0 +1,33 @@
+---
+description: Versioned JSON format rules, schema versions, migrations, GUID encoding and what must not be serialized
+globs: Engine/Serialization/**,**/*Serializ*.h,**/*Serializ*.cpp,**/*.rmscene,**/*.rmprefab,**/*.rmproject,**/*.rmmat,**/*.rmgraph,**/*.meta
+alwaysApply: false
+---
+
+# Serialization
+
+## File format
+
+- All engine data files are UTF-8 JSON with a header:
+  ```json
+  { "format": "rm.scene", "version": 3, "data": { ... } }
+  ```
+- File types: `.rmproject` (project), `.rmscene` (scene), `.rmprefab`, `.rmmat` (material), `.rmgraph` (visual script), `.meta` (asset sidecar). Settings files under `ProjectSettings/` use the same header.
+- Output is deterministic: stable key order, objects in hierarchy order, floats written round-trippable. This keeps diffs and version control readable.
+- GUIDs are written as 32 lowercase hex characters. Enums are written as strings (`"Nearest"`), not integers.
+- Only the JSON library wrapper in `Engine/Serialization/` includes the JSON library header.
+
+## Versioning and migrations
+
+- Every format has a current version constant. Any change to the shape or meaning of serialized data increments it and adds a migration `vN → vN+1` operating on JSON before deserialization.
+- Migrations are chained; old files always load. Never edit an existing migration after it has shipped.
+- Every migration has a test that loads a committed fixture file `Tests/Data/Serialization/<format>/vN.json`.
+- Do not change a serialization format without approval and a `CHANGELOG.md` entry.
+
+## Content rules
+
+- Serialize authoring data only: GUIDs, local transforms, hierarchy by GUID, component properties marked serializable in metadata, asset GUID references.
+- Never serialize `entt::entity`, pointers, GPU/physics/audio handles, caches, derived world matrices, or editor UI state (except explicit user layout files).
+- Unknown components or fields in a file are preserved where practical and reported as warnings, not dropped silently.
+- Loading is validated: a malformed file returns `rm::Error` with path and JSON location and leaves the current scene untouched.
+- Saving writes to a temporary file and atomically replaces the target to avoid corrupt scenes on crash.

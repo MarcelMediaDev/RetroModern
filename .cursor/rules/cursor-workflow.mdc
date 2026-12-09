@@ -1,0 +1,41 @@
+---
+description: Mandatory agent workflow — inspect first, small verifiable milestones, build/test, approval for architecture changes, honest reporting
+alwaysApply: true
+---
+
+# Agent Workflow (mandatory for every task)
+
+## Before changing anything
+
+1. Read the files you will touch and their callers. Search (`rg`) for an existing subsystem, helper or type before creating one. Never create a second implementation of something that exists (logger, GUID, math wrapper, event bus, asset handle, command system, …) — extend the existing one.
+2. Check `ROADMAP.md` for the current milestone. Do not start work belonging to a later phase without the user asking.
+3. Never implement more than one clearly scoped milestone per task. Split large requests and say how you split them.
+
+## While changing
+
+- Keep the repository buildable after every step. If a step must leave it broken, stop and report exactly why.
+- Do not add a third-party dependency, change a public engine interface, change a serialization format, or move a module boundary without approval (see below).
+- Do not silently delete or disable existing functionality, tests or rules. If removal is necessary, state it explicitly in the report.
+- No speculative code: no unused abstractions, empty interfaces "for later", or classes with no caller. A second concrete use case justifies an abstraction.
+- Stubs are allowed only when required to compile, must log `RM_LOG_WARN(..., "Not implemented: ...")` or assert, and must be listed as unfinished in the report and in `ROADMAP.md`.
+
+## After changing
+
+Run and report the result of the build and tests. MSVC and `VCPKG_ROOT` come from the VS developer environment, so from a plain PowerShell wrap the commands:
+
+```powershell
+cmd /c 'call "C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\VC\Auxiliary\Build\vcvars64.bat" >nul && cmake --preset windows-debug && cmake --build --preset windows-debug && ctest --preset windows-debug'
+```
+
+- If you could not build or test, say so and say why. Never claim "it works" without having run it.
+- Update `CHANGELOG.md` (`Unreleased`) for user-visible changes, tick items in `ROADMAP.md`, and update `ENGINE_ARCHITECTURE.md` and the subsystem docs when structure or behaviour changed.
+- Update the relevant `.cursor/rules/*.mdc` when a convention changes. Rules must describe the code as it is.
+
+## Reporting
+
+- Separate **done and verified**, **done but unverified**, and **placeholder / not done**. Never present a placeholder, stub or partial system as complete.
+- State known limitations and trade-offs you made.
+
+## Architectural change protocol
+
+If the agreed architecture blocks a task, stop and present: the existing design, the concrete limitation, the proposed alternative, advantages, disadvantages and migration impact. Wait for explicit approval before implementing. Record approved decisions in the decision log in `ENGINE_ARCHITECTURE.md`.

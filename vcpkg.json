@@ -1,0 +1,33 @@
+{
+  "$schema": "https://raw.githubusercontent.com/microsoft/vcpkg-tool/main/docs/vcpkg.schema.json",
+  "name": "retromodern",
+  "version-semver": "0.1.0",
+  "description": "RetroModern game engine and editor",
+  "dependencies": [
+    "sdl3",
+    {
+      "name": "glad",
+      "default-features": false,
+      "features": [ "gl-api-45", "loader" ]
+    },
+    "glm",
+    "entt",
+    {
+      "name": "imgui",
+      "features": [ "docking-experimental", "sdl3-binding", "opengl3-binding" ]
+    },
+    "imguizmo",
+    "joltphysics",
+    "miniaudio",
+    "lua",
+    "sol2",
+    "nlohmann-json",
+    "stb",
+    "fastgltf",
+    "tinyobjloader",
+    "catch2"
+  ],
+  "overrides": [
+    { "name": "lua", "version": "5.4.8" }
+  ]
+}

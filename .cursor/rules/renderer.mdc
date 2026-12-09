@@ -1,0 +1,51 @@
+---
+description: OpenGL 4.5 renderer conventions — backend boundary, GPU resource ownership, shaders, frame pipeline, retro effects, materials, diagnostics
+globs: Engine/Renderer/**,**/*.glsl,**/*.vert,**/*.frag,**/*.comp,**/*.geom
+alwaysApply: false
+---
+
+# Renderer
+
+## Boundary
+
+- `gl*` calls and GL loader headers are allowed only in `Engine/Renderer/Backend/OpenGL/`. The only other exception is the ImGui OpenGL backend implementation file in `Editor/UI/Backend/`.
+- The public renderer API (`Engine/Renderer/*.h`) uses engine types and opaque handles (`TextureHandle`, `MeshHandle`, …). Never expose `GLuint` in public headers; use `getNativeHandle()` returning `uint64_t` when the editor needs to display a texture.
+- The renderer does not know about ECS, GameObjects or scenes. It consumes a per-frame `RenderList`/`FrameView` of plain data built by scene systems.
+
+## OpenGL 4.5 conventions
+
+- Core profile, Direct State Access only (`glCreate*`, `glNamed*`, `glTextureStorage*`, `glBindTextureUnit`). No bind-to-edit, no deprecated/compat functions.
+- Immutable storage (`glNamedBufferStorage`, `glTextureStorage2D`) unless resizing is required.
+- Reverse-Z depth via `glClipControl(GL_LOWER_LEFT, GL_ZERO_TO_ONE)` with a 32-bit float depth buffer. Retro depth-precision effects are emulated in shaders, not by degrading the real depth buffer.
+- In Debug/Dev builds enable `GL_DEBUG_OUTPUT_SYNCHRONOUS` and route messages to `RM_LOG_*("GL", ...)`. Label objects with `glObjectLabel`.
+- All GL calls happen on the render thread with the context current.
+
+## GPU resource ownership
+
+- Every GL object is owned by a move-only RAII wrapper in `Backend/OpenGL/` (`GLBuffer`, `GLTexture`, `GLProgram`, `GLFramebuffer`, `GLVertexArray`). Destructors delete the object; no manual `glDelete*` elsewhere.
+- Higher-level code holds handles into renderer-owned pools, not wrappers.
+
+## Shaders
+
+- GLSL `#version 450 core` in `Engine/Renderer/Shaders/` (`.vert`, `.frag`, `.comp`, shared `.glsl` includes). Never embed shader source as C++ string literals except a minimal fallback error shader.
+- Vertex attribute locations, uniform block / SSBO binding points and texture units are defined once in `Engine/Renderer/ShaderBindings.h` (`kDefines`). The shader compiler injects them as `#define RM_*` lines after `#version` (followed by a `#line` directive so error line numbers stay correct); shaders use those names, e.g. `layout(location = RM_ATTRIB_POSITION)`. No magic binding numbers elsewhere. UBOs use `std140`.
+- Shader compile/link errors are logged with file name and line, and the material falls back to the error shader (magenta) instead of crashing. Shaders hot-reload in Dev builds.
+
+## Frame pipeline (keep stages separate)
+
+1. Shadow pass(es) → 2. Scene pass into the **internal-resolution** target → 3. Retro post (dithering, colour quantisation) at internal resolution → 4. Upscale/present (nearest, bilinear, integer, aspect-preserve, letterbox) → 5. UI at **output** resolution.
+UI and editor overlays never render into the internal-resolution target.
+
+## Retro rendering
+
+- All visual behaviour is driven by a plain `RenderSettings` struct with independent fields (texture interpolation, vertex snapping, wobble, vertex precision, internal resolution, filtering, colour depth, dithering, depth effects, fog, shadow quality, lighting model).
+- Presets (`Authentic PS1`, `Enhanced Retro`, `Modern Low-Poly`) are functions that return a `RenderSettings` value. Rendering code must never branch on the preset/profile name — only on individual settings.
+- Affine texture mapping is done at interpolation: the vertex shader writes both a `noperspective` UV varying and a perspective-correct UV varying; the fragment shader selects/blends via a per-material/per-settings uniform. Never fake affine mapping in post-processing.
+- Vertex snapping/wobble lives in a shared vertex-stage include (`RetroVertex.glsl`), snapping clip-space XY to the configured grid. Post effects live in their own passes. These three systems must not be merged.
+
+## Materials and diagnostics
+
+- Materials are data (shader + parameters + texture GUIDs + render state) loaded from assets; no per-material C++ classes.
+- Diagnostic view modes (wireframe, UV, normals, depth, lighting-only, shadow cascades/maps) are renderer features selectable from `RenderSettings::debugView`.
+- Track per frame: CPU frame time, GPU time per pass (timer queries, read back with latency), draw calls, triangles, texture/buffer memory. Expose via a `RendererStats` struct, not logs.
+- No per-draw heap allocation, no redundant state changes; sort draws by program/material.

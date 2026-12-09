@@ -1,0 +1,167 @@
+# RetroModern — Engine Architecture
+
+> Status: **Phase 1 — core application complete.** Sections marked *(planned)* describe approved design that is not implemented yet.
+> This document describes the code as it is or as it has been approved. Update it in the same change as any structural change.
+
+## 1. Goals
+
+Authentic PS1-era rendering, modern rendering capability and a beginner-friendly editor, at a scope a solo developer can maintain. Every subsystem must work end-to-end before the next one is started.
+
+## 2. Development environment (verified 2026-12-09)
+
+| Tool | Version found |
+|---|---|
+| Visual Studio Build Tools 2022 | 17.14 (MSVC toolset 14.44.35207, v143) |
+| Windows SDK | 10.0.26100.0 |
+| CMake | 4.3.3 |
+| Ninja | 1.13.2 |
+| Git | 2.54.0 |
+| vcpkg | Bundled with VS (2025-11-19), manifest mode only |
+| clang-format | Bundled with VS (LLVM) |
+| Python | 3.13 (tooling scripts only) |
+| GPUs | NVIDIA GeForce RTX 5080, AMD Radeon integrated (hybrid system) |
+
+Builds must be run from an environment where MSVC and `VCPKG_ROOT` are available (the "x64 Native Tools Command Prompt for VS 2022", or a shell that has run `vcvars64.bat`).
+
+### Build configuration
+
+- `CMakePresets.json`: `windows-debug` (Debug), `windows-dev` (RelWithDebInfo, asserts on), `windows-release` (Release). Output in `Build/<preset>/`.
+- The root `CMakeLists.txt` derives `CMAKE_TOOLCHAIN_FILE` from `VCPKG_ROOT`; dependencies install into `Build/<preset>/vcpkg_installed/` and are cached in the user's vcpkg binary cache.
+- vcpkg triplet `x64-windows-static-md`: static third-party libraries, dynamic MSVC runtime. No DLLs to deploy beside the executables.
+- `CMake/RetroModernTargets.cmake` provides `rm_set_target_defaults()`; `CMake/RetroModernDependencies.cmake` holds every `find_package`.
+
+## 3. Layers
+
+```text
+┌──────────────────────────────────────────────────────────────┐
+│ Editor application (Editor/)       RetroModernEditor.exe     │
+├──────────────────────────────────────────────────────────────┤
+│ Gameplay (Runtime/)                rm_gameplay               │
+│ Standalone player                  RetroModernRuntime.exe    │
+├──────────────────────────────────────────────────────────────┤
+│ Engine runtime (Engine/Scene, ECS, Assets, Serialization,    │
+│   Physics, Audio, Scripting, UI, Animation)   rm_engine      │
+├──────────────────────────────────────────────────────────────┤
+│ Renderer (Engine/Renderer)         rm_renderer               │
+│ Platform + Input (Engine/Platform, Engine/Input) rm_platform │
+├──────────────────────────────────────────────────────────────┤
+│ Core (Engine/Core)                 rm_core                   │
+└──────────────────────────────────────────────────────────────┘
+```
+
+Dependencies point downward only. The runtime executable never links editor code.
+
+## 4. CMake targets
+
+| Target | Status | Type | Contents | Public deps | Private deps |
+|---|---|---|---|---|---|
+| `rm_core` | **exists** | static | Logging (console + file sink), assertions, `Result`/`Error`, GUID, frame clock, fixed-step accumulator, text file reading. Later: config, events, jobs | — | — |
+| `rm_platform` | **exists** | static | SDL3 window, OpenGL 4.5 context, event pump, input (`Engine/Input`: state, action map, SDL translation), discrete-GPU exports | `rm_core`, GLM | SDL3 |
+| `rm_renderer` | **exists** (Phase 1 subset) | static | Renderer API, OpenGL backend (RAII objects, shader compiler, meshes). Later: materials, lighting, shadows, sky, retro effects, diagnostics | `rm_core`, GLM | glad |
+| `rm_engine` | **exists** (Phase 1 subset) | static | Now: `Application` lifecycle. Phase 4+: scene, ECS/GameObject, component registry, serialization, assets/resources, physics, audio, scripting, runtime UI, animation | `rm_core`, `rm_platform`, `rm_renderer`; later EnTT | Later: nlohmann/json, stb_image, fastgltf, tinyobjloader, Jolt, miniaudio, Lua + sol2 |
+| `rm_gameplay` | Phase 8+ | static | Player controllers, interaction, smartphone, computer, game UI | `rm_engine` | — |
+| `RetroModernRuntime` | **exists** | exe | `Runtime/Application`. Now: test triangle. Later: loads a packaged project | `rm_engine` (`rm_gameplay` from Phase 8) | — |
+| `RetroModernEditor` | **exists** (window only) | exe | All of `Editor/`. Now: window + test triangle; UI arrives in Phase 5 | `rm_engine` (`rm_gameplay` from Phase 8) | Later: ImGui (docking), ImGuizmo, SDL3 (ImGui backend) |
+| `rm_tests` | **exists** | exe | `Tests/` (unit, dependency smoke tests; integration later) | — | Catch2, every engine lib |
+
+Targets are created in the phase that gives them real content, so no empty placeholder libraries exist. Splitting `rm_engine` further is deferred until a module needs to be built or tested independently; directory boundaries and include rules are still enforced inside it.
+
+### Boundary enforcement
+
+- Link visibility: third-party libraries are `PRIVATE` to their owning target.
+- `Tools/check_includes.py` scans `#include` lines in `Engine/`, `Editor/`, `Runtime/` and `Tests/` and fails on forbidden directions (Engine → Editor/Runtime, Core → any module, Platform/Renderer → higher modules, EnTT in low layers, third-party or OS headers outside their owning module, relative or non-root quoted includes). CTest runs it as `IncludeBoundaries`, and runs its own test cases as `IncludeBoundariesSelfTest`.
+
+## 5. Source conventions
+
+- Includes are written relative to the repository root (`#include "Engine/Core/Log.h"`). Each target adds the repository root as its include directory.
+- C++23, namespace `rm`. Naming and formatting rules are in `.cursor/rules/cpp-standards.mdc` and `.clang-format`.
+- Errors: `rm::Result<T>` = `std::expected<T, rm::Error>`. No exceptions across engine APIs.
+- Coordinates: right-handed, Y-up, -Z forward, metres.
+
+## 6. Renderer design *(planned)*
+
+- Public API is backend-neutral. OpenGL 4.5 (DSA) lives in `Engine/Renderer/Backend/OpenGL/`.
+- Scene systems build a plain-data `FrameView` (camera, lights, draw items, environment); the renderer has no knowledge of ECS.
+- Frame: shadows → scene pass at **internal resolution** (reverse-Z float depth) → retro post (dither, quantise) → upscale/present → UI at output resolution.
+- `RenderSettings` holds every independent control. Presets (*Authentic PS1*, *Enhanced Retro*, *Modern Low-Poly*) are functions returning `RenderSettings`. Rendering code branches on settings only, never on preset names.
+- Affine texture mapping: the vertex stage outputs a `noperspective` UV and a perspective-correct UV; the fragment stage selects per material/settings. This allows runtime switching without shader variants. Vertex snapping/wobble is a separate shared vertex include; post-processing is separate again.
+- The procedural sky (atmospheric scattering, sun, clouds, time of day) produces the sun direction/colour and ambient terms consumed by lighting.
+
+## 7. Scene design *(planned)*
+
+- EnTT registry per `Scene`. `rm::GameObject` is a non-owning handle wrapper with a beginner-friendly API.
+- Components are plain structs registered in a `ComponentRegistry` with metadata (display name, description, properties, defaults, validation, doc link). The Inspector and the serializer both consume this metadata.
+- Persistent identity: `IdComponent` (128-bit GUID). Hierarchy by GUID; folders have no transform.
+- Play-in-editor clones the edit scene by serialize → deserialize and runs it with the same systems as the standalone runtime.
+
+## 8. Data formats *(planned)*
+
+Versioned JSON with a `{ "format", "version", "data" }` header: `.rmproject`, `.rmscene`, `.rmprefab`, `.rmmat`, `.rmgraph`, and `.meta` asset sidecars containing the asset GUID and import settings. Processed assets are cached in `<Project>/Cache/` (regenerable, gitignored).
+
+Project layout:
+
+```text
+MyGame/
+├── MyGame.rmproject
+├── Scenes/
+├── Assets/{Models,Textures,Materials,Audio,Animations}/
+├── Scripts/{Lua,Visual}/
+├── UI/
+├── Prefabs/
+├── ProjectSettings/
+└── Cache/            (generated)
+```
+
+## 9. Dependencies
+
+Managed by vcpkg manifest mode: `vcpkg.json` lists the libraries; `vcpkg-configuration.json` pins the registry to microsoft/vcpkg commit `8f2b5898656a4b1d6fa0f05b82c89b5580230c11`. Versions below are what that baseline resolves to. Each library has a smoke test in `Tests/Dependencies/`.
+
+| Library | Version | Purpose | Owner module | CMake target | Licence |
+|---|---|---|---|---|---|
+| SDL3 | 3.4.22 | Window, input, GL context | Platform/Input | `SDL3::SDL3` | zlib |
+| glad (GL 4.5 core, loader) | 0.1.36 | OpenGL loader | Renderer backend | `glad::glad` | MIT |
+| GLM | 1.0.3 | Math | all (public) | `glm::glm` | MIT |
+| EnTT | 4.0.0 | ECS | Scene/ECS (public) | `EnTT::EnTT` | MIT |
+| Dear ImGui (docking, SDL3 + OpenGL3 backends) | 1.93.1 | Editor UI | Editor | `imgui::imgui` | MIT |
+| ImGuizmo | 1.10 | Gizmos | Editor | `imguizmo::imguizmo` | MIT |
+| Jolt Physics | 5.7.0 | Physics | Physics | `Jolt::Jolt` | MIT |
+| miniaudio | 0.11.26 | Audio, WAV/OGG decode | Audio | `rm_dep_miniaudio` | MIT-0 / public domain |
+| Lua | 5.4.8 (override) | Scripting VM | Scripting | `rm_dep_lua` | MIT |
+| sol2 | 3.5.0 | Lua binding | Scripting | `sol2::sol2` | MIT |
+| nlohmann/json | 3.12.0 | JSON | Serialization | `nlohmann_json::nlohmann_json` | MIT |
+| stb (stb_image) | 2026-08-02 | PNG/JPEG decode | Assets | `rm_dep_stb` | MIT / public domain |
+| fastgltf | 1.0.2 | glTF/GLB import | Assets | `fastgltf::fastgltf` | MIT |
+| tinyobjloader | 2.0.0rc13 | OBJ import | Assets | `tinyobjloader::tinyobjloader` | MIT |
+| Catch2 | 3.16.1 | Tests | Tests | `Catch2::Catch2WithMain` | BSL-1.0 |
+
+FBX import is not supported. It will be re-evaluated if a real need appears (see decision log).
+
+## 10. Technical risks
+
+1. **Hybrid GPU.** The machine has an AMD integrated GPU and an RTX 5080. Without opt-in, the OpenGL context may be created on the integrated GPU. Executables will export `NvOptimusEnablement` and `AmdPowerXpressRequestHighPerformance`, and the renderer logs `GL_RENDERER` at startup.
+2. **vcpkg first configure.** The bundled vcpkg has no local registry; the first configure needs network access and builds every dependency from source (Jolt, SDL3 and others take several minutes). The binary cache makes later configures fast.
+3. **ImGui docking + ImGuizmo versions.** ImGuizmo tracks ImGui closely; mismatched versions in a vcpkg baseline cause compile errors. Covered by a dependency smoke test; re-run it whenever the baseline changes.
+4. **Jolt configuration defines.** Jolt's compile definitions (e.g. `JPH_DOUBLE_PRECISION`, `JPH_DEBUG_RENDERER`, `JPH_OBJECT_STREAM`) must match between the library and engine code or memory layouts differ at runtime. Consume them only through Jolt's exported CMake target. The dependency smoke test calls `JPH::RegisterTypes()`, which verifies the configuration matches.
+5. **C++23 on MSVC.** CMake maps C++23 to `/std:c++latest`. `std::expected` and `std::format` are available; avoid `import std;` and other still-maturing features. sol2 compatibility with the latest MSVC standard mode must be verified early.
+6. **Affine mapping artefacts.** True affine interpolation distorts large or near-camera triangles, and clipped triangles warp differently from PS1 hardware. Authentic results rely on low-poly, well-subdivided meshes. Optional automatic subdivision is a possible later feature.
+7. **Reverse-Z with gizmos and retro depth effects.** ImGuizmo expects a conventional projection matrix; the editor passes it a standard projection. Retro depth effects are shader-emulated.
+8. **Scope.** The specification spans a full commercial engine. The roadmap enforces a sandbox-first vertical slice.
+
+## 11. Open decisions
+
+None at present. New ones are listed in `ROADMAP.md` under the current phase until resolved, then recorded below.
+
+## 12. Decision log
+
+| Date | Decision | Reason | Alternatives considered |
+|---|---|---|---|
+| 2026-12-09 | Project-specific rules live in `.cursor/rules/*.mdc`, one file per concern; only `project-overview` and `cursor-workflow` are always applied | Keep context focused; scoped rules apply automatically to matching files | One large rule file |
+| 2026-12-09 | vcpkg manifest mode with a pinned git-registry baseline, using the VS-bundled vcpkg; triplet `x64-windows-static-md` | Reproducible versions, no extra tool install, binary caching, no DLL deployment | CMake FetchContent / CPM |
+| 2026-12-09 | Dedicated importers: fastgltf (glTF/GLB) + tinyobjloader (OBJ); no FBX initially | Much smaller and faster than Assimp; glTF is the primary interchange format | Assimp (adds FBX, heavier build and slower import) |
+| 2026-12-09 | Lua 5.4 with sol2 bindings; Lua pinned to 5.4.8 by vcpkg override because the baseline ships 5.5.1, which sol2 does not support | Modern Lua with a well-tested binding library | LuaJIT + sol2 (Lua 5.1 language), raw Lua C API |
+| 2026-12-09 | Catch2 v3 as the single test framework | Mature, good CTest integration, sections/tags | doctest |
+| 2026-12-09 | Supporting libraries glad, nlohmann/json and stb_image approved | Smallest established options for GL loading, JSON and image decoding | glbinding, RapidJSON/simdjson, WIC |
+| 2026-12-09 | Engine targets are created in the phase that gives them real content | Avoid empty placeholder libraries; keep every target meaningful and tested | Create all module targets up front |
+| 2026-12-09 | Exhaustive enum switches enforced by the compiler (`/we4062`, no `default:`) | New enumerators fail the build until every switch handles them | Code review only |
+| 2026-12-09 | `rm_renderer` does not link `rm_platform`; the application passes it a GL proc-address loader function | Renderer stays testable and independent of SDL; only the loader function crosses the boundary | Renderer depends on `rm_platform` and queries the window directly |
+| 2026-12-09 | Shader binding points are injected as `#define RM_*` lines from `ShaderBindings.h` instead of a mirrored GLSL include | Single source of truth; C++ and GLSL cannot drift apart | Hand-maintained `Shaders/Common/Bindings.glsl` |
