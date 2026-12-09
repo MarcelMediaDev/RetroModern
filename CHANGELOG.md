@@ -27,11 +27,15 @@ All notable changes to RetroModern are documented here. The format follows [Keep
 - Built-in primitive meshes: cube, plane, sphere and cylinder, with normals and UVs.
 - Shaders can use `#include "Common/File.glsl"`. A shader with an error is logged with its file and line and draws in magenta instead of stopping the program.
 - The editor and runtime now show a primitive showcase (a floor, cube, sphere and cylinder seen by an orbiting camera).
+- Materials (shader, base colour, optional texture, one- or two-sided) and textures created from pixel data. The showcase floor uses a checker texture.
+- Colour-correct rendering: the scene is drawn in linear colour into an sRGB target with 32-bit floating-point depth, then shown in the window.
 
 ### Changed
 
 - The renderer takes one frame description per frame (`Renderer::render(FrameView)`) instead of separate `beginFrame`/`draw` calls; `Application::onRender` now fills in that frame.
 - Vertices carry a normal and texture coordinates in addition to position and colour.
+- Draw items name a material instead of a shader (`DrawItem{mesh, material, transform}`).
+- Colours passed to the renderer (clear colour, material and vertex colours) are linear; convert display colours with `glm::convertSRGBToLinear`.
 - Engine shaders are copied beside the executables on every build, so editing only a shader takes effect after rebuilding, and deleted shaders no longer linger.
 
 ### Removed

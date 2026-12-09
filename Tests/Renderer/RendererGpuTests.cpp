@@ -5,8 +5,8 @@
 //  Date:        2026-12-09
 //  File:        Tests/Renderer/RendererGpuTests.cpp
 //  Description: GPU tests ([gpu]): create a hidden window with an OpenGL 4.5 debug context, start the renderer,
-//               load shaders (including the error-shader fallback), upload primitive meshes and render frames
-//               without any driver errors.
+//               load shaders (including the error-shader fallback), create meshes, textures and materials, and
+//               render frames without any driver errors.
 // =====================================================================================================================
 
 #include "Engine/Input/InputState.h"
@@ -55,11 +55,18 @@ GpuContext createContext(const std::filesystem::path& shaderDirectory = RM_TEST_
     return context;
 }
 
-void renderFrame(GpuContext& context, std::span<const rm::DrawItem> draws)
+rm::MaterialHandle makeMaterial(GpuContext& context, const rm::MaterialDesc& desc)
+{
+    const auto material = context.renderer->createMaterial(desc);
+    REQUIRE(material.has_value());
+    return *material;
+}
+
+void renderFrame(GpuContext& context, std::span<const rm::DrawItem> draws, uint32_t width = 320, uint32_t height = 240)
 {
     rm::InputState input;
     context.platform->pollEvents(input);
-    rm::FrameView frame{.width = 320, .height = 240, .clearColor = {0.1f, 0.1f, 0.1f, 1.0f}, .draws = draws};
+    rm::FrameView frame{.width = width, .height = height, .clearColor = {0.1f, 0.1f, 0.1f, 1.0f}, .draws = draws};
     frame.camera.position = {0.0f, 2.0f, 5.0f};
     frame.camera.lookAt({0.0f, 0.0f, 0.0f});
     context.renderer->render(frame);
@@ -107,22 +114,68 @@ TEST_CASE("Renderer draws primitives with shaders that use includes", "[gpu][ren
     REQUIRE(cylinder.has_value());
     REQUIRE(plane.has_value());
 
+    const auto texture = context.renderer->createTexture(
+        rm::TextureData{.width = 2, .height = 2, .pixels = std::vector<uint8_t>(2 * 2 * 4, 200)});
+    REQUIRE(texture.has_value());
+    const std::array materials{
+        makeMaterial(context, {.shader = *shader, .baseColor = {1.0f, 0.5f, 0.2f, 1.0f}}),
+        makeMaterial(context, {.shader = *shader, .baseColorTexture = *texture}),
+        makeMaterial(context, {.shader = *shader, .cullMode = rm::CullMode::None}),
+    };
+
     // More draws than the initial object-uniform capacity, to exercise buffer growth.
     std::vector<rm::DrawItem> draws;
-    for (int index = 0; index < 100; ++index)
+    for (std::size_t index = 0; index < 100; ++index)
     {
         const std::array meshes{*cube, *sphere, *cylinder};
         const glm::vec3 offset{static_cast<float>(index % 10) - 5.0f, 0.5f, -static_cast<float>(index / 10)};
-        draws.push_back({meshes[static_cast<std::size_t>(index) % meshes.size()], *shader,
+        draws.push_back({meshes[index % meshes.size()], materials[(index / 3) % materials.size()],
                          glm::translate(glm::mat4(1.0f), offset)});
     }
-    draws.push_back({*plane, *shader, glm::mat4(1.0f)});
+    draws.push_back({*plane, materials[1], glm::mat4(1.0f)});
 
     renderFrame(context, draws);
     renderFrame(context, draws);
     renderFrame(context, {});
+    renderFrame(context, draws, 200, 120); // Resizes the scene target.
 
     CHECK(capture.countAtLeast(rm::LogLevel::Error) == 0);
+}
+
+TEST_CASE("Renderer validates textures and materials", "[gpu][renderer]")
+{
+    const rm::test::LogCapture capture;
+    GpuContext context = createContext();
+    const auto shader = context.renderer->loadShader("Debug/NormalShaded");
+    REQUIRE(shader.has_value());
+
+    const auto empty = context.renderer->createTexture(rm::TextureData{});
+    REQUIRE_FALSE(empty.has_value());
+    CHECK(empty.error().code == rm::ErrorCode::InvalidArgument);
+
+    const auto shortPixels = context.renderer->createTexture(
+        rm::TextureData{.width = 4, .height = 4, .pixels = std::vector<uint8_t>(4 * 4 * 3)});
+    REQUIRE_FALSE(shortPixels.has_value());
+    CHECK(shortPixels.error().message.find("64 bytes") != std::string::npos);
+
+    const auto huge = context.renderer->createTexture(rm::TextureData{.width = 1u << 20, .height = 1});
+    REQUIRE_FALSE(huge.has_value());
+
+    // Non-power-of-two sizes and linear (non-colour) data are supported.
+    const auto odd = context.renderer->createTexture(
+        rm::TextureData{.width = 3, .height = 5, .pixels = std::vector<uint8_t>(3 * 5 * 4, 9), .srgb = false});
+    CHECK(odd.has_value());
+
+    const auto noShader = context.renderer->createMaterial(rm::MaterialDesc{});
+    REQUIRE_FALSE(noShader.has_value());
+    CHECK(noShader.error().code == rm::ErrorCode::InvalidArgument);
+
+    const auto badTexture =
+        context.renderer->createMaterial(rm::MaterialDesc{.shader = *shader, .baseColorTexture = {42}});
+    REQUIRE_FALSE(badTexture.has_value());
+    CHECK(badTexture.error().code == rm::ErrorCode::InvalidArgument);
+
+    CHECK(countErrors(capture, "GL") == 0);
 }
 
 TEST_CASE("Loading the same shader twice returns the same handle", "[gpu][renderer]")
@@ -158,8 +211,8 @@ TEST_CASE("Shaders that fail to build fall back to the error shader", "[gpu][ren
 
     const auto cube = context.renderer->createMesh(rm::primitives::cube());
     REQUIRE(cube.has_value());
-    const std::array draws{rm::DrawItem{*cube, *broken, glm::mat4(1.0f)},
-                           rm::DrawItem{*cube, *missingInclude, glm::mat4(1.0f)}};
+    const std::array draws{rm::DrawItem{*cube, makeMaterial(context, {.shader = *broken}), glm::mat4(1.0f)},
+                           rm::DrawItem{*cube, makeMaterial(context, {.shader = *missingInclude}), glm::mat4(1.0f)}};
     renderFrame(context, draws);
     CHECK(countErrors(capture, "GL") == 0);
 }

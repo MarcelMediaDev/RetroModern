@@ -39,6 +39,8 @@ struct RenderHandle
 
 using MeshHandle = RenderHandle<struct MeshTag>;
 using ShaderHandle = RenderHandle<struct ShaderTag>;
+using TextureHandle = RenderHandle<struct TextureTag>;
+using MaterialHandle = RenderHandle<struct MaterialTag>;
 
 struct Vertex
 {
@@ -56,10 +58,36 @@ struct MeshData
     std::vector<uint32_t> indices;
 };
 
+// RGBA, 8 bits per channel, rows ordered bottom to top (matching UV (0, 0) at the bottom-left).
+struct TextureData
+{
+    uint32_t width = 0;
+    uint32_t height = 0;
+    std::vector<uint8_t> pixels; // width * height * 4 bytes
+    // Colour images are sRGB-encoded and decoded to linear when sampled. Set false for non-colour data.
+    bool srgb = true;
+};
+
+enum class CullMode : uint8_t
+{
+    Back, // Hide triangles facing away from the camera (closed objects).
+    None, // Draw both sides (single-sided surfaces such as leaves or paper).
+};
+
+// A material is data: which shader draws the surface and with which parameters. All colours are linear.
+struct MaterialDesc
+{
+    ShaderHandle shader;
+    glm::vec4 baseColor{1.0f};
+    // Multiplied with baseColor. When not set, a built-in white texture is used.
+    TextureHandle baseColorTexture;
+    CullMode cullMode = CullMode::Back;
+};
+
 struct DrawItem
 {
     MeshHandle mesh;
-    ShaderHandle shader;
+    MaterialHandle material;
     glm::mat4 transform{1.0f};
 };
 
@@ -69,6 +97,7 @@ struct FrameView
 {
     uint32_t width = 0;
     uint32_t height = 0;
+    // Linear colour, like every colour the renderer receives.
     glm::vec4 clearColor{0.0f, 0.0f, 0.0f, 1.0f};
     Camera camera;
     std::span<const DrawItem> draws;

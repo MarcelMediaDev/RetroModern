@@ -48,7 +48,8 @@ TEST_CASE("Binding defines are inserted after #version with a #line directive", 
     const auto result = rm::gl::preprocessShader(source, "Test.vert", includes.loader());
     REQUIRE(result.has_value());
     CHECK(result->source.starts_with("// header\n#version 450 core\n#define RM_ATTRIB_POSITION 0\n"));
-    CHECK(result->source.find("#define RM_UBO_OBJECT 1\n#line 3 0\nvoid main() {}\n") != std::string::npos);
+    CHECK(result->source.find("#define RM_UBO_OBJECT 1\n") != std::string::npos);
+    CHECK(result->source.ends_with("\n#line 3 0\nvoid main() {}\n"));
     CHECK(result->files == std::vector<std::string>{"Test.vert"});
 }
 

@@ -11,6 +11,8 @@
 
 #include "Engine/Core/Log.h"
 
+#include <glm/gtc/color_space.hpp>
+
 #include <chrono>
 #include <thread>
 #include <utility>
@@ -27,11 +29,14 @@ constexpr bool kDebugGraphics = true;
 constexpr bool kDebugGraphics = false;
 #endif
 
+constexpr glm::vec4 kDefaultClearColorSrgb{0.08f, 0.08f, 0.1f, 1.0f};
+
 } // namespace
 
 Application::Application(ApplicationDesc desc)
     : m_desc(std::move(desc))
     , m_fixedStep(m_desc.fixedStepSeconds)
+    , m_clearColor(glm::convertSRGBToLinear(kDefaultClearColorSrgb))
 {
 }
 

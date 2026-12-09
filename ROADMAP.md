@@ -2,7 +2,7 @@
 
 Checkboxes are ticked only for functionality that is implemented, built and verified.
 
-**Current milestone: Phase 2 — Renderer foundation** (Phases 0 and 1 complete; Phase 2 slice 1 of 6 done).
+**Current milestone: Phase 2 — Renderer foundation** (Phases 0 and 1 complete; Phase 2 slices 1–2 of 6 done; next: floor grid).
 
 ## First functional milestone: The Sandbox
 
@@ -56,7 +56,7 @@ Built in six slices, one per task: (1) shaders, camera, meshes, primitives; (2) 
 
 - [x] GPU resource RAII wrappers, shader loading with includes and error fallback  *(sandbox)*
 - [x] Camera, meshes, primitives (cube, plane, sphere, cylinder)  *(sandbox)*
-- [ ] Materials, textures, depth (reverse-Z)  *(sandbox)* — reverse-Z projection and depth test are done; the 32-bit float depth target, materials and textures are not
+- [x] Materials, textures, depth (reverse-Z)  *(sandbox)* — materials and textures are created from code; loading them from files is Phase 6
 - [ ] Floor grid  *(sandbox)*
 - [ ] Procedural sky + sun driving lighting  *(sandbox)*
 - [ ] Directional/point/spot lights, vertex and per-pixel lighting
@@ -65,6 +65,8 @@ Built in six slices, one per task: (1) shaders, camera, meshes, primitives; (2) 
 - [ ] Shader hot reload in Dev builds
 
 Slice 1 notes: the editor and runtime show a temporary `PrimitiveShowcase` (floor, cube, sphere, cylinder, orbiting camera) shaded by the `Debug/NormalShaded` shader, which is debug shading, not lighting. It is removed when scenes exist (Phase 4). 68/68 tests pass in Debug and Release.
+
+Slice 2 notes: materials (shader, linear base colour, optional base-colour texture, cull mode) and RGBA8 textures with mipmaps; the scene renders into an sRGB colour + 32-bit float depth target that is copied to the window (verified by sampling a screen pixel: the background is exactly the expected sRGB value). Textures are sampled with linear filtering until Phase 3 makes filtering a setting. 69/69 tests pass in Debug and Release.
 
 ## Phase 3 — Retro renderer
 

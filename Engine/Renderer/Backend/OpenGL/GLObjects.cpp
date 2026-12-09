@@ -34,6 +34,21 @@ void destroyProgram(GLuint id)
     glDeleteProgram(id);
 }
 
+void destroyTexture(GLuint id)
+{
+    glDeleteTextures(1, &id);
+}
+
+void destroySampler(GLuint id)
+{
+    glDeleteSamplers(1, &id);
+}
+
+void destroyFramebuffer(GLuint id)
+{
+    glDeleteFramebuffers(1, &id);
+}
+
 GLBuffer createStaticBuffer(std::span<const std::byte> data, std::string_view label)
 {
     GLuint id = 0;

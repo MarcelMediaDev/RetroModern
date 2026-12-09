@@ -4,8 +4,9 @@
 //  Author:      Marcel Ratajewski
 //  Date:        2026-12-09
 //  File:        Engine/Renderer/Backend/OpenGL/GLObjects.h
-//  Description: Move-only RAII owners for OpenGL objects (buffers, vertex arrays, shaders, programs). Destroying
-//               the owner deletes the GL object; no other code calls glDelete*.
+//  Description: Move-only RAII owners for OpenGL objects (buffers, vertex arrays, shaders, programs, textures,
+//               samplers, framebuffers). Destroying the owner deletes the GL object; no other code calls
+//               glDelete*.
 // =====================================================================================================================
 
 #pragma once
@@ -24,6 +25,9 @@ void destroyBuffer(GLuint id);
 void destroyVertexArray(GLuint id);
 void destroyShader(GLuint id);
 void destroyProgram(GLuint id);
+void destroyTexture(GLuint id);
+void destroySampler(GLuint id);
+void destroyFramebuffer(GLuint id);
 
 template <void (*Destroy)(GLuint)>
 class GLObject
@@ -75,6 +79,9 @@ using GLBuffer = GLObject<&destroyBuffer>;
 using GLVertexArray = GLObject<&destroyVertexArray>;
 using GLShader = GLObject<&destroyShader>;
 using GLProgram = GLObject<&destroyProgram>;
+using GLTexture = GLObject<&destroyTexture>;
+using GLSampler = GLObject<&destroySampler>;
+using GLFramebuffer = GLObject<&destroyFramebuffer>;
 
 // Creates an immutable buffer initialised with `data` and labels it for graphics debuggers.
 [[nodiscard]] GLBuffer createStaticBuffer(std::span<const std::byte> data, std::string_view label);

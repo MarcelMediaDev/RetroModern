@@ -63,8 +63,16 @@ public:
     // Uploads a triangle-list mesh. Fails if the data is empty or an index is out of range.
     [[nodiscard]] Result<MeshHandle> createMesh(const MeshData& data);
 
-    // Renders the frame to the window's back buffer: clears it, then draws every item with depth testing and
-    // back-face culling. Items are reordered by shader and mesh to reduce state changes.
+    // Uploads an RGBA8 texture with a full mip chain. Fails if the size is zero, larger than the GPU supports, or
+    // does not match the pixel count.
+    [[nodiscard]] Result<TextureHandle> createTexture(const TextureData& data);
+
+    // Fails if the shader handle, or the texture handle when one is set, does not name a resource of this renderer.
+    [[nodiscard]] Result<MaterialHandle> createMaterial(const MaterialDesc& desc);
+
+    // Renders the frame into the scene target (sRGB colour, 32-bit float reverse-Z depth), then copies it to the
+    // window's back buffer. Draws use depth testing and their material's cull mode, reordered by shader, material
+    // and mesh to reduce state changes.
     void render(const FrameView& frame);
 
 private:

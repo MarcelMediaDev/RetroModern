@@ -16,7 +16,7 @@ alwaysApply: false
 
 - Core profile, Direct State Access only (`glCreate*`, `glNamed*`, `glTextureStorage*`, `glBindTextureUnit`). No bind-to-edit, no deprecated/compat functions.
 - Immutable storage (`glNamedBufferStorage`, `glTextureStorage2D`) unless resizing is required.
-- Reverse-Z depth via `glClipControl(GL_LOWER_LEFT, GL_ZERO_TO_ONE)`, `Camera::projectionMatrix` (near → 1, far → 0), depth cleared to 0 and `GL_GREATER`, with a 32-bit float depth buffer (until the float depth target exists, the window's 24-bit default framebuffer is used). Front faces are counter-clockwise; back faces are culled. Retro depth-precision effects are emulated in shaders, not by degrading the real depth buffer.
+- Reverse-Z depth via `glClipControl(GL_LOWER_LEFT, GL_ZERO_TO_ONE)`, `Camera::projectionMatrix` (near → 1, far → 0), depth cleared to 0 and `GL_GREATER`, with a 32-bit float depth buffer (the scene target's `GL_DEPTH_COMPONENT32F`). Front faces are counter-clockwise; back faces are culled. Retro depth-precision effects are emulated in shaders, not by degrading the real depth buffer.
 - In Debug/Dev builds enable `GL_DEBUG_OUTPUT_SYNCHRONOUS` and route messages to `RM_LOG_*("GL", ...)`. Label objects with `glObjectLabel`.
 - All GL calls happen on the render thread with the context current.
 
@@ -45,9 +45,15 @@ UI and editor overlays never render into the internal-resolution target.
 - Affine texture mapping is done at interpolation: the vertex shader writes both a `noperspective` UV varying and a perspective-correct UV varying; the fragment shader selects/blends via a per-material/per-settings uniform. Never fake affine mapping in post-processing.
 - Vertex snapping/wobble lives in a shared vertex-stage include (`RetroVertex.glsl`), snapping clip-space XY to the configured grid. Post effects live in their own passes. These three systems must not be merged.
 
+## Colour
+
+- Linear workflow. Every colour the renderer receives (clear colour, material base colour, vertex colour) is linear; code that starts from a display colour converts it with `glm::convertSRGBToLinear`. Colour textures are created with `srgb = true` and decoded on sampling; non-colour data (masks, later normal maps) uses `srgb = false`.
+- The scene target is sRGB-encoded (`GL_FRAMEBUFFER_SRGB` enabled while drawing into it) and copied unchanged to the window. Shaders always output linear colour and never apply gamma themselves.
+
 ## Materials and diagnostics
 
-- Materials are data (shader + parameters + texture GUIDs + render state) loaded from assets; no per-material C++ classes.
+- Materials are data (`MaterialDesc`: shader + parameters + textures + render state such as `CullMode`); no per-material C++ classes. Today they are created in code with `Renderer::createMaterial`; from Phase 6 they are loaded from `.rmmat` assets that reference textures by GUID.
+- Material parameters live in the per-material uniform block (`Common/Material.glsl`); textures are bound to units from `ShaderBindings.h` (`RM_TEX_*`). A material without a texture samples the built-in white texture, so shaders never branch on "has texture".
 - Diagnostic view modes (wireframe, UV, normals, depth, lighting-only, shadow cascades/maps) are renderer features selectable from `RenderSettings::debugView`.
 - Track per frame: CPU frame time, GPU time per pass (timer queries, read back with latency), draw calls, triangles, texture/buffer memory. Expose via a `RendererStats` struct, not logs.
 - No per-draw heap allocation, no redundant state changes; sort draws by program/material.

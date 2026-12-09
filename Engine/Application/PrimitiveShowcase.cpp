@@ -12,6 +12,7 @@
 #include "Engine/Renderer/Primitives.h"
 #include "Engine/Renderer/Renderer.h"
 
+#include <glm/gtc/color_space.hpp>
 #include <glm/gtc/matrix_transform.hpp>
 
 #include <cmath>
@@ -32,13 +33,29 @@ constexpr float kOrbitHeight = 3.5f;
 constexpr float kOrbitSpeed = 0.25f; // radians per second
 constexpr float kSpinSpeed = 0.8f;   // radians per second
 
-MeshData tinted(MeshData mesh, const glm::vec4& color)
+constexpr uint32_t kCheckerSize = 64;
+constexpr uint32_t kCheckerCell = 8;
+
+// Material colours are linear; these are picked as display (sRGB) colours.
+glm::vec4 fromSrgb(float red, float green, float blue)
 {
-    for (Vertex& vertex : mesh.vertices)
+    return glm::convertSRGBToLinear(glm::vec4(red, green, blue, 1.0f));
+}
+
+TextureData checkerTexture()
+{
+    TextureData texture{.width = kCheckerSize, .height = kCheckerSize};
+    texture.pixels.reserve(static_cast<std::size_t>(kCheckerSize) * kCheckerSize * 4);
+    for (uint32_t y = 0; y < kCheckerSize; ++y)
     {
-        vertex.color = color;
+        for (uint32_t x = 0; x < kCheckerSize; ++x)
+        {
+            const bool light = ((x / kCheckerCell) + (y / kCheckerCell)) % 2 == 0;
+            const uint8_t value = light ? 168 : 120;
+            texture.pixels.insert(texture.pixels.end(), {value, value, value, 255});
+        }
     }
-    return mesh;
+    return texture;
 }
 
 } // namespace
@@ -50,12 +67,23 @@ Result<void> PrimitiveShowcase::create(Renderer& renderer)
     {
         return std::unexpected(shader.error());
     }
+    const Result<TextureHandle> checker = renderer.createTexture(checkerTexture());
+    if (!checker)
+    {
+        return std::unexpected(checker.error());
+    }
 
     const std::array<MeshData, 4> meshes = {
-        tinted(primitives::plane(10.0f, 10), {0.55f, 0.56f, 0.6f, 1.0f}),
-        tinted(primitives::cube(1.0f), {0.92f, 0.55f, 0.25f, 1.0f}),
-        tinted(primitives::sphere(0.75f, 16, 12), {0.35f, 0.55f, 0.95f, 1.0f}),
-        tinted(primitives::cylinder(0.5f, 1.5f, 12), {0.4f, 0.8f, 0.45f, 1.0f}),
+        primitives::plane(10.0f, 10),
+        primitives::cube(1.0f),
+        primitives::sphere(0.75f, 16, 12),
+        primitives::cylinder(0.5f, 1.5f, 12),
+    };
+    const std::array<MaterialDesc, 4> materials = {
+        MaterialDesc{.shader = *shader, .baseColor = glm::vec4(1.0f), .baseColorTexture = *checker},
+        MaterialDesc{.shader = *shader, .baseColor = fromSrgb(0.92f, 0.55f, 0.25f)},
+        MaterialDesc{.shader = *shader, .baseColor = fromSrgb(0.35f, 0.55f, 0.95f)},
+        MaterialDesc{.shader = *shader, .baseColor = fromSrgb(0.4f, 0.8f, 0.45f)},
     };
     for (std::size_t index = 0; index < meshes.size(); ++index)
     {
@@ -64,7 +92,12 @@ Result<void> PrimitiveShowcase::create(Renderer& renderer)
         {
             return std::unexpected(mesh.error());
         }
-        m_draws[index] = DrawItem{*mesh, *shader, glm::mat4(1.0f)};
+        const Result<MaterialHandle> material = renderer.createMaterial(materials[index]);
+        if (!material)
+        {
+            return std::unexpected(material.error());
+        }
+        m_draws[index] = DrawItem{*mesh, *material, glm::mat4(1.0f)};
     }
     update(0.0f);
     return {};
@@ -76,6 +109,7 @@ void PrimitiveShowcase::update(float deltaSeconds)
     const auto time = static_cast<float>(m_time);
     const glm::vec3 up{0.0f, 1.0f, 0.0f};
 
+    m_draws[kFloor].transform = glm::mat4(1.0f);
     m_draws[kCube].transform = glm::rotate(glm::translate(glm::mat4(1.0f), {-2.2f, 0.5f, 0.0f}), time * kSpinSpeed, up);
     m_draws[kSphere].transform = glm::translate(glm::mat4(1.0f), {0.0f, 0.75f + 0.15f * std::sin(time * 2.0f), 0.0f});
     m_draws[kCylinder].transform =

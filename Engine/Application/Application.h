@@ -70,6 +70,7 @@ protected:
     [[nodiscard]] Input& input() { return m_input; }
     [[nodiscard]] const FrameClock& clock() const { return m_clock; }
 
+    // Linear colour (convert display colours with glm::convertSRGBToLinear).
     void setClearColor(const glm::vec4& color) { m_clearColor = color; }
 
 private:
@@ -85,7 +86,7 @@ private:
     Input m_input;
     FrameClock m_clock;
     FixedStepAccumulator m_fixedStep;
-    glm::vec4 m_clearColor{0.08f, 0.08f, 0.1f, 1.0f};
+    glm::vec4 m_clearColor;
     bool m_quitRequested = false;
     bool m_initialized = false;
 };

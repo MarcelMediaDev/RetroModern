@@ -5,7 +5,8 @@
 //  Date:        2026-12-09
 //  File:        Engine/Renderer/Backend/OpenGL/GLRenderer.cpp
 //  Description: OpenGL 4.5 implementation of rm::Renderer: function loading, device checks, debug output,
-//               mesh and shader resources (with the error-shader fallback), uniform buffers and frame rendering.
+//               mesh, shader (with the error-shader fallback), texture and material resources, uniform buffers,
+//               the sRGB / float-depth scene target and frame rendering.
 // =====================================================================================================================
 
 #include "Engine/Renderer/Renderer.h"
@@ -21,12 +22,14 @@
 #include <glm/gtc/matrix_inverse.hpp>
 
 #include <algorithm>
+#include <bit>
 #include <cstddef>
 #include <cstring>
 #include <format>
 #include <functional>
 #include <span>
 #include <string>
+#include <tuple>
 #include <unordered_map>
 #include <utility>
 #include <vector>
@@ -53,6 +56,13 @@ struct ObjectUniforms
     glm::mat4 normalMatrix;
 };
 static_assert(sizeof(ObjectUniforms) == 128);
+
+// std140 mirror of Shaders/Common/Material.glsl.
+struct MaterialUniforms
+{
+    glm::vec4 baseColor;
+};
+static_assert(sizeof(MaterialUniforms) == 16);
 
 // Minimal built-in shader used when a shader fails to build, so mistakes show up as magenta objects instead of
 // missing ones. Kept in C++ so it works even when the shader folder is broken.
@@ -97,6 +107,57 @@ struct ShaderSlot
     // Empty when the shader failed to build; drawing then uses the error program.
     gl::GLProgram program;
 };
+
+struct GLMaterial
+{
+    MaterialDesc desc;
+    gl::GLBuffer uniforms;
+};
+
+// Offscreen colour (sRGB) + 32-bit float depth target the scene is drawn into, sized to the frame.
+struct SceneTarget
+{
+    gl::GLFramebuffer framebuffer;
+    gl::GLTexture color;
+    gl::GLTexture depth;
+    uint32_t width = 0;
+    uint32_t height = 0;
+};
+
+gl::GLTexture createTexture2D(uint32_t width, uint32_t height, GLsizei levels, GLenum format, std::string_view label)
+{
+    GLuint id = 0;
+    glCreateTextures(GL_TEXTURE_2D, 1, &id);
+    glTextureStorage2D(id, levels, format, static_cast<GLsizei>(width), static_cast<GLsizei>(height));
+    gl::setObjectLabel(GL_TEXTURE, id, label);
+    return gl::GLTexture(id);
+}
+
+// `data` must already be validated (non-zero size, matching pixel count).
+gl::GLTexture uploadTexture(const TextureData& data, std::string_view label)
+{
+    const auto levels = static_cast<GLsizei>(std::bit_width(std::max(data.width, data.height)));
+    gl::GLTexture texture =
+        createTexture2D(data.width, data.height, levels, data.srgb ? GL_SRGB8_ALPHA8 : GL_RGBA8, label);
+    glTextureSubImage2D(texture.id(), 0, 0, 0, static_cast<GLsizei>(data.width), static_cast<GLsizei>(data.height),
+                        GL_RGBA, GL_UNSIGNED_BYTE, data.pixels.data());
+    glGenerateTextureMipmap(texture.id());
+    return texture;
+}
+
+void applyCullMode(CullMode mode)
+{
+    switch (mode)
+    {
+    case CullMode::Back:
+        glEnable(GL_CULL_FACE);
+        glCullFace(GL_BACK);
+        return;
+    case CullMode::None:
+        glDisable(GL_CULL_FACE);
+        return;
+    }
+}
 
 struct StringHash
 {
@@ -192,6 +253,12 @@ struct Renderer::Impl
     std::vector<ShaderSlot> shaders;
     std::unordered_map<std::string, ShaderHandle, StringHash, std::equal_to<>> shaderByName;
     gl::GLProgram errorProgram;
+    std::vector<gl::GLTexture> textures;
+    gl::GLTexture whiteTexture;
+    gl::GLSampler sampler;
+    GLint maxTextureSize = 0;
+    std::vector<GLMaterial> materials;
+    SceneTarget sceneTarget;
 
     gl::GLBuffer frameUniforms;
     gl::GLBuffer objectUniforms;
@@ -204,15 +271,46 @@ struct Renderer::Impl
 
     [[nodiscard]] bool isValid(const DrawItem& item) const
     {
-        return item.mesh.isValid() && item.mesh.index < meshes.size() && item.shader.isValid() &&
-               item.shader.index < shaders.size();
+        return item.mesh.isValid() && item.mesh.index < meshes.size() && item.material.isValid() &&
+               item.material.index < materials.size();
     }
 
-    [[nodiscard]] GLuint programFor(ShaderHandle shader) const
+    [[nodiscard]] GLuint programFor(const MaterialDesc& material) const
     {
-        const gl::GLProgram& program = shaders[shader.index].program;
+        const gl::GLProgram& program = shaders[material.shader.index].program;
         return program ? program.id() : errorProgram.id();
     }
+
+    [[nodiscard]] GLuint baseColorTextureFor(const MaterialDesc& material) const
+    {
+        return material.baseColorTexture.isValid() ? textures[material.baseColorTexture.index].id() : whiteTexture.id();
+    }
+
+    void resizeSceneTarget(uint32_t width, uint32_t height)
+    {
+        if (sceneTarget.framebuffer && sceneTarget.width == width && sceneTarget.height == height)
+        {
+            return;
+        }
+        sceneTarget.color = createTexture2D(width, height, 1, GL_SRGB8_ALPHA8, "Scene colour");
+        sceneTarget.depth = createTexture2D(width, height, 1, GL_DEPTH_COMPONENT32F, "Scene depth");
+        GLuint framebuffer = 0;
+        glCreateFramebuffers(1, &framebuffer);
+        sceneTarget.framebuffer = gl::GLFramebuffer(framebuffer);
+        gl::setObjectLabel(GL_FRAMEBUFFER, framebuffer, "Scene target");
+        glNamedFramebufferTexture(framebuffer, GL_COLOR_ATTACHMENT0, sceneTarget.color.id(), 0);
+        glNamedFramebufferTexture(framebuffer, GL_DEPTH_ATTACHMENT, sceneTarget.depth.id(), 0);
+        const GLenum status = glCheckNamedFramebufferStatus(framebuffer, GL_FRAMEBUFFER);
+        RM_ASSERT(status == GL_FRAMEBUFFER_COMPLETE, "Scene target is incomplete");
+        if (status != GL_FRAMEBUFFER_COMPLETE)
+        {
+            RM_LOG_ERROR("Renderer", "Scene target {}x{} is incomplete (status 0x{:X})", width, height, status);
+        }
+        sceneTarget.width = width;
+        sceneTarget.height = height;
+    }
+
+    void drawItems(const FrameView& frame);
 
     void reserveObjectUniforms(std::size_t drawCount)
     {
@@ -274,6 +372,19 @@ Result<std::unique_ptr<Renderer>> Renderer::create(const RendererDesc& desc)
     impl->objectUniformStride =
         alignUp(sizeof(ObjectUniforms), static_cast<std::size_t>(std::max(uniformAlignment, 1)));
     impl->frameUniforms = gl::createDynamicBuffer(sizeof(FrameUniforms), "Frame uniforms");
+
+    glGetIntegerv(GL_MAX_TEXTURE_SIZE, &impl->maxTextureSize);
+    impl->whiteTexture =
+        uploadTexture(TextureData{.width = 1, .height = 1, .pixels = {255, 255, 255, 255}}, "Built-in white");
+
+    GLuint sampler = 0;
+    glCreateSamplers(1, &sampler);
+    impl->sampler = gl::GLSampler(sampler);
+    glSamplerParameteri(sampler, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
+    glSamplerParameteri(sampler, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+    glSamplerParameteri(sampler, GL_TEXTURE_WRAP_S, GL_REPEAT);
+    glSamplerParameteri(sampler, GL_TEXTURE_WRAP_T, GL_REPEAT);
+    gl::setObjectLabel(GL_SAMPLER, sampler, "Default sampler");
 
     RM_LOG_INFO("Renderer", "OpenGL {} on {} ({})", impl->info.version, impl->info.device, impl->info.vendor);
     return std::make_unique<Renderer>(PrivateTag{}, std::move(impl));
@@ -380,76 +491,148 @@ Result<MeshHandle> Renderer::createMesh(const MeshData& data)
     return MeshHandle{meshIndex};
 }
 
+Result<TextureHandle> Renderer::createTexture(const TextureData& data)
+{
+    const auto maxSize = static_cast<uint32_t>(m_impl->maxTextureSize);
+    if (data.width == 0 || data.height == 0 || data.width > maxSize || data.height > maxSize)
+    {
+        return makeError(ErrorCode::InvalidArgument, "Texture size {}x{} must be between 1 and {} on each side",
+                         data.width, data.height, maxSize);
+    }
+    const std::size_t expectedBytes = static_cast<std::size_t>(data.width) * data.height * 4;
+    if (data.pixels.size() != expectedBytes)
+    {
+        return makeError(ErrorCode::InvalidArgument, "Texture {}x{} needs {} bytes of RGBA8 pixels but has {}",
+                         data.width, data.height, expectedBytes, data.pixels.size());
+    }
+
+    const TextureHandle handle{static_cast<uint32_t>(m_impl->textures.size())};
+    m_impl->textures.push_back(uploadTexture(data, std::format("Texture {}", handle.index)));
+    return handle;
+}
+
+Result<MaterialHandle> Renderer::createMaterial(const MaterialDesc& desc)
+{
+    if (!desc.shader.isValid() || desc.shader.index >= m_impl->shaders.size())
+    {
+        return makeError(ErrorCode::InvalidArgument, "Material needs a shader loaded by this renderer");
+    }
+    if (desc.baseColorTexture.isValid() && desc.baseColorTexture.index >= m_impl->textures.size())
+    {
+        return makeError(ErrorCode::InvalidArgument, "Material base colour texture {} does not exist",
+                         desc.baseColorTexture.index);
+    }
+
+    const MaterialHandle handle{static_cast<uint32_t>(m_impl->materials.size())};
+    const MaterialUniforms uniforms{desc.baseColor};
+    m_impl->materials.push_back(GLMaterial{
+        .desc = desc,
+        .uniforms = gl::createStaticBuffer(std::as_bytes(std::span(&uniforms, 1)),
+                                           std::format("Material {} uniforms", handle.index)),
+    });
+    return handle;
+}
+
 void Renderer::render(const FrameView& frame)
 {
     Impl& impl = *m_impl;
-
-    glBindFramebuffer(GL_FRAMEBUFFER, 0);
-    glViewport(0, 0, static_cast<GLsizei>(frame.width), static_cast<GLsizei>(frame.height));
-    glDepthMask(GL_TRUE);
-    glClearColor(frame.clearColor.r, frame.clearColor.g, frame.clearColor.b, frame.clearColor.a);
-    glClearDepth(0.0);
-    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT);
     if (frame.width == 0 || frame.height == 0)
     {
         return;
     }
 
+    impl.resizeSceneTarget(frame.width, frame.height);
+    const GLuint sceneFramebuffer = impl.sceneTarget.framebuffer.id();
+    glBindFramebuffer(GL_FRAMEBUFFER, sceneFramebuffer);
+    glViewport(0, 0, static_cast<GLsizei>(frame.width), static_cast<GLsizei>(frame.height));
+    // Shaders output linear colour; the sRGB target encodes it on write (including the clear colour).
+    glEnable(GL_FRAMEBUFFER_SRGB);
+    glDepthMask(GL_TRUE);
+    glClearNamedFramebufferfv(sceneFramebuffer, GL_COLOR, 0, &frame.clearColor.r);
+    constexpr float kFarDepth = 0.0f;
+    glClearNamedFramebufferfv(sceneFramebuffer, GL_DEPTH, 0, &kFarDepth);
+
+    impl.drawItems(frame);
+
+    // Copy the already-encoded sRGB values unchanged into the window's back buffer.
+    glDisable(GL_FRAMEBUFFER_SRGB);
+    const auto width = static_cast<GLint>(frame.width);
+    const auto height = static_cast<GLint>(frame.height);
+    glBlitNamedFramebuffer(sceneFramebuffer, 0, 0, 0, width, height, 0, 0, width, height, GL_COLOR_BUFFER_BIT,
+                           GL_NEAREST);
+    glBindFramebuffer(GL_FRAMEBUFFER, 0);
+}
+
+void Renderer::Impl::drawItems(const FrameView& frame)
+{
     glEnable(GL_DEPTH_TEST);
     glDepthFunc(GL_GREATER);
-    glEnable(GL_CULL_FACE);
-    glCullFace(GL_BACK);
     glFrontFace(GL_CCW);
 
     const float aspectRatio = static_cast<float>(frame.width) / static_cast<float>(frame.height);
     const glm::mat4 view = frame.camera.viewMatrix();
     const glm::mat4 projection = frame.camera.projectionMatrix(aspectRatio);
-    const FrameUniforms frameUniforms{view, projection, projection * view, glm::vec4(frame.camera.position, 1.0f)};
-    glNamedBufferSubData(impl.frameUniforms.id(), 0, sizeof(FrameUniforms), &frameUniforms);
-    glBindBufferBase(GL_UNIFORM_BUFFER, shader_bindings::kUniformBlockFrame, impl.frameUniforms.id());
+    const FrameUniforms frameData{view, projection, projection * view, glm::vec4(frame.camera.position, 1.0f)};
+    glNamedBufferSubData(frameUniforms.id(), 0, sizeof(FrameUniforms), &frameData);
+    glBindBufferBase(GL_UNIFORM_BUFFER, shader_bindings::kUniformBlockFrame, frameUniforms.id());
 
-    impl.drawOrder.clear();
+    drawOrder.clear();
     for (uint32_t index = 0; index < frame.draws.size(); ++index)
     {
-        const bool valid = impl.isValid(frame.draws[index]);
-        RM_ASSERT(valid, "Draw item has an invalid mesh or shader handle");
+        const bool valid = isValid(frame.draws[index]);
+        RM_ASSERT(valid, "Draw item has an invalid mesh or material handle");
         if (valid)
         {
-            impl.drawOrder.push_back(index);
+            drawOrder.push_back(index);
         }
     }
-    if (impl.drawOrder.empty())
+    if (drawOrder.empty())
     {
         return;
     }
-    std::ranges::sort(impl.drawOrder, {}, [&frame](uint32_t index)
-                      { return std::pair(frame.draws[index].shader.index, frame.draws[index].mesh.index); });
+    std::ranges::sort(drawOrder, {},
+                      [this, &frame](uint32_t index)
+                      {
+                          const DrawItem& item = frame.draws[index];
+                          return std::tuple(materials[item.material.index].desc.shader.index, item.material.index,
+                                            item.mesh.index);
+                      });
 
-    impl.reserveObjectUniforms(impl.drawOrder.size());
-    impl.objectUniformData.resize(impl.drawOrder.size() * impl.objectUniformStride);
-    for (std::size_t slot = 0; slot < impl.drawOrder.size(); ++slot)
+    reserveObjectUniforms(drawOrder.size());
+    objectUniformData.resize(drawOrder.size() * objectUniformStride);
+    for (std::size_t slot = 0; slot < drawOrder.size(); ++slot)
     {
-        const glm::mat4& model = frame.draws[impl.drawOrder[slot]].transform;
+        const glm::mat4& model = frame.draws[drawOrder[slot]].transform;
         const ObjectUniforms object{model, glm::mat4(glm::inverseTranspose(glm::mat3(model)))};
-        std::memcpy(impl.objectUniformData.data() + slot * impl.objectUniformStride, &object, sizeof(object));
+        std::memcpy(objectUniformData.data() + slot * objectUniformStride, &object, sizeof(object));
     }
-    glNamedBufferSubData(impl.objectUniforms.id(), 0, static_cast<GLsizeiptr>(impl.objectUniformData.size()),
-                         impl.objectUniformData.data());
+    glNamedBufferSubData(objectUniforms.id(), 0, static_cast<GLsizeiptr>(objectUniformData.size()),
+                         objectUniformData.data());
 
+    glBindSampler(shader_bindings::kTextureBaseColor, sampler.id());
     GLuint currentProgram = 0;
-    for (std::size_t slot = 0; slot < impl.drawOrder.size(); ++slot)
+    uint32_t currentMaterial = MaterialHandle::kInvalidIndex;
+    for (std::size_t slot = 0; slot < drawOrder.size(); ++slot)
     {
-        const DrawItem& item = frame.draws[impl.drawOrder[slot]];
-        const GLuint program = impl.programFor(item.shader);
-        if (program != currentProgram)
+        const DrawItem& item = frame.draws[drawOrder[slot]];
+        const GLMaterial& material = materials[item.material.index];
+        if (item.material.index != currentMaterial)
         {
-            glUseProgram(program);
-            currentProgram = program;
+            const GLuint program = programFor(material.desc);
+            if (program != currentProgram)
+            {
+                glUseProgram(program);
+                currentProgram = program;
+            }
+            glBindBufferBase(GL_UNIFORM_BUFFER, shader_bindings::kUniformBlockMaterial, material.uniforms.id());
+            glBindTextureUnit(shader_bindings::kTextureBaseColor, baseColorTextureFor(material.desc));
+            applyCullMode(material.desc.cullMode);
+            currentMaterial = item.material.index;
         }
-        const GLMesh& mesh = impl.meshes[item.mesh.index];
+        const GLMesh& mesh = meshes[item.mesh.index];
         glBindVertexArray(mesh.vertexArray.id());
-        glBindBufferRange(GL_UNIFORM_BUFFER, shader_bindings::kUniformBlockObject, impl.objectUniforms.id(),
-                          static_cast<GLintptr>(slot * impl.objectUniformStride), sizeof(ObjectUniforms));
+        glBindBufferRange(GL_UNIFORM_BUFFER, shader_bindings::kUniformBlockObject, objectUniforms.id(),
+                          static_cast<GLintptr>(slot * objectUniformStride), sizeof(ObjectUniforms));
         glDrawElements(GL_TRIANGLES, mesh.indexCount, GL_UNSIGNED_INT, nullptr);
     }
 }

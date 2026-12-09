@@ -11,14 +11,17 @@
 
 #include "Engine/Core/Log.h"
 
+#include <glm/gtc/color_space.hpp>
+
 namespace rm
 {
 
 namespace
 {
 
-constexpr glm::vec4 kBackground{0.08f, 0.08f, 0.1f, 1.0f};
-constexpr glm::vec4 kAlternateBackground{0.18f, 0.12f, 0.24f, 1.0f};
+// Display (sRGB) colours; converted to linear before use.
+constexpr glm::vec4 kBackgroundSrgb{0.08f, 0.08f, 0.1f, 1.0f};
+constexpr glm::vec4 kAlternateBackgroundSrgb{0.18f, 0.12f, 0.24f, 1.0f};
 
 ApplicationDesc runtimeDesc()
 {
@@ -57,7 +60,7 @@ void RuntimeApplication::onUpdate(float deltaSeconds)
     if (input().wasActionPressed("ToggleBackground"))
     {
         m_alternateBackground = !m_alternateBackground;
-        setClearColor(m_alternateBackground ? kAlternateBackground : kBackground);
+        setClearColor(glm::convertSRGBToLinear(m_alternateBackground ? kAlternateBackgroundSrgb : kBackgroundSrgb));
         RM_LOG_INFO("Runtime", "Background toggled");
     }
 }
