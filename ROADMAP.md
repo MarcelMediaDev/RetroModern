@@ -2,7 +2,7 @@
 
 Checkboxes are ticked only for functionality that is implemented, built and verified.
 
-**Current milestone: Phase 2 — Renderer foundation** (Phases 0 and 1 complete; Phase 2 slices 1–5 of 6 done; next: shadow maps, diagnostics and stats).
+**Current milestone: Phase 2 — Renderer foundation** (Phases 0 and 1 complete; Phase 2 slices 1–5 and 6a done; next: slice 6b, diagnostic view modes and renderer stats).
 
 ## First functional milestone: The Sandbox
 
@@ -52,7 +52,7 @@ Phase 1 notes: the editor opens a window but has no UI until Phase 5. The triang
 
 ## Phase 2 — Renderer foundation
 
-Built in six slices, one per task: (1) shaders, camera, meshes, primitives; (2) materials, textures, float depth target; (3) floor grid; (4) procedural sky and sun; (5) lights; (6) shadow maps, diagnostics and stats.
+Built in six slices, one per task: (1) shaders, camera, meshes, primitives; (2) materials, textures, float depth target; (3) floor grid; (4) procedural sky and sun; (5) lights; (6) shadow maps, diagnostics and stats, split into (6a) shadow maps and (6b) diagnostics and stats.
 
 - [x] GPU resource RAII wrappers, shader loading with includes and error fallback  *(sandbox)*
 - [x] Camera, meshes, primitives (cube, plane, sphere, cylinder)  *(sandbox)*
@@ -60,7 +60,7 @@ Built in six slices, one per task: (1) shaders, camera, meshes, primitives; (2) 
 - [x] Floor grid  *(sandbox)*
 - [x] Procedural sky + sun driving lighting  *(sandbox)*
 - [x] Directional/point/spot lights, vertex and per-pixel lighting
-- [ ] Shadow maps
+- [x] Shadow maps
 - [ ] Diagnostic view modes and renderer stats
 - [ ] Shader hot reload in Dev builds
 
@@ -73,6 +73,8 @@ Slice 3 notes: the frame can request a reference grid on Y = 0 (`FrameView::grid
 Slice 4 notes: the frame can request a procedural sky (`FrameView::sky`: sun direction, intensity, haze, exposure) drawn with a single-scattering atmosphere (Rayleigh, Mie, ozone) per pixel and tone mapped in its own shader; the scene target stays 8-bit sRGB. `evaluateSkyLighting` computes the same model on the CPU to give the sunlight and sky-light colours, which reach shaders through the frame uniform block and light the `Debug/NormalShaded` shader (with ground bounce). Day and sunset views and the runtime's sky toggle were checked visually. Not included: clouds, a time-of-day clock, stars/night sky, multiple scattering (the sky is somewhat darker and the ambient weaker than reality) and auto-exposure. 78/78 tests pass in Debug and Release.
 
 Slice 5 notes: frames carry up to 16 lights (`FrameView::lights`: directional, point, spot; diffuse only) and a temporary `FrameView::lightingMode` (per pixel or per vertex, moving into `RenderSettings` in Phase 3). The `Lit/Standard` shader replaces `Debug/NormalShaded` and combines the sun, sky light, ground bounce and the lights. The showcase has a warm point light and a circling spot light; the runtime switches the lighting mode with L. Both modes were checked visually by day and with the sky off. Not included: shadows (slice 6), specular highlights, per-object light selection. 80/80 tests pass in Debug and Release.
+
+Slice 6a notes: a frame can request shadows (`FrameView::shadows`: resolution, distance, soft/hard; temporary until Phase 3 `RenderSettings`). The sun (or the neutral light without a sky) uses one orthographic map fitted around the camera's view up to the shadow distance and snapped to whole texels; up to 4 spot lights with `Light::castsShadows` get perspective maps at half resolution. Shadows dim only the sun and those spot lights, are looked up per pixel in both lighting modes, and use a normal offset plus slope depth bias against self-shadowing. Sun and spot shadows were checked visually by day, at night and in per-vertex mode. Not included: point-light shadows, cascades (shadows get coarser with distance), per-object cast/receive flags (Phase 4 `MeshRenderer`), transparency. The GPU tests check that shadow frames render without errors; there is no pixel readback, so shadow placement is covered by unit tests of the shadow projections. 86/86 tests pass in Debug and Release.
 
 ## Phase 3 — Retro renderer
 

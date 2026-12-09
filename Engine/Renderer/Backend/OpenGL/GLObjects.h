@@ -14,6 +14,7 @@
 #include <glad/glad.h>
 
 #include <cstddef>
+#include <cstdint>
 #include <span>
 #include <string_view>
 #include <utility>
@@ -88,6 +89,10 @@ using GLFramebuffer = GLObject<&destroyFramebuffer>;
 
 // Creates an uninitialised buffer of `size` bytes whose contents are updated with glNamedBufferSubData.
 [[nodiscard]] GLBuffer createDynamicBuffer(std::size_t size, std::string_view label);
+
+// Creates an immutable 2D texture with `levels` mip levels and labels it.
+[[nodiscard]] GLTexture createTexture2D(uint32_t width, uint32_t height, GLsizei levels, GLenum format,
+                                        std::string_view label);
 
 // Attaches a debug label visible in tools such as RenderDoc and Nsight.
 void setObjectLabel(GLenum type, GLuint id, std::string_view label);

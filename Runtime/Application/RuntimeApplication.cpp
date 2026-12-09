@@ -41,9 +41,11 @@ Result<void> RuntimeApplication::onInit()
     map.bindAction("ToggleSky", GamepadButton::South);
     map.bindAction("ToggleLightingMode", Key::L);
     map.bindAction("ToggleLightingMode", GamepadButton::West);
+    map.bindAction("ToggleShadows", Key::K);
+    map.bindAction("ToggleShadows", GamepadButton::North);
 
     RM_LOG_INFO("Runtime", "Press Space (gamepad A/Cross) to toggle the sky, L (gamepad X/Square) to switch "
-                           "per-pixel/per-vertex lighting, Escape to quit");
+                           "per-pixel/per-vertex lighting, K (gamepad Y/Triangle) to toggle shadows, Escape to quit");
     return m_showcase.create(renderer());
 }
 
@@ -64,6 +66,11 @@ void RuntimeApplication::onUpdate(float deltaSeconds)
         m_lightingMode = m_lightingMode == LightingMode::PerPixel ? LightingMode::PerVertex : LightingMode::PerPixel;
         RM_LOG_INFO("Runtime", "Lighting: {}", m_lightingMode == LightingMode::PerPixel ? "per pixel" : "per vertex");
     }
+    if (input().wasActionPressed("ToggleShadows"))
+    {
+        m_showShadows = !m_showShadows;
+        RM_LOG_INFO("Runtime", "Shadows {}", m_showShadows ? "on" : "off");
+    }
 }
 
 void RuntimeApplication::onRender(FrameView& frame)
@@ -73,6 +80,10 @@ void RuntimeApplication::onRender(FrameView& frame)
     if (!m_showSky)
     {
         frame.sky.reset();
+    }
+    if (!m_showShadows)
+    {
+        frame.shadows.reset();
     }
 }
 

@@ -6,8 +6,8 @@
 //  File:        Engine/Renderer/Backend/OpenGL/GLRenderer.cpp
 //  Description: OpenGL 4.5 implementation of rm::Renderer: function loading, device checks, debug output,
 //               mesh, shader (with the error-shader fallback), texture and material resources, uniform buffers,
-//               the sRGB / float-depth scene target, the light list and frame rendering (opaque draws, sky, floor
-//               grid).
+//               the sRGB / float-depth scene target, the light list and frame rendering (shadow maps, opaque
+//               draws, sky, floor grid).
 // =====================================================================================================================
 
 #include "Engine/Renderer/Renderer.h"
@@ -17,6 +17,7 @@
 #include "Engine/Core/Log.h"
 #include "Engine/Renderer/Backend/OpenGL/GLObjects.h"
 #include "Engine/Renderer/Backend/OpenGL/GLShaderCompiler.h"
+#include "Engine/Renderer/Backend/OpenGL/GLShadowMaps.h"
 #include "Engine/Renderer/ShaderBindings.h"
 #include "Engine/Renderer/Sky.h"
 
@@ -123,6 +124,10 @@ static_assert(static_cast<int>(LightingMode::PerPixel) == 0 && static_cast<int>(
 
 constexpr std::string_view kGridShaderName = "Environment/Grid";
 constexpr std::string_view kSkyShaderName = "Environment/Sky";
+constexpr std::string_view kShadowShaderName = "Shadow/Depth";
+
+constexpr uint32_t kMinShadowResolution = 256;
+constexpr uint32_t kMaxShadowResolution = 8192;
 
 // Light used when the frame has no sky: white, from above and slightly to the side.
 constexpr glm::vec3 kNeutralSunDirection{0.4f, 1.0f, 0.3f}; // normalised before use
@@ -195,21 +200,12 @@ struct SceneTarget
     uint32_t height = 0;
 };
 
-gl::GLTexture createTexture2D(uint32_t width, uint32_t height, GLsizei levels, GLenum format, std::string_view label)
-{
-    GLuint id = 0;
-    glCreateTextures(GL_TEXTURE_2D, 1, &id);
-    glTextureStorage2D(id, levels, format, static_cast<GLsizei>(width), static_cast<GLsizei>(height));
-    gl::setObjectLabel(GL_TEXTURE, id, label);
-    return gl::GLTexture(id);
-}
-
 // `data` must already be validated (non-zero size, matching pixel count).
 gl::GLTexture uploadTexture(const TextureData& data, std::string_view label)
 {
     const auto levels = static_cast<GLsizei>(std::bit_width(std::max(data.width, data.height)));
     gl::GLTexture texture =
-        createTexture2D(data.width, data.height, levels, data.srgb ? GL_SRGB8_ALPHA8 : GL_RGBA8, label);
+        gl::createTexture2D(data.width, data.height, levels, data.srgb ? GL_SRGB8_ALPHA8 : GL_RGBA8, label);
     glTextureSubImage2D(texture.id(), 0, 0, 0, static_cast<GLsizei>(data.width), static_cast<GLsizei>(data.height),
                         GL_RGBA, GL_UNSIGNED_BYTE, data.pixels.data());
     glGenerateTextureMipmap(texture.id());
@@ -319,6 +315,12 @@ bool isValid(const GridSettings& grid)
     return grid.cellSize > 0.0f && grid.majorLineEvery >= 1 && grid.fadeDistance > 0.0f;
 }
 
+bool isValid(const ShadowSettings& shadows)
+{
+    return std::has_single_bit(shadows.resolution) && shadows.resolution >= kMinShadowResolution &&
+           shadows.resolution <= kMaxShadowResolution && shadows.distance > 0.0f;
+}
+
 bool isValidLight(const Light& light)
 {
     const bool hasDirection = glm::dot(light.direction, light.direction) > 0.0f;
@@ -340,7 +342,8 @@ bool isValidLight(const Light& light)
     return false;
 }
 
-LightUniforms toUniforms(const Light& light, float exposure)
+// `shadowLayer` is the light's spot shadow map, or -1.
+LightUniforms toUniforms(const Light& light, float exposure, int shadowLayer)
 {
     const glm::vec3 direction =
         light.type == LightType::Point ? glm::vec3(0.0f, -1.0f, 0.0f) : glm::normalize(light.direction);
@@ -348,9 +351,17 @@ LightUniforms toUniforms(const Light& light, float exposure)
         .positionRange = glm::vec4(light.position, light.range),
         .directionType = glm::vec4(direction, static_cast<float>(light.type)),
         .color = glm::vec4(light.color * (light.intensity * exposure), 0.0f),
-        .spotCosines = glm::vec4(std::cos(light.outerConeAngle), std::cos(light.innerConeAngle), 0.0f, 0.0f),
+        .spotCosines = glm::vec4(std::cos(light.outerConeAngle), std::cos(light.innerConeAngle),
+                                 static_cast<float>(shadowLayer), 0.0f),
     };
 }
+
+// The frame's sun as uploaded to the frame block.
+struct SunLight
+{
+    glm::vec3 directionToSun{0.0f, 1.0f, 0.0f};
+    bool shines = false; // false when the sun is below the horizon
+};
 
 } // namespace
 
@@ -377,10 +388,16 @@ struct Renderer::Impl
     // Loaded on the first frame that requests a grid or sky. Unavailable when their files are missing (logged once).
     LazyShader gridShader;
     LazyShader skyShader;
+    LazyShader shadowShader;
     gl::GLBuffer gridUniforms;
     gl::GLBuffer skyUniforms;
     gl::GLBuffer lightUniforms;
     bool warnedAboutLightCount = false;
+    gl::GLShadowMaps shadowMaps;
+    // The frame's shadow-casting spot lights; index = shadow map layer.
+    std::array<Light, kMaxShadowedSpotLights> shadowedSpots{};
+    std::size_t shadowedSpotCount = 0;
+    bool warnedAboutShadowedSpotCount = false;
     // evaluateSkyLighting integrates the whole sky, so it only runs when the settings change.
     std::optional<SkySettings> cachedSky;
     SkyLighting cachedSkyLighting;
@@ -414,8 +431,8 @@ struct Renderer::Impl
         {
             return;
         }
-        sceneTarget.color = createTexture2D(width, height, 1, GL_SRGB8_ALPHA8, "Scene colour");
-        sceneTarget.depth = createTexture2D(width, height, 1, GL_DEPTH_COMPONENT32F, "Scene depth");
+        sceneTarget.color = gl::createTexture2D(width, height, 1, GL_SRGB8_ALPHA8, "Scene colour");
+        sceneTarget.depth = gl::createTexture2D(width, height, 1, GL_DEPTH_COMPONENT32F, "Scene depth");
         GLuint framebuffer = 0;
         glCreateFramebuffers(1, &framebuffer);
         sceneTarget.framebuffer = gl::GLFramebuffer(framebuffer);
@@ -432,8 +449,11 @@ struct Renderer::Impl
         sceneTarget.height = height;
     }
 
-    // `sky` is null when the frame has no (valid) sky.
-    void uploadFrameUniforms(const FrameView& frame, const SkySettings* sky);
+    // `sky` is null when the frame has no (valid) sky. With `shadows`, also selects the shadowed spot lights.
+    [[nodiscard]] SunLight uploadFrameUniforms(const FrameView& frame, const SkySettings* sky, bool shadows);
+    // Validates and sorts the draws and uploads their object uniforms, for the shadow and scene passes.
+    void prepareDraws(const FrameView& frame);
+    void drawShadowCasters(const FrameView& frame, GLuint program);
     void drawItems(const FrameView& frame);
     void drawGrid(const GridSettings& grid);
     void drawSky(const SkySettings& sky, const Camera& camera, float aspectRatio);
@@ -506,6 +526,7 @@ Result<std::unique_ptr<Renderer>> Renderer::create(const RendererDesc& desc)
     glCreateVertexArrays(1, &emptyVertexArray);
     impl->emptyVertexArray = gl::GLVertexArray(emptyVertexArray);
     gl::setObjectLabel(GL_VERTEX_ARRAY, emptyVertexArray, "Empty vertex array");
+    impl->shadowMaps = gl::GLShadowMaps::create();
 
     glGetIntegerv(GL_MAX_TEXTURE_SIZE, &impl->maxTextureSize);
     impl->whiteTexture =
@@ -675,17 +696,6 @@ void Renderer::render(const FrameView& frame)
         return;
     }
 
-    impl.resizeSceneTarget(frame.width, frame.height);
-    const GLuint sceneFramebuffer = impl.sceneTarget.framebuffer.id();
-    glBindFramebuffer(GL_FRAMEBUFFER, sceneFramebuffer);
-    glViewport(0, 0, static_cast<GLsizei>(frame.width), static_cast<GLsizei>(frame.height));
-    // Shaders output linear colour; the sRGB target encodes it on write (including the clear colour).
-    glEnable(GL_FRAMEBUFFER_SRGB);
-    glDepthMask(GL_TRUE);
-    glClearNamedFramebufferfv(sceneFramebuffer, GL_COLOR, 0, &frame.clearColor.r);
-    constexpr float kFarDepth = 0.0f;
-    glClearNamedFramebufferfv(sceneFramebuffer, GL_DEPTH, 0, &kFarDepth);
-
     const auto ensureShader = [this](LazyShader& shader, std::string_view name, std::string_view feature)
     {
         if (!shader.handle.isValid() && !shader.unavailable)
@@ -710,12 +720,61 @@ void Renderer::render(const FrameView& frame)
         RM_ASSERT(validSky, "Sky settings need a non-zero sun direction, intensity and haze >= 0 and exposure > 0");
         sky = validSky ? &*frame.sky : nullptr;
     }
+    const ShadowSettings* shadows = nullptr;
+    if (frame.shadows)
+    {
+        const bool validShadows = isValid(*frame.shadows);
+        RM_ASSERT(validShadows, "Shadow resolution must be a power of two from 256 to 8192 and the distance > 0");
+        // A shadow shader that failed to build already logged its error; there is nothing to draw the maps with.
+        if (validShadows && ensureShader(impl.shadowShader, kShadowShaderName, "shadow pass") &&
+            impl.shaders[impl.shadowShader.handle.index].program)
+        {
+            shadows = &*frame.shadows;
+        }
+    }
+    const float aspectRatio = static_cast<float>(frame.width) / static_cast<float>(frame.height);
 
-    impl.uploadFrameUniforms(frame, sky);
+    const SunLight sun = impl.uploadFrameUniforms(frame, sky, shadows != nullptr);
+    impl.prepareDraws(frame);
+    if (shadows != nullptr)
+    {
+        const uint32_t passCount = impl.shadowMaps.prepare(gl::ShadowView{
+            .settings = *shadows,
+            .camera = frame.camera,
+            .aspectRatio = aspectRatio,
+            .sunCastsShadows = sun.shines,
+            .directionToSun = sun.directionToSun,
+            .spots = std::span(impl.shadowedSpots).first(impl.shadowedSpotCount),
+        });
+        const GLuint shadowProgram = impl.shaders[impl.shadowShader.handle.index].program.id();
+        for (uint32_t pass = 0; pass < passCount; ++pass)
+        {
+            impl.shadowMaps.beginPass(pass);
+            impl.drawShadowCasters(frame, shadowProgram);
+        }
+        impl.shadowMaps.endPasses();
+    }
+    else
+    {
+        impl.shadowMaps.disable();
+    }
+    impl.shadowMaps.bind();
+
+    impl.resizeSceneTarget(frame.width, frame.height);
+    const GLuint sceneFramebuffer = impl.sceneTarget.framebuffer.id();
+    glBindFramebuffer(GL_FRAMEBUFFER, sceneFramebuffer);
+    glViewport(0, 0, static_cast<GLsizei>(frame.width), static_cast<GLsizei>(frame.height));
+    // Shaders output linear colour; the sRGB target encodes it on write (including the clear colour).
+    glEnable(GL_FRAMEBUFFER_SRGB);
+    glDepthMask(GL_TRUE);
+    glClearNamedFramebufferfv(sceneFramebuffer, GL_COLOR, 0, &frame.clearColor.r);
+    constexpr float kFarDepth = 0.0f;
+    glClearNamedFramebufferfv(sceneFramebuffer, GL_DEPTH, 0, &kFarDepth);
+
     impl.drawItems(frame);
     if (sky != nullptr && ensureShader(impl.skyShader, kSkyShaderName, "sky"))
     {
-        impl.drawSky(*sky, frame.camera, static_cast<float>(frame.width) / static_cast<float>(frame.height));
+        impl.drawSky(*sky, frame.camera, aspectRatio);
     }
     if (frame.grid)
     {
@@ -746,7 +805,7 @@ const SkyLighting& Renderer::Impl::skyLighting(const SkySettings& sky)
     return cachedSkyLighting;
 }
 
-void Renderer::Impl::uploadFrameUniforms(const FrameView& frame, const SkySettings* sky)
+SunLight Renderer::Impl::uploadFrameUniforms(const FrameView& frame, const SkySettings* sky, bool shadows)
 {
     const float aspectRatio = static_cast<float>(frame.width) / static_cast<float>(frame.height);
     const glm::mat4 view = frame.camera.viewMatrix();
@@ -776,27 +835,43 @@ void Renderer::Impl::uploadFrameUniforms(const FrameView& frame, const SkySettin
     const float exposure = sky != nullptr ? sky->exposure : 1.0f;
     LightsUniforms lightData{};
     lightData.lightingMode = static_cast<int32_t>(frame.lightingMode);
+    shadowedSpotCount = 0;
     for (const Light& light : frame.lights.first(std::min(frame.lights.size(), kMaxLights)))
     {
         const bool valid = isValidLight(light);
         RM_ASSERT(valid, "Light needs intensity >= 0, a positive range, a non-zero direction and valid cone angles");
-        if (valid)
+        if (!valid)
         {
-            lightData.lights[static_cast<std::size_t>(lightData.count++)] = toUniforms(light, exposure);
+            continue;
         }
+        int shadowLayer = -1;
+        if (shadows && light.type == LightType::Spot && light.castsShadows)
+        {
+            if (shadowedSpotCount < kMaxShadowedSpotLights)
+            {
+                shadowLayer = static_cast<int>(shadowedSpotCount);
+                shadowedSpots[shadowedSpotCount++] = light;
+            }
+            else if (!warnedAboutShadowedSpotCount)
+            {
+                RM_LOG_WARN("Renderer", "More than {} spot lights cast shadows; the others light without shadows",
+                            kMaxShadowedSpotLights);
+                warnedAboutShadowedSpotCount = true;
+            }
+        }
+        lightData.lights[static_cast<std::size_t>(lightData.count++)] = toUniforms(light, exposure, shadowLayer);
     }
     glNamedBufferSubData(lightUniforms.id(), 0, sizeof(LightsUniforms), &lightData);
     glBindBufferBase(GL_UNIFORM_BUFFER, shader_bindings::kUniformBlockLights, lightUniforms.id());
     glNamedBufferSubData(frameUniforms.id(), 0, sizeof(FrameUniforms), &frameData);
     glBindBufferBase(GL_UNIFORM_BUFFER, shader_bindings::kUniformBlockFrame, frameUniforms.id());
+
+    const glm::vec3 sunColor(frameData.sunColor);
+    return SunLight{.directionToSun = glm::vec3(frameData.sunDirection), .shines = glm::dot(sunColor, sunColor) > 0.0f};
 }
 
-void Renderer::Impl::drawItems(const FrameView& frame)
+void Renderer::Impl::prepareDraws(const FrameView& frame)
 {
-    glEnable(GL_DEPTH_TEST);
-    glDepthFunc(GL_GREATER);
-    glFrontFace(GL_CCW);
-
     drawOrder.clear();
     for (uint32_t index = 0; index < frame.draws.size(); ++index)
     {
@@ -829,6 +904,37 @@ void Renderer::Impl::drawItems(const FrameView& frame)
     }
     glNamedBufferSubData(objectUniforms.id(), 0, static_cast<GLsizeiptr>(objectUniformData.size()),
                          objectUniformData.data());
+}
+
+void Renderer::Impl::drawShadowCasters(const FrameView& frame, GLuint program)
+{
+    glUseProgram(program);
+    uint32_t currentMaterial = MaterialHandle::kInvalidIndex;
+    for (std::size_t slot = 0; slot < drawOrder.size(); ++slot)
+    {
+        const DrawItem& item = frame.draws[drawOrder[slot]];
+        if (item.material.index != currentMaterial)
+        {
+            applyCullMode(materials[item.material.index].desc.cullMode);
+            currentMaterial = item.material.index;
+        }
+        const GLMesh& mesh = meshes[item.mesh.index];
+        glBindVertexArray(mesh.vertexArray.id());
+        glBindBufferRange(GL_UNIFORM_BUFFER, shader_bindings::kUniformBlockObject, objectUniforms.id(),
+                          static_cast<GLintptr>(slot * objectUniformStride), sizeof(ObjectUniforms));
+        glDrawElements(GL_TRIANGLES, mesh.indexCount, GL_UNSIGNED_INT, nullptr);
+    }
+}
+
+void Renderer::Impl::drawItems(const FrameView& frame)
+{
+    if (drawOrder.empty())
+    {
+        return;
+    }
+    glEnable(GL_DEPTH_TEST);
+    glDepthFunc(GL_GREATER);
+    glFrontFace(GL_CCW);
 
     glBindSampler(shader_bindings::kTextureBaseColor, sampler.id());
     GLuint currentProgram = 0;

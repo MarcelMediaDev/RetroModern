@@ -5,7 +5,8 @@
 //  Date:        2026-12-09
 //  File:        Engine/Renderer/Shaders/Lit/Standard.vert
 //  Description: Transforms vertices and forwards world position, normal, texture coordinate and vertex colour. In
-//               per-vertex lighting mode it also computes the light arriving at the vertex.
+//               per-vertex lighting mode it also computes the light arriving at the vertex (shadows are applied
+//               per pixel).
 // =====================================================================================================================
 
 #version 450 core
@@ -22,7 +23,10 @@ out vec3 vWorldPosition;
 out vec3 vNormal;
 out vec2 vUv;
 out vec4 vColor;
-out vec3 vVertexIrradiance; // only used in per-vertex mode
+// Only used in per-vertex mode: the members of SurfaceLight.
+out vec3 vVertexUnshadowedLight;
+out vec3 vVertexSunLight;
+out vec3 vVertexSpotLights[kMaxShadowedSpotLights];
 
 void main()
 {
@@ -31,7 +35,23 @@ void main()
     vNormal = mat3(uNormalMatrix) * inNormal;
     vUv = inUv;
     vColor = inColor;
-    vVertexIrradiance =
-        uLightingMode == kLightingPerVertex ? surfaceIrradiance(worldPosition.xyz, normalize(vNormal)) : vec3(0.0);
+
+    SurfaceLight light;
+    if (uLightingMode == kLightingPerVertex)
+    {
+        light = surfaceLight(worldPosition.xyz, normalize(vNormal));
+    }
+    else
+    {
+        light.unshadowed = vec3(0.0);
+        light.sun = vec3(0.0);
+        for (int layer = 0; layer < kMaxShadowedSpotLights; ++layer)
+        {
+            light.spots[layer] = vec3(0.0);
+        }
+    }
+    vVertexUnshadowedLight = light.unshadowed;
+    vVertexSunLight = light.sun;
+    vVertexSpotLights = light.spots;
     gl_Position = uViewProjection * worldPosition;
 }

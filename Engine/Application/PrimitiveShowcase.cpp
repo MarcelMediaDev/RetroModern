@@ -95,7 +95,8 @@ Result<void> PrimitiveShowcase::create(Renderer& renderer)
                                  .intensity = 60.0f,
                                  .range = 10.0f,
                                  .innerConeAngle = 0.3f,
-                                 .outerConeAngle = 0.45f};
+                                 .outerConeAngle = 0.45f,
+                                 .castsShadows = true};
     update(0.0f);
     return {};
 }
@@ -127,6 +128,7 @@ void PrimitiveShowcase::buildFrame(FrameView& frame) const
     frame.grid = GridSettings{};
     frame.sky = SkySettings{};
     frame.lights = m_lights;
+    frame.shadows = ShadowSettings{};
 }
 
 } // namespace rm

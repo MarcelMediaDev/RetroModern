@@ -30,18 +30,23 @@ inline constexpr uint32_t kAttribColor = 3;
 
 // Uniform blocks (std140). Frame: camera matrices, set once per frame. Object: per-draw transforms.
 // Material: per-material parameters. Grid and Sky: their settings, set once per frame when they are drawn.
-// Lights: the frame's light list and lighting mode.
+// Lights: the frame's light list and lighting mode. Shadows: shadow map matrices and filtering, read by lit
+// shaders. ShadowPass: the light's matrix while a shadow map is drawn.
 inline constexpr uint32_t kUniformBlockFrame = 0;
 inline constexpr uint32_t kUniformBlockObject = 1;
 inline constexpr uint32_t kUniformBlockMaterial = 2;
 inline constexpr uint32_t kUniformBlockGrid = 3;
 inline constexpr uint32_t kUniformBlockSky = 4;
 inline constexpr uint32_t kUniformBlockLights = 5;
+inline constexpr uint32_t kUniformBlockShadows = 6;
+inline constexpr uint32_t kUniformBlockShadowPass = 7;
 
 // Texture units.
 inline constexpr uint32_t kTextureBaseColor = 0;
+inline constexpr uint32_t kTextureSunShadow = 1;
+inline constexpr uint32_t kTextureSpotShadows = 2;
 
-inline constexpr std::array<Define, 11> kDefines = {{
+inline constexpr std::array<Define, 15> kDefines = {{
     {"RM_ATTRIB_POSITION", kAttribPosition},
     {"RM_ATTRIB_NORMAL", kAttribNormal},
     {"RM_ATTRIB_UV", kAttribUv},
@@ -52,7 +57,11 @@ inline constexpr std::array<Define, 11> kDefines = {{
     {"RM_UBO_GRID", kUniformBlockGrid},
     {"RM_UBO_SKY", kUniformBlockSky},
     {"RM_UBO_LIGHTS", kUniformBlockLights},
+    {"RM_UBO_SHADOWS", kUniformBlockShadows},
+    {"RM_UBO_SHADOW_PASS", kUniformBlockShadowPass},
     {"RM_TEX_BASE_COLOR", kTextureBaseColor},
+    {"RM_TEX_SUN_SHADOW", kTextureSunShadow},
+    {"RM_TEX_SPOT_SHADOWS", kTextureSpotShadows},
 }};
 
 } // namespace rm::shader_bindings

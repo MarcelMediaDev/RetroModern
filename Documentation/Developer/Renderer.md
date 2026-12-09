@@ -1,6 +1,6 @@
 # Renderer: frames, cameras, meshes, materials and shaders
 
-This page explains how to draw 3D objects with the renderer as it exists after the fifth slice of Phase 2. Shadows are not available yet, and textures cannot be loaded from image files until the asset pipeline (Phase 6). See `ROADMAP.md`.
+This page explains how to draw 3D objects with the renderer as it exists after slice 6a of Phase 2 (shadows). Diagnostic views and renderer statistics are not available yet, and textures cannot be loaded from image files until the asset pipeline (Phase 6). See `ROADMAP.md`.
 
 ## Overview
 
@@ -11,7 +11,7 @@ Once per frame, the application describes what to draw in a `FrameView`:
 - the window size and background (clear) colour, filled in by `rm::Application`;
 - a `Camera`: position, rotation, field of view and near/far distances;
 - a list of `DrawItem`s, each a mesh (the shape), a material (how its surface looks) and a transform matrix (where the object is, how it is rotated and scaled);
-- optionally, a floor grid, a sky and lights (see below).
+- optionally, a floor grid, a sky, lights and shadows (see below).
 
 The renderer draws the list, sorted by shader, material and mesh, with depth testing (nearer objects hide farther ones) and back-face culling (the inside of closed shapes is not drawn, unless the material is two-sided).
 
@@ -54,6 +54,7 @@ void PrimitiveShowcase::buildFrame(FrameView& frame) const
     frame.grid = GridSettings{};
     frame.sky = SkySettings{};
     frame.lights = m_lights;
+    frame.shadows = ShadowSettings{};
 }
 ```
 
@@ -109,7 +110,7 @@ m_lights[kWarmLight] = Light{.type = LightType::Point,
 
 `direction` is the way the light shines (a spotlight pointing at the floor has `{0, -1, 0}`). `color` is linear; `intensity` is the brightness on a surface facing the light (for point and spot lights, at 1 m). Like the sun, lights are scaled by the sky's `exposure`. In daylight the sun is about 5 on this scale, so lights need comparable values to show.
 
-Lighting is diffuse only: surfaces are lit by how directly they face each light, with no shiny highlights, and nothing casts shadows yet. Every light affects every object.
+Lighting is diffuse only: surfaces are lit by how directly they face each light, with no shiny highlights. Every light affects every object. Only the sun and spot lights can cast shadows (see "Shadows" below).
 
 `frame.lightingMode` chooses where lighting is calculated:
 
@@ -117,6 +118,33 @@ Lighting is diffuse only: surfaces are lit by how directly they face each light,
 - `LightingMode::PerVertex`: only at the corners of each triangle, blended across it, the way PlayStation-era games lit scenes. Light pools become blocky and can vanish on large triangles, so meshes need enough vertices where lights fall. The showcase floor has one vertex per metre for this reason.
 
 In the runtime, press **L** to switch between the two. This setting moves into the retro render settings in Phase 3.
+
+## Shadows
+
+Set `frame.shadows` to let objects block light:
+
+```cpp
+frame.shadows = ShadowSettings{};                                 // soft shadows, 2048-texel map, 40 m
+frame.shadows = ShadowSettings{.resolution = 512, .soft = false}; // blocky, pixelated retro shadows
+m_lights[kSpotLight].castsShadows = true;                         // this spot light casts shadows too
+```
+
+| Setting | Meaning |
+|---|---|
+| `resolution` | Size of the sun's shadow map in texels (a power of two from 256 to 8192). Higher is sharper but uses more memory and time. Spot lights use half of it. |
+| `distance` | How far from the camera, in metres, the sun casts shadows. Shadows fade out towards the end. A smaller distance gives sharper shadows near the camera. |
+| `soft` | `true`: edges are smoothed. `false`: each shadow-map texel is a hard square, for a deliberately pixelated look. |
+
+What casts shadows:
+
+- **The sun** (or the neutral light when the frame has no sky), whenever it is above the horizon.
+- **Spot lights** that set `castsShadows = true`, up to 4 per frame (the first 4 in the light list). Further ones still light the scene, just without shadows, and a warning is logged once. Point and directional lights do not cast shadows; their `castsShadows` is ignored.
+
+Every object casts and receives shadows; there is no per-object switch yet. Shadows only block the light that causes them: sky light and the lights without shadows still reach shadowed areas, so shadows are never pitch black in daylight.
+
+In per-vertex lighting mode the light is still calculated at the vertices, but shadows are looked up for every pixel, so shadow shapes stay crisp.
+
+The sun has one shadow map that covers the area around the camera, so shadows far away are coarser than shadows close by. In the runtime, press **K** to switch shadows off and on. Like the lighting mode, this setting moves into the retro render settings in Phase 3.
 
 ## Cameras
 
@@ -182,9 +210,9 @@ Shaders live in `Engine/Renderer/Shaders/` and are copied next to each executabl
 
 - **Includes:** after the `#version` line, a shader can write `#include "Common/Frame.glsl"`. Paths are relative to the shader folder. Each file is included once per shader, even if several files include it.
 - **Bindings:** attribute locations and uniform-block numbers come from `Engine/Renderer/ShaderBindings.h` and are available as defines such as `RM_ATTRIB_POSITION` and `RM_UBO_FRAME`. Never write the numbers by hand.
-- **Shared data:** `Common/Frame.glsl` provides the camera matrices (`uView`, `uProjection`, `uViewProjection`, `uCameraPosition`) and the sun and sky light (`uSunDirection`, `uSunColor`, `uAmbientColor`), `Common/Object.glsl` provides the object's `uModel` and `uNormalMatrix`,, `Common/Material.glsl` provides `uBaseColor` and `uBaseColorTexture`, and `Common/Lights.glsl` provides the light list and `uLightingMode`.
+- **Shared data:** `Common/Frame.glsl` provides the camera matrices (`uView`, `uProjection`, `uViewProjection`, `uCameraPosition`) and the sun and sky light (`uSunDirection`, `uSunColor`, `uAmbientColor`), `Common/Object.glsl` provides the object's `uModel` and `uNormalMatrix`,, `Common/Material.glsl` provides `uBaseColor` and `uBaseColorTexture`, `Common/Lights.glsl` provides the light list and `uLightingMode`, and `Common/Shadows.glsl` provides the shadow maps and `sunShadow()` / `spotShadow()`.
 
-`Lit/Standard` is the standard surface shader: it multiplies the material colour, texture and vertex colour and lights the result (see "Lights" above). New lit shaders should include `Common/Lighting.glsl` and call `surfaceIrradiance(position, normal)` rather than computing light themselves.
+`Lit/Standard` is the standard surface shader: it multiplies the material colour, texture and vertex colour and lights the result (see "Lights" above). New lit shaders should include `Common/Lighting.glsl` rather than computing light themselves: call `surfaceLight(position, normal)` (in the vertex shader for per-vertex mode, in the fragment shader for per-pixel mode) and pass the result to `shadowedIrradiance(light, position, normal)` in the fragment shader to apply shadows.
 
 ## Troubleshooting
 
@@ -194,5 +222,7 @@ Shaders live in `Engine/Renderer/Shaders/` and are copied next to each executabl
 - **Colours look washed out or too bright.** A display colour was passed without `glm::convertSRGBToLinear`, or a colour image was created with `srgb = false`.
 - **The sky is missing or the scene is very dark.** If the background is the plain clear colour, the log says the `Environment/Sky` shader files are missing (objects are still lit by the sky's light). If everything is dark, the sun is below or near the horizon; raise `exposure`.
 - **A light has no visible effect.** It is beyond the 16th light, its `range` does not reach the surface, the surface faces away, or the sun outshines it (try a higher `intensity` or switch the sky off). In per-vertex mode, the light may fall between the vertices of a large triangle.
+- **No shadows.** `frame.shadows` is not set, the sun is below the horizon, the spot light lacks `castsShadows` or is beyond the 4th shadow-casting spot, or the object is farther than `distance` from the camera. If `Shadow/Depth` is missing from the shader folder, an error is logged once and shadows stay off.
+- **Blocky or jagged shadow edges.** Raise `resolution`, lower `distance`, or set `soft = true`.
 - **The grid does not appear.** The frame's `grid` is not set, or the log says the `Environment/Grid` shader files are missing from the deployed `Shaders` folder (the grid is then disabled until restart). A floor placed above Y = 0 hides the grid.
 - **`createMaterial` fails.** The shader or texture handle came from another renderer or was never created; check the error message.

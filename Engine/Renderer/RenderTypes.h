@@ -5,7 +5,7 @@
 //  Date:        2026-12-09
 //  File:        Engine/Renderer/RenderTypes.h
 //  Description: Backend-neutral renderer vocabulary: resource handles, vertex and mesh data, the per-frame view
-//               (camera, draw list, optional grid and sky, lights) and device information.
+//               (camera, draw list, optional grid and sky, lights, shadows) and device information.
 // =====================================================================================================================
 
 #pragma once
@@ -126,7 +126,7 @@ enum class LightType : uint8_t
     Spot,        // Cone of light from `position` along `direction`, fading out at `range`.
 };
 
-// A light in addition to the sky's sun. Lights are diffuse (no highlights) and cast no shadows yet.
+// A light in addition to the sky's sun. Lights are diffuse (no highlights).
 struct Light
 {
     LightType type = LightType::Point;
@@ -142,10 +142,28 @@ struct Light
     // 0 <= inner <= outer < pi / 2.
     float innerConeAngle = 0.35f;
     float outerConeAngle = 0.5f;
+    // Spot only (other types ignore it): objects block this light when the frame has shadows enabled.
+    bool castsShadows = false;
 };
 
 // Lights after the first kMaxLights of a frame are ignored (with a warning).
 inline constexpr std::size_t kMaxLights = 16;
+// Shadow-casting spot lights after the first kMaxShadowedSpotLights of a frame light without shadows (with a
+// warning).
+inline constexpr std::size_t kMaxShadowedSpotLights = 4;
+
+// Shadows from the sun (or the neutral light when there is no sky) and from spot lights with `castsShadows`. Every
+// draw casts and receives shadows.
+struct ShadowSettings
+{
+    // Sun shadow map size in texels: a power of two from 256 to 8192. Spot lights use half of it.
+    uint32_t resolution = 2048;
+    // > 0. Sun shadows cover this many metres from the camera and fade out towards the end; spot shadows reach
+    // as far as the light's range.
+    float distance = 40.0f;
+    // true: filtered, soft-edged shadows. false: hard, pixelated edges (retro).
+    bool soft = true;
+};
 
 enum class LightingMode : uint8_t
 {
@@ -171,6 +189,8 @@ struct FrameView
     std::span<const Light> lights;
     // Temporary: moves into the Phase 3 render settings.
     LightingMode lightingMode = LightingMode::PerPixel;
+    // No shadows when empty. Temporary: moves into the Phase 3 render settings.
+    std::optional<ShadowSettings> shadows;
 };
 
 struct RendererInfo

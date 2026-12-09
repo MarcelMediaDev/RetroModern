@@ -18,13 +18,17 @@ target_sources(rm_renderer PRIVATE
     Renderer.h
     RenderTypes.h
     ShaderBindings.h
+    ShadowFitting.h
+    ShadowFitting.cpp
     Sky.h
     Sky.cpp
     Backend/OpenGL/GLObjects.h
     Backend/OpenGL/GLObjects.cpp
     Backend/OpenGL/GLRenderer.cpp
     Backend/OpenGL/GLShaderCompiler.h
-    Backend/OpenGL/GLShaderCompiler.cpp)
+    Backend/OpenGL/GLShaderCompiler.cpp
+    Backend/OpenGL/GLShadowMaps.h
+    Backend/OpenGL/GLShadowMaps.cpp)
 
 rm_set_target_defaults(rm_renderer)
 

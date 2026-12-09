@@ -22,7 +22,7 @@ struct LightData
     vec4 positionRange;  // xyz = world position, w = range
     vec4 directionType;  // xyz = normalised direction the light shines, w = light type
     vec4 color;          // rgb = linear colour x intensity x exposure
-    vec4 spotCosines;    // x = cos(outer cone angle), y = cos(inner cone angle)
+    vec4 spotCosines;    // x = cos(outer cone angle), y = cos(inner cone angle), z = shadow map layer or -1
 };
 
 layout(std140, binding = RM_UBO_LIGHTS) uniform LightsData

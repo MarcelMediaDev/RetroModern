@@ -6,7 +6,7 @@
 //  File:        Tests/Renderer/RendererGpuTests.cpp
 //  Description: GPU tests ([gpu]): create a hidden window with an OpenGL 4.5 debug context, start the renderer,
 //               load shaders (including the error-shader fallback), create meshes, textures and materials, and
-//               render frames (with and without the floor grid, sky and lights) without any driver errors.
+//               render frames (with and without the floor grid, sky, lights and shadows) without any driver errors.
 // =====================================================================================================================
 
 #include "Engine/Input/InputState.h"
@@ -71,6 +71,7 @@ struct FrameOptions
     std::optional<rm::SkySettings> sky;
     std::span<const rm::Light> lights;
     rm::LightingMode lightingMode = rm::LightingMode::PerPixel;
+    std::optional<rm::ShadowSettings> shadows;
 };
 
 void renderFrame(GpuContext& context, std::span<const rm::DrawItem> draws, const FrameOptions& options = {})
@@ -84,7 +85,8 @@ void renderFrame(GpuContext& context, std::span<const rm::DrawItem> draws, const
                         .grid = options.grid,
                         .sky = options.sky,
                         .lights = options.lights,
-                        .lightingMode = options.lightingMode};
+                        .lightingMode = options.lightingMode,
+                        .shadows = options.shadows};
     frame.camera.position = {0.0f, 2.0f, 5.0f};
     frame.camera.lookAt({0.0f, 0.0f, 0.0f});
     context.renderer->render(frame);
@@ -246,7 +248,76 @@ TEST_CASE("Lights beyond the per-frame limit are ignored with one warning", "[gp
     CHECK(capture.countAtLeast(rm::LogLevel::Error) == 0);
 }
 
-TEST_CASE("Missing grid and sky shaders disable those passes with one error each", "[gpu][renderer]")
+TEST_CASE("Renderer draws sun and spot shadows in both lighting modes", "[gpu][renderer]")
+{
+    const rm::test::LogCapture capture;
+    GpuContext context = createContext();
+
+    const auto shader = context.renderer->loadShader("Lit/Standard");
+    const auto cube = context.renderer->createMesh(rm::primitives::cube());
+    const auto plane = context.renderer->createMesh(rm::primitives::plane(10.0f, 10));
+    REQUIRE(shader.has_value());
+    REQUIRE(cube.has_value());
+    REQUIRE(plane.has_value());
+    const std::array draws{
+        rm::DrawItem{*plane, makeMaterial(context, {.shader = *shader}), glm::mat4(1.0f)},
+        rm::DrawItem{*cube, makeMaterial(context, {.shader = *shader, .cullMode = rm::CullMode::None}),
+                     glm::translate(glm::mat4(1.0f), {0.0f, 0.5f, 0.0f})},
+    };
+    const std::array lights{
+        rm::Light{
+            .type = rm::LightType::Spot, .position = {1.0f, 4.0f, 0.0f}, .intensity = 40.0f, .castsShadows = true},
+        rm::Light{.type = rm::LightType::Spot,
+                  .position = {-1.0f, 3.0f, 1.0f},
+                  .direction = {0.3f, -1.0f, 0.0f},
+                  .intensity = 20.0f,
+                  .outerConeAngle = 1.2f,
+                  .castsShadows = true},
+        // Only spot lights cast shadows; the flag is ignored here.
+        rm::Light{
+            .type = rm::LightType::Point, .position = {0.0f, 2.0f, 2.0f}, .intensity = 5.0f, .castsShadows = true},
+    };
+
+    for (const rm::LightingMode mode : {rm::LightingMode::PerPixel, rm::LightingMode::PerVertex})
+    {
+        for (const bool soft : {true, false})
+        {
+            const rm::ShadowSettings shadows{.soft = soft};
+            renderFrame(context, draws, {.lights = lights, .lightingMode = mode, .shadows = shadows});
+            renderFrame(context, draws,
+                        {.sky = rm::SkySettings{}, .lights = lights, .lightingMode = mode, .shadows = shadows});
+        }
+    }
+    // Night (no sun shadow pass), changed resolutions, no draws, and shadows switched off again.
+    renderFrame(context, draws,
+                {.sky = rm::SkySettings{.sunDirection = {0.0f, -0.3f, 1.0f}},
+                 .lights = lights,
+                 .shadows = rm::ShadowSettings{}});
+    renderFrame(context, draws, {.shadows = rm::ShadowSettings{.resolution = 256, .distance = 5.0f}});
+    renderFrame(context, draws, {.shadows = rm::ShadowSettings{.resolution = 4096}});
+    renderFrame(context, {}, {.lights = lights, .shadows = rm::ShadowSettings{}});
+    renderFrame(context, draws, {.lights = lights});
+
+    CHECK(capture.countAtLeast(rm::LogLevel::Error) == 0);
+    CHECK(capture.countAtLeast(rm::LogLevel::Warn) == 0);
+}
+
+TEST_CASE("Shadow-casting spot lights beyond the limit light without shadows, with one warning", "[gpu][renderer]")
+{
+    const rm::test::LogCapture capture;
+    GpuContext context = createContext();
+    const std::vector<rm::Light> lights(
+        rm::kMaxShadowedSpotLights + 2,
+        rm::Light{.type = rm::LightType::Spot, .position = {0.0f, 3.0f, 0.0f}, .castsShadows = true});
+
+    renderFrame(context, {}, {.lights = lights, .shadows = rm::ShadowSettings{}});
+    renderFrame(context, {}, {.lights = lights, .shadows = rm::ShadowSettings{}});
+    renderFrame(context, {}, {.lights = lights}); // No warning without shadows.
+    CHECK(capture.countAtLeast(rm::LogLevel::Warn) == 1);
+    CHECK(capture.countAtLeast(rm::LogLevel::Error) == 0);
+}
+
+TEST_CASE("Missing grid, sky and shadow shaders disable those passes with one error each", "[gpu][renderer]")
 {
     const rm::test::TemporaryDirectory emptyShaders;
     const rm::test::LogCapture capture;
@@ -254,9 +325,10 @@ TEST_CASE("Missing grid and sky shaders disable those passes with one error each
 
     for (int frame = 0; frame < 3; ++frame)
     {
-        renderFrame(context, {}, {.grid = rm::GridSettings{}, .sky = rm::SkySettings{}});
+        renderFrame(context, {},
+                    {.grid = rm::GridSettings{}, .sky = rm::SkySettings{}, .shadows = rm::ShadowSettings{}});
     }
-    CHECK(countErrors(capture, "Renderer") == 2);
+    CHECK(countErrors(capture, "Renderer") == 3);
     CHECK(countErrors(capture, "GL") == 0);
 }
 

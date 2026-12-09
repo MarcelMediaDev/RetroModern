@@ -30,6 +30,7 @@ private:
     PrimitiveShowcase m_showcase;
     bool m_showSky = true;
     LightingMode m_lightingMode = LightingMode::PerPixel;
+    bool m_showShadows = true;
 };
 
 } // namespace rm

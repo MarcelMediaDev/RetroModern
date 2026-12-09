@@ -4,7 +4,7 @@
 //  Author:      Marcel Ratajewski
 //  Date:        2026-12-09
 //  File:        Engine/Renderer/Backend/OpenGL/GLObjects.cpp
-//  Description: Deletion functions, buffer creation and debug labelling for the OpenGL RAII owners.
+//  Description: Deletion functions, buffer and texture creation and debug labelling for the OpenGL RAII owners.
 // =====================================================================================================================
 
 #include "Engine/Renderer/Backend/OpenGL/GLObjects.h"
@@ -65,6 +65,15 @@ GLBuffer createDynamicBuffer(std::size_t size, std::string_view label)
     glNamedBufferStorage(id, static_cast<GLsizeiptr>(size), nullptr, GL_DYNAMIC_STORAGE_BIT);
     setObjectLabel(GL_BUFFER, id, label);
     return GLBuffer(id);
+}
+
+GLTexture createTexture2D(uint32_t width, uint32_t height, GLsizei levels, GLenum format, std::string_view label)
+{
+    GLuint id = 0;
+    glCreateTextures(GL_TEXTURE_2D, 1, &id);
+    glTextureStorage2D(id, levels, format, static_cast<GLsizei>(width), static_cast<GLsizei>(height));
+    setObjectLabel(GL_TEXTURE, id, label);
+    return GLTexture(id);
 }
 
 void setObjectLabel(GLenum type, GLuint id, std::string_view label)
