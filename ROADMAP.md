@@ -2,7 +2,7 @@
 
 Checkboxes are ticked only for functionality that is implemented, built and verified.
 
-**Current milestone: Phase 2 — Renderer foundation** (Phases 0 and 1 complete).
+**Current milestone: Phase 2 — Renderer foundation** (Phases 0 and 1 complete; Phase 2 slice 1 of 6 done).
 
 ## First functional milestone: The Sandbox
 
@@ -52,14 +52,19 @@ Phase 1 notes: the editor opens a window but has no UI until Phase 5. The triang
 
 ## Phase 2 — Renderer foundation
 
-- [ ] GPU resource RAII wrappers, shader loading with includes and error fallback  *(sandbox)*
-- [ ] Camera, meshes, primitives (cube, plane, sphere, cylinder)  *(sandbox)*
-- [ ] Materials, textures, depth (reverse-Z)  *(sandbox)*
+Built in six slices, one per task: (1) shaders, camera, meshes, primitives; (2) materials, textures, float depth target; (3) floor grid; (4) procedural sky and sun; (5) lights; (6) shadow maps, diagnostics and stats.
+
+- [x] GPU resource RAII wrappers, shader loading with includes and error fallback  *(sandbox)*
+- [x] Camera, meshes, primitives (cube, plane, sphere, cylinder)  *(sandbox)*
+- [ ] Materials, textures, depth (reverse-Z)  *(sandbox)* — reverse-Z projection and depth test are done; the 32-bit float depth target, materials and textures are not
 - [ ] Floor grid  *(sandbox)*
 - [ ] Procedural sky + sun driving lighting  *(sandbox)*
 - [ ] Directional/point/spot lights, vertex and per-pixel lighting
 - [ ] Shadow maps
 - [ ] Diagnostic view modes and renderer stats
+- [ ] Shader hot reload in Dev builds
+
+Slice 1 notes: the editor and runtime show a temporary `PrimitiveShowcase` (floor, cube, sphere, cylinder, orbiting camera) shaded by the `Debug/NormalShaded` shader, which is debug shading, not lighting. It is removed when scenes exist (Phase 4). 68/68 tests pass in Debug and Release.
 
 ## Phase 3 — Retro renderer
 

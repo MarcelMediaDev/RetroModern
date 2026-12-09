@@ -43,6 +43,15 @@ GLBuffer createStaticBuffer(std::span<const std::byte> data, std::string_view la
     return GLBuffer(id);
 }
 
+GLBuffer createDynamicBuffer(std::size_t size, std::string_view label)
+{
+    GLuint id = 0;
+    glCreateBuffers(1, &id);
+    glNamedBufferStorage(id, static_cast<GLsizeiptr>(size), nullptr, GL_DYNAMIC_STORAGE_BIT);
+    setObjectLabel(GL_BUFFER, id, label);
+    return GLBuffer(id);
+}
+
 void setObjectLabel(GLenum type, GLuint id, std::string_view label)
 {
     const std::string text(label);

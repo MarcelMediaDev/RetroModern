@@ -10,5 +10,5 @@
 target_sources(rm_engine PRIVATE
     Application.h
     Application.cpp
-    TestTriangle.h
-    TestTriangle.cpp)
+    PrimitiveShowcase.h
+    PrimitiveShowcase.cpp)

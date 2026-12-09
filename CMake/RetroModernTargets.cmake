@@ -42,13 +42,17 @@ function(rm_set_target_defaults target)
 endfunction()
 
 # Prepares an executable that runs the engine: shared settings, discrete-GPU selection exports, and the engine
-# shaders copied beside the executable after every build.
+# shaders copied beside the executable on every build. The copy is its own always-run target so that editing only
+# a shader still updates the deployed copy (a POST_BUILD step would only run when the executable relinks). The old
+# copy is deleted first so removed or renamed shaders cannot linger.
 function(rm_configure_executable target)
     rm_set_target_defaults(${target})
     target_sources(${target} PRIVATE "${PROJECT_SOURCE_DIR}/Engine/Platform/Windows/DiscreteGpuSelection.cpp")
-    add_custom_command(TARGET ${target} POST_BUILD
-        COMMAND ${CMAKE_COMMAND} -E copy_directory_if_different
+    add_custom_target(${target}_shaders
+        COMMAND ${CMAKE_COMMAND} -E rm -rf "$<TARGET_FILE_DIR:${target}>/Shaders"
+        COMMAND ${CMAKE_COMMAND} -E copy_directory
             "${RM_ENGINE_SHADER_DIR}" "$<TARGET_FILE_DIR:${target}>/Shaders"
         COMMENT "Copying engine shaders for ${target}"
         VERBATIM)
+    add_dependencies(${target} ${target}_shaders)
 endfunction()

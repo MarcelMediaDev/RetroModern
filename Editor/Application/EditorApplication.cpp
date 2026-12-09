@@ -34,12 +34,17 @@ EditorApplication::EditorApplication()
 
 Result<void> EditorApplication::onInit()
 {
-    return m_triangle.create(renderer());
+    return m_showcase.create(renderer());
 }
 
-void EditorApplication::onRender()
+void EditorApplication::onUpdate(float deltaSeconds)
 {
-    m_triangle.draw(renderer());
+    m_showcase.update(deltaSeconds);
+}
+
+void EditorApplication::onRender(FrameView& frame)
+{
+    m_showcase.buildFrame(frame);
 }
 
 } // namespace rm::editor

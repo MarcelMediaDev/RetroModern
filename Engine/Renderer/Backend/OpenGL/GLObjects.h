@@ -79,6 +79,9 @@ using GLProgram = GLObject<&destroyProgram>;
 // Creates an immutable buffer initialised with `data` and labels it for graphics debuggers.
 [[nodiscard]] GLBuffer createStaticBuffer(std::span<const std::byte> data, std::string_view label);
 
+// Creates an uninitialised buffer of `size` bytes whose contents are updated with glNamedBufferSubData.
+[[nodiscard]] GLBuffer createDynamicBuffer(std::size_t size, std::string_view label);
+
 // Attaches a debug label visible in tools such as RenderDoc and Nsight.
 void setObjectLabel(GLenum type, GLuint id, std::string_view label);
 

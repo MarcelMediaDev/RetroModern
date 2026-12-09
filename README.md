@@ -6,7 +6,7 @@ A custom 3D game engine and editor that combines authentic PlayStation-era visua
 
 ## Status
 
-RetroModern has finished **Phase 1 (core application)**. Both executables open an OpenGL 4.5 window and draw a test triangle; keyboard, mouse and gamepad input work through named actions. The editor has **no user interface yet** (that is Phase 5), and there is no scene, camera or asset loading yet (Phases 2–6). See [ROADMAP.md](ROADMAP.md) for what exists and what is planned, and [ENGINE_ARCHITECTURE.md](ENGINE_ARCHITECTURE.md) for how the engine is organised.
+RetroModern has finished **Phase 1 (core application)** and the first part of **Phase 2 (renderer foundation)**. Both executables open an OpenGL 4.5 window and show a floor, cube, sphere and cylinder seen by a slowly orbiting camera; keyboard, mouse and gamepad input work through named actions. There is no lighting, textures or sky yet (rest of Phase 2), the editor has **no user interface yet** (Phase 5), and there are no scenes or asset loading yet (Phases 4–6). See [ROADMAP.md](ROADMAP.md) for what exists and what is planned, and [ENGINE_ARCHITECTURE.md](ENGINE_ARCHITECTURE.md) for how the engine is organised.
 
 ## Requirements (Windows 10/11, x64)
 
@@ -37,7 +37,9 @@ Build output goes to `Build/<preset>/`.
 After building, start either program from the build folder:
 
 - `Build\windows-debug\Runtime\RetroModernRuntime.exe` — press **Space** (gamepad **A/Cross**) to change the background colour, **Escape** (gamepad **Back**) to quit.
-- `Build\windows-debug\Editor\RetroModernEditor.exe` — currently just a window with the test triangle; close it with the window's **X** button.
+- `Build\windows-debug\Editor\RetroModernEditor.exe` — currently just a window with the same primitive showcase; close it with the window's **X** button.
+
+If an object appears bright magenta, one of its shaders has an error; the log file names the shader file and line.
 
 Each program writes a log file to `Logs\<program name>.log` in its own folder. On laptops and PCs with two GPUs the dedicated NVIDIA/AMD GPU is selected automatically; the log's `[Renderer]` line shows which GPU is in use.
 

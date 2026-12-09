@@ -44,11 +44,12 @@ Result<void> RuntimeApplication::onInit()
     map.bindAction("ToggleBackground", GamepadButton::South);
 
     RM_LOG_INFO("Runtime", "Press Space (or gamepad A/Cross) to toggle the background, Escape to quit");
-    return m_triangle.create(renderer());
+    return m_showcase.create(renderer());
 }
 
-void RuntimeApplication::onUpdate(float /*deltaSeconds*/)
+void RuntimeApplication::onUpdate(float deltaSeconds)
 {
+    m_showcase.update(deltaSeconds);
     if (input().wasActionPressed("Quit"))
     {
         requestQuit();
@@ -61,9 +62,9 @@ void RuntimeApplication::onUpdate(float /*deltaSeconds*/)
     }
 }
 
-void RuntimeApplication::onRender()
+void RuntimeApplication::onRender(FrameView& frame)
 {
-    m_triangle.draw(renderer());
+    m_showcase.buildFrame(frame);
 }
 
 } // namespace rm

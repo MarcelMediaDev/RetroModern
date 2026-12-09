@@ -27,7 +27,7 @@ Each frame:
 3. The frame clock measures the time since the last frame. Long pauses (breakpoints, window dragging) are clamped to 0.25 seconds.
 4. `onFixedUpdate(step)` runs zero or more times at a fixed rate (60 Hz by default, `ApplicationDesc::fixedStepSeconds`). If the program falls far behind, at most 8 steps run and the rest of the backlog is dropped. Physics will use this hook.
 5. `onUpdate(deltaSeconds)` runs once per frame.
-6. The screen is cleared, `onRender()` runs and the frame is presented.
+6. A `FrameView` is prepared with the window size and clear colour, `onRender(frame)` sets its camera and draw list, the renderer draws it and the frame is presented. See [Renderer.md](Renderer.md).
 
 While the window is minimised, rendering is skipped and the loop sleeps briefly to avoid using CPU and GPU for nothing.
 

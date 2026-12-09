@@ -131,8 +131,9 @@ void Application::runFrame()
         return;
     }
 
-    m_renderer->beginFrame(FrameDesc{size.width, size.height, m_clearColor});
-    onRender();
+    FrameView frame{.width = size.width, .height = size.height, .clearColor = m_clearColor};
+    onRender(frame);
+    m_renderer->render(frame);
     m_window->swapBuffers();
 }
 

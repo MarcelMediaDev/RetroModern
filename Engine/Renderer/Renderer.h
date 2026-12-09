@@ -4,8 +4,8 @@
 //  Author:      Marcel Ratajewski
 //  Date:        2026-12-09
 //  File:        Engine/Renderer/Renderer.h
-//  Description: Public renderer API. Owns GPU resources (meshes, shaders) behind handles and records frames.
-//               Contains no graphics-API types; the OpenGL implementation lives in Backend/OpenGL.
+//  Description: Public renderer API. Owns GPU resources (meshes, shaders) behind handles and renders one FrameView
+//               per frame. Contains no graphics-API types; the OpenGL implementation lives in Backend/OpenGL.
 // =====================================================================================================================
 
 #pragma once
@@ -53,17 +53,19 @@ public:
 
     [[nodiscard]] const RendererInfo& info() const;
 
-    // Loads `<shaderDirectory>/<name>.vert` and `.frag`, e.g. name "Debug/VertexColor". Repeated loads of the same
-    // name return the same handle.
+    // Loads `<shaderDirectory>/<name>.vert` and `.frag`, e.g. name "Debug/NormalShaded". Shader files may use
+    // `#include "Common/File.glsl"` (paths relative to the shader directory). Repeated loads of the same name return
+    // the same handle.
+    // Fails with NotFound/IoError if a stage file cannot be read. If the source fails to preprocess, compile or link,
+    // the error is logged and the handle draws with the built-in magenta error shader instead.
     [[nodiscard]] Result<ShaderHandle> loadShader(std::string_view name);
 
     // Uploads a triangle-list mesh. Fails if the data is empty or an index is out of range.
     [[nodiscard]] Result<MeshHandle> createMesh(const MeshData& data);
 
-    // Starts a frame on the window's back buffer: sets the viewport and clears colour and depth.
-    void beginFrame(const FrameDesc& frame);
-
-    void draw(MeshHandle mesh, ShaderHandle shader);
+    // Renders the frame to the window's back buffer: clears it, then draws every item with depth testing and
+    // back-face culling. Items are reordered by shader and mesh to reduce state changes.
+    void render(const FrameView& frame);
 
 private:
     std::unique_ptr<Impl> m_impl;

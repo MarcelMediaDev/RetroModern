@@ -23,3 +23,17 @@ All notable changes to RetroModern are documented here. The format follows [Keep
 - `rm_engine` and a shared `rm::Application` lifecycle used by both executables.
 - `RetroModernRuntime` and `RetroModernEditor` executables. Both currently show a test triangle; the runtime toggles the background colour with Space (gamepad A/Cross) and quits with Escape (gamepad Back).
 - Tests for timing, file logging, input state, action mapping, SDL event translation, shader preprocessing and (on a GPU) the renderer.
+- 3D rendering: perspective camera with reverse-Z depth, depth testing and back-face culling.
+- Built-in primitive meshes: cube, plane, sphere and cylinder, with normals and UVs.
+- Shaders can use `#include "Common/File.glsl"`. A shader with an error is logged with its file and line and draws in magenta instead of stopping the program.
+- The editor and runtime now show a primitive showcase (a floor, cube, sphere and cylinder seen by an orbiting camera).
+
+### Changed
+
+- The renderer takes one frame description per frame (`Renderer::render(FrameView)`) instead of separate `beginFrame`/`draw` calls; `Application::onRender` now fills in that frame.
+- Vertices carry a normal and texture coordinates in addition to position and colour.
+- Engine shaders are copied beside the executables on every build, so editing only a shader takes effect after rebuilding, and deleted shaders no longer linger.
+
+### Removed
+
+- The Phase 1 test triangle and its `Debug/VertexColor` shader, replaced by the primitive showcase.

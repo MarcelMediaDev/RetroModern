@@ -11,6 +11,10 @@ add_library(rm_renderer STATIC)
 add_library(RetroModern::Renderer ALIAS rm_renderer)
 
 target_sources(rm_renderer PRIVATE
+    Camera.h
+    Camera.cpp
+    Primitives.h
+    Primitives.cpp
     Renderer.h
     RenderTypes.h
     ShaderBindings.h

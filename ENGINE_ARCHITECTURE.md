@@ -1,6 +1,6 @@
 # RetroModern — Engine Architecture
 
-> Status: **Phase 1 — core application complete.** Sections marked *(planned)* describe approved design that is not implemented yet.
+> Status: **Phase 2 — renderer foundation in progress** (first slice: shaders, camera, primitives). Sections marked *(planned)* describe approved design that is not implemented yet.
 > This document describes the code as it is or as it has been approved. Update it in the same change as any structural change.
 
 ## 1. Goals
@@ -57,11 +57,11 @@ Dependencies point downward only. The runtime executable never links editor code
 |---|---|---|---|---|---|
 | `rm_core` | **exists** | static | Logging (console + file sink), assertions, `Result`/`Error`, GUID, frame clock, fixed-step accumulator, text file reading. Later: config, events, jobs | — | — |
 | `rm_platform` | **exists** | static | SDL3 window, OpenGL 4.5 context, event pump, input (`Engine/Input`: state, action map, SDL translation), discrete-GPU exports | `rm_core`, GLM | SDL3 |
-| `rm_renderer` | **exists** (Phase 1 subset) | static | Renderer API, OpenGL backend (RAII objects, shader compiler, meshes). Later: materials, lighting, shadows, sky, retro effects, diagnostics | `rm_core`, GLM | glad |
-| `rm_engine` | **exists** (Phase 1 subset) | static | Now: `Application` lifecycle. Phase 4+: scene, ECS/GameObject, component registry, serialization, assets/resources, physics, audio, scripting, runtime UI, animation | `rm_core`, `rm_platform`, `rm_renderer`; later EnTT | Later: nlohmann/json, stb_image, fastgltf, tinyobjloader, Jolt, miniaudio, Lua + sol2 |
+| `rm_renderer` | **exists** (Phase 2 in progress) | static | Renderer API (`FrameView`, camera, primitives), OpenGL backend (RAII objects, shader preprocessor with includes, error-shader fallback, meshes, uniform buffers). Later: materials, lighting, shadows, sky, retro effects, diagnostics | `rm_core`, GLM | glad |
+| `rm_engine` | **exists** (partial) | static | Now: `Application` lifecycle and the temporary `PrimitiveShowcase`. Phase 4+: scene, ECS/GameObject, component registry, serialization, assets/resources, physics, audio, scripting, runtime UI, animation | `rm_core`, `rm_platform`, `rm_renderer`; later EnTT | Later: nlohmann/json, stb_image, fastgltf, tinyobjloader, Jolt, miniaudio, Lua + sol2 |
 | `rm_gameplay` | Phase 8+ | static | Player controllers, interaction, smartphone, computer, game UI | `rm_engine` | — |
-| `RetroModernRuntime` | **exists** | exe | `Runtime/Application`. Now: test triangle. Later: loads a packaged project | `rm_engine` (`rm_gameplay` from Phase 8) | — |
-| `RetroModernEditor` | **exists** (window only) | exe | All of `Editor/`. Now: window + test triangle; UI arrives in Phase 5 | `rm_engine` (`rm_gameplay` from Phase 8) | Later: ImGui (docking), ImGuizmo, SDL3 (ImGui backend) |
+| `RetroModernRuntime` | **exists** | exe | `Runtime/Application`. Now: primitive showcase. Later: loads a packaged project | `rm_engine` (`rm_gameplay` from Phase 8) | — |
+| `RetroModernEditor` | **exists** (window only) | exe | All of `Editor/`. Now: window + primitive showcase; UI arrives in Phase 5 | `rm_engine` (`rm_gameplay` from Phase 8) | Later: ImGui (docking), ImGuizmo, SDL3 (ImGui backend) |
 | `rm_tests` | **exists** | exe | `Tests/` (unit, dependency smoke tests; integration later) | — | Catch2, every engine lib |
 
 Targets are created in the phase that gives them real content, so no empty placeholder libraries exist. Splitting `rm_engine` further is deferred until a module needs to be built or tested independently; directory boundaries and include rules are still enforced inside it.
@@ -78,10 +78,20 @@ Targets are created in the phase that gives them real content, so no empty place
 - Errors: `rm::Result<T>` = `std::expected<T, rm::Error>`. No exceptions across engine APIs.
 - Coordinates: right-handed, Y-up, -Z forward, metres.
 
-## 6. Renderer design *(planned)*
+## 6. Renderer design *(partially implemented)*
+
+Implemented (Phase 2, first slice):
 
 - Public API is backend-neutral. OpenGL 4.5 (DSA) lives in `Engine/Renderer/Backend/OpenGL/`.
-- Scene systems build a plain-data `FrameView` (camera, lights, draw items, environment); the renderer has no knowledge of ECS.
+- Each frame the application fills a plain-data `FrameView` (size, clear colour, `Camera`, a span of `DrawItem{mesh, shader, transform}`) and calls `Renderer::render()`. The renderer keeps nothing from it, sorts draws by shader then mesh, and has no knowledge of ECS. Lights and environment will be added to `FrameView` by their slices.
+- Uniform data: a per-frame block (camera matrices) and a per-draw block (model and normal matrices). All per-draw blocks of a frame are uploaded in one buffer update and bound with `glBindBufferRange`; the buffer grows when needed and is never shrunk.
+- Shaders: `#include "Path.glsl"` is resolved by the engine (paths relative to the shader folder, each file once) with `#line` mapping, and binding numbers are injected as defines. A shader that fails to preprocess, compile or link keeps its handle and draws with a built-in magenta error shader.
+- Reverse-Z projection (`Camera::projectionMatrix`) with `glClipControl(GL_LOWER_LEFT, GL_ZERO_TO_ONE)`, depth cleared to 0 and `GL_GREATER`. Back faces (clockwise) are culled.
+- Rendering currently targets the window's default framebuffer (24-bit depth). The 32-bit float depth target arrives with the materials/depth slice, and the internal-resolution target in Phase 3.
+
+Planned:
+
+- Scene systems (Phase 4) build the `FrameView` from the ECS instead of the application.
 - Frame: shadows → scene pass at **internal resolution** (reverse-Z float depth) → retro post (dither, quantise) → upscale/present → UI at output resolution.
 - `RenderSettings` holds every independent control. Presets (*Authentic PS1*, *Enhanced Retro*, *Modern Low-Poly*) are functions returning `RenderSettings`. Rendering code branches on settings only, never on preset names.
 - Affine texture mapping: the vertex stage outputs a `noperspective` UV and a perspective-correct UV; the fragment stage selects per material/settings. This allows runtime switching without shader variants. Vertex snapping/wobble is a separate shared vertex include; post-processing is separate again.
@@ -165,3 +175,6 @@ None at present. New ones are listed in `ROADMAP.md` under the current phase unt
 | 2026-12-09 | Exhaustive enum switches enforced by the compiler (`/we4062`, no `default:`) | New enumerators fail the build until every switch handles them | Code review only |
 | 2026-12-09 | `rm_renderer` does not link `rm_platform`; the application passes it a GL proc-address loader function | Renderer stays testable and independent of SDL; only the loader function crosses the boundary | Renderer depends on `rm_platform` and queries the window directly |
 | 2026-12-09 | Shader binding points are injected as `#define RM_*` lines from `ShaderBindings.h` instead of a mirrored GLSL include | Single source of truth; C++ and GLSL cannot drift apart | Hand-maintained `Shaders/Common/Bindings.glsl` |
+| 2026-12-09 | Renderer API is one `render(const FrameView&)` call per frame (replacing Phase 1's `beginFrame`/`draw`) | Matches the planned FrameView design; lets the renderer sort and batch the whole frame | Immediate-mode draw calls |
+| 2026-12-09 | Per-draw data goes through uniform blocks bound by range, not plain uniforms at fixed locations | Setting a uniform location a program lacks is a GL error, so plain uniforms would make the error shader and future shaders declare every uniform | Explicit uniform locations; per-draw buffer updates |
+| 2026-12-09 | Shader compile/link/include errors fall back to the error shader; a missing `.vert`/`.frag` file is still a `NotFound` error | Authoring mistakes stay visible without crashing; a missing file is a deployment problem the caller must see | Fail on every error; fall back on every error |

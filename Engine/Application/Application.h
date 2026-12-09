@@ -58,8 +58,9 @@ protected:
     virtual void onFixedUpdate(float /*stepSeconds*/) {}
     // Called once per frame with the variable frame delta.
     virtual void onUpdate(float /*deltaSeconds*/) {}
-    // Called once per frame after beginFrame(); issue draw calls here.
-    virtual void onRender() {}
+    // Called once per frame (not while minimised). Set the camera and draw list of `frame`; the application has
+    // already filled in the window size and clear colour, and renders the frame after this returns.
+    virtual void onRender(FrameView& /*frame*/) {}
     // Called once before engine services are destroyed.
     virtual void onShutdown() {}
 

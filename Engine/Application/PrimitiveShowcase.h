@@ -3,9 +3,10 @@
 // ---------------------------------------------------------------------------------------------------------------------
 //  Author:      Marcel Ratajewski
 //  Date:        2026-12-09
-//  File:        Engine/Application/TestTriangle.h
-//  Description: Phase 1 render check: a vertex-coloured triangle drawn through the public renderer API. Used by
-//               the editor and runtime until scenes exist (Phase 2/4), then removed.
+//  File:        Engine/Application/PrimitiveShowcase.h
+//  Description: Temporary Phase 2 render check: a floor, cube, sphere and cylinder seen by a slowly orbiting
+//               camera, drawn through the public renderer API. Used by the editor and runtime until scenes exist
+//               (Phase 4), then removed.
 // =====================================================================================================================
 
 #pragma once
@@ -13,20 +14,25 @@
 #include "Engine/Core/Result.h"
 #include "Engine/Renderer/RenderTypes.h"
 
+#include <array>
+
 namespace rm
 {
 
 class Renderer;
 
-class TestTriangle
+class PrimitiveShowcase
 {
 public:
     [[nodiscard]] Result<void> create(Renderer& renderer);
-    void draw(Renderer& renderer) const;
+    void update(float deltaSeconds);
+    // Sets the camera and draw list of `frame`. The draw list refers to this object, which must outlive the frame.
+    void buildFrame(FrameView& frame) const;
 
 private:
-    MeshHandle m_mesh;
-    ShaderHandle m_shader;
+    std::array<DrawItem, 4> m_draws{};
+    Camera m_camera;
+    double m_time = 0.0;
 };
 
 } // namespace rm

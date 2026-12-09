@@ -4,8 +4,8 @@
 //  Author:      Marcel Ratajewski
 //  Date:        2026-12-09
 //  File:        Engine/Renderer/ShaderBindings.h
-//  Description: Single source of truth for shader vertex attribute locations (and later uniform-block and
-//               texture binding points). Every shader receives these as #defines, e.g. RM_ATTRIB_POSITION.
+//  Description: Single source of truth for shader vertex attribute locations and uniform-block binding points
+//               (later also texture units). Every shader receives these as #defines, e.g. RM_ATTRIB_POSITION.
 // =====================================================================================================================
 
 #pragma once
@@ -24,11 +24,21 @@ struct Define
 };
 
 inline constexpr uint32_t kAttribPosition = 0;
-inline constexpr uint32_t kAttribColor = 1;
+inline constexpr uint32_t kAttribNormal = 1;
+inline constexpr uint32_t kAttribUv = 2;
+inline constexpr uint32_t kAttribColor = 3;
 
-inline constexpr std::array<Define, 2> kDefines = {{
+// Uniform blocks (std140). Frame: camera matrices, set once per frame. Object: per-draw transforms.
+inline constexpr uint32_t kUniformBlockFrame = 0;
+inline constexpr uint32_t kUniformBlockObject = 1;
+
+inline constexpr std::array<Define, 6> kDefines = {{
     {"RM_ATTRIB_POSITION", kAttribPosition},
+    {"RM_ATTRIB_NORMAL", kAttribNormal},
+    {"RM_ATTRIB_UV", kAttribUv},
     {"RM_ATTRIB_COLOR", kAttribColor},
+    {"RM_UBO_FRAME", kUniformBlockFrame},
+    {"RM_UBO_OBJECT", kUniformBlockObject},
 }};
 
 } // namespace rm::shader_bindings

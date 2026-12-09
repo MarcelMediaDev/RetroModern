@@ -22,6 +22,8 @@ target_sources(rm_tests PRIVATE
     Unit/Input/InputMapTests.cpp
     Unit/Input/InputStateTests.cpp
     Unit/Input/SdlInputTranslationTests.cpp
+    Unit/Renderer/CameraTests.cpp
+    Unit/Renderer/PrimitivesTests.cpp
     Unit/Renderer/ShaderPreprocessTests.cpp
     Renderer/RendererGpuTests.cpp
     Dependencies/ThirdPartyImplementations.cpp
