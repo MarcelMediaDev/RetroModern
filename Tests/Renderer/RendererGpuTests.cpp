@@ -25,6 +25,7 @@
 #include "Engine/Renderer/Renderer.h"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneRenderer.h"
+#include "Engine/Serialization/AssetMetaSerializer.h"
 #include "Tests/TestUtilities.h"
 
 #include <catch2/catch_approx.hpp>
@@ -759,6 +760,61 @@ TEST_CASE("Imported textures are uploaded and registered under their asset GUID"
     database.unload(resources);
     CHECK_FALSE(resources.findTexture(id).isValid());
     CHECK(database.assets().empty());
+}
+
+TEST_CASE("Imported models register their parts under GUIDs that the .meta file keeps", "[gpu][assets]")
+{
+    const rm::test::LogCapture capture;
+    GpuContext context = createContext();
+    const rm::test::TemporaryDirectory project;
+    const std::filesystem::path models = project.path() / "Assets" / "Models";
+    std::filesystem::create_directories(models);
+    std::ofstream(models / "tri.obj") << "mtllib tri.mtl\no Tri\nv 0 0 0\nv 1 0 0\nv 0 1 0\nusemtl Red\nf 1 2 3\n";
+    std::ofstream(models / "tri.mtl") << "newmtl Red\nKd 1 0 0\n";
+    std::ofstream(models / "broken.obj") << "v 0 0 0\n";
+
+    rm::ImporterRegistry importers;
+    rm::registerBuiltinImporters(importers);
+    rm::ResourceRegistry resources;
+    rm::AssetDatabase database;
+    database.refresh(project.path(), importers);
+    REQUIRE(database.assets().size() == 2);
+    CHECK(database.importAll(importers, *context.renderer, resources) == 1);
+
+    const rm::AssetRecord* tri = database.findByPath("Assets/Models/tri.obj");
+    REQUIRE(tri != nullptr);
+    const rm::ModelDescription* model = database.findModel(tri->id);
+    REQUIRE(model != nullptr);
+    REQUIRE(model->nodes.size() == 1);
+    const rm::ModelNode node = model->nodes.front();
+    CHECK(node.name == "Tri");
+    CHECK(resources.findMesh(node.mesh).isValid());
+    REQUIRE(resources.findMeshGeometry(node.mesh) != nullptr);
+    CHECK(resources.findMeshGeometry(node.mesh)->positions.size() == 3);
+    CHECK(resources.findMaterial(node.material).isValid());
+    CHECK(tri->meta.subAssets.at("mesh/Tri") == node.mesh);
+    CHECK(tri->meta.subAssets.at("material/Red") == node.material);
+    const rm::AssetRecord* broken = database.findByPath("Assets/Models/broken.obj");
+    REQUIRE(broken != nullptr);
+    CHECK(database.findModel(broken->id) == nullptr);
+    CHECK(database.problems().size() == 1);
+
+    const rm::Result<rm::AssetMeta> saved = rm::loadAssetMeta(models / "tri.obj.meta");
+    REQUIRE(saved);
+    CHECK(saved->subAssets.size() == 2);
+    CHECK(saved->subAssets.at("mesh/Tri") == node.mesh);
+
+    // Reopening the project gives the parts the same GUIDs.
+    database.unload(resources);
+    CHECK_FALSE(resources.findMesh(node.mesh).isValid());
+    CHECK_FALSE(resources.findMaterial(node.material).isValid());
+    database.refresh(project.path(), importers);
+    CHECK(database.importAll(importers, *context.renderer, resources) == 1);
+    const rm::AssetRecord* reopened = database.findByPath("Assets/Models/tri.obj");
+    REQUIRE(reopened != nullptr);
+    REQUIRE(database.findModel(reopened->id) != nullptr);
+    CHECK(database.findModel(reopened->id)->nodes.front().mesh == node.mesh);
+    CHECK(resources.findMesh(node.mesh).isValid());
 }
 
 TEST_CASE("Renderer draws with fog and depth precision in every view", "[gpu][renderer]")

@@ -33,14 +33,16 @@ alwaysApply: false
 - `ResourceManager` returns typed handles (`ResourceHandle<Texture>`) with reference counting; resources load once per GUID and are shared.
 - Hot reload (Dev/editor) swaps resource contents behind the same handle.
 
-## Implementation (as it is, Phase 6 slice 1)
+## Implementation (as it is, Phase 6 slice 2)
 
-- `Engine/Assets` (part of `rm_engine`): `AssetMeta`, `IAssetImporter` (`id`, `version`, `type`, `extensions`, `settings`, `import(source, meta) -> Result<ImportedAsset>`), `ImporterRegistry` + `registerBuiltinImporters`, `TextureImporter` ("texture": `.png`/`.jpg`/`.jpeg`, setting `srgb`), `AssetDatabase` (`refresh`, `importAll`, `unload`, `problems()`), `ResourceRegistry` (meshes, materials, textures, `remove`).
+- `Engine/Assets` (part of `rm_engine`): `AssetMeta`, `IAssetImporter` (`id`, `version`, `type`, `extensions`, `settings`, `import(source, meta) -> Result<ImportedAsset>`), `ImporterRegistry` + `registerBuiltinImporters`, `TextureImporter` ("texture": `.png`/`.jpg`/`.jpeg`, setting `srgb`), `ObjImporter` ("obj": `.obj`, setting `scale`), `GltfImporter` ("gltf": `.gltf`/`.glb`, setting `scale`), `AssetDatabase` (`refresh`, `importAll`, `unload`, `problems()`, `findModel`), `ResourceRegistry` (meshes, materials, textures, `remove`).
 - Importers return CPU data and never call the renderer or the registry; only `AssetDatabase::importAll` uploads and registers. Read settings with `importSetting(meta.settings, name, fallback)`.
-- Settings are booleans or numbers (`ImportSettingValue`); a new `.meta` gets every setting of `settings()` with its default. Sub-asset GUIDs go in `AssetMeta::subAssets` under a key the importer chooses; never derive them from file names.
+- Settings are booleans or numbers (`ImportSettingValue`); a new `.meta` gets every setting of `settings()` with its default.
+- `ImportedAsset` parts (textures, materials, meshes) carry a key; an empty key means the asset's own GUID, any other key a sub-asset whose GUID the database keeps in `AssetMeta::subAssets` (generated and saved on first import). Make keys with `PartKeys` from names in the file plus the index for unnamed or repeated names, never from file paths of the asset itself, and keep them stable across imports of the same file. Nodes refer to parts by index and list parents before children; textures are bottom row first and UVs have a bottom-left origin.
+- The database uploads every part before registering any, so an asset is registered completely or not at all. Model materials use the `Lit/Standard` shader.
 - The database never overwrites an existing `.meta` file it cannot read, and reports problems as `AssetProblem`s (logged as warnings in the "Assets" category) instead of failing.
 - There is no `Cache/` and no `ResourceManager` with reference counting yet: the editor imports from sources into memory when a project opens (approved until Phase 10 packaging). The runtime does not load project assets.
-- stb_image's implementation is compiled only in `Engine/Assets/TextureImporter.cpp`.
+- stb_image's implementation is compiled only in `Engine/Assets/TextureImporter.cpp`. tinyobjloader and fastgltf are private to `rm_engine` and included only in `Engine/Assets/`.
 
 ## Project layout
 

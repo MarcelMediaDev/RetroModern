@@ -1,6 +1,6 @@
 # Assets
 
-This page explains how a project's asset files (images, and in later Phase 6 slices models and sounds) become resources the renderer can use, for contributors. It describes what exists so far: the importer registry, `.meta` sidecar files, the asset database and the PNG/JPEG texture importer.
+This page explains how a project's asset files (images and models, and in a later Phase 6 slice sounds) become resources the renderer can use, for contributors. It describes what exists so far: the importer registry, `.meta` sidecar files, the asset database, the PNG/JPEG texture importer and the OBJ and glTF/GLB model importers.
 
 ## Overview
 
@@ -13,7 +13,9 @@ An **asset** is a source file in a project's `Assets` folder that an importer ca
 | `IAssetImporter` | `Engine/Assets/AssetImporter.h` | The interface every importer implements. |
 | `ImporterRegistry` | `Engine/Assets/ImporterRegistry.h` | The importers, looked up by file extension or id; `registerBuiltinImporters` adds the engine's. |
 | `TextureImporter` | `Engine/Assets/TextureImporter.h` | PNG and JPEG images as RGBA8 textures (stb_image). |
-| `AssetDatabase` | `Engine/Assets/AssetDatabase.h` | Finds a project's assets, creates `.meta` files, reports problems, imports assets into the `ResourceRegistry`. |
+| `ObjImporter` | `Engine/Assets/ObjImporter.h` | OBJ models with their MTL materials and textures (tinyobjloader). |
+| `GltfImporter` | `Engine/Assets/GltfImporter.h` | glTF and GLB models: node hierarchy, meshes, materials, textures (fastgltf). |
+| `AssetDatabase` | `Engine/Assets/AssetDatabase.h` | Finds a project's assets, creates `.meta` files, reports problems, imports assets into the `ResourceRegistry`, keeps each model's object hierarchy. |
 | `ResourceRegistry` | `Engine/Assets/ResourceRegistry.h` | Turns GUIDs into renderer handles (meshes, materials, textures). |
 
 The flow: source file → importer (CPU data) → asset database uploads it to the renderer → `ResourceRegistry` under the asset's GUID. Importers never touch the renderer or the registry, so a failed import changes nothing.
@@ -65,7 +67,7 @@ A `.meta` file is versioned JSON (`rm.meta` version 1), written when the asset d
 | `importer` | The importer that reads the file (`IAssetImporter::id()`). |
 | `importerVersion` | The importer version the asset was last imported with. |
 | `settings` | Import settings by name: `true`/`false` or a number. New files get every setting of the importer with its default. |
-| `subAssets` | GUIDs of assets made from parts of the file (a model's meshes and materials, from slice 2), by a key the importer chooses. Empty for textures. |
+| `subAssets` | GUIDs of the parts of the file (a model's meshes, materials and textures) by a key the importer chooses, such as `mesh/Body` or `material/Red`. Empty for textures. |
 
 Keep `.meta` files next to their assets and put them under version control: deleting one gives the asset a new GUID, which breaks every reference to it.
 
@@ -91,7 +93,9 @@ Problems are kept in `problems()` and logged as warnings in the **Assets** categ
 
 Settings the importer does not have, or with the wrong type, are warned about and ignored (the default is used).
 
-`importAll(importers, renderer, resources)` imports every asset and registers the result under the asset's GUID; `unload(resources)` removes those registrations. The renderer cannot free resources yet, so an unloaded project's textures stay in GPU memory until the editor closes.
+`importAll(importers, renderer, resources)` imports every asset and registers what it produced; `unload(resources)` removes those registrations. A texture asset is registered under its own GUID. A model's meshes, materials and textures are registered under the GUIDs in its `.meta` file's `subAssets`: a part seen for the first time gets a new GUID, and the `.meta` file is saved with it, so references to a part survive reopening the project (if saving fails, a `MetaNotSaved` problem says so). An asset is registered completely or not at all: everything is uploaded first, and a part whose GUID is already registered fails the import. Model materials use the `Lit/Standard` shader. `findModel(id)` returns a model's objects (`ModelDescription`: name, parent, position, rotation, scale and the GUIDs of its mesh and material; a nil material means the default one), which the Asset Browser turns into scene objects (slice 4).
+
+The renderer cannot free resources yet, so an unloaded project's meshes, materials and textures stay in GPU memory until the editor closes.
 
 ## Importers
 
@@ -100,8 +104,15 @@ An importer implements `IAssetImporter`: `id()` (stored in `.meta` files, never 
 | Importer | Files | Settings |
 |---|---|---|
 | `texture` | `.png`, `.jpg`, `.jpeg` | `srgb` (default `true`): the image holds colours. Set it to `false` for data such as masks. |
+| `obj` | `.obj` | `scale` (default `1`): multiplies every position. |
+| `gltf` | `.gltf`, `.glb` | `scale` (default `1`): multiplies every position and node translation. |
 
 Images are decoded to RGBA8 with the bottom row first (stb_image, whose implementation is compiled in `TextureImporter.cpp` only).
+
+Model importers return keyed parts (`ImportedAsset`: textures, materials, meshes, and nodes that refer to them by index, parents first). `PartKeys` makes the keys: `kind/name`, or `kind#index` for unnamed parts, with `#index` added when a name repeats. Keys must stay the same when the same file is imported again, because they hold the parts' GUIDs. A mesh without normals gets flat ones (`withFlatNormals`).
+
+- **OBJ**: one object per `o`/`g` group. A group with several materials becomes an object with a child per material ("Box (Red)"), each with its own mesh. Materials take the MTL diffuse colour (`Kd`) and texture (`map_Kd`, sRGB); a texture that cannot be read is left out with a warning. Other MTL properties are ignored.
+- **glTF/GLB**: the default scene's node hierarchy with each node's translation, rotation and scale (matrices are split into those). A mesh with several primitives becomes a child object per primitive ("Wheel (2)"). Vertex positions, normals, the first texture coordinates (flipped to the engine's bottom-left origin) and vertex colours are read. Materials take the base colour factor and texture, and `doubleSided` turns off back-face culling. Primitives that are not triangles are left out with a warning; transparent materials are drawn opaque with a warning. Buffers and images may be embedded, in the GLB binary chunk or in separate files.
 
 ## Troubleshooting
 
@@ -109,10 +120,14 @@ Images are decoded to RGBA8 with the bottom row first (stb_image, whose implemen
 - **"... its asset ... is missing"**: the file was moved or deleted outside the editor. Move it back, or delete the `.meta` file if the asset is no longer needed (references to it stop working).
 - **"... not a readable PNG or JPEG image"**: the file is damaged or in another format with the wrong extension.
 - **A `.meta` file cannot be read**: fix or delete it; the editor never overwrites a broken `.meta` file, because it holds the asset's GUID.
+- **"... the file contains no triangles"** or **"... a face refers to a vertex that does not exist"**: the OBJ file is empty or damaged.
+- **"... not a readable glTF file (...)"**: the JSON is invalid, or a buffer or image file it names is missing.
+- **A model part lost its references**: its key changed, for example because an object or material was renamed in the modelling tool. The renamed part gets a new GUID.
 
 ## Not yet available
 
-- Models (OBJ, glTF) and sounds (WAV, OGG) — Phase 6 slices 2 and 3.
+- Sounds (WAV, OGG) — Phase 6 slice 3.
+- Skinning, animation, cameras, lights, morph targets and PBR properties other than the base colour in models.
 - The Asset Browser and choosing assets in the inspector — slice 4.
 - Reimporting when a file or its settings change, dependencies between assets, fallbacks for missing assets, hot reload — slice 5.
 - Renaming and moving assets from the editor, editing import settings in the editor, the processed-asset cache (Phase 10).

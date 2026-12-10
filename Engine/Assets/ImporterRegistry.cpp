@@ -9,6 +9,8 @@
 
 #include "Engine/Assets/ImporterRegistry.h"
 
+#include "Engine/Assets/GltfImporter.h"
+#include "Engine/Assets/ObjImporter.h"
 #include "Engine/Assets/TextureImporter.h"
 #include "Engine/Core/Assert.h"
 
@@ -36,16 +38,6 @@ bool isValidExtension(std::string_view extension)
 }
 
 } // namespace
-
-std::string_view toString(AssetType type)
-{
-    switch (type)
-    {
-    case AssetType::Texture:
-        return "Texture";
-    }
-    return "Unknown";
-}
 
 Result<void> ImporterRegistry::add(std::unique_ptr<IAssetImporter> importer)
 {
@@ -98,7 +90,9 @@ const IAssetImporter* ImporterRegistry::find(std::string_view id) const
 void registerBuiltinImporters(ImporterRegistry& registry)
 {
     [[maybe_unused]] const Result<void> texture = registry.add(std::make_unique<TextureImporter>());
-    RM_ASSERT(texture.has_value(), "The built-in importers must register");
+    [[maybe_unused]] const Result<void> obj = registry.add(std::make_unique<ObjImporter>());
+    [[maybe_unused]] const Result<void> gltf = registry.add(std::make_unique<GltfImporter>());
+    RM_ASSERT(texture && obj && gltf, "The built-in importers must register");
 }
 
 } // namespace rm

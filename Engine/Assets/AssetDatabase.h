@@ -5,7 +5,8 @@
 //  Date:        2026-12-09
 //  File:        Engine/Assets/AssetDatabase.h
 //  Description: The assets of a project: finds the source files in its Assets folder, gives each a GUID through its
-//               .meta sidecar, reports problems, and imports the assets into the resource registry.
+//               .meta sidecar, reports problems, imports the assets into the resource registry and keeps the object
+//               hierarchy of imported models.
 // =====================================================================================================================
 
 #pragma once
@@ -13,11 +14,18 @@
 #include "Engine/Assets/AssetImporter.h"
 #include "Engine/Assets/AssetMeta.h"
 #include "Engine/Core/Guid.h"
+#include "Engine/Core/Result.h"
 
+#include <glm/gtc/quaternion.hpp>
+#include <glm/vec3.hpp>
+
+#include <cstddef>
 #include <cstdint>
 #include <filesystem>
+#include <optional>
 #include <string>
 #include <string_view>
+#include <unordered_map>
 #include <vector>
 
 namespace rm
@@ -58,6 +66,25 @@ enum class AssetProblemKind : uint8_t
     ImportFailed,
 };
 
+// One object of an imported model, with its transform relative to its parent.
+struct ModelNode
+{
+    std::string name;
+    // Index into ModelDescription::nodes; parents come before their children.
+    std::optional<std::size_t> parent;
+    glm::vec3 position{0.0f};
+    glm::quat rotation{1.0f, 0.0f, 0.0f, 0.0f};
+    glm::vec3 scale{1.0f};
+    // Registered resources; nil when the object has no mesh, or (for the material) uses the default material.
+    Guid mesh;
+    Guid material;
+};
+
+struct ModelDescription
+{
+    std::vector<ModelNode> nodes;
+};
+
 struct AssetProblem
 {
     AssetProblemKind kind = AssetProblemKind::InvalidMeta;
@@ -74,8 +101,10 @@ public:
     // and a .meta file with the importer's default settings. Problems are recorded and logged as warnings.
     void refresh(const std::filesystem::path& projectRoot, const ImporterRegistry& importers);
 
-    // Imports every asset and registers what it produced in `resources` under the asset's GUID. Assets that fail are
-    // recorded as ImportFailed problems and registered as nothing. Returns how many assets were imported.
+    // Imports every asset and registers what it produced in `resources`: a texture asset under its GUID, a model's
+    // meshes, materials and textures under the GUIDs its .meta file keeps for them (new parts get new GUIDs, saved to
+    // the .meta file). Materials are drawn with "Lit/Standard". An asset is registered completely or not at all;
+    // failures are recorded as ImportFailed problems. Returns how many assets were imported.
     uint32_t importAll(const ImporterRegistry& importers, Renderer& renderer, ResourceRegistry& resources);
 
     // Removes every resource importAll() registered from `resources` and forgets the assets. The renderer resources
@@ -86,14 +115,20 @@ public:
     [[nodiscard]] const std::vector<AssetProblem>& problems() const { return m_problems; }
     [[nodiscard]] const AssetRecord* find(const Guid& id) const;
     [[nodiscard]] const AssetRecord* findByPath(std::string_view path) const;
+    // The objects of an imported model asset, or null.
+    [[nodiscard]] const ModelDescription* findModel(const Guid& id) const;
 
 private:
+    Result<void> importAsset(AssetRecord& asset, const IAssetImporter& importer, Renderer& renderer,
+                             ResourceRegistry& resources);
     void addProblem(AssetProblemKind kind, std::string path, std::string message);
 
     std::filesystem::path m_root;
     std::vector<AssetRecord> m_assets;
     std::vector<AssetProblem> m_problems;
     std::vector<Guid> m_registered;
+    std::unordered_map<Guid, ModelDescription> m_models;
+    ShaderHandle m_materialShader;
 };
 
 } // namespace rm

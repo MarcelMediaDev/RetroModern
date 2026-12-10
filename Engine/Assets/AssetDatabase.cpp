@@ -202,7 +202,7 @@ void AssetDatabase::refresh(const std::filesystem::path& projectRoot, const Impo
 uint32_t AssetDatabase::importAll(const ImporterRegistry& importers, Renderer& renderer, ResourceRegistry& resources)
 {
     uint32_t imported = 0;
-    for (const AssetRecord& asset : m_assets)
+    for (AssetRecord& asset : m_assets)
     {
         const IAssetImporter* importer = importers.find(asset.meta.importer);
         if (importer == nullptr)
@@ -211,34 +211,154 @@ uint32_t AssetDatabase::importAll(const ImporterRegistry& importers, Renderer& r
                        std::format("there is no {} importer", asset.meta.importer));
             continue;
         }
-        const Result<ImportedAsset> result = importer->import(m_root / pathFromUtf8(asset.path), asset.meta);
-        if (!result)
+        if (const Result<void> result = importAsset(asset, *importer, renderer, resources); !result)
         {
             addProblem(AssetProblemKind::ImportFailed, asset.path, result.error().message);
             continue;
         }
-        if (result->textures.size() != 1)
-        {
-            addProblem(AssetProblemKind::ImportFailed, asset.path, "the importer did not produce one texture");
-            continue;
-        }
-        const Result<TextureHandle> texture = renderer.createTexture(result->textures.front().data);
-        if (!texture)
-        {
-            addProblem(AssetProblemKind::ImportFailed, asset.path, texture.error().message);
-            continue;
-        }
-        if (const Result<void> added = resources.addTexture(asset.id, *texture); !added)
-        {
-            addProblem(AssetProblemKind::ImportFailed, asset.path, added.error().message);
-            continue;
-        }
-        m_registered.push_back(asset.id);
         ++imported;
     }
     RM_LOG_INFO("Assets", "Imported {} of {} assets from {}", imported, m_assets.size(),
                 pathToUtf8(m_root / kAssetsFolder));
     return imported;
+}
+
+Result<void> AssetDatabase::importAsset(AssetRecord& asset, const IAssetImporter& importer, Renderer& renderer,
+                                        ResourceRegistry& resources)
+{
+    Result<ImportedAsset> result = importer.import(m_root / pathFromUtf8(asset.path), asset.meta);
+    if (!result)
+    {
+        return std::unexpected(result.error());
+    }
+    const ImportedAsset& imported = *result;
+
+    // GUIDs first: the asset's own for the empty key, the .meta file's (or new ones) for the parts.
+    bool newParts = false;
+    std::unordered_map<std::string, Guid> ids;
+    const auto idFor = [&](const std::string& key) -> Result<Guid>
+    {
+        Guid id = asset.id;
+        if (!key.empty())
+        {
+            if (const auto known = asset.meta.subAssets.find(key); known != asset.meta.subAssets.end())
+            {
+                id = known->second;
+            }
+            else
+            {
+                id = Guid::generate();
+                asset.meta.subAssets.emplace(key, id);
+                newParts = true;
+            }
+        }
+        if (!ids.emplace(key, id).second)
+        {
+            return makeError(ErrorCode::Internal, "the importer produced the part \"{}\" twice", key);
+        }
+        if (resources.findMesh(id).isValid() || resources.findMaterial(id).isValid() ||
+            resources.findTexture(id).isValid())
+        {
+            return makeError(ErrorCode::InvalidArgument, "the GUID {} of \"{}\" is already used by another resource",
+                             id.toString(), key.empty() ? asset.path : key);
+        }
+        return id;
+    };
+
+    // Upload everything before registering anything, so a failure registers nothing.
+    std::vector<std::pair<Guid, TextureHandle>> textures;
+    for (const ImportedTexture& texture : imported.textures)
+    {
+        const Result<Guid> id = idFor(texture.key);
+        Result<TextureHandle> handle = id ? renderer.createTexture(texture.data) : std::unexpected(id.error());
+        if (!handle)
+        {
+            return std::unexpected(handle.error());
+        }
+        textures.emplace_back(*id, *handle);
+    }
+    std::vector<std::pair<Guid, MaterialHandle>> materials;
+    if (!imported.materials.empty() && !m_materialShader.isValid())
+    {
+        Result<ShaderHandle> shader = renderer.loadShader("Lit/Standard");
+        if (!shader)
+        {
+            return std::unexpected(shader.error());
+        }
+        m_materialShader = *shader;
+    }
+    for (const ImportedMaterial& material : imported.materials)
+    {
+        MaterialDesc desc{.shader = m_materialShader, .baseColor = material.baseColor, .cullMode = material.cullMode};
+        if (material.baseColorTexture)
+        {
+            desc.baseColorTexture = textures.at(*material.baseColorTexture).second;
+        }
+        const Result<Guid> id = idFor(material.key);
+        Result<MaterialHandle> handle = id ? renderer.createMaterial(desc) : std::unexpected(id.error());
+        if (!handle)
+        {
+            return std::unexpected(handle.error());
+        }
+        materials.emplace_back(*id, *handle);
+    }
+    std::vector<std::pair<Guid, MeshHandle>> meshes;
+    for (const ImportedMesh& mesh : imported.meshes)
+    {
+        const Result<Guid> id = idFor(mesh.key);
+        Result<MeshHandle> handle = id ? renderer.createMesh(mesh.data) : std::unexpected(id.error());
+        if (!handle)
+        {
+            return std::unexpected(handle.error());
+        }
+        meshes.emplace_back(*id, *handle);
+    }
+
+    for (const auto& [id, handle] : textures)
+    {
+        [[maybe_unused]] const Result<void> added = resources.addTexture(id, handle);
+        m_registered.push_back(id);
+    }
+    for (const auto& [id, handle] : materials)
+    {
+        [[maybe_unused]] const Result<void> added = resources.addMaterial(id, handle);
+        m_registered.push_back(id);
+    }
+    for (std::size_t index = 0; index < meshes.size(); ++index)
+    {
+        [[maybe_unused]] const Result<void> added =
+            resources.addMesh(meshes[index].first, meshes[index].second, imported.meshes[index].data);
+        m_registered.push_back(meshes[index].first);
+    }
+
+    if (asset.type == AssetType::Model)
+    {
+        ModelDescription model;
+        for (const ImportedNode& node : imported.nodes)
+        {
+            model.nodes.push_back(ModelNode{.name = node.name,
+                                            .parent = node.parent,
+                                            .position = node.position,
+                                            .rotation = node.rotation,
+                                            .scale = node.scale,
+                                            .mesh = node.mesh ? meshes.at(*node.mesh).first : Guid(),
+                                            .material = node.material ? materials.at(*node.material).first : Guid()});
+        }
+        m_models.insert_or_assign(asset.id, std::move(model));
+    }
+
+    if (newParts)
+    {
+        if (const Result<void> saved = saveAssetMeta(metaPathFor(m_root / pathFromUtf8(asset.path)), asset.meta);
+            !saved)
+        {
+            addProblem(AssetProblemKind::MetaNotSaved, asset.path,
+                       std::format("the GUIDs of its new parts could not be saved, so they change the next time the "
+                                   "project opens: {}",
+                                   saved.error().message));
+        }
+    }
+    return {};
 }
 
 void AssetDatabase::unload(ResourceRegistry& resources)
@@ -248,9 +368,16 @@ void AssetDatabase::unload(ResourceRegistry& resources)
         resources.remove(id);
     }
     m_registered.clear();
+    m_models.clear();
     m_assets.clear();
     m_problems.clear();
     m_root.clear();
+}
+
+const ModelDescription* AssetDatabase::findModel(const Guid& id) const
+{
+    const auto found = m_models.find(id);
+    return found == m_models.end() ? nullptr : &found->second;
 }
 
 const AssetRecord* AssetDatabase::find(const Guid& id) const

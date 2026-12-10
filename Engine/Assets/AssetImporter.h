@@ -5,7 +5,8 @@
 //  Date:        2026-12-09
 //  File:        Engine/Assets/AssetImporter.h
 //  Description: The interface every asset importer implements: which files it reads, its settings, and turning a
-//               source file into CPU data the asset database uploads.
+//               source file into CPU data the asset database uploads (textures, materials, meshes and a model's
+//               objects), with helpers shared by importers.
 // =====================================================================================================================
 
 #pragma once
@@ -14,9 +15,16 @@
 #include "Engine/Core/Result.h"
 #include "Engine/Renderer/RenderTypes.h"
 
+#include <glm/gtc/quaternion.hpp>
+#include <glm/vec3.hpp>
+#include <glm/vec4.hpp>
+
+#include <cstddef>
 #include <cstdint>
 #include <filesystem>
+#include <optional>
 #include <span>
+#include <string>
 #include <string_view>
 #include <variant>
 #include <vector>
@@ -27,19 +35,65 @@ namespace rm
 enum class AssetType : uint8_t
 {
     Texture,
+    Model,
 };
 
 [[nodiscard]] std::string_view toString(AssetType type);
 
+// Every part of an import has a key, unique within the import. The part with the empty key is the asset itself and
+// gets the asset's GUID; the others get the GUID stored under their key in AssetMeta::subAssets (see PartKeys).
 struct ImportedTexture
 {
+    std::string key;
     TextureData data;
+};
+
+struct ImportedMaterial
+{
+    std::string key;
+    glm::vec4 baseColor{1.0f}; // linear
+    // Index into ImportedAsset::textures.
+    std::optional<std::size_t> baseColorTexture;
+    CullMode cullMode = CullMode::Back;
+};
+
+struct ImportedMesh
+{
+    std::string key;
+    MeshData data;
+};
+
+// One object of a model's hierarchy, with its transform relative to its parent. Nodes come after their parent.
+struct ImportedNode
+{
+    std::string name;
+    std::optional<std::size_t> parent;
+    glm::vec3 position{0.0f};
+    glm::quat rotation{1.0f, 0.0f, 0.0f, 0.0f};
+    glm::vec3 scale{1.0f};
+    // Indices into ImportedAsset::meshes and ::materials. A mesh without a material uses the default material.
+    std::optional<std::size_t> mesh;
+    std::optional<std::size_t> material;
 };
 
 // What one source file turned into, before anything is uploaded.
 struct ImportedAsset
 {
     std::vector<ImportedTexture> textures;
+    std::vector<ImportedMaterial> materials;
+    std::vector<ImportedMesh> meshes;
+    std::vector<ImportedNode> nodes;
+};
+
+// Makes keys for the parts of an import from their names, so a part keeps its key (and GUID) when others are added or
+// reordered: "mesh/Wheel", or "mesh#3" for a part without a name, or "mesh/Wheel#3" when the name is taken.
+class PartKeys
+{
+public:
+    [[nodiscard]] std::string make(std::string_view kind, std::string_view name, std::size_t index);
+
+private:
+    std::vector<std::string> m_used;
 };
 
 struct ImportSettingInfo
@@ -82,5 +136,9 @@ template <typename T>
     const T* value = std::get_if<T>(&found->second);
     return value != nullptr ? *value : fallback;
 }
+
+// The triangles of `mesh` with three vertices each, all facing the way the triangle faces (for files without normals,
+// and the faceted low-poly look). Requires every index to be in range.
+[[nodiscard]] MeshData withFlatNormals(const MeshData& mesh);
 
 } // namespace rm
