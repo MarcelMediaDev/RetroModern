@@ -35,6 +35,8 @@ struct EditorTheme
     };
 
     Colors colors;
+    // Sizes are in pixels at 100% display scaling; applyTheme multiplies them by the UI scale. Code drawing with
+    // ImGui reads the scaled values from ImGui::GetStyle(), and multiplies other sizes by uiScale().
     ImVec2 windowPadding;
     ImVec2 framePadding;
     ImVec2 itemSpacing;
@@ -50,7 +52,14 @@ struct EditorTheme
 
 [[nodiscard]] const EditorTheme& defaultTheme();
 
-// Sets ImGui's style and font from the theme. Call with a current ImGui context, before the first frame.
-void applyTheme(const EditorTheme& theme);
+// Adds the theme's font to ImGui's atlas. Call once with a current ImGui context, before the first frame.
+void loadThemeFont(const EditorTheme& theme);
+
+// Sets ImGui's and ImGuizmo's style from the theme with every size and the font multiplied by `scale` (the window's
+// display scale, 1.5 at 150%). May be called again between frames when the scale changes.
+void applyTheme(const EditorTheme& theme, float scale);
+
+// The scale the theme was last applied with.
+[[nodiscard]] float uiScale();
 
 } // namespace rm::editor

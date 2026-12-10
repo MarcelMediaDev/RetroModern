@@ -25,6 +25,8 @@ namespace rm
 struct WindowDesc
 {
     std::string title = "RetroModern";
+    // The size at 100% display scaling. The window is created this size times the primary display's scale, limited
+    // to 90% of the display's usable area, and centred.
     uint32_t width = 1280;
     uint32_t height = 720;
     bool resizable = true;
@@ -60,6 +62,10 @@ public:
 
     // Size of the drawable area in pixels (accounts for display scaling). Zero while minimised.
     [[nodiscard]] PixelSize pixelSize() const;
+
+    // The scale of the display the window is on, as set in the operating system (1.5 at 150%); 1 if unknown. Window
+    // and pixel sizes are not scaled by it, so UI drawn in pixels must multiply its sizes by it.
+    [[nodiscard]] float displayScale() const;
 
     void setTitle(const std::string& title);
     void show();

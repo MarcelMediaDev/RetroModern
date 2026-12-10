@@ -28,7 +28,7 @@ namespace
 {
 
 constexpr double kBytesPerMegabyte = 1024.0 * 1024.0;
-constexpr float kGraphHeight = 60.0f;
+constexpr float kGraphHeightInFonts = 3.5f;
 
 const char* passName(RenderPass pass)
 {
@@ -128,7 +128,7 @@ void DiagnosticsPanel::onImGui()
                                                 frameMilliseconds > 0.0f ? 1000.0f / frameMilliseconds : 0.0f);
         ImGui::PlotLines("##frames", m_frameMilliseconds.data(), static_cast<int>(kHistoryLength),
                          static_cast<int>(m_historyNext), overlay.c_str(), 0.0f, std::max(slowest, 1.0f),
-                         ImVec2(-FLT_MIN, kGraphHeight));
+                         ImVec2(-FLT_MIN, ImGui::GetFontSize() * kGraphHeightInFonts));
         ImGui::SetItemTooltip("The last %d frames; the top of the graph is the slowest (%.2f ms).",
                               static_cast<int>(kHistoryLength), slowest);
     }

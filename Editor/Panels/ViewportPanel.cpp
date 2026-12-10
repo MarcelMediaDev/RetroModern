@@ -270,7 +270,7 @@ void ViewportPanel::drawSelectionBox(const glm::vec2& topLeft, const GameObject&
         {
             if ((corner & bit) == 0)
             {
-                drawList.AddLine(corners[corner], corners[corner | bit], color, theme.selectionLineWidth);
+                drawList.AddLine(corners[corner], corners[corner | bit], color, theme.selectionLineWidth * uiScale());
             }
         }
     }
@@ -408,7 +408,7 @@ bool toolbarButton(const char* label, bool active, const char* tooltip)
 void ViewportPanel::drawToolbar(const glm::vec2& topLeft)
 {
     GizmoSettings& settings = m_context.gizmo;
-    const ImVec2 padding = defaultTheme().windowPadding;
+    const ImVec2 padding = ImGui::GetStyle().WindowPadding;
     ImGui::SetCursorScreenPos(ImVec2(topLeft.x + padding.x, topLeft.y + padding.y));
     ImGui::BeginDisabled(m_context.play.isPlaying());
     if (toolbarButton("Move", settings.operation == GizmoOperation::Move, "Move the selected object (W)."))

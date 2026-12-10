@@ -39,7 +39,7 @@ void GameViewPanel::onImGui()
         m_view.drawImage(m_renderer.outputTexture(view_targets::kGame));
         return;
     }
-    const ImVec2 padding = defaultTheme().windowPadding;
+    const ImVec2 padding = ImGui::GetStyle().WindowPadding;
     ImGui::SetCursorScreenPos(ImVec2(m_view.topLeft().x + padding.x, m_view.topLeft().y + padding.y));
     ImGui::PushTextWrapPos(m_view.bottomRight().x - padding.x);
     ImGui::TextColored(defaultTheme().colors.textMuted,

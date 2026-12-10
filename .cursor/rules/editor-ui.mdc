@@ -9,7 +9,8 @@ alwaysApply: false
 ## Implemented so far (Phase 5, Phase 5.1, Phase 6 slice 4)
 
 - `Editor/UI/ImGuiLayer` owns the ImGui context and the vcpkg-built SDL3/OpenGL3 backends; it receives SDL events through `Platform::setEventHook` and draws in `Application::onRenderOverlay()`. Do not call ImGui outside `beginFrame()`/`endFrame()`.
-- `Editor/UI/Theme` holds `EditorTheme` tokens (`defaultTheme()`, `applyTheme()`); add a token there instead of a literal in a panel.
+- `Editor/UI/Theme` holds `EditorTheme` tokens (`defaultTheme()`, `applyTheme(theme, scale)`, `uiScale()`); add a token there instead of a literal in a panel.
+- DPI scaling: ImGui works in physical pixels and the theme is applied at `Window::displayScale()` (re-applied by `ImGuiLayer::beginFrame` when it changes). Theme size tokens are values at 100%; never use them directly for drawing. Read scaled sizes from `ImGui::GetStyle()`, size layout in multiples of `ImGui::GetFontSize()`, and multiply any other pixel size (line widths, custom drawing) by `uiScale()`.
 - `Editor/UI/Dockspace` draws the main dock area and builds the current workspace's default layout; docked windows are identified by the names in `panel_names`. `Editor/UI/Workspaces` holds the workspace table (id, name, panel ids, layout function) and `WorkspaceManager`, which saves layouts per user (`Platform::userDataDirectory("Editor")/Layouts/<id>.ini`) and loads them only between frames (`beforeFrame()`); ImGui's `IniFilename` stays null.
 - `Editor/Diagnostics/LogBuffer` is the console's log sink (first member of `EditorApplication`); `ConsolePanel` and `DiagnosticsPanel` read it and `Renderer::stats()`/`info()`.
 - `Editor/Panels/EditorPanel.h` (`IEditorPanel`: `id()`, `displayName()`, `fillsWindow()`, `onImGui()`, open state; no icon or `onUpdate()` yet) and `PanelRegistry` (`emplace<Panel>(...)`, `find`, `draw`, `drawMenuItems`). Panels draw only their content; the registry owns `Begin`/`End`.

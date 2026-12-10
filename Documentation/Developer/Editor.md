@@ -9,7 +9,7 @@ The editor is an `rm::Application` like the runtime (see [ApplicationAndInput.md
 | Part | File | Job |
 |---|---|---|
 | `ImGuiLayer` | `Editor/UI/ImGuiLayer.h` | Owns the ImGui context and its SDL3 and OpenGL3 backends; starts and finishes each UI frame. |
-| `EditorTheme` | `Editor/UI/Theme.h` | Design tokens: colours, spacing, rounding, font. `applyTheme()` maps them onto ImGui's style. |
+| `EditorTheme` | `Editor/UI/Theme.h` | Design tokens: colours, spacing, rounding, font. `applyTheme()` maps them onto ImGui's and ImGuizmo's style at the display's scale. |
 | `Dockspace` | `Editor/UI/Dockspace.h` | The dock area that fills the window below the main menu; builds a workspace's default layout. |
 | `Workspace`, `WorkspaceManager` | `Editor/UI/Workspaces.h` | Sets of panels with their own layouts; saving, loading and switching layouts. |
 | `ConsolePanel`, `LogBuffer` | `Editor/Panels/ConsolePanel.h`, `Editor/Diagnostics/LogBuffer.h` | The log messages with filters. |
@@ -44,6 +44,8 @@ The ImGui backends are compiled by vcpkg (`imgui` features `sdl3-binding` and `o
 ## Theme
 
 Panels take every colour and size from the tokens of `defaultTheme()` (for example `colors.warning`, `framePadding`) instead of writing literals. The theme is dark with a teal accent. The UI font is Segoe UI at 17 px (`C:/Windows/Fonts/segoeui.ttf`); when that file does not exist, ImGui's built-in font is used.
+
+The interface follows Windows' display scaling. ImGui works in physical pixels (like the viewports, picking and render targets), so `applyTheme(theme, scale)` multiplies the theme's sizes, ImGui's other style sizes (`ImGuiStyle::ScaleAllSizes`), the font (`style.FontScaleDpi`, rasterised at the scaled size, so it stays sharp) and ImGuizmo's line widths by the window's display scale (`Window::displayScale()`, 1.5 at 150%). `ImGuiLayer::beginFrame` applies the theme again when that scale changes (Windows scaling changed, or the window was moved to a monitor with another scale); the log records "UI scale ...". Theme tokens are sizes at 100%: code drawing with ImGui reads the scaled values from `ImGui::GetStyle()` (`WindowPadding`, `FramePadding`), sizes things in multiples of `ImGui::GetFontSize()`, and multiplies any other theme size by `uiScale()` (for example `selectionLineWidth`). The editor window opens at 1600 × 900 times the primary display's scale, at most 90% of the screen, centred.
 
 ## Panels
 
@@ -252,4 +254,4 @@ Unsaved changes are tracked by `CommandHistory::isModified()`: undoing back to t
 - Several scenes per project, Save As, choosing another startup scene, project settings, opening a project from the command line.
 - Opening collapsed hierarchy nodes when an object inside them is clicked in the viewport.
 - Locking the mouse pointer while flying: it is hidden, but turning stops when it reaches the screen edge.
-- Scaling the interface for high-DPI displays: the font size is fixed.
+- A setting to make the interface larger or smaller than Windows' scaling. Asset Browser thumbnails are rendered at 128 × 128 pixels, so they are slightly soft at scales above about 125%.

@@ -66,7 +66,7 @@ std::optional<WelcomeRequest> WelcomeScreen::draw()
         const EditorTheme& theme = defaultTheme();
         const float fontSize = ImGui::GetFontSize();
         const float width = std::min(ImGui::GetContentRegionAvail().x, fontSize * 52.0f);
-        const float left = std::max((ImGui::GetWindowWidth() - width) * 0.5f, theme.windowPadding.x);
+        const float left = std::max((ImGui::GetWindowWidth() - width) * 0.5f, ImGui::GetStyle().WindowPadding.x);
         ImGui::SetCursorPos(ImVec2(left, std::max(viewport.WorkSize.y * 0.12f, fontSize * 2.0f)));
         ImGui::BeginGroup();
         ImGui::PushStyleColor(ImGuiCol_Text, theme.colors.accent);
@@ -136,7 +136,7 @@ void WelcomeScreen::drawRecentProjects(std::optional<WelcomeRequest>& request)
         }
         ImGui::SetItemTooltip("%s", exists ? "Open this project. Right-click to remove it from the list."
                                            : "The project file is no longer there. Right-click to remove it.");
-        ImGui::SameLine(theme.framePadding.x);
+        ImGui::SameLine(ImGui::GetStyle().FramePadding.x);
         ImGui::BeginGroup();
         ImGui::TextColored(exists ? theme.colors.text : theme.colors.textMuted, "%s", name.c_str());
         ImGui::TextColored(theme.colors.textMuted, "%s%s", location.c_str(), exists ? "" : " (not found)");
@@ -166,7 +166,7 @@ void WelcomeScreen::drawNewProject(std::optional<WelcomeRequest>& request)
     ImGui::SetItemTooltip("The project's name, also used for its folder and project file.");
 
     ImGui::TextUnformatted("Location");
-    const float browseWidth = ImGui::CalcTextSize("Browse...").x + theme.framePadding.x * 2.0f;
+    const float browseWidth = ImGui::CalcTextSize("Browse...").x + ImGui::GetStyle().FramePadding.x * 2.0f;
     ImGui::SetNextItemWidth(-(browseWidth + ImGui::GetStyle().ItemSpacing.x));
     ImGui::InputText("##location", m_location.data(), m_location.size());
     ImGui::SetItemTooltip("The folder the project's folder is created in.");

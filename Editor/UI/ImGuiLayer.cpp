@@ -33,7 +33,8 @@ Result<void> ImGuiLayer::initialize(Window& window)
     io.ConfigFlags |= ImGuiConfigFlags_DockingEnable | ImGuiConfigFlags_NavEnableKeyboard;
     io.IniFilename = nullptr;
 
-    applyTheme(defaultTheme());
+    loadThemeFont(defaultTheme());
+    applyTheme(defaultTheme(), window.displayScale());
 
     if (!ImGui_ImplSDL3_InitForOpenGL(static_cast<SDL_Window*>(window.nativeWindow()), window.nativeGLContext()))
     {
@@ -46,8 +47,9 @@ Result<void> ImGuiLayer::initialize(Window& window)
         ImGui::DestroyContext();
         return makeError(ErrorCode::Internal, "The ImGui OpenGL3 backend failed to start");
     }
+    m_window = &window;
     m_initialized = true;
-    RM_LOG_INFO("Editor", "Dear ImGui {} started", ImGui::GetVersion());
+    RM_LOG_INFO("Editor", "Dear ImGui {} started, UI scale {:.2f}", ImGui::GetVersion(), uiScale());
     return {};
 }
 
@@ -73,6 +75,11 @@ void ImGuiLayer::processEvent(const void* nativeEvent)
 
 void ImGuiLayer::beginFrame()
 {
+    if (const float scale = m_window->displayScale(); scale != uiScale())
+    {
+        applyTheme(defaultTheme(), scale);
+        RM_LOG_INFO("Editor", "UI scale changed to {:.2f}", scale);
+    }
     ImGui_ImplOpenGL3_NewFrame();
     ImGui_ImplSDL3_NewFrame();
     ImGui::NewFrame();

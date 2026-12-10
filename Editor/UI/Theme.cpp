@@ -11,6 +11,9 @@
 
 #include "Engine/Core/Log.h"
 
+// ImGuizmo.h needs imgui.h first.
+#include <ImGuizmo.h>
+
 #include <system_error>
 
 namespace rm::editor
@@ -63,9 +66,25 @@ const EditorTheme& defaultTheme()
     return theme;
 }
 
-void applyTheme(const EditorTheme& theme)
+void loadThemeFont(const EditorTheme& theme)
+{
+    ImGuiIO& io = ImGui::GetIO();
+    std::error_code error;
+    if (std::filesystem::is_regular_file(theme.fontFile, error))
+    {
+        if (io.Fonts->AddFontFromFileTTF(theme.fontFile.string().c_str(), theme.fontSize) != nullptr)
+        {
+            return;
+        }
+        RM_LOG_WARN("Editor", "Could not load the UI font {}; using the built-in font", theme.fontFile.string());
+    }
+    io.Fonts->AddFontDefault();
+}
+
+void applyTheme(const EditorTheme& theme, float scale)
 {
     ImGuiStyle& style = ImGui::GetStyle();
+    style = ImGuiStyle();
     style.WindowPadding = theme.windowPadding;
     style.FramePadding = theme.framePadding;
     style.ItemSpacing = theme.itemSpacing;
@@ -128,17 +147,24 @@ void applyTheme(const EditorTheme& theme)
     colors[ImGuiCol_TextSelectedBg] = withAlpha(c.accent, 0.35f);
     colors[ImGuiCol_NavCursor] = c.accent;
 
-    ImGuiIO& io = ImGui::GetIO();
-    std::error_code error;
-    if (std::filesystem::is_regular_file(theme.fontFile, error))
-    {
-        if (io.Fonts->AddFontFromFileTTF(theme.fontFile.string().c_str(), theme.fontSize) != nullptr)
-        {
-            return;
-        }
-        RM_LOG_WARN("Editor", "Could not load the UI font {}; using the built-in font", theme.fontFile.string());
-    }
-    io.Fonts->AddFontDefault();
+    style.ScaleAllSizes(scale);
+    style.FontScaleDpi = scale;
+
+    ImGuizmo::Style& gizmo = ImGuizmo::GetStyle();
+    gizmo = ImGuizmo::Style();
+    gizmo.TranslationLineThickness *= scale;
+    gizmo.TranslationLineArrowSize *= scale;
+    gizmo.RotationLineThickness *= scale;
+    gizmo.RotationOuterLineThickness *= scale;
+    gizmo.ScaleLineThickness *= scale;
+    gizmo.ScaleLineCircleSize *= scale;
+    gizmo.HatchedAxisLineThickness *= scale;
+    gizmo.CenterCircleSize *= scale;
+}
+
+float uiScale()
+{
+    return ImGui::GetStyle().FontScaleDpi;
 }
 
 } // namespace rm::editor

@@ -67,6 +67,7 @@ All notable changes to RetroModern are documented here. The format follows [Keep
 - Missing-asset stand-ins: an object whose mesh is missing is drawn as a magenta checker cube, one whose material is missing with the magenta checker, with one warning per object (they used to be skipped), and both can still be picked in the Scene View. A model material whose texture file cannot be read shows the checker too. New built-ins `builtin::kErrorMesh`, `kErrorMaterial` and `kMissingTexture`; `drawnResources()` gives what a Mesh Renderer draws with.
 - `Renderer::updateMesh`, `updateTexture` and `updateMaterial`: replace a resource's contents behind its existing handle (validated like the create functions; the old contents stay on failure).
 - glTF files whose image files are missing now import without those textures instead of failing.
+- The editor follows Windows' display scaling: text, spacing, panels, the gizmo and the selection outline are scaled by the display's scale (for example 150% or 200% on 4K screens), with sharp text, and update when the window moves to a monitor with another scale. `Window::displayScale()` returns that scale.
 - Editor Scene View and Game View: the Scene View is the editing view (editor camera, grid, gizmos), the Game View shows the scene through its primary camera. Both work while playing: Play brings the Game View to the front, and the Scene View keeps its editor camera on the running game with the editing tools off. The Performance workspace shows both side by side, and the Diagnostics panel reports each view's timings separately. Saved panel layouts are reset once.
 - Renderer output targets: `FrameView::target` selects a set of render targets, and `Renderer::outputTexture(target)` and `Renderer::stats(target)` return that target's texture and statistics (target 0 by default, so existing callers are unchanged).
 - Editor inspector with several objects selected: shows the components they all have, dims values that differ, and applies a change, Remove or Add Component to all of them as one undo step. With nothing selected it edits the scene's sky and fog (each can be switched on and off). Lights show only the properties their type uses; cameras get an **Align with Scene View** button.
@@ -85,6 +86,7 @@ All notable changes to RetroModern are documented here. The format follows [Keep
 
 ### Changed
 
+- `WindowDesc` sizes are now sizes at 100% display scaling: windows open at that size times the primary display's scale (at most 90% of the screen) and centred, so the editor and runtime no longer open small on high-DPI screens.
 - The renderer takes one frame description per frame (`Renderer::render(FrameView)`) instead of separate `beginFrame`/`draw` calls; `Application::onRender` now fills in that frame.
 - Vertices carry a normal and texture coordinates in addition to position and colour.
 - Draw items name a material instead of a shader (`DrawItem{mesh, material, transform}`).

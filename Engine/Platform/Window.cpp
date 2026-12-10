@@ -13,8 +13,37 @@
 
 #include <SDL3/SDL.h>
 
+#include <algorithm>
+#include <cmath>
+#include <utility>
+
 namespace rm
 {
+
+namespace
+{
+
+std::pair<int, int> scaledWindowSize(const WindowDesc& desc)
+{
+    const SDL_DisplayID display = SDL_GetPrimaryDisplay();
+    float scale = display != 0 ? SDL_GetDisplayContentScale(display) : 0.0f;
+    if (scale <= 0.0f)
+    {
+        scale = 1.0f;
+    }
+    int width = static_cast<int>(std::lround(static_cast<float>(desc.width) * scale));
+    int height = static_cast<int>(std::lround(static_cast<float>(desc.height) * scale));
+    // The size excludes the title bar and borders, so leave room for them.
+    constexpr float kMaxUsableFraction = 0.9f;
+    if (SDL_Rect usable{}; display != 0 && SDL_GetDisplayUsableBounds(display, &usable))
+    {
+        width = std::min(width, static_cast<int>(static_cast<float>(usable.w) * kMaxUsableFraction));
+        height = std::min(height, static_cast<int>(static_cast<float>(usable.h) * kMaxUsableFraction));
+    }
+    return {std::max(width, 1), std::max(height, 1)};
+}
+
+} // namespace
 
 Result<std::unique_ptr<Window>> Window::create(const WindowDesc& desc)
 {
@@ -41,12 +70,13 @@ Result<std::unique_ptr<Window>> Window::create(const WindowDesc& desc)
         flags |= SDL_WINDOW_HIDDEN;
     }
 
-    SDL_Window* window =
-        SDL_CreateWindow(desc.title.c_str(), static_cast<int>(desc.width), static_cast<int>(desc.height), flags);
+    const auto [width, height] = scaledWindowSize(desc);
+    SDL_Window* window = SDL_CreateWindow(desc.title.c_str(), width, height, flags);
     if (window == nullptr)
     {
         return makeError(ErrorCode::Internal, "Could not create window: {}", SDL_GetError());
     }
+    SDL_SetWindowPosition(window, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED);
 
     SDL_GLContext context = SDL_GL_CreateContext(window);
     if (context == nullptr)
@@ -74,6 +104,12 @@ Window::~Window()
 {
     SDL_GL_DestroyContext(m_context);
     SDL_DestroyWindow(m_window);
+}
+
+float Window::displayScale() const
+{
+    const float scale = SDL_GetWindowDisplayScale(m_window);
+    return scale > 0.0f ? scale : 1.0f;
 }
 
 PixelSize Window::pixelSize() const

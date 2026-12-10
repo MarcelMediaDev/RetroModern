@@ -40,11 +40,13 @@ public:
     void processEvent(const void* nativeEvent);
 
     // Between beginFrame() and endFrame() the editor builds its UI with ImGui calls; endFrame() draws it into the
-    // window's back buffer.
+    // window's back buffer. beginFrame() applies the theme again when the window's display scale changed (Windows
+    // scaling changed, or the window moved to a monitor with another scale).
     void beginFrame();
     void endFrame();
 
 private:
+    Window* m_window = nullptr;
     bool m_initialized = false;
 };
 
