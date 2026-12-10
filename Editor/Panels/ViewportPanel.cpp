@@ -100,18 +100,30 @@ void ViewportPanel::onImGui()
     // Submitted before the input button, so the toolbar gets the clicks on it.
     drawToolbar({topLeft.x, topLeft.y});
 
-    // Takes the mouse buttons, so dragging in the viewport never moves the window.
-    ImGui::SetCursorScreenPos(topLeft);
-    ImGui::InvisibleButton("##ViewportInput", area,
-                           ImGuiButtonFlags_MouseButtonLeft | ImGuiButtonFlags_MouseButtonRight |
-                               ImGuiButtonFlags_MouseButtonMiddle);
+    // ImGuizmo only grabs a handle when no item was hovered in this or the previous frame, so the input button is left
+    // out while the mouse rests on a handle. Once a drag starts the button takes the click, which keeps a floating
+    // viewport window from moving with the drag.
+    const ImGuiIO& io = ImGui::GetIO();
+    const bool overHandle = gizmoHasMouse && !m_gizmoDragging && !io.KeyAlt && m_navigation == Navigation::None;
+    bool hovered = false;
+    if (overHandle)
+    {
+        hovered = ImGui::IsWindowHovered() && ImGui::IsMouseHoveringRect(topLeft, bottomRight);
+    }
+    else
+    {
+        // Takes the mouse buttons, so dragging in the viewport never moves the window.
+        ImGui::SetCursorScreenPos(topLeft);
+        ImGui::InvisibleButton("##ViewportInput", area,
+                               ImGuiButtonFlags_MouseButtonLeft | ImGuiButtonFlags_MouseButtonRight |
+                                   ImGuiButtonFlags_MouseButtonMiddle);
+        hovered = ImGui::IsItemHovered();
+    }
     if (playing)
     {
         return;
     }
-    const bool hovered = ImGui::IsItemHovered();
-    const ImGuiIO& io = ImGui::GetIO();
-    if (ImGui::IsItemClicked(ImGuiMouseButton_Left) && !io.KeyAlt && !gizmoHasMouse)
+    if (!overHandle && ImGui::IsItemClicked(ImGuiMouseButton_Left) && !io.KeyAlt && !gizmoHasMouse)
     {
         selectAt({io.MousePos.x - topLeft.x, io.MousePos.y - topLeft.y});
     }

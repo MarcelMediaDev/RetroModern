@@ -89,3 +89,7 @@ All notable changes to RetroModern are documented here. The format follows [Keep
 - The Phase 1 test triangle and its `Debug/VertexColor` shader, replaced by the primitive showcase.
 - The `Debug/NormalShaded` shader, replaced by `Lit/Standard`.
 - `PrimitiveShowcase`, replaced by `ShowcaseScene`.
+
+### Fixed
+
+- Editor gizmos could not be grabbed: the viewport's input area counted as hovered, which stops ImGuizmo from starting a drag. Dragging a handle now moves, rotates or scales the object.
