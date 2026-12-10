@@ -36,7 +36,7 @@ const char* HierarchyPanel::displayName() const
 
 void HierarchyPanel::onImGui()
 {
-    Scene& scene = m_context.scene;
+    Scene& scene = m_context.activeScene();
     if (scene.objectCount() == 0)
     {
         ImGui::TextColored(defaultTheme().colors.textMuted, "The scene is empty. Add objects from the Create menu.");

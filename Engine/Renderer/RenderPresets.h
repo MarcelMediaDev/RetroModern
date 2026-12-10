@@ -12,6 +12,9 @@
 
 #include "Engine/Renderer/RenderTypes.h"
 
+#include <span>
+#include <string_view>
+
 namespace rm
 {
 
@@ -29,5 +32,15 @@ namespace rm
 // Clean modern rendering of low-poly art: window resolution, trilinear textures, no retro effects, per-pixel
 // lighting and soft shadows.
 [[nodiscard]] RenderSettings modernLowPolyPreset();
+
+struct RenderPresetInfo
+{
+    std::string_view name;
+    std::string_view description;
+    RenderSettings (*settings)();
+};
+
+// The three presets, from the most retro to the most modern, for tools that offer a choice.
+[[nodiscard]] std::span<const RenderPresetInfo> renderPresets();
 
 } // namespace rm

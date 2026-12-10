@@ -82,7 +82,7 @@ void InspectorPanel::onImGui()
         m_error.clear();
         m_errorComponent.clear();
     }
-    GameObject object = selected.isValid() ? m_context.scene.findByGuid(selected) : GameObject();
+    GameObject object = selected.isValid() ? m_context.activeScene().findByGuid(selected) : GameObject();
     if (!object.isValid())
     {
         ImGui::PushStyleColor(ImGuiCol_Text, defaultTheme().colors.textMuted);
@@ -91,6 +91,28 @@ void InspectorPanel::onImGui()
         return;
     }
 
+    // The running copy is shown for inspection only; edits always go to the edited scene.
+    const bool playing = m_context.play.isPlaying();
+    if (playing)
+    {
+        ImGui::PushStyleColor(ImGuiCol_Text, defaultTheme().colors.textMuted);
+        ImGui::TextWrapped("Playing: these are the running game's values. Stop to edit the scene.");
+        ImGui::PopStyleColor();
+    }
+    ImGui::BeginDisabled(playing);
+    drawObject(object);
+    ImGui::EndDisabled();
+
+    // A continuous edit (a drag, typing into a field) ends when the user lets go of the widget.
+    if (m_editing && !ImGui::IsAnyItemActive())
+    {
+        m_context.history.endEdit();
+        m_editing = false;
+    }
+}
+
+void InspectorPanel::drawObject(GameObject& object)
+{
     const bool prefabInstance = object.hasComponent<PrefabInstanceComponent>();
     const ComponentInfo* transform = m_context.components.findComponent<TransformComponent>();
     for (const ComponentInfo* component : m_context.components.components())
@@ -110,13 +132,6 @@ void InspectorPanel::onImGui()
     else if (!object.isFolder())
     {
         drawAddComponent(object);
-    }
-
-    // A continuous edit (a drag, typing into a field) ends when the user lets go of the widget.
-    if (m_editing && !ImGui::IsAnyItemActive())
-    {
-        m_context.history.endEdit();
-        m_editing = false;
     }
 }
 

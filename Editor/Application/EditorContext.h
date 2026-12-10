@@ -5,12 +5,13 @@
 //  Date:        2026-12-09
 //  File:        Editor/Application/EditorContext.h
 //  Description: The editor's shared state that panels work on: the edited scene, its resources and component
-//               metadata, the undo history, the selection, the viewport camera, the gizmo settings and the render
-//               settings.
+//               metadata, the undo history, play mode, the selection, the viewport camera, the gizmo settings and
+//               the render settings.
 // =====================================================================================================================
 
 #pragma once
 
+#include "Editor/Application/PlayMode.h"
 #include "Editor/Commands/CommandHistory.h"
 #include "Editor/Scene/Selection.h"
 #include "Editor/Viewport/EditorCamera.h"
@@ -36,10 +37,16 @@ struct EditorContext
     Scene scene;
     // Edits of `scene` go through here so they can be undone. Declared after the scene its commands refer to.
     CommandHistory history;
+    // Holds the running copy of `scene` while playing; edits and undo never reach the copy.
+    PlayMode play;
     Selection selection;
     EditorCamera camera;
     GizmoSettings gizmo;
     RenderSettings renderSettings = modernLowPolyPreset();
+
+    // The scene the panels show: the running copy while playing, otherwise the edited scene.
+    [[nodiscard]] Scene& activeScene() { return play.isPlaying() ? play.scene() : scene; }
+    [[nodiscard]] const Scene& activeScene() const { return play.isPlaying() ? play.scene() : scene; }
 };
 
 } // namespace rm::editor

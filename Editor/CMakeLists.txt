@@ -14,6 +14,8 @@ target_sources(RetroModernEditor PRIVATE
     Application/EditorApplication.h
     Application/EditorApplication.cpp
     Application/EditorContext.h
+    Application/PlayMode.h
+    Application/PlayMode.cpp
     Commands/Command.h
     Commands/CommandHistory.h
     Commands/CommandHistory.cpp

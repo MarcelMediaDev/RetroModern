@@ -277,7 +277,7 @@ frame.settings.fog = FogSettings{}; // presets leave fog off; add it per scene
 
 Presets never set fog or a debug view, because those belong to the scene and to the person debugging it. The renderer itself does not know about presets: it only reads the individual settings, so any mix of values works.
 
-In the runtime, **1**, **2** and **3** apply the three presets (keeping the current fog and debug view); the runtime starts with Modern Low-Poly.
+`renderPresets()` lists the three with a name, a one-line description and the function, from the most retro to the most modern, for tools that offer a choice. In the runtime, **1**, **2** and **3** apply them in that order (keeping the current fog and debug view); the editor has a drop-down in the viewport toolbar ([Editor.md](Editor.md#render-preset)). Both start with Modern Low-Poly.
 
 ## Debug views
 

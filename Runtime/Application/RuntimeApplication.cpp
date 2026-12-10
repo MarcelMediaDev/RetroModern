@@ -10,6 +10,7 @@
 #include "Runtime/Application/RuntimeApplication.h"
 
 #include "Engine/Assets/BuiltinResources.h"
+#include "Engine/Core/Assert.h"
 #include "Engine/Core/Log.h"
 #include "Engine/Platform/Window.h"
 #include "Engine/Renderer/RenderPresets.h"
@@ -20,6 +21,7 @@
 #include <array>
 #include <format>
 #include <iterator>
+#include <span>
 #include <string>
 #include <string_view>
 
@@ -104,17 +106,9 @@ std::string_view debugViewName(DebugView view)
     return "unknown";
 }
 
-struct Preset
-{
-    std::string_view action;
-    std::string_view name;
-    RenderSettings (*settings)();
-};
-constexpr std::array kPresets{
-    Preset{.action = "PresetAuthenticPs1", .name = "Authentic PS1", .settings = &authenticPs1Preset},
-    Preset{.action = "PresetEnhancedRetro", .name = "Enhanced Retro", .settings = &enhancedRetroPreset},
-    Preset{.action = "PresetModernLowPoly", .name = "Modern Low-Poly", .settings = &modernLowPolyPreset},
-};
+// The input action for each entry of renderPresets(), in the same order.
+constexpr std::array<std::string_view, 3> kPresetActions{"PresetAuthenticPs1", "PresetEnhancedRetro",
+                                                         "PresetModernLowPoly"};
 
 ApplicationDesc runtimeDesc()
 {
@@ -193,9 +187,12 @@ void RuntimeApplication::onUpdate(float deltaSeconds)
     {
         requestQuit();
     }
-    for (const Preset& preset : kPresets)
+    const std::span<const RenderPresetInfo> presets = renderPresets();
+    RM_ASSERT(presets.size() == kPresetActions.size(), "Every render preset needs an input action");
+    for (std::size_t index = 0; index < presets.size(); ++index)
     {
-        if (input().wasActionPressed(preset.action))
+        const RenderPresetInfo& preset = presets[index];
+        if (input().wasActionPressed(kPresetActions[index]))
         {
             // The debug view is not part of a preset; keep the current one.
             RenderSettings chosen = preset.settings();

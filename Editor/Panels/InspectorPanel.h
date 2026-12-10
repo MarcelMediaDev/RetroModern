@@ -40,6 +40,7 @@ public:
     void onImGui() override;
 
 private:
+    void drawObject(GameObject& object);
     void drawComponent(GameObject& object, const ComponentInfo& component, bool canRemove);
     void drawProperty(GameObject& object, const ComponentInfo& component, const PropertyInfo& property);
     void drawAddComponent(GameObject& object);

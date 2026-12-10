@@ -1,6 +1,6 @@
 # Editor
 
-This page explains how the editor (`RetroModernEditor`) is built, for contributors. Phase 5 builds it in slices (see `ROADMAP.md`); this page describes what exists so far: the Dear ImGui interface, theme and dock area, the panel registry, the scene viewport with its camera and gizmos, the hierarchy and selection, undo and redo, the inspector, the console and diagnostics panels, and workspaces.
+This page explains how the editor (`RetroModernEditor`) is built, for contributors. Phase 5 builds it in slices (see `ROADMAP.md`); this page describes what exists so far: the Dear ImGui interface, theme and dock area, the panel registry, the scene viewport with its camera and gizmos, the hierarchy and selection, undo and redo, the inspector, the console and diagnostics panels, workspaces, the render preset switch and play mode.
 
 ## Overview
 
@@ -25,13 +25,14 @@ The editor is an `rm::Application` like the runtime (see [ApplicationAndInput.md
 | `ICommand`, `CommandHistory` | `Editor/Commands/` | Undoable edits and the undo/redo history. |
 | Scene commands | `Editor/Commands/SceneCommands.h` | Changing properties, creating and deleting objects, adding and removing components. |
 | `InspectorPanel` | `Editor/Panels/InspectorPanel.h` | The selected object's components and properties, generated from the component metadata. |
-| `EditorContext` | `Editor/Application/EditorContext.h` | State the panels share: scene, resources, component registry, undo history, selection, camera, render settings. |
+| `PlayMode` | `Editor/Application/PlayMode.h` | Play-in-editor on a copy of the scene that is discarded on Stop. |
+| `EditorContext` | `Editor/Application/EditorContext.h` | State the panels share: scene, resources, component registry, undo history, play mode, selection, camera, render settings. |
 | `EditorApplication` | `Editor/Application/EditorApplication.h` | Wires these together and draws the main menu. |
 
 ## How a frame is drawn
 
 1. `Platform::pollEvents` passes every SDL event to the hook the editor installed in `onInit()`, which forwards it to `ImGuiLayer::processEvent`. The same events still reach the engine's input.
-2. `onRender` fills the frame from the scene, replaces its camera with the editor camera and sets `frame.output = FrameOutput::Texture` with the viewport's size, so the renderer draws into its output texture and leaves the window alone (see [Renderer.md](Renderer.md#rendering-into-a-texture)). While the viewport is closed or hidden in a tab, the size is 0×0 and nothing is rendered.
+2. `onUpdate` advances the game while playing. `onRender` fills the frame from the shown scene (the play copy while playing), replaces its camera with the editor camera unless the game is playing through its own camera, and sets `frame.output = FrameOutput::Texture` with the viewport's size, so the renderer draws into its output texture and leaves the window alone (see [Renderer.md](Renderer.md#rendering-into-a-texture)). While the viewport is closed or hidden in a tab, the size is 0×0 and nothing is rendered.
 3. `onRenderOverlay` carries out a requested workspace switch (`WorkspaceManager::beforeFrame()`), then runs `ImGuiLayer::beginFrame()`, `ImGuizmo::BeginFrame()`, the keyboard shortcuts, the main menu, `Dockspace::draw()`, `PanelRegistry::draw()` and `ImGuiLayer::endFrame()`, which draws the interface into the window, and finally saves the layout if it changed (`WorkspaceManager::afterFrame()`). The viewport panel shows the texture rendered in step 2.
 
 The viewport's size is measured while the interface is drawn, after rendering, so the scene is rendered at the size the viewport had in the previous frame; while the panel is being resized the picture is stretched for one frame.
@@ -70,6 +71,7 @@ The viewport shows the scene through the editor camera, which is independent of 
 | W / E / R | Gizmo: move, rotate, scale (not while flying) |
 | X | Gizmo axes: switch between world and local |
 | Ctrl while dragging the gizmo | Snap to the steps |
+| Ctrl+P / Ctrl+Shift+P (anywhere) | Play or stop / pause or resume |
 
 The camera keeps a pivot point a set distance in front of it: orbiting circles the pivot, panning moves the pivot with the mouse, and the wheel changes the distance (0.1 m to 10 km). Flying moves the pivot along with the camera. Looking up or down stops just short of vertical. Once a drag has started in the viewport it continues when the pointer leaves it, until the button is released. Framing keeps the view direction and moves the camera so the object's bounding sphere fills the view's height.
 
@@ -86,6 +88,21 @@ The selected object (unless it is a folder, which has no transform) gets an [ImG
 How a drag becomes one undo step: ImGuizmo edits a copy of the object's world matrix. Each frame it changes, `applyGizmo()` turns it into a local transform under the parent's world matrix and takes over only what the operation changes (position, rotation or scale), so the other values keep their exact numbers. The viewport runs a `SetPropertiesCommand` with all three Transform properties; the history merges them, and the viewport calls `endEdit()` when the drag starts and ends. Undo names the step "Change Transform".
 
 ImGuizmo gets its own conventional OpenGL projection with the camera's field of view, near and far planes and the image's aspect ratio, because the renderer's reverse-Z projection does not suit it, and its rectangle is the image inside any black bars (`viewportImageRect`). `ImGuizmo::BeginFrame()` runs after `ImGuiLayer::beginFrame()`. While the camera is being steered, or Alt is held for orbiting, the gizmo ignores the mouse; clicks on the gizmo never change the selection.
+
+## Render preset
+
+The drop-down at the right of the viewport toolbar switches the look between the presets of `renderPresets()` (Authentic PS1, Enhanced Retro, Modern Low-Poly; see [Renderer.md](Renderer.md)). Choosing one replaces `EditorContext::renderSettings` with the preset but keeps the debug view; fog comes from the scene. It also works while playing. The choice is not saved; the editor starts with Modern Low-Poly.
+
+## Play mode
+
+**Play** runs the game in the viewport on a copy of the scene (`PlayMode`, `Editor/Application/PlayMode.h`, held by `EditorContext::play`). The copy is made by saving the scene to rm.scene text and loading it into a new `Scene`, so it is exactly what a saved and reloaded scene would be, with the same GUIDs. While playing:
+
+- `EditorApplication::onUpdate` advances the game on the copy: for now the showcase animation (`ShowcaseScene::update`), the same logic the runtime runs. Each session starts it from the beginning. **Pause** freezes it.
+- The viewport shows the copy through its first active primary camera, as the runtime does (through the editor camera if it has none). The gizmo, the selection outline, clicking to select and the camera controls are off.
+- The hierarchy and inspector show the copy (`EditorContext::activeScene()`); the selection carries over because the GUIDs are the same. The inspector is read-only.
+- Undo, redo, delete and the Create menu are unavailable: they work on the edited scene, which is not shown, and the history never refers to the copy.
+
+**Stop** discards the copy, so the edited scene, the undo history and the selection are as they were before Play. If the copy cannot be loaded, Play logs the error and does not start.
 
 ## Hierarchy
 
@@ -163,6 +180,7 @@ To add a workspace, add an entry with its panel ids and a layout function to the
 - **Edit → Undo** (Ctrl+Z) and **Redo** (Ctrl+Y or Ctrl+Shift+Z) step through the history; the entries name the step.
 - **Edit → Delete** (Del) deletes the selected object and its children.
 - **Create → *object*** adds an object (see above).
+- **Play / Stop** (Ctrl+P) and **Pause / Resume** (Ctrl+Shift+P), in the middle of the menu bar, run the game (see "Play mode"). While playing, the Edit and Create entries are unavailable.
 - **View → *panel name*** opens or closes that panel.
 - **View → Workspace → *name*** switches to that workspace.
 - **View → Reset Layout** restores the current workspace's default layout.
@@ -175,11 +193,14 @@ To add a workspace, add an entry with its panel ids and a layout function to the
 - **The viewport stays dark**: check that it is not closed (View menu) and look for shader errors in `Logs/RetroModernEditor.log`.
 - **The editor closes at startup**: check `Logs/RetroModernEditor.log`; a failed ImGui backend start is logged as an error.
 - **A value snaps back in the inspector**: the change broke a rule of the component; the reason is shown under it.
+- **The inspector is greyed out, or nothing can be selected in the viewport**: the game is playing; press Stop (Ctrl+P).
+- **Play does nothing and an error is logged**: the scene could not be copied (saved and reloaded); the message names the problem, which would also stop the scene from loading from a file.
 - **Ctrl+Z does nothing while typing**: text fields keep their own undo while they are being edited; click elsewhere first.
 
 ## Not yet available
 
-- Play mode (slice 7). The showcase scene is not animated while editing; animation returns with play mode.
+- Editing while playing (the inspector is read-only), selecting by clicking in the viewport while playing, a free camera while playing, keeping changes made while playing, playing in a separate window, physics and scripts (Phase 8; the showcase animation is the only game logic).
+- Saving the chosen render preset, and fine-tuning individual render settings in the editor.
 - Gizmos for several objects at once, pivot choice (centre or origin), saving gizmo settings.
 - Saving which panels are open (switching or restarting opens the workspace's panels), user-defined workspaces, the Terrain, Gameplay, Materials and Cinematics workspaces (their panels do not exist yet).
 - Console commands, filtering the console by category, and the console of a running game (play mode).

@@ -25,6 +25,7 @@ target_sources(rm_tests PRIVATE
     Unit/Editor/LogBufferTests.cpp
     Unit/Editor/ObjectFactoryTests.cpp
     Unit/Editor/PickingTests.cpp
+    Unit/Editor/PlayModeTests.cpp
     Unit/Input/InputMapTests.cpp
     Unit/Input/InputStateTests.cpp
     Unit/Input/SdlInputTranslationTests.cpp
@@ -48,6 +49,7 @@ target_sources(rm_tests PRIVATE
 
 # Editor logic that does not draw UI is compiled into the tests directly (the editor itself is an executable).
 target_sources(rm_tests PRIVATE
+    ${PROJECT_SOURCE_DIR}/Editor/Application/PlayMode.cpp
     ${PROJECT_SOURCE_DIR}/Editor/Commands/CommandHistory.cpp
     ${PROJECT_SOURCE_DIR}/Editor/Commands/SceneCommands.cpp
     ${PROJECT_SOURCE_DIR}/Editor/Diagnostics/LogBuffer.cpp

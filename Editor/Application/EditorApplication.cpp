@@ -15,7 +15,9 @@
 #include "Editor/Panels/HierarchyPanel.h"
 #include "Editor/Panels/InspectorPanel.h"
 #include "Editor/Scene/ObjectFactory.h"
+#include "Editor/UI/Theme.h"
 #include "Engine/Assets/BuiltinResources.h"
+#include "Engine/Core/Log.h"
 #include "Engine/Scene/GameObject.h"
 #include "Engine/Serialization/SceneSerializer.h"
 
@@ -24,6 +26,7 @@
 // ImGuizmo.h needs imgui.h first.
 #include <ImGuizmo.h>
 
+#include <algorithm>
 #include <memory>
 #include <span>
 #include <string>
@@ -86,12 +89,21 @@ void EditorApplication::onShutdown()
     m_ui.shutdown();
 }
 
+void EditorApplication::onUpdate(float deltaSeconds)
+{
+    m_context.play.update(deltaSeconds);
+}
+
 void EditorApplication::onRender(FrameView& frame)
 {
     frame.settings = m_context.renderSettings;
-    m_sceneRenderer.buildFrame(m_context.scene, m_context.resources, frame);
+    const bool hasGameCamera = m_sceneRenderer.buildFrame(m_context.activeScene(), m_context.resources, frame);
     frame.grid = GridSettings{};
-    frame.camera = m_context.camera.camera();
+    // While playing, the game is seen through its own camera, as in the runtime.
+    if (!m_context.play.isPlaying() || !hasGameCamera)
+    {
+        frame.camera = m_context.camera.camera();
+    }
     // The viewport's size from the latest UI frame; 0 x 0 (nothing rendered) while it is closed or hidden.
     frame.width = m_viewport->frameWidth();
     frame.height = m_viewport->frameHeight();
@@ -165,25 +177,78 @@ void EditorApplication::drawMainMenu()
         ImGui::SetItemTooltip("Put this workspace's panels back where they were when it was first opened.");
         ImGui::EndMenu();
     }
+    drawPlayControls();
     ImGui::EndMainMenuBar();
+}
+
+void EditorApplication::drawPlayControls()
+{
+    PlayMode& play = m_context.play;
+    // Centred in the menu bar, away from the menus.
+    const ImGuiStyle& style = ImGui::GetStyle();
+    const float width = ImGui::CalcTextSize("Stop").x + ImGui::CalcTextSize("Resume").x + style.FramePadding.x * 4.0f +
+                        style.ItemSpacing.x;
+    ImGui::SetCursorPosX(std::max(ImGui::GetCursorPosX(), (ImGui::GetWindowWidth() - width) * 0.5f));
+    const EditorTheme& theme = defaultTheme();
+    if (play.isPlaying())
+    {
+        ImGui::PushStyleColor(ImGuiCol_Button, theme.colors.accent);
+        ImGui::PushStyleColor(ImGuiCol_ButtonHovered, theme.colors.accentHover);
+    }
+    if (ImGui::Button(play.isPlaying() ? "Stop" : "Play"))
+    {
+        togglePlay();
+    }
+    if (play.isPlaying())
+    {
+        ImGui::PopStyleColor(2);
+    }
+    ImGui::SetItemTooltip("%s", play.isPlaying()
+                                    ? "Stop playing and return to the scene as it was before Play (Ctrl+P)."
+                                    : "Play the scene in the viewport. Play runs on a copy: everything that "
+                                      "happens while playing is discarded when you stop (Ctrl+P).");
+    ImGui::BeginDisabled(!play.isPlaying());
+    if (ImGui::Button(play.isPaused() ? "Resume" : "Pause"))
+    {
+        play.setPaused(!play.isPaused());
+    }
+    ImGui::SetItemTooltip("Freeze or continue the game while playing (Ctrl+Shift+P).");
+    ImGui::EndDisabled();
+}
+
+void EditorApplication::togglePlay()
+{
+    PlayMode& play = m_context.play;
+    if (play.isPlaying())
+    {
+        play.stop();
+        return;
+    }
+    m_context.history.endEdit();
+    if (Result<void> started = play.start(m_context.scene, m_context.components, m_showcase); !started)
+    {
+        RM_LOG_ERROR("Editor", "Could not start playing: {}", started.error().message);
+    }
 }
 
 void EditorApplication::drawEditMenuItems()
 {
+    // The menu edits the scene being worked on, which is not shown while playing.
+    const bool editing = !m_context.play.isPlaying();
     CommandHistory& history = m_context.history;
     const std::string undo = history.canUndo() ? "Undo " + history.undoName() : std::string("Undo");
-    if (ImGui::MenuItem(undo.c_str(), "Ctrl+Z", false, history.canUndo()))
+    if (ImGui::MenuItem(undo.c_str(), "Ctrl+Z", false, editing && history.canUndo()))
     {
         history.undo();
     }
     const std::string redo = history.canRedo() ? "Redo " + history.redoName() : std::string("Redo");
-    if (ImGui::MenuItem(redo.c_str(), "Ctrl+Y", false, history.canRedo()))
+    if (ImGui::MenuItem(redo.c_str(), "Ctrl+Y", false, editing && history.canRedo()))
     {
         history.redo();
     }
     ImGui::Separator();
     const bool selected = m_context.scene.findByGuid(m_context.selection.object()).isValid();
-    if (ImGui::MenuItem("Delete", "Del", false, selected))
+    if (ImGui::MenuItem("Delete", "Del", false, editing && selected))
     {
         deleteSelection();
     }
@@ -198,7 +263,7 @@ void EditorApplication::drawCreateMenuItems()
         {
             ImGui::Separator();
         }
-        if (ImGui::MenuItem(info.label))
+        if (ImGui::MenuItem(info.label, nullptr, false, !m_context.play.isPlaying()))
         {
             // Built in a scratch scene and copied in by the command, so undo and redo recreate the same object.
             Scene scratch;
@@ -218,6 +283,18 @@ void EditorApplication::handleShortcuts()
 {
     // Text fields handle these keys themselves while they are being edited.
     if (ImGui::GetIO().WantTextInput)
+    {
+        return;
+    }
+    if (ImGui::Shortcut(ImGuiMod_Ctrl | ImGuiKey_P, ImGuiInputFlags_RouteGlobal))
+    {
+        togglePlay();
+    }
+    if (ImGui::Shortcut(ImGuiMod_Ctrl | ImGuiMod_Shift | ImGuiKey_P, ImGuiInputFlags_RouteGlobal))
+    {
+        m_context.play.setPaused(!m_context.play.isPaused());
+    }
+    if (m_context.play.isPlaying())
     {
         return;
     }

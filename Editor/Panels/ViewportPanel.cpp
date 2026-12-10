@@ -15,6 +15,8 @@
 #include "Editor/UI/Theme.h"
 #include "Editor/Viewport/Gizmo.h"
 #include "Editor/Viewport/Picking.h"
+#include "Engine/Core/Assert.h"
+#include "Engine/Renderer/RenderPresets.h"
 #include "Engine/Renderer/Renderer.h"
 #include "Engine/Scene/GameObject.h"
 
@@ -29,6 +31,8 @@
 #include <array>
 #include <memory>
 #include <optional>
+#include <span>
+#include <string>
 #include <vector>
 
 namespace rm::editor
@@ -48,6 +52,11 @@ ViewportPanel::ViewportPanel(const Renderer& renderer, EditorContext& context)
     : m_renderer(renderer)
     , m_context(context)
 {
+    // EditorContext starts with the Modern Low-Poly preset.
+    const std::span<const RenderPresetInfo> presets = renderPresets();
+    const auto modern = std::ranges::find(presets, &modernLowPolyPreset, &RenderPresetInfo::settings);
+    RM_ASSERT(modern != presets.end(), "Modern Low-Poly is one of the render presets");
+    m_preset = static_cast<std::size_t>(modern - presets.begin());
 }
 
 const char* ViewportPanel::displayName() const
@@ -75,8 +84,19 @@ void ViewportPanel::onImGui()
         ImGui::GetWindowDrawList()->AddImage(ImTextureRef(static_cast<ImTextureID>(texture)), topLeft, bottomRight,
                                              ImVec2(0.0f, 1.0f), ImVec2(1.0f, 0.0f));
     }
-    drawSelectionBox({topLeft.x, topLeft.y});
-    const bool gizmoHasMouse = drawGizmo({topLeft.x, topLeft.y});
+    // While playing, the viewport shows the game through its own camera; the editing tools wait until Stop.
+    const bool playing = m_context.play.isPlaying();
+    bool gizmoHasMouse = false;
+    if (playing)
+    {
+        m_gizmoDragging = false;
+        m_navigation = Navigation::None;
+    }
+    else
+    {
+        drawSelectionBox({topLeft.x, topLeft.y});
+        gizmoHasMouse = drawGizmo({topLeft.x, topLeft.y});
+    }
     // Submitted before the input button, so the toolbar gets the clicks on it.
     drawToolbar({topLeft.x, topLeft.y});
 
@@ -85,6 +105,10 @@ void ViewportPanel::onImGui()
     ImGui::InvisibleButton("##ViewportInput", area,
                            ImGuiButtonFlags_MouseButtonLeft | ImGuiButtonFlags_MouseButtonRight |
                                ImGuiButtonFlags_MouseButtonMiddle);
+    if (playing)
+    {
+        return;
+    }
     const bool hovered = ImGui::IsItemHovered();
     const ImGuiIO& io = ImGui::GetIO();
     if (ImGui::IsItemClicked(ImGuiMouseButton_Left) && !io.KeyAlt && !gizmoHasMouse)
@@ -279,6 +303,7 @@ void ViewportPanel::drawToolbar(const glm::vec2& topLeft)
     GizmoSettings& settings = m_context.gizmo;
     const ImVec2 padding = defaultTheme().windowPadding;
     ImGui::SetCursorScreenPos(ImVec2(topLeft.x + padding.x, topLeft.y + padding.y));
+    ImGui::BeginDisabled(m_context.play.isPlaying());
     if (toolbarButton("Move", settings.operation == GizmoOperation::Move, "Move the selected object (W)."))
     {
         settings.operation = GizmoOperation::Move;
@@ -319,6 +344,36 @@ void ViewportPanel::drawToolbar(const glm::vec2& topLeft)
         ImGui::DragFloat("Scale", &settings.scaleStep, 0.01f, 0.001f, 100.0f, "%.3f", ImGuiSliderFlags_AlwaysClamp);
         ImGui::EndPopup();
     }
+    ImGui::EndDisabled();
+
+    ImGui::SameLine(0.0f, padding.x * 2.0f);
+    drawPresetSwitch();
+}
+
+void ViewportPanel::drawPresetSwitch()
+{
+    const std::span<const RenderPresetInfo> presets = renderPresets();
+    const std::string preview(presets[m_preset].name);
+    ImGui::SetNextItemWidth(ImGui::GetFontSize() * 9.0f);
+    if (ImGui::BeginCombo("##preset", preview.c_str()))
+    {
+        for (std::size_t index = 0; index < presets.size(); ++index)
+        {
+            const std::string name(presets[index].name);
+            if (ImGui::Selectable(name.c_str(), index == m_preset))
+            {
+                m_preset = index;
+                // The debug view is not part of a preset; keep the current one.
+                RenderSettings chosen = presets[index].settings();
+                chosen.debugView = m_context.renderSettings.debugView;
+                m_context.renderSettings = chosen;
+            }
+            ImGui::SetItemTooltip("%.*s", static_cast<int>(presets[index].description.size()),
+                                  presets[index].description.data());
+        }
+        ImGui::EndCombo();
+    }
+    ImGui::SetItemTooltip("The look the scene is rendered with. Also changes the look while playing.");
 }
 
 void ViewportPanel::handleGizmoKeys()

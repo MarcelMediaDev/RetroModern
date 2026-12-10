@@ -5,7 +5,7 @@
 //  Date:        2026-12-09
 //  File:        Tests/Unit/Renderer/RenderPresetsTests.cpp
 //  Description: Unit tests for the render presets: their defining values, that they stay within the settings'
-//               valid ranges and that they leave fog and the debug view to the caller.
+//               valid ranges, that they leave fog and the debug view to the caller, and the list of presets.
 // =====================================================================================================================
 
 #include "Engine/Renderer/RenderPresets.h"
@@ -13,6 +13,7 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include <array>
+#include <span>
 
 namespace
 {
@@ -79,4 +80,20 @@ TEST_CASE("Modern Low-Poly switches every retro effect off", "[renderer][presets
     CHECK(modern.depthPrecision == 0.0f);
     REQUIRE(modern.shadows.has_value());
     CHECK(modern.shadows->soft);
+}
+
+TEST_CASE("The preset list offers the three presets from retro to modern", "[renderer][presets]")
+{
+    const std::span<const rm::RenderPresetInfo> presets = rm::renderPresets();
+    REQUIRE(presets.size() == 3);
+    CHECK(presets[0].name == "Authentic PS1");
+    CHECK(presets[0].settings == &rm::authenticPs1Preset);
+    CHECK(presets[1].name == "Enhanced Retro");
+    CHECK(presets[1].settings == &rm::enhancedRetroPreset);
+    CHECK(presets[2].name == "Modern Low-Poly");
+    CHECK(presets[2].settings == &rm::modernLowPolyPreset);
+    for (const rm::RenderPresetInfo& preset : presets)
+    {
+        CHECK_FALSE(preset.description.empty());
+    }
 }

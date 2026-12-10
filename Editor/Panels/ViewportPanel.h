@@ -5,8 +5,9 @@
 //  Date:        2026-12-09
 //  File:        Editor/Panels/ViewportPanel.h
 //  Description: The scene viewport: shows the renderer's output texture, steers the editor camera with the mouse
-//               and keyboard while the pointer is over it, selects objects by clicking, outlines the selection and
-//               moves, rotates and scales it with a gizmo.
+//               and keyboard while the pointer is over it, selects objects by clicking, outlines the selection,
+//               moves, rotates and scales it with a gizmo, and switches the render preset. While playing it only
+//               shows the game.
 // =====================================================================================================================
 
 #pragma once
@@ -15,6 +16,7 @@
 
 #include <glm/vec2.hpp>
 
+#include <cstddef>
 #include <cstdint>
 
 namespace rm
@@ -57,10 +59,12 @@ private:
     // Returns true while the gizmo is under the mouse or being dragged, so clicks go to it.
     bool drawGizmo(const glm::vec2& topLeft);
     void drawToolbar(const glm::vec2& topLeft);
+    void drawPresetSwitch();
     void handleGizmoKeys();
 
     const Renderer& m_renderer;
     EditorContext& m_context;
+    std::size_t m_preset = 0; // into renderPresets()
     Navigation m_navigation = Navigation::None;
     bool m_gizmoDragging = false;
     uint32_t m_width = 0;

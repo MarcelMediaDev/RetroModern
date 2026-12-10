@@ -135,7 +135,7 @@ void DiagnosticsPanel::onImGui()
     {
         if (beginRows("scene"))
         {
-            row("Objects", std::to_string(m_context.scene.objectCount()), "Every object, folders included.");
+            row("Objects", std::to_string(m_context.activeScene().objectCount()), "Every object, folders included.");
             ImGui::EndTable();
         }
     }

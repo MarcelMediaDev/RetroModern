@@ -9,6 +9,8 @@
 
 #include "Engine/Renderer/RenderPresets.h"
 
+#include <array>
+
 namespace rm
 {
 
@@ -73,6 +75,25 @@ RenderSettings modernLowPolyPreset()
         .shadows = ShadowSettings{},
         .debugView = DebugView::None,
     };
+}
+
+std::span<const RenderPresetInfo> renderPresets()
+{
+    static constexpr std::array kPresets{
+        RenderPresetInfo{.name = "Authentic PS1",
+                         .description = "PlayStation-era look: 240p, warping textures, wobbling vertices, dithered "
+                                        "colour, per-vertex lighting, no shadows.",
+                         .settings = &authenticPs1Preset},
+        RenderPresetInfo{.name = "Enhanced Retro",
+                         .description = "Retro character with modern comfort: 480p, smoothed textures, dithered "
+                                        "colour, per-pixel lighting, pixelated shadows.",
+                         .settings = &enhancedRetroPreset},
+        RenderPresetInfo{.name = "Modern Low-Poly",
+                         .description = "Clean modern rendering: full resolution, smooth textures, no retro effects, "
+                                        "soft shadows.",
+                         .settings = &modernLowPolyPreset},
+    };
+    return kPresets;
 }
 
 } // namespace rm
