@@ -1,6 +1,6 @@
 # Renderer: frames, cameras, meshes, materials and shaders
 
-This page explains how to draw 3D objects with the renderer as it exists after the first slice of Phase 3 (render settings, resolution and texture filtering). The other retro effects (vertex wobble, dithering, fog, presets) are not available yet. Textures cannot be loaded from image files until the asset pipeline (Phase 6). See `ROADMAP.md`.
+This page explains how to draw 3D objects with the renderer as it exists after the second slice of Phase 3 (render settings, resolution, texture filtering, affine texture mapping and vertex snapping). The other retro effects (dithering, fog, presets) are not available yet. Textures cannot be loaded from image files until the asset pipeline (Phase 6). See `ROADMAP.md`.
 
 ## Overview
 
@@ -58,7 +58,7 @@ void PrimitiveShowcase::buildFrame(FrameView& frame) const
 }
 ```
 
-`frame.settings` (`RenderSettings`) controls how the frame looks rather than what is in it: resolution and upscaling, texture filtering, lighting mode, shadows and debug views. Each setting is described below and works on its own.
+`frame.settings` (`RenderSettings`) controls how the frame looks rather than what is in it: resolution and upscaling, texture filtering, retro vertex effects, lighting mode, shadows and debug views. Each setting is described below and works on its own.
 
 The draw list is a view (`std::span`) of memory owned by the caller, which must stay alive until `render()` returns.
 
@@ -179,6 +179,28 @@ Everything in the scene, including the sky, grid and shadows, is drawn at the in
 | `Nearest` | Every texel a sharp square, no mipmaps. PlayStation-era look. |
 
 In the runtime, **R** cycles the internal resolution (window, 480, 240), **U** the upscaling (nearest, bilinear, integer) and **T** the texture filtering; the showcase cube has a checker texture to show the difference.
+
+## Retro vertex effects
+
+PlayStation-era hardware drew textures without perspective correction and placed vertices on a coarse grid, which made textures swim and geometry jitter. Three settings recreate this:
+
+```cpp
+frame.settings.affineTextureMapping = 1.0f; // textures warp along triangle edges (0 = correct, 1 = fully affine)
+frame.settings.vertexSnapPixels = 1.0f;     // vertices jump from internal pixel to internal pixel
+frame.settings.vertexPrecision = 0.01f;     // vertex positions rounded to 1 cm steps around the camera
+```
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `affineTextureMapping` | 0 | From 0 to 1. 0 maps textures correctly; 1 interpolates them in screen space like the PS1, so the texture bends along each triangle's diagonal when seen at an angle; values in between blend the two. |
+| `vertexSnapPixels` | 0 | Size of the screen grid that vertices snap to, in internal pixels (0 = off). 1 is PS1-like; larger values give a stronger jitter. Combine with a low internal resolution for the authentic look. |
+| `vertexPrecision` | 0 | Step, in metres, that vertex positions relative to the camera are rounded to (0 = off). Moving objects and the camera then wobble slightly. |
+
+Together, snapping and precision produce the familiar "wobble" when the camera or objects move; there is no separate wobble setting. The effects apply to every surface drawn with `Lit/Standard` and in the debug views (the UV view shows the affine UVs). The sky, grid and shadow maps are not affected, so shadows do not wobble.
+
+Affine warping is strongest on large triangles close to the camera, and triangles cut by the screen edge warp differently from the original hardware. Meshes with more, smaller triangles warp less, as in PS1 games.
+
+In the runtime, **A** switches affine texture mapping on and off, **V** cycles vertex snapping (off, 1, 2 internal pixels) and **P** switches 1 cm vertex precision on and off.
 
 ## Debug views
 

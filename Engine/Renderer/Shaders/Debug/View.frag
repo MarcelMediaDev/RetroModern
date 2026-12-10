@@ -13,10 +13,12 @@
 #include "Common/Lighting.glsl"
 #include "Common/Tonemap.glsl"
 #include "Common/DebugView.glsl"
+#include "Common/RetroVertex.glsl"
 
 in vec3 vWorldPosition;
 in vec3 vNormal;
 in vec2 vUv;
+noperspective in vec2 vAffineUv;
 in vec3 vVertexUnshadowedLight;
 in vec3 vVertexSunLight;
 in vec3 vVertexSpotLights[kMaxShadowedSpotLights];
@@ -74,9 +76,11 @@ void main()
         break;
     case kDebugViewUvs:
     {
-        vec2 cell = floor(vUv * kUvCheckerCells);
+        // Shows the coordinates as textures receive them, affine warping included.
+        vec2 uv = retroUv(vUv, vAffineUv);
+        vec2 cell = floor(uv * kUvCheckerCells);
         float checker = mod(cell.x + cell.y, 2.0);
-        color = vec3(fract(vUv), 0.0) * mix(0.6, 1.0, checker);
+        color = vec3(fract(uv), 0.0) * mix(0.6, 1.0, checker);
         break;
     }
     case kDebugViewDepth:

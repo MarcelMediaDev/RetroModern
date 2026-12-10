@@ -41,6 +41,7 @@
 #include <format>
 #include <functional>
 #include <initializer_list>
+#include <limits>
 #include <span>
 #include <string>
 #include <system_error>
@@ -65,8 +66,10 @@ struct FrameUniforms
     glm::vec4 sunDirection;
     glm::vec4 sunColor;
     glm::vec4 ambientColor;
+    glm::vec4 retroVertex; // x = snap grid in internal pixels, y = precision in metres, z = affine amount
+    glm::vec4 internalSize;
 };
-static_assert(sizeof(FrameUniforms) == 256);
+static_assert(sizeof(FrameUniforms) == 288);
 
 struct ObjectUniforms
 {
@@ -457,6 +460,20 @@ bool isValidResolution(const RenderSettings& settings)
     return settings.internalHeight <= kMaxInternalHeight && validAspect;
 }
 
+// Frame block uRetroVertex; out-of-range settings are asserted and treated as off.
+glm::vec4 retroVertexUniform(const RenderSettings& settings)
+{
+    const auto valid = [](float value, float maximum)
+    { return std::isfinite(value) && value >= 0.0f && value <= maximum; };
+    const bool validAffine = valid(settings.affineTextureMapping, 1.0f);
+    const bool validSnap = valid(settings.vertexSnapPixels, std::numeric_limits<float>::max());
+    const bool validPrecision = valid(settings.vertexPrecision, std::numeric_limits<float>::max());
+    RM_ASSERT(validAffine && validSnap && validPrecision,
+              "affineTextureMapping must be in [0, 1] and vertexSnapPixels and vertexPrecision >= 0");
+    return {validSnap ? settings.vertexSnapPixels : 0.0f, validPrecision ? settings.vertexPrecision : 0.0f,
+            validAffine ? settings.affineTextureMapping : 0.0f, 0.0f};
+}
+
 bool isValid(const ShadowSettings& shadows)
 {
     return std::has_single_bit(shadows.resolution) && shadows.resolution >= kMinShadowResolution &&
@@ -623,10 +640,9 @@ struct Renderer::Impl
         sceneTarget.height = height;
     }
 
-    // `aspectRatio` is the internal image's; `sky` is null when the frame has no (valid) sky. With `shadows`, also
-    // selects the shadowed spot lights.
-    [[nodiscard]] SunLight uploadFrameUniforms(const FrameView& frame, float aspectRatio, const SkySettings* sky,
-                                               bool shadows);
+    // `sky` is null when the frame has no (valid) sky. With `shadows`, also selects the shadowed spot lights.
+    [[nodiscard]] SunLight uploadFrameUniforms(const FrameView& frame, const UpscaleLayout& layout,
+                                               const SkySettings* sky, bool shadows);
     // Validates and sorts the draws and uploads their object uniforms, for the shadow and scene passes.
     void prepareDraws(const FrameView& frame);
     // Draws every prepared item with `program` and its material's cull mode (shadow maps, wireframe).
@@ -994,7 +1010,7 @@ void Renderer::render(const FrameView& frame)
     glNamedBufferSubData(impl.debugUniforms.id(), 0, sizeof(DebugUniforms), &debugData);
     glBindBufferBase(GL_UNIFORM_BUFFER, shader_bindings::kUniformBlockDebug, impl.debugUniforms.id());
 
-    const SunLight sun = impl.uploadFrameUniforms(frame, aspectRatio, sky, shadows != nullptr);
+    const SunLight sun = impl.uploadFrameUniforms(frame, layout, sky, shadows != nullptr);
     impl.prepareDraws(frame);
     if (shadows != nullptr)
     {
@@ -1090,9 +1106,10 @@ const SkyLighting& Renderer::Impl::skyLighting(const SkySettings& sky)
     return cachedSkyLighting;
 }
 
-SunLight Renderer::Impl::uploadFrameUniforms(const FrameView& frame, float aspectRatio, const SkySettings* sky,
-                                             bool shadows)
+SunLight Renderer::Impl::uploadFrameUniforms(const FrameView& frame, const UpscaleLayout& layout,
+                                             const SkySettings* sky, bool shadows)
 {
+    const float aspectRatio = static_cast<float>(layout.internalWidth) / static_cast<float>(layout.internalHeight);
     const glm::mat4 view = frame.camera.viewMatrix();
     const glm::mat4 projection = frame.camera.projectionMatrix(aspectRatio);
     FrameUniforms frameData{
@@ -1103,6 +1120,9 @@ SunLight Renderer::Impl::uploadFrameUniforms(const FrameView& frame, float aspec
         .sunDirection = glm::vec4(glm::normalize(kNeutralSunDirection), 0.0f),
         .sunColor = glm::vec4(glm::vec3(kNeutralSunColor), 0.0f),
         .ambientColor = glm::vec4(glm::vec3(kNeutralAmbientColor), 0.0f),
+        .retroVertex = retroVertexUniform(frame.settings),
+        .internalSize =
+            glm::vec4(static_cast<float>(layout.internalWidth), static_cast<float>(layout.internalHeight), 0.0f, 0.0f),
     };
     if (sky != nullptr)
     {

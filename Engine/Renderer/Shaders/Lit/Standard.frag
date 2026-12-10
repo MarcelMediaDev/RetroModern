@@ -14,10 +14,12 @@
 #include "Common/Material.glsl"
 #include "Common/Lighting.glsl"
 #include "Common/Tonemap.glsl"
+#include "Common/RetroVertex.glsl"
 
 in vec3 vWorldPosition;
 in vec3 vNormal;
 in vec2 vUv;
+noperspective in vec2 vAffineUv;
 in vec4 vColor;
 in vec3 vVertexUnshadowedLight;
 in vec3 vVertexSunLight;
@@ -29,7 +31,7 @@ const float kPi = 3.14159265;
 
 void main()
 {
-    vec4 albedo = uBaseColor * texture(uBaseColorTexture, vUv) * vColor;
+    vec4 albedo = uBaseColor * texture(uBaseColorTexture, retroUv(vUv, vAffineUv)) * vColor;
     vec3 normal = normalize(vNormal);
     SurfaceLight light;
     if (uLightingMode == kLightingPerVertex)

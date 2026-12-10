@@ -37,6 +37,9 @@ private:
     std::size_t m_internalHeightIndex = 0;
     std::size_t m_upscaleModeIndex = 0;
     std::size_t m_textureFilterIndex = 0;
+    bool m_affineTextures = false;
+    std::size_t m_vertexSnapIndex = 0;
+    bool m_lowVertexPrecision = false;
     float m_secondsSinceStats = 0.0f;
 };
 

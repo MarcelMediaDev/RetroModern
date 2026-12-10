@@ -216,6 +216,15 @@ struct RenderSettings
     // the image does not fit into the window even once.
     bool integerScaling = false;
     TextureFilter textureFilter = TextureFilter::Trilinear;
+    // 0: perspective-correct textures. 1: affine (PS1-style), textures warp and swim on large or nearby triangles.
+    // Values in between blend the two. Range [0, 1].
+    float affineTextureMapping = 0.0f;
+    // 0: off. Otherwise each vertex's screen position snaps to a grid of this many internal pixels (1 = whole
+    // pixels, like the PS1), so geometry jitters as it moves. >= 0.
+    float vertexSnapPixels = 0.0f;
+    // 0: off. Otherwise vertex positions are rounded to this step in metres relative to the camera (PS1-style
+    // fixed-point maths), so geometry shimmers as the camera turns. >= 0.
+    float vertexPrecision = 0.0f;
     LightingMode lightingMode = LightingMode::PerPixel;
     // No shadows when empty.
     std::optional<ShadowSettings> shadows;

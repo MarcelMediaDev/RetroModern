@@ -46,6 +46,9 @@ constexpr std::array kUpscaleModes{
     UpscaleMode{.filter = UpscaleFilter::Nearest, .integerScaling = true, .name = "integer (nearest)"},
 };
 
+constexpr std::array<float, 3> kVertexSnapSteps{0.0f, 1.0f, 2.0f}; // internal pixels; 0 = off
+constexpr float kVertexPrecision = 0.01f;                          // metres
+
 constexpr std::array kTextureFilters{TextureFilter::Trilinear, TextureFilter::Bilinear, TextureFilter::Nearest};
 
 std::string_view textureFilterName(TextureFilter filter)
@@ -116,11 +119,15 @@ Result<void> RuntimeApplication::onInit()
     map.bindAction("CycleResolution", GamepadButton::LeftShoulder);
     map.bindAction("CycleUpscale", Key::U);
     map.bindAction("CycleTextureFilter", Key::T);
+    map.bindAction("ToggleAffine", Key::A);
+    map.bindAction("CycleVertexSnap", Key::V);
+    map.bindAction("ToggleVertexPrecision", Key::P);
 
     RM_LOG_INFO("Runtime", "Press Space (gamepad A/Cross) to toggle the sky, L (gamepad X/Square) to switch "
                            "per-pixel/per-vertex lighting, K (gamepad Y/Triangle) to toggle shadows, Tab (gamepad "
                            "right shoulder) to cycle debug views, R (gamepad left shoulder) to cycle the internal "
-                           "resolution, U to cycle upscaling, T to cycle texture filtering, Escape to quit");
+                           "resolution, U to cycle upscaling, T to cycle texture filtering, A to toggle affine "
+                           "texture mapping, V to cycle vertex snapping, P to toggle vertex precision, Escape to quit");
     return m_showcase.create(renderer());
 }
 
@@ -168,6 +175,24 @@ void RuntimeApplication::onUpdate(float deltaSeconds)
         m_textureFilterIndex = (m_textureFilterIndex + 1) % kTextureFilters.size();
         RM_LOG_INFO("Runtime", "Texture filtering: {}", textureFilterName(kTextureFilters[m_textureFilterIndex]));
     }
+    if (input().wasActionPressed("ToggleAffine"))
+    {
+        m_affineTextures = !m_affineTextures;
+        RM_LOG_INFO("Runtime", "Texture mapping: {}", m_affineTextures ? "affine" : "perspective-correct");
+    }
+    if (input().wasActionPressed("CycleVertexSnap"))
+    {
+        m_vertexSnapIndex = (m_vertexSnapIndex + 1) % kVertexSnapSteps.size();
+        const float step = kVertexSnapSteps[m_vertexSnapIndex];
+        RM_LOG_INFO("Runtime", "Vertex snapping: {}",
+                    step == 0.0f ? std::string("off") : std::format("{} internal pixels", step));
+    }
+    if (input().wasActionPressed("ToggleVertexPrecision"))
+    {
+        m_lowVertexPrecision = !m_lowVertexPrecision;
+        RM_LOG_INFO("Runtime", "Vertex precision: {}",
+                    m_lowVertexPrecision ? std::format("{} m", kVertexPrecision) : std::string("full"));
+    }
 
     m_secondsSinceStats += deltaSeconds;
     if (m_secondsSinceStats >= kStatsRefreshSeconds)
@@ -192,6 +217,9 @@ void RuntimeApplication::onRender(FrameView& frame)
     settings.upscaleFilter = kUpscaleModes[m_upscaleModeIndex].filter;
     settings.integerScaling = kUpscaleModes[m_upscaleModeIndex].integerScaling;
     settings.textureFilter = kTextureFilters[m_textureFilterIndex];
+    settings.affineTextureMapping = m_affineTextures ? 1.0f : 0.0f;
+    settings.vertexSnapPixels = kVertexSnapSteps[m_vertexSnapIndex];
+    settings.vertexPrecision = m_lowVertexPrecision ? kVertexPrecision : 0.0f;
     if (!m_showSky)
     {
         frame.sky.reset();

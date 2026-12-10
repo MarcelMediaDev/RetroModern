@@ -490,6 +490,47 @@ TEST_CASE("Renderer draws at internal resolutions with every upscale and texture
     CHECK(capture.countAtLeast(rm::LogLevel::Warn) == 0);
 }
 
+TEST_CASE("Renderer draws with affine textures, vertex snapping and precision in every view", "[gpu][renderer]")
+{
+    const rm::test::LogCapture capture;
+    GpuContext context = createContext();
+
+    const auto shader = context.renderer->loadShader("Lit/Standard");
+    const auto cube = context.renderer->createMesh(rm::primitives::cube());
+    const auto texture = context.renderer->createTexture(
+        rm::TextureData{.width = 2, .height = 2, .pixels = std::vector<uint8_t>(2 * 2 * 4, 128)});
+    REQUIRE(shader.has_value());
+    REQUIRE(cube.has_value());
+    REQUIRE(texture.has_value());
+    // A cube around the camera has vertices behind it, which snapping must leave alone.
+    const std::array draws{
+        rm::DrawItem{*cube, makeMaterial(context, {.shader = *shader, .baseColorTexture = *texture}), glm::mat4(1.0f)},
+        rm::DrawItem{*cube, makeMaterial(context, {.shader = *shader, .cullMode = rm::CullMode::None}),
+                     glm::scale(glm::mat4(1.0f), glm::vec3(20.0f))}};
+
+    for (const float affine : {0.0f, 0.5f, 1.0f})
+    {
+        for (const float snap : {0.0f, 1.0f, 3.0f})
+        {
+            for (const float precision : {0.0f, 0.01f})
+            {
+                for (const rm::DebugView view : {rm::DebugView::None, rm::DebugView::Wireframe, rm::DebugView::Uvs})
+                {
+                    renderFrame(context, draws,
+                                {.settings = {.internalHeight = 120,
+                                              .affineTextureMapping = affine,
+                                              .vertexSnapPixels = snap,
+                                              .vertexPrecision = precision,
+                                              .shadows = rm::ShadowSettings{},
+                                              .debugView = view}});
+                }
+            }
+        }
+    }
+    CHECK(capture.countAtLeast(rm::LogLevel::Error) == 0);
+    CHECK(capture.countAtLeast(rm::LogLevel::Warn) == 0);
+}
+
 TEST_CASE("The scene target is sized to the internal resolution", "[gpu][renderer]")
 {
     GpuContext context = createContext();
