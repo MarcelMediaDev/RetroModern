@@ -21,8 +21,9 @@
 
 namespace rm
 {
+class GameObject;
 class Renderer;
-}
+} // namespace rm
 
 namespace rm::editor
 {
@@ -55,7 +56,8 @@ private:
 
     void navigate(bool hovered, float viewportHeight);
     void selectAt(const glm::vec2& point);
-    void drawSelectionBox(const glm::vec2& topLeft);
+    void drawSelectionBoxes(const glm::vec2& topLeft);
+    void drawSelectionBox(const glm::vec2& topLeft, const GameObject& object, bool active);
     // Returns true while the gizmo is under the mouse or being dragged, so clicks go to it.
     bool drawGizmo(const glm::vec2& topLeft);
     void drawToolbar(const glm::vec2& topLeft);
@@ -72,7 +74,7 @@ private:
     int m_drawnInFrame = -1;
 };
 
-// Moves the editor camera so the selected object fills the view. Does nothing without a selection or for folders.
+// Moves the editor camera so the selected objects fill the view. Does nothing without a selection or for folders.
 void focusSelection(EditorContext& context);
 
 } // namespace rm::editor

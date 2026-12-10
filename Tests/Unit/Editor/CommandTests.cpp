@@ -114,7 +114,7 @@ TEST_CASE("Created and deleted objects come back with their GUIDs and place", "[
     const std::string before = rm::serializeScene(scene, registry);
     CommandHistory history;
 
-    history.execute(std::make_unique<rm::editor::DeleteObjectCommand>(scene, registry, middle));
+    history.execute(std::make_unique<rm::editor::DeleteObjectsCommand>(scene, registry, std::vector{middle}));
     CHECK_FALSE(scene.findByGuid(middle).isValid());
     CHECK(history.undoName() == "Delete B");
     history.undo();

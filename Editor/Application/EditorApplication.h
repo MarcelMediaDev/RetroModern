@@ -68,6 +68,8 @@ private:
     void drawCreateMenuItems();
     void handleShortcuts();
     void deleteSelection();
+    void duplicateSelection();
+    void selectAll();
 
     // First, so it receives the messages logged while the editor starts.
     LogBuffer m_log;

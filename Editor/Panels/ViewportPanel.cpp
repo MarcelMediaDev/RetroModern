@@ -10,7 +10,9 @@
 #include "Editor/Panels/ViewportPanel.h"
 
 #include "Editor/Application/EditorContext.h"
+#include "Editor/Commands/CommandGroup.h"
 #include "Editor/Commands/SceneCommands.h"
+#include "Editor/Scene/Selection.h"
 #include "Editor/UI/Dockspace.h"
 #include "Editor/UI/Theme.h"
 #include "Editor/Viewport/Gizmo.h"
@@ -29,6 +31,8 @@
 
 #include <algorithm>
 #include <array>
+#include <format>
+#include <limits>
 #include <memory>
 #include <optional>
 #include <span>
@@ -94,7 +98,7 @@ void ViewportPanel::onImGui()
     }
     else
     {
-        drawSelectionBox({topLeft.x, topLeft.y});
+        drawSelectionBoxes({topLeft.x, topLeft.y});
         gizmoHasMouse = drawGizmo({topLeft.x, topLeft.y});
     }
     // Submitted before the input button, so the toolbar gets the clicks on it.
@@ -154,19 +158,40 @@ void ViewportPanel::selectAt(const glm::vec2& point)
     const std::optional<PickHit> hit =
         imagePoint ? pickObject(m_context.scene, m_context.resources, cameraRay(m_context.camera.camera(), *imagePoint))
                    : std::nullopt;
-    if (hit)
+    // Ctrl+click adds or removes an object, Shift+click adds one; a miss with either key held changes nothing.
+    const ImGuiIO& io = ImGui::GetIO();
+    Selection& selection = m_context.selection;
+    if (!hit)
     {
-        m_context.selection.select(hit->object);
+        if (!io.KeyCtrl && !io.KeyShift)
+        {
+            selection.clear();
+        }
+    }
+    else if (io.KeyCtrl)
+    {
+        selection.toggle(hit->object);
+    }
+    else if (io.KeyShift)
+    {
+        selection.add(hit->object);
     }
     else
     {
-        m_context.selection.clear();
+        selection.select(hit->object);
     }
 }
 
-void ViewportPanel::drawSelectionBox(const glm::vec2& topLeft)
+void ViewportPanel::drawSelectionBoxes(const glm::vec2& topLeft)
 {
-    const GameObject object = m_context.scene.findByGuid(m_context.selection.object());
+    for (const Guid& id : m_context.selection.objects())
+    {
+        drawSelectionBox(topLeft, m_context.scene.findByGuid(id), id == m_context.selection.object());
+    }
+}
+
+void ViewportPanel::drawSelectionBox(const glm::vec2& topLeft, const GameObject& object, bool active)
+{
     if (!object.isValid())
     {
         return;
@@ -195,7 +220,8 @@ void ViewportPanel::drawSelectionBox(const glm::vec2& topLeft)
     // Corner pairs that differ in one bit are the box's edges.
     const EditorTheme& theme = defaultTheme();
     ImDrawList& drawList = *ImGui::GetWindowDrawList();
-    const ImU32 color = ImGui::ColorConvertFloat4ToU32(theme.colors.accent);
+    // The active object (the gizmo's pivot) stands out from the rest of the selection.
+    const ImU32 color = ImGui::ColorConvertFloat4ToU32(active ? theme.colors.accentHover : theme.colors.accent);
     for (std::size_t corner = 0; corner < corners.size(); ++corner)
     {
         for (const std::size_t bit : {std::size_t{1}, std::size_t{2}, std::size_t{4}})
@@ -210,13 +236,23 @@ void ViewportPanel::drawSelectionBox(const glm::vec2& topLeft)
 
 bool ViewportPanel::drawGizmo(const glm::vec2& topLeft)
 {
-    GameObject object = m_context.scene.findByGuid(m_context.selection.object());
+    // Folders have no transform. The active object is the pivot; the others follow its change.
+    std::vector<GameObject> objects;
+    for (const Guid& id : selectedRoots(m_context.scene, m_context.selection))
+    {
+        if (const GameObject object = m_context.scene.findByGuid(id); !object.isFolder())
+        {
+            objects.push_back(object);
+        }
+    }
     const std::optional<ImageRect> image = viewportImageRect(m_context.renderSettings, m_width, m_height);
-    if (!object.isValid() || object.isFolder() || !image)
+    if (objects.empty() || !image)
     {
         m_gizmoDragging = false;
         return false;
     }
+    const auto active = std::ranges::find(objects, m_context.selection.object(), &GameObject::guid);
+    const GameObject pivotObject = active != objects.end() ? *active : objects.back();
 
     const GizmoSettings& settings = m_context.gizmo;
     const Camera& camera = m_context.camera.camera();
@@ -224,9 +260,8 @@ bool ViewportPanel::drawGizmo(const glm::vec2& topLeft)
     // ImGuizmo expects a conventional OpenGL projection, not the renderer's reverse-Z one.
     const glm::mat4 projection =
         glm::perspectiveRH_NO(camera.verticalFov, image->aspectRatio, camera.nearPlane, camera.farPlane);
-    glm::mat4 world = object.worldMatrix();
-    const GameObject parent = object.parent();
-    const glm::mat4 parentWorld = parent.isValid() ? parent.worldMatrix() : glm::mat4(1.0f);
+    const glm::mat4 pivot = pivotObject.worldMatrix();
+    glm::mat4 manipulated = pivot;
 
     ImGuizmo::OPERATION operation = ImGuizmo::TRANSLATE;
     switch (settings.operation)
@@ -262,7 +297,7 @@ bool ViewportPanel::drawGizmo(const glm::vec2& topLeft)
     // Navigating with Alt + left mouse button must not grab the gizmo.
     ImGuizmo::Enable(m_navigation == Navigation::None && !io.KeyAlt);
     const bool changed = ImGuizmo::Manipulate(glm::value_ptr(view), glm::value_ptr(projection), operation, mode,
-                                              glm::value_ptr(world), nullptr, snapping ? snap.data() : nullptr);
+                                              glm::value_ptr(manipulated), nullptr, snapping ? snap.data() : nullptr);
 
     // Every frame of a drag runs a command; they merge into one undo step between the two endEdit() calls.
     const bool dragging = ImGuizmo::IsUsing();
@@ -272,13 +307,31 @@ bool ViewportPanel::drawGizmo(const glm::vec2& topLeft)
     }
     if (changed)
     {
-        const TransformComponent before = object.getTransform();
-        const TransformComponent after = applyGizmo(before, parentWorld, world, settings.operation);
-        m_context.history.execute(std::make_unique<SetPropertiesCommand>(
-            m_context.scene, m_context.components, object.guid(), "Transform",
-            std::vector{PropertyChange{"position", before.position, after.position},
-                        PropertyChange{"rotation", before.rotation, after.rotation},
-                        PropertyChange{"scale", before.scale, after.scale}}));
+        // The pivot's change, applied to every object around the pivot (scaling along the pivot's axes).
+        const glm::mat4 delta = manipulated * glm::inverse(pivot);
+        std::vector<std::unique_ptr<ICommand>> commands;
+        for (const GameObject& object : objects)
+        {
+            const glm::mat4 world = object == pivotObject ? manipulated : delta * object.worldMatrix();
+            const GameObject parent = object.parent();
+            const glm::mat4 parentWorld = parent.isValid() ? parent.worldMatrix() : glm::mat4(1.0f);
+            const TransformComponent before = object.getTransform();
+            const TransformComponent after = applyGizmo(before, parentWorld, world, settings.operation);
+            commands.push_back(std::make_unique<SetPropertiesCommand>(
+                m_context.scene, m_context.components, object.guid(), "Transform",
+                std::vector{PropertyChange{"position", before.position, after.position},
+                            PropertyChange{"rotation", before.rotation, after.rotation},
+                            PropertyChange{"scale", before.scale, after.scale}}));
+        }
+        if (commands.size() == 1)
+        {
+            m_context.history.execute(std::move(commands.front()));
+        }
+        else
+        {
+            const std::string name = std::format("Change Transform of {} Objects", commands.size());
+            m_context.history.execute(std::make_unique<CommandGroup>(name, std::move(commands)));
+        }
     }
     if (!dragging && m_gizmoDragging)
     {
@@ -475,14 +528,25 @@ void ViewportPanel::navigate(bool hovered, float viewportHeight)
 
 void focusSelection(EditorContext& context)
 {
-    const GameObject object = context.scene.findByGuid(context.selection.object());
-    if (!object.isValid())
+    // A box around every selected object's sphere, then the sphere around that box.
+    glm::vec3 low(std::numeric_limits<float>::max());
+    glm::vec3 high(std::numeric_limits<float>::lowest());
+    bool any = false;
+    for (const Guid& id : context.selection.objects())
     {
-        return;
+        const GameObject object = context.scene.findByGuid(id);
+        const std::optional<BoundingSphere> bounds =
+            object.isValid() ? objectBounds(object, context.resources) : std::nullopt;
+        if (bounds)
+        {
+            low = glm::min(low, bounds->center - glm::vec3(bounds->radius));
+            high = glm::max(high, bounds->center + glm::vec3(bounds->radius));
+            any = true;
+        }
     }
-    if (const std::optional<BoundingSphere> bounds = objectBounds(object, context.resources))
+    if (any)
     {
-        context.camera.focus(bounds->center, bounds->radius);
+        context.camera.focus((low + high) * 0.5f, glm::length(high - low) * 0.5f);
     }
 }
 

@@ -46,6 +46,7 @@ public:
     [[nodiscard]] std::string name() const override;
     void execute() override;
     void undo() override;
+    [[nodiscard]] bool canMergeWith(const ICommand& next) const override;
     [[nodiscard]] bool mergeWith(const ICommand& next) override;
 
 private:
@@ -76,24 +77,29 @@ private:
     std::vector<Guid> m_roots;
 };
 
-// Destroys an object and its children; undo restores them at the same place in the hierarchy.
-class DeleteObjectCommand final : public ICommand
+// Destroys objects and their children; undo restores them at the same places in the hierarchy.
+class DeleteObjectsCommand final : public ICommand
 {
 public:
-    // Asserts that the object exists.
-    DeleteObjectCommand(Scene& scene, const ComponentRegistry& registry, Guid object);
+    // Asserts that there are objects and that they exist. None may be inside another (see selectedRoots()).
+    DeleteObjectsCommand(Scene& scene, const ComponentRegistry& registry, std::vector<Guid> objects);
 
     [[nodiscard]] std::string name() const override { return m_name; }
     void execute() override;
     void undo() override;
 
 private:
+    struct Deleted
+    {
+        Guid id;
+        std::size_t siblingIndex = 0;
+    };
+
     Scene& m_scene;
     const ComponentRegistry& m_registry;
-    Guid m_object;
+    std::vector<Deleted> m_objects; // by ascending sibling index
     std::string m_name;
     std::string m_text;
-    std::size_t m_siblingIndex = 0;
 };
 
 // Adds a component with its default values, or removes one; undoing a removal restores its property values.

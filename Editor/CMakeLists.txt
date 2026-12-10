@@ -17,6 +17,8 @@ target_sources(RetroModernEditor PRIVATE
     Application/PlayMode.h
     Application/PlayMode.cpp
     Commands/Command.h
+    Commands/CommandGroup.h
+    Commands/CommandGroup.cpp
     Commands/CommandHistory.h
     Commands/CommandHistory.cpp
     Commands/SceneCommands.h
@@ -42,7 +44,10 @@ target_sources(RetroModernEditor PRIVATE
     Project/RecentProjects.cpp
     Scene/ObjectFactory.h
     Scene/ObjectFactory.cpp
+    Scene/Duplicate.h
+    Scene/Duplicate.cpp
     Scene/Selection.h
+    Scene/Selection.cpp
     Viewport/EditorCamera.h
     Viewport/EditorCamera.cpp
     Viewport/Gizmo.h

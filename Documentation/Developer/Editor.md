@@ -20,7 +20,7 @@ The editor is an `rm::Application` like the runtime (see [ApplicationAndInput.md
 | Gizmo | `Editor/Viewport/Gizmo.h` | Gizmo settings (operation, world/local, snapping) and turning a gizmo result into a transform; drawn with ImGuizmo by the viewport. |
 | Picking | `Editor/Viewport/Picking.h` | Rays through the viewport image, ray–triangle tests, nearest object under the mouse, projection of world points. |
 | `HierarchyPanel` | `Editor/Panels/HierarchyPanel.h` | The scene's objects as a tree; selects and frames objects. |
-| `Selection` | `Editor/Scene/Selection.h` | The selected object's GUID. |
+| `Selection` | `Editor/Scene/Selection.h` | The selected objects' GUIDs in selection order (the last is the active one) and `selectedRoots()`. |
 | Object factory | `Editor/Scene/ObjectFactory.h` | The objects of the **Create** menu. |
 | `ICommand`, `CommandHistory` | `Editor/Commands/` | Undoable edits and the undo/redo history. |
 | Scene commands | `Editor/Commands/SceneCommands.h` | Changing properties, creating and deleting objects, adding and removing components. |
@@ -67,7 +67,8 @@ The viewport shows the scene through the editor camera, which is independent of 
 | Middle mouse button + move | Pan |
 | Mouse wheel | Move towards or away from that point |
 | Left click | Select the object under the pointer; clicking empty space or the sky clears the selection |
-| F | Frame the selected object (also double-click it in the hierarchy) |
+| Ctrl+click / Shift+click | Add or remove the object / add it; a miss changes nothing |
+| F | Frame the selected objects (also double-click one in the hierarchy) |
 | W / E / R | Gizmo: move, rotate, scale (not while flying) |
 | X | Gizmo axes: switch between world and local |
 | Ctrl while dragging the gizmo | Snap to the steps |
@@ -77,15 +78,17 @@ The camera keeps a pivot point a set distance in front of it: orbiting circles t
 
 ## Selection and picking
 
-One object can be selected at a time (`EditorContext::selection`, stored as a GUID). The hierarchy highlights it and the viewport outlines the bounding box of its mesh in the accent colour.
+Any number of objects can be selected (`EditorContext::selection`, GUIDs in the order they were selected). The last one selected is the **active** object: the inspector shows it and the gizmo pivots on it. The hierarchy highlights every selected object and the viewport outlines the bounding box of each one's mesh in the accent colour, the active one in the lighter accent. Operations on the selection (delete, duplicate, gizmos) act on `selectedRoots()`: the selected objects that still exist and have no selected ancestor, since children follow their parent. **Edit → Select All** (Ctrl+A) selects every object.
 
 Clicking in the viewport casts a ray from the editor camera through the pointer (`viewportToImage` then `cameraRay`; points on the black bars of a fixed aspect ratio hit nothing) and tests it against the triangles of every active object whose mesh and material are registered, which are the objects the scene renderer draws. `ResourceRegistry` keeps a copy of every mesh's positions and indices for this. Each object's box is tested first, so only objects the ray passes near cost a triangle test. Triangles count from both sides. Objects without a mesh (lights, cameras, empty objects, folders) cannot be clicked in the viewport; select them in the hierarchy.
 
 ## Gizmos
 
-The selected object (unless it is a folder, which has no transform) gets an [ImGuizmo](https://github.com/CedricGuillemet/ImGuizmo) gizmo in the viewport. The toolbar at the viewport's top left chooses **Move**, **Rotate** or **Scale**, **World** or **Local** axes (scaling always uses the object's own axes) and **Snap**; right-click Snap to set the steps (0.5 m, 15°, 0.1 by default). The settings are `EditorContext::gizmo` (`GizmoSettings`) and are not saved yet.
+The selection (without folders, which have no transform) gets an [ImGuizmo](https://github.com/CedricGuillemet/ImGuizmo) gizmo in the viewport. The toolbar at the viewport's top left chooses **Move**, **Rotate** or **Scale**, **World** or **Local** axes (scaling always uses the object's own axes) and **Snap**; right-click Snap to set the steps (0.5 m, 15°, 0.1 by default). The settings are `EditorContext::gizmo` (`GizmoSettings`) and are not saved yet.
 
 How a drag becomes one undo step: ImGuizmo edits a copy of the object's world matrix. Each frame it changes, `applyGizmo()` turns it into a local transform under the parent's world matrix and takes over only what the operation changes (position, rotation or scale), so the other values keep their exact numbers. The viewport runs a `SetPropertiesCommand` with all three Transform properties; the history merges them, and the viewport calls `endEdit()` when the drag starts and ends. Undo names the step "Change Transform".
+
+With several objects selected, the gizmo sits on the active object (or the last selected root when the active object is inside another selected object or a folder). Each frame the change of the pivot's matrix (`manipulated * inverse(pivot)`) is applied to every selected root's world matrix, so they move together, rotate around the pivot, and scale along the pivot's axes and away from it. The per-object `SetPropertiesCommand`s run as one `CommandGroup` ("Change Transform of 3 Objects"), which merges with the next frame's group, so the drag is still one undo step.
 
 ImGuizmo gets its own conventional OpenGL projection with the camera's field of view, near and far planes and the image's aspect ratio, because the renderer's reverse-Z projection does not suit it, and its rectangle is the image inside any black bars (`viewportImageRect`). `ImGuizmo::BeginFrame()` runs after `ImGuiLayer::beginFrame()`. While the camera is being steered, or Alt is held for orbiting, the gizmo ignores the mouse; clicks on the gizmo never change the selection. ImGuizmo only starts a drag when no ImGui item was hovered in this or the previous frame, so the viewport leaves its full-size input button out while the mouse rests on a handle and submits it again once the drag has started (then it takes the click, so a floating viewport window does not move).
 
@@ -106,7 +109,7 @@ The drop-down at the right of the viewport toolbar switches the look between the
 
 ## Hierarchy
 
-The hierarchy lists the scene's objects as a tree in their order. Inactive objects (or objects under an inactive parent) are shown muted, and folders in the accent colour and open at first. Clicking a name selects it, clicking the arrow opens or closes it, double-clicking frames it in the viewport, and clicking the empty space below clears the selection. Objects cannot be moved or renamed here yet.
+The hierarchy lists the scene's objects as a tree in their order. Inactive objects (or objects under an inactive parent) are shown muted, and folders in the accent colour and open at first. Clicking a name selects it, Ctrl+click adds or removes it, Shift+click selects every visible row between the last plain or Ctrl-clicked row and this one, clicking the arrow opens or closes it, double-clicking frames it in the viewport, and clicking the empty space below clears the selection. Objects cannot be moved or renamed here yet.
 
 ## Create menu
 
@@ -120,7 +123,8 @@ Every change the editor makes to the scene is an `ICommand` run through `EditorC
 |---|---|
 | `SetPropertiesCommand` | Object GUID, component name, and the before and after value of each changed property |
 | `CreateObjectsCommand` | The new objects as `serializeObjects()` text; undo destroys them |
-| `DeleteObjectCommand` | The object and its children as `serializeObjects()` text and its position among its siblings |
+| `DeleteObjectsCommand` | The objects and their children as `serializeObjects()` text and each one's position among its siblings (restored in ascending order) |
+| `CommandGroup` | Several commands that run in order and undo in reverse as one step; merges with a group whose commands all merge with its own (`canMergeWith`), so a merge is all or nothing |
 | `ComponentCommand` | The component name and, for a removal, every property value |
 
 The Create menu builds the new object in a scratch scene, saves it with `serializeObjects()` and runs a `CreateObjectsCommand` with that text, so creating, undoing and redoing always produce the same object with the same GUID.
@@ -188,7 +192,9 @@ Unsaved changes are tracked by `CommandHistory::isModified()`: undoing back to t
 - **File → Save Scene** (Ctrl+S) saves the scene to the project's startup scene file.
 - **File → Exit** closes the editor. New, Open, Close, Exit and closing the window first ask whether to save unsaved changes.
 - **Edit → Undo** (Ctrl+Z) and **Redo** (Ctrl+Y or Ctrl+Shift+Z) step through the history; the entries name the step.
-- **Edit → Delete** (Del) deletes the selected object and its children.
+- **Edit → Duplicate** (Ctrl+D) copies the selected objects with their children (`duplicateObjects()`: `serializeObjects()` text with every copied GUID replaced by a new one, so references between the copies point to the copies) under the same parents, at the end of their siblings, and selects the copies.
+- **Edit → Delete** (Del) deletes the selected objects and their children as one step.
+- **Edit → Select All** (Ctrl+A) selects every object.
 - **Create → *object*** adds an object (see above).
 - **Play / Stop** (Ctrl+P) and **Pause / Resume** (Ctrl+Shift+P), in the middle of the menu bar, run the game (see "Play mode"). While playing, the Edit and Create entries are unavailable.
 - **View → *panel name*** opens or closes that panel.
@@ -213,10 +219,10 @@ Unsaved changes are tracked by `CommandHistory::isModified()`: undoing back to t
 
 - Editing while playing (the inspector is read-only), selecting by clicking in the viewport while playing, a free camera while playing, keeping changes made while playing, playing in a separate window, physics and scripts (Phase 8; the showcase animation is the only game logic).
 - Saving the chosen render preset, and fine-tuning individual render settings in the editor.
-- Gizmos for several objects at once, pivot choice (centre or origin), saving gizmo settings.
+- Pivot choice (selection centre or active object; it is always the active object), saving gizmo settings, box selection in the viewport.
 - Saving which panels are open (switching or restarting opens the workspace's panels), user-defined workspaces, the Terrain, Gameplay, Materials and Cinematics workspaces (their panels do not exist yet).
 - Console commands, filtering the console by category, and the console of a running game (play mode).
-- Selecting several objects; dragging or renaming objects in the hierarchy (rename in the inspector).
+- Dragging or renaming objects in the hierarchy (rename in the inspector); placing duplicates right after their originals.
 - Choosing meshes and materials in the inspector (Phase 6 asset browser), colours brighter than 1.0 (use the light's intensity), editing the scene environment.
 - Several scenes per project, Save As, choosing another startup scene, project settings, opening a project from the command line, the asset folders' contents (Phase 6).
 - Opening collapsed hierarchy nodes when an object inside them is clicked in the viewport.

@@ -14,7 +14,9 @@
 #include "Editor/Panels/DiagnosticsPanel.h"
 #include "Editor/Panels/HierarchyPanel.h"
 #include "Editor/Panels/InspectorPanel.h"
+#include "Editor/Scene/Duplicate.h"
 #include "Editor/Scene/ObjectFactory.h"
+#include "Editor/Scene/Selection.h"
 #include "Editor/UI/Theme.h"
 #include "Engine/Assets/BuiltinResources.h"
 #include "Engine/Core/FileSystem.h"
@@ -495,12 +497,24 @@ void EditorApplication::drawEditMenuItems()
         history.redo();
     }
     ImGui::Separator();
-    const bool selected = m_context.scene.findByGuid(m_context.selection.object()).isValid();
+    const bool selected = !selectedRoots(m_context.scene, m_context.selection).empty();
+    if (ImGui::MenuItem("Duplicate", "Ctrl+D", false, editing && selected))
+    {
+        duplicateSelection();
+    }
+    ImGui::SetItemTooltip("Copy the selected objects with everything below them, and select the copies.");
     if (ImGui::MenuItem("Delete", "Del", false, editing && selected))
     {
         deleteSelection();
     }
-    ImGui::SetItemTooltip("Remove the selected object and everything below it.");
+    ImGui::SetItemTooltip("Remove the selected objects and everything below them.");
+    ImGui::Separator();
+    if (ImGui::MenuItem("Select All", "Ctrl+A", false, editing))
+    {
+        selectAll();
+    }
+    ImGui::SetItemTooltip("Select every object in the scene. Ctrl+click adds or removes one object, Shift+click in "
+                          "the hierarchy selects a range.");
 }
 
 void EditorApplication::drawCreateMenuItems()
@@ -571,17 +585,59 @@ void EditorApplication::handleShortcuts()
     {
         deleteSelection();
     }
+    if (ImGui::Shortcut(ImGuiMod_Ctrl | ImGuiKey_D, ImGuiInputFlags_RouteGlobal))
+    {
+        duplicateSelection();
+    }
+    if (ImGui::Shortcut(ImGuiMod_Ctrl | ImGuiKey_A, ImGuiInputFlags_RouteGlobal))
+    {
+        selectAll();
+    }
 }
 
 void EditorApplication::deleteSelection()
 {
-    const Guid id = m_context.selection.object();
-    if (!m_context.scene.findByGuid(id).isValid())
+    std::vector<Guid> roots = selectedRoots(m_context.scene, m_context.selection);
+    if (roots.empty())
     {
         return;
     }
-    m_context.history.execute(std::make_unique<DeleteObjectCommand>(m_context.scene, m_context.components, id));
+    m_context.history.execute(
+        std::make_unique<DeleteObjectsCommand>(m_context.scene, m_context.components, std::move(roots)));
     m_context.selection.clear();
+}
+
+void EditorApplication::duplicateSelection()
+{
+    const std::vector<Guid> roots = selectedRoots(m_context.scene, m_context.selection);
+    if (roots.empty())
+    {
+        return;
+    }
+    DuplicatedObjects copies = duplicateObjects(m_context.scene, roots, m_context.components);
+    const std::string name = roots.size() == 1 ? "Duplicate " + m_context.scene.findByGuid(roots[0]).name()
+                                               : std::format("Duplicate {} Objects", roots.size());
+    m_context.history.execute(
+        std::make_unique<CreateObjectsCommand>(m_context.scene, m_context.components, std::move(copies.text), name));
+    m_context.selection.set(copies.roots);
+}
+
+void EditorApplication::selectAll()
+{
+    std::vector<Guid> all;
+    const auto collect = [&all](const auto& self, const GameObject& object) -> void
+    {
+        all.push_back(object.guid());
+        for (const GameObject& child : object.children())
+        {
+            self(self, child);
+        }
+    };
+    for (const Guid& root : m_context.scene.rootObjects())
+    {
+        collect(collect, m_context.scene.findByGuid(root));
+    }
+    m_context.selection.set(all);
 }
 
 } // namespace rm::editor

@@ -27,6 +27,7 @@ target_sources(rm_tests PRIVATE
     Unit/Editor/PickingTests.cpp
     Unit/Editor/PlayModeTests.cpp
     Unit/Editor/ProjectTests.cpp
+    Unit/Editor/SelectionTests.cpp
     Unit/Input/InputMapTests.cpp
     Unit/Input/InputStateTests.cpp
     Unit/Input/SdlInputTranslationTests.cpp
@@ -52,12 +53,15 @@ target_sources(rm_tests PRIVATE
 # Editor logic that does not draw UI is compiled into the tests directly (the editor itself is an executable).
 target_sources(rm_tests PRIVATE
     ${PROJECT_SOURCE_DIR}/Editor/Application/PlayMode.cpp
+    ${PROJECT_SOURCE_DIR}/Editor/Commands/CommandGroup.cpp
     ${PROJECT_SOURCE_DIR}/Editor/Commands/CommandHistory.cpp
     ${PROJECT_SOURCE_DIR}/Editor/Commands/SceneCommands.cpp
     ${PROJECT_SOURCE_DIR}/Editor/Diagnostics/LogBuffer.cpp
     ${PROJECT_SOURCE_DIR}/Editor/Project/Project.cpp
     ${PROJECT_SOURCE_DIR}/Editor/Project/RecentProjects.cpp
+    ${PROJECT_SOURCE_DIR}/Editor/Scene/Duplicate.cpp
     ${PROJECT_SOURCE_DIR}/Editor/Scene/ObjectFactory.cpp
+    ${PROJECT_SOURCE_DIR}/Editor/Scene/Selection.cpp
     ${PROJECT_SOURCE_DIR}/Editor/Viewport/EditorCamera.cpp
     ${PROJECT_SOURCE_DIR}/Editor/Viewport/Gizmo.cpp
     ${PROJECT_SOURCE_DIR}/Editor/Viewport/Picking.cpp)

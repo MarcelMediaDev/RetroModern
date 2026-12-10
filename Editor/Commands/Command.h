@@ -25,8 +25,10 @@ public:
     // Makes the change; also used to redo it.
     virtual void execute() = 0;
     virtual void undo() = 0;
+    // Whether mergeWith(next) would succeed; changes nothing.
+    [[nodiscard]] virtual bool canMergeWith(const ICommand& /*next*/) const { return false; }
     // Takes over `next`, a command executed after this one in the same continuous edit (a drag), so both undo in
-    // one step. Returns false when `next` changes something else.
+    // one step. Returns false, changing nothing, when `next` changes something else.
     [[nodiscard]] virtual bool mergeWith(const ICommand& /*next*/) { return false; }
 };
 

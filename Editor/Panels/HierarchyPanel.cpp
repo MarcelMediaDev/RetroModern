@@ -17,6 +17,7 @@
 
 #include <imgui.h>
 
+#include <algorithm>
 #include <cstdint>
 #include <functional>
 #include <vector>
@@ -42,6 +43,8 @@ void HierarchyPanel::onImGui()
         ImGui::TextColored(defaultTheme().colors.textMuted, "The scene is empty. Add objects from the Create menu.");
         return;
     }
+    m_lastRows = std::move(m_rows);
+    m_rows.clear();
     for (const Guid& root : scene.rootObjects())
     {
         drawObject(scene.findByGuid(root));
@@ -57,6 +60,7 @@ void HierarchyPanel::drawObject(const GameObject& object)
 {
     const std::vector<GameObject> children = object.children();
     const Guid& id = object.guid();
+    m_rows.push_back(id);
     ImGuiTreeNodeFlags flags =
         ImGuiTreeNodeFlags_OpenOnArrow | ImGuiTreeNodeFlags_OpenOnDoubleClick | ImGuiTreeNodeFlags_SpanAvailWidth;
     if (children.empty())
@@ -91,7 +95,7 @@ void HierarchyPanel::drawObject(const GameObject& object)
     }
     if (ImGui::IsItemClicked(ImGuiMouseButton_Left) && !ImGui::IsItemToggledOpen())
     {
-        m_context.selection.select(id);
+        click(id);
     }
     if (ImGui::IsItemHovered() && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left))
     {
@@ -109,6 +113,35 @@ void HierarchyPanel::drawObject(const GameObject& object)
             drawObject(child);
         }
         ImGui::TreePop();
+    }
+}
+
+void HierarchyPanel::click(const Guid& id)
+{
+    Selection& selection = m_context.selection;
+    const ImGuiIO& io = ImGui::GetIO();
+    if (io.KeyShift)
+    {
+        // Every visible row between the anchor and the clicked one, with the clicked one active.
+        const auto anchor = std::ranges::find(m_lastRows, m_rangeAnchor);
+        const auto clicked = std::ranges::find(m_lastRows, id);
+        if (anchor != m_lastRows.end() && clicked != m_lastRows.end())
+        {
+            std::vector<Guid> range(std::min(anchor, clicked), std::max(anchor, clicked) + 1);
+            std::erase(range, id);
+            range.push_back(id);
+            selection.set(range);
+            return;
+        }
+    }
+    m_rangeAnchor = id;
+    if (io.KeyCtrl)
+    {
+        selection.toggle(id);
+    }
+    else
+    {
+        selection.select(id);
     }
 }
 

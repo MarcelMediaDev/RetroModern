@@ -2,7 +2,7 @@
 
 Checkboxes are ticked only for functionality that is implemented, built and verified.
 
-**Current milestone: Phase 5.1 — Editor completion** (Phases 0–5 complete, Phase 5 pending the sandbox checklist above; Phase 5.1 slice 1 done; next: Phase 5.1 slice 2, then Phase 6).
+**Current milestone: Phase 5.1 — Editor completion** (Phases 0–5 complete, Phase 5 pending the sandbox checklist above; Phase 5.1 slices 1–2 done; next: Phase 5.1 slice 3, then Phase 6).
 
 ## First functional milestone: The Sandbox
 
@@ -161,11 +161,13 @@ Slice 8 notes: `rm.project` v1 (`Engine/Serialization/ProjectSerializer.h`: name
 The parts of the original editor design that Phase 5 left out. Built in four slices: (1) gizmo fixes; (2) multi-selection with batch operations and multi-object gizmos; (3) inspector multi-object editing, custom drawers and scene environment editing; (4) separate Scene and Game views (approved: `FrameView` output targets with one output texture and statistics per target). Asset selection in the inspector waits for the asset browser in Phase 6.
 
 - [x] Gizmos can be grabbed and dragged
-- [ ] Multi-selection, batch delete and duplicate, multi-object gizmos
+- [x] Multi-selection, batch delete and duplicate, multi-object gizmos
 - [ ] Inspector: multi-object editing, custom drawers, scene environment (sky, fog)
 - [ ] Separate Scene and Game views, usable together and while playing
 
 Slice 1 notes: ImGuizmo only starts a drag when no ImGui item was hovered in the current or previous frame, and the viewport's full-size input button always was, so handles highlighted but could not be grabbed. The viewport now leaves the input button out while the mouse rests on a handle (navigation and Alt still work through a window hover check) and submits it again once a drag starts, so a floating viewport window does not move with the drag; making the window unmovable instead would have blocked undocking it. Checked in the running editor with real mouse input: dragging the sphere's X arrow moved it to x = 1.527 with the title showing unsaved changes, Ctrl+Z put it back in one step and cleared the mark, clicking the cube selected it, and dragging the rotate gizmo's Y ring turned it by 13.7°; no warnings in the log. Not verified live: the scale gizmo, snapping while dragging, a floating viewport window. 202/202 tests pass in Debug and Release.
+
+Slice 2 notes: `Selection` holds GUIDs in selection order with the last one active (`select`, `add`, `toggle`, `set`, `objects`, `object()` still returns the active one); `selectedRoots()` gives the existing selected objects without a selected ancestor. The viewport takes Ctrl+click (toggle) and Shift+click (add), outlines every selected object (the active one lighter) and frames them all with F; the hierarchy takes Ctrl+click and Shift+click ranges over the rows drawn in the previous frame. `CommandGroup` runs several commands as one step and merges all-or-nothing with a matching group (`ICommand::canMergeWith`, new); `DeleteObjectCommand` became `DeleteObjectsCommand` (several subtrees, sibling places restored in ascending order). `duplicateObjects()` copies subtrees by replacing every copied GUID in their `serializeObjects()` text, so no engine API changed. The gizmo pivots on the active object and applies the pivot's change to every selected root, one `CommandGroup` per frame. Unit tests cover selection order, roots, group undo and merging, deleting four objects under different parents and duplicating a parent-child pair. Checked in the running editor with real input: Ctrl+D copied the cube (selected at the end of the hierarchy), Ctrl+A selected all eight objects with outlines, dragging the X arrow moved them all, one Ctrl+Z put them back, Delete emptied the scene and Ctrl+Z restored all eight in order. Not verified live: Ctrl+click and Shift+click (the input tool cannot hold modifiers while clicking), multi-object rotate and scale. Deleting every object makes the NVIDIA driver log a one-time shader-recompile performance warning (GL 131218). Not included: box selection, pivot choice, placing duplicates right after their originals, multi-object editing in the inspector (slice 3). 207/207 tests pass in Debug and Release.
 
 ## Phase 6 — Asset pipeline
 

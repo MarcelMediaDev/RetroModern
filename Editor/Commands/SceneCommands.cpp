@@ -16,6 +16,8 @@
 #include "Engine/Scene/Scene.h"
 #include "Engine/Serialization/SceneSerializer.h"
 
+#include <algorithm>
+#include <format>
 #include <span>
 
 namespace rm::editor
@@ -58,7 +60,7 @@ void SetPropertiesCommand::undo()
     apply(false);
 }
 
-bool SetPropertiesCommand::mergeWith(const ICommand& next)
+bool SetPropertiesCommand::canMergeWith(const ICommand& next) const
 {
     const auto* other = dynamic_cast<const SetPropertiesCommand*>(&next);
     if (other == nullptr || other->m_object != m_object || other->m_component != m_component ||
@@ -73,9 +75,19 @@ bool SetPropertiesCommand::mergeWith(const ICommand& next)
             return false;
         }
     }
+    return true;
+}
+
+bool SetPropertiesCommand::mergeWith(const ICommand& next)
+{
+    if (!canMergeWith(next))
+    {
+        return false;
+    }
+    const auto& other = static_cast<const SetPropertiesCommand&>(next);
     for (std::size_t i = 0; i < m_changes.size(); ++i)
     {
-        m_changes[i].after = other->m_changes[i].after;
+        m_changes[i].after = other.m_changes[i].after;
     }
     return true;
 }
@@ -130,27 +142,36 @@ void CreateObjectsCommand::undo()
     }
 }
 
-DeleteObjectCommand::DeleteObjectCommand(Scene& scene, const ComponentRegistry& registry, Guid object)
+DeleteObjectsCommand::DeleteObjectsCommand(Scene& scene, const ComponentRegistry& registry, std::vector<Guid> objects)
     : m_scene(scene)
     , m_registry(registry)
-    , m_object(object)
 {
-    const GameObject found = m_scene.findByGuid(m_object);
-    RM_ASSERT(found.isValid(), "Deleting an object that does not exist");
-    m_name = "Delete " + found.name();
-    m_text = serializeObjects(m_scene, std::span(&m_object, 1), m_registry);
-    m_siblingIndex = found.siblingIndex();
+    RM_ASSERT(!objects.empty(), "Deleting no objects");
+    for (const Guid& id : objects)
+    {
+        const GameObject found = m_scene.findByGuid(id);
+        RM_ASSERT(found.isValid(), "Deleting an object that does not exist");
+        m_objects.push_back({.id = id, .siblingIndex = found.siblingIndex()});
+    }
+    m_name = objects.size() == 1 ? "Delete " + m_scene.findByGuid(objects[0]).name()
+                                 : std::format("Delete {} Objects", objects.size());
+    m_text = serializeObjects(m_scene, objects, m_registry);
+    // Restored in ascending order, each one finds the siblings before it already back in place.
+    std::ranges::sort(m_objects, {}, &Deleted::siblingIndex);
 }
 
-void DeleteObjectCommand::execute()
+void DeleteObjectsCommand::execute()
 {
-    if (GameObject object = m_scene.findByGuid(m_object); object.isValid())
+    for (const Deleted& deleted : m_objects)
     {
-        object.destroy();
+        if (GameObject object = m_scene.findByGuid(deleted.id); object.isValid())
+        {
+            object.destroy();
+        }
     }
 }
 
-void DeleteObjectCommand::undo()
+void DeleteObjectsCommand::undo()
 {
     Result<std::vector<Guid>> roots = deserializeObjects(m_text, m_name, m_registry, m_scene);
     if (!roots)
@@ -158,7 +179,10 @@ void DeleteObjectCommand::undo()
         RM_LOG_ERROR("Editor", "Undo of {} failed: {}", m_name, roots.error().message);
         return;
     }
-    m_scene.findByGuid(m_object).setSiblingIndex(m_siblingIndex);
+    for (const Deleted& deleted : m_objects)
+    {
+        m_scene.findByGuid(deleted.id).setSiblingIndex(deleted.siblingIndex);
+    }
 }
 
 ComponentCommand::ComponentCommand(Scene& scene, const ComponentRegistry& registry, Guid object, std::string component,
