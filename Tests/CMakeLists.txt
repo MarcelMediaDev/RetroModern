@@ -30,6 +30,7 @@ target_sources(rm_tests PRIVATE
     Unit/Renderer/ShadowFittingTests.cpp
     Unit/Renderer/SkyTests.cpp
     Unit/Renderer/UpscaleLayoutTests.cpp
+    Unit/Scene/SceneTests.cpp
     Renderer/RendererGpuTests.cpp
     Dependencies/ThirdPartyImplementations.cpp
     Dependencies/ThirdPartySmokeTests.cpp)

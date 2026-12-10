@@ -19,6 +19,8 @@ rm_set_target_defaults(rm_engine)
 target_link_libraries(rm_engine PUBLIC
     RetroModern::Core
     RetroModern::Platform
-    RetroModern::Renderer)
+    RetroModern::Renderer
+    EnTT::EnTT)
 
 add_subdirectory(Application)
+add_subdirectory(Scene)

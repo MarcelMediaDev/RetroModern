@@ -31,7 +31,8 @@ alwaysApply: false
 
 ## Hierarchy
 
-- `HierarchyComponent { Guid parent; std::vector<Guid> children; }` (or equivalent) defines real transform parenting. World transforms are derived from local transforms and recomputed when dirty.
+- `HierarchyComponent { Guid parent; std::vector<Guid> children; }` defines real transform parenting and child order; only `Scene`/`GameObject` modify it. World transforms are derived from local transforms: `Scene::updateWorldTransforms()` recomputes every object's runtime-only `WorldTransformComponent` once per frame (no dirty tracking, because components are edited by reference); `GameObject::worldMatrix()` computes one on demand.
+- `IdComponent`, `MetadataComponent` and `HierarchyComponent` are scene-managed: every object has them and `addComponent`/`removeComponent` reject them at compile time.
 - Organisational folders are a separate editor-visible node type with no transform; they never change any child's world transform.
 - Reparenting preserves world transform by default.
 - Prefab instances store the prefab asset GUID plus property overrides; unmodified properties come from the prefab.

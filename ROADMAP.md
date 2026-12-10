@@ -2,7 +2,7 @@
 
 Checkboxes are ticked only for functionality that is implemented, built and verified.
 
-**Current milestone: Phase 4 — Scene and ECS** (Phases 0, 1, 2 and 3 complete).
+**Current milestone: Phase 4 — Scene and ECS** (Phases 0, 1, 2 and 3 complete; Phase 4 slice 1 done; next: slice 2, rendering from scenes).
 
 ## First functional milestone: The Sandbox
 
@@ -103,11 +103,15 @@ Slice 5 notes: `Engine/Renderer/RenderPresets.h` provides `authenticPs1Preset()`
 
 ## Phase 4 — Scene and ECS
 
-- [ ] EnTT scene, `GameObject` wrapper, GUIDs  *(sandbox)*
+Built in six slices, one per task: (1) scene core; (2) rendering from scenes; (3) component registry and metadata; (4) scene serialization; (5) folders and multiple scenes; (6) prefabs.
+
+- [x] EnTT scene, `GameObject` wrapper, GUIDs  *(sandbox)*
 - [ ] Transform, Hierarchy, Metadata, MeshRenderer, Camera, Light components  *(sandbox)*
 - [ ] Component registry + metadata  *(sandbox)*
 - [ ] Scene serialization (versioned JSON) + round-trip tests  *(sandbox)*
 - [ ] Folders, prefabs, multiple scenes
+
+Slice 1 notes: `Engine/Scene` adds `Scene` (an EnTT registry with a GUID map and ordered root objects) and `GameObject` (a copyable handle: components, name, active flag, parent and children, world matrix, destroy). Every object has `IdComponent`, `MetadataComponent`, `TransformComponent`, `HierarchyComponent` (parent GUID and ordered children) and the runtime-only `WorldTransformComponent`, which `Scene::updateWorldTransforms()` recomputes for every object. Reparenting keeps the world transform by default and refuses cycles and other scenes; destroying an object destroys its children. Unit tests cover creation, GUID lookup and duplicates, components, destruction, child order, cycles, world matrices and world-preserving reparenting. Nothing is drawn from scenes yet (slice 2). 123/123 tests pass in Debug and Release.
 
 ## Phase 5 — Editor foundation
 

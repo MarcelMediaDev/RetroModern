@@ -1,0 +1,61 @@
+// =====================================================================================================================
+//  RetroModern Engine
+// ---------------------------------------------------------------------------------------------------------------------
+//  Author:      Marcel Ratajewski
+//  Date:        2026-12-09
+//  File:        Engine/Scene/Components.h
+//  Description: Components every scene object has: identity, metadata, local transform and hierarchy, plus the
+//               runtime-only world transform.
+// =====================================================================================================================
+
+#pragma once
+
+#include "Engine/Core/Guid.h"
+
+#include <glm/gtc/quaternion.hpp>
+#include <glm/mat4x4.hpp>
+#include <glm/vec3.hpp>
+
+#include <string>
+#include <vector>
+
+namespace rm
+{
+
+// Persistent identity. Assigned when the object is created and never changed.
+struct IdComponent
+{
+    Guid id;
+};
+
+struct MetadataComponent
+{
+    std::string name;
+    // Inactive objects (and everything below them) are skipped by scene systems such as rendering.
+    bool active = true;
+};
+
+// Position, rotation and scale relative to the parent (or the world for root objects).
+struct TransformComponent
+{
+    glm::vec3 position{0.0f};
+    glm::quat rotation{1.0f, 0.0f, 0.0f, 0.0f};
+    glm::vec3 scale{1.0f};
+
+    [[nodiscard]] glm::mat4 localMatrix() const;
+};
+
+// Managed by Scene and GameObject; change it through GameObject::setParent(), not directly.
+struct HierarchyComponent
+{
+    Guid parent; // nil for root objects
+    std::vector<Guid> children;
+};
+
+// Runtime only, never serialized: the world matrix as of the last Scene::updateWorldTransforms().
+struct WorldTransformComponent
+{
+    glm::mat4 matrix{1.0f};
+};
+
+} // namespace rm
