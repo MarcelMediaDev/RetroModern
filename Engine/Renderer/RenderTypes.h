@@ -6,7 +6,8 @@
 //  File:        Engine/Renderer/RenderTypes.h
 //  Description: Backend-neutral renderer vocabulary: resource handles, vertex and mesh data, the per-frame view
 //               (camera, draw list, optional grid and sky, lights) with its render settings (internal resolution,
-//               upscaling, texture filtering, retro vertex and colour effects, lighting mode, shadows, debug view),
+//               upscaling, texture filtering, retro vertex, colour and depth effects, fog, lighting mode, shadows,
+//               debug view),
 //               frame statistics and device
 //               information.
 // =====================================================================================================================
@@ -188,6 +189,17 @@ enum class DebugView : uint8_t
     Shadows,      // White where the sun and shadow-casting spot lights reach, dark where they are blocked.
 };
 
+// Distance fog: surfaces fade linearly to `color` between `start` and `end` metres from the camera (PS1-style).
+struct FogSettings
+{
+    glm::vec3 color{0.6f, 0.65f, 0.7f}; // linear, >= 0
+    float start = 10.0f;                // metres, >= 0
+    float end = 40.0f;                  // metres, > start
+    // How much of the sky the fog colour replaces: 0 leaves the sky untouched, 1 hides it behind plain fog colour so
+    // distant objects melt into the background. Range [0, 1].
+    float skyAmount = 1.0f;
+};
+
 // How the low-resolution image is scaled up to the window.
 enum class UpscaleFilter : uint8_t
 {
@@ -232,6 +244,11 @@ struct RenderSettings
     // Ordered 4x4 dithering (the PS1's pattern): a fine pixel pattern that hides the bands of a reduced colour
     // depth. On its own it dithers to the image's 8 bits per channel.
     bool dithering = false;
+    // 0: off. Otherwise the depth of every surface pixel is rounded to this step in metres from the camera, like a
+    // low-precision depth buffer, so surfaces closer than a step poke through and flicker against each other. >= 0.
+    float depthPrecision = 0.0f;
+    // No fog when empty.
+    std::optional<FogSettings> fog;
     LightingMode lightingMode = LightingMode::PerPixel;
     // No shadows when empty.
     std::optional<ShadowSettings> shadows;

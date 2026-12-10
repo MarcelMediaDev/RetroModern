@@ -6,7 +6,7 @@
 //  File:        Engine/Renderer/Shaders/Lit/Standard.frag
 //  Description: Standard lit surface: material colour (base colour x base-colour texture x vertex colour) times the
 //               diffuse light from Common/Lighting.glsl, per pixel or interpolated from the vertices, with shadows
-//               applied per pixel, tone mapped.
+//               applied per pixel, tone mapped and fogged. The RM_RETRO_DEPTH variant rounds its depth.
 // =====================================================================================================================
 
 #version 450 core
@@ -15,6 +15,8 @@
 #include "Common/Lighting.glsl"
 #include "Common/Tonemap.glsl"
 #include "Common/RetroVertex.glsl"
+#include "Common/RetroDepth.glsl"
+#include "Common/Fog.glsl"
 
 in vec3 vWorldPosition;
 in vec3 vNormal;
@@ -45,5 +47,8 @@ void main()
         light = surfaceLight(vWorldPosition, normal);
     }
     vec3 irradiance = shadowedIrradiance(light, vWorldPosition, normal);
-    outColor = vec4(tonemap(albedo.rgb / kPi * irradiance), albedo.a);
+    outColor = vec4(applyFog(tonemap(albedo.rgb / kPi * irradiance), vWorldPosition), albedo.a);
+#ifdef RM_RETRO_DEPTH
+    gl_FragDepth = retroDepth(0.0);
+#endif
 }

@@ -22,11 +22,13 @@
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
 #include <glad/glad.h>
+#include <glm/gtc/color_space.hpp>
 #include <glm/gtc/matrix_transform.hpp>
 
 #include <algorithm>
 #include <array>
 #include <chrono>
+#include <cstdlib>
 #include <filesystem>
 #include <fstream>
 #include <optional>
@@ -96,6 +98,32 @@ void renderFrame(GpuContext& context, std::span<const rm::DrawItem> draws, const
     frame.camera.lookAt({0.0f, 0.0f, 0.0f});
     context.renderer->render(frame);
     context.window->swapBuffers();
+}
+
+// Renders `frame` (320 x 240) and returns the window's RGBA8 pixels, bottom row first.
+std::vector<uint8_t> renderAndRead(GpuContext& context, const rm::FrameView& frame)
+{
+    rm::InputState input;
+    context.platform->pollEvents(input);
+    context.renderer->render(frame);
+    std::vector<uint8_t> pixels(std::size_t{320} * 240 * 4);
+    glReadBuffer(GL_BACK);
+    glReadPixels(0, 0, 320, 240, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data());
+    context.window->swapBuffers();
+    return pixels;
+}
+
+// Every pixel's colour channels are within 1 of `value`.
+bool allColorChannelsNear(std::span<const uint8_t> pixels, int value)
+{
+    for (std::size_t index = 0; index < pixels.size(); ++index)
+    {
+        if (index % 4 != 3 && std::abs(static_cast<int>(pixels[index]) - value) > 1)
+        {
+            return false;
+        }
+    }
+    return true;
 }
 
 std::size_t countErrors(const rm::test::LogCapture& capture, std::string_view category)
@@ -570,27 +598,23 @@ TEST_CASE("Renderer draws with every colour depth and dithering", "[gpu][rendere
 TEST_CASE("The retro colour pass quantises and dithers the image", "[gpu][renderer]")
 {
     GpuContext context = createContext();
-    // The test frame's clear colour, linear 0.1, is 0.349 when display-encoded.
-    const auto renderAndRead = [&context](const rm::RenderSettings& settings)
+    // The clear colour, linear 0.1, is 0.349 when display-encoded.
+    const auto renderSettings = [&context](const rm::RenderSettings& settings)
     {
-        rm::InputState input;
-        context.platform->pollEvents(input);
-        rm::FrameView frame{.width = 320, .height = 240, .clearColor = {0.1f, 0.1f, 0.1f, 1.0f}, .settings = settings};
-        context.renderer->render(frame);
-        std::vector<uint8_t> pixels(320 * 240 * 4);
-        glReadBuffer(GL_BACK);
-        glReadPixels(0, 0, 320, 240, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data());
-        context.window->swapBuffers();
-        return pixels;
+        return renderAndRead(context, rm::FrameView{
+                                          .width = 320,
+                                          .height = 240,
+                                          .clearColor = {0.1f, 0.1f, 0.1f, 1.0f},
+                                          .settings = settings,
+                                      });
     };
 
     // 2 bits: steps of 1/3; 0.349 rounds to 1/3 (85).
-    const std::vector<uint8_t> quantized = renderAndRead({.colorBitsPerChannel = 2});
-    CHECK(std::ranges::all_of(std::span(quantized).first(320 * 4 * 8),
-                              [](uint8_t value) { return value == 85 || value == 255; })); // alpha is 1
+    const std::vector<uint8_t> quantized = renderSettings({.colorBitsPerChannel = 2});
+    CHECK(allColorChannelsNear(quantized, 85));
 
     // 1 bit dithered: black and white pixels, about 35 % white in every 4x4 block.
-    const std::vector<uint8_t> dithered = renderAndRead({.colorBitsPerChannel = 1, .dithering = true});
+    const std::vector<uint8_t> dithered = renderSettings({.colorBitsPerChannel = 1, .dithering = true});
     int white = 0;
     for (uint32_t y = 0; y < 4; ++y)
     {
@@ -602,6 +626,104 @@ TEST_CASE("The retro colour pass quantises and dithers the image", "[gpu][render
         }
     }
     CHECK((white == 5 || white == 6));
+}
+
+TEST_CASE("Renderer draws with fog and depth precision in every view", "[gpu][renderer]")
+{
+    const rm::test::LogCapture capture;
+    GpuContext context = createContext();
+
+    const auto shader = context.renderer->loadShader("Lit/Standard");
+    const auto cube = context.renderer->createMesh(rm::primitives::cube());
+    const auto floor = context.renderer->createMesh(rm::primitives::plane(20.0f, 4));
+    REQUIRE(shader.has_value());
+    REQUIRE(cube.has_value());
+    REQUIRE(floor.has_value());
+    const rm::MaterialHandle material = makeMaterial(context, {.shader = *shader});
+    const std::array draws{rm::DrawItem{*cube, material, glm::translate(glm::mat4(1.0f), {0.0f, 0.5f, 0.0f})},
+                           rm::DrawItem{*floor, material, glm::mat4(1.0f)}};
+
+    for (const std::optional<rm::FogSettings> fog :
+         {std::optional<rm::FogSettings>{}, std::optional<rm::FogSettings>{rm::FogSettings{.skyAmount = 0.0f}},
+          std::optional<rm::FogSettings>{rm::FogSettings{.start = 0.0f, .end = 3.0f}}})
+    {
+        for (const float depthPrecision : {0.0f, 0.05f, 1.0f})
+        {
+            for (const rm::DebugView view : {rm::DebugView::None, rm::DebugView::Wireframe, rm::DebugView::Depth})
+            {
+                renderFrame(context, draws,
+                            {.grid = rm::GridSettings{},
+                             .sky = rm::SkySettings{},
+                             .settings = {.internalHeight = 120,
+                                          .depthPrecision = depthPrecision,
+                                          .fog = fog,
+                                          .shadows = rm::ShadowSettings{},
+                                          .debugView = view}});
+            }
+        }
+    }
+    CHECK(capture.countAtLeast(rm::LogLevel::Error) == 0);
+    CHECK(capture.countAtLeast(rm::LogLevel::Warn) == 0);
+}
+
+TEST_CASE("Fog turns distant surfaces and the sky into the fog colour", "[gpu][renderer]")
+{
+    GpuContext context = createContext();
+    const auto shader = context.renderer->loadShader("Lit/Standard");
+    const auto cube = context.renderer->createMesh(rm::primitives::cube());
+    REQUIRE(shader.has_value());
+    REQUIRE(cube.has_value());
+    constexpr int kFogValue = 200; // display-encoded
+    const rm::FogSettings fog{
+        .color = glm::convertSRGBToLinear(glm::vec3(kFogValue / 255.0f)), .start = 0.0f, .end = 0.001f};
+
+    // A large cube around the camera: every pixel is a surface well past the fog's end.
+    const std::array draws{rm::DrawItem{*cube,
+                                        makeMaterial(context, {.shader = *shader, .cullMode = rm::CullMode::None}),
+                                        glm::scale(glm::mat4(1.0f), glm::vec3(30.0f))}};
+    rm::FrameView frame{.width = 320, .height = 240, .draws = draws, .settings = {.fog = fog}};
+    frame.camera.position = {0.0f, 1.0f, 0.0f};
+    CHECK(allColorChannelsNear(renderAndRead(context, frame), kFogValue));
+
+    // No objects: the sky is fully covered with skyAmount 1, and untouched with 0.
+    frame.draws = {};
+    frame.sky = rm::SkySettings{};
+    CHECK(allColorChannelsNear(renderAndRead(context, frame), kFogValue));
+    frame.settings.fog->skyAmount = 0.0f;
+    CHECK_FALSE(allColorChannelsNear(renderAndRead(context, frame), kFogValue));
+}
+
+TEST_CASE("Depth precision lets a farther surface win within one step", "[gpu][renderer]")
+{
+    GpuContext context = createContext();
+    const auto plane = context.renderer->createMesh(rm::primitives::plane(4.0f));
+    REQUIRE(plane.has_value());
+    const auto shader = context.renderer->loadShader("Lit/Standard");
+    REQUIRE(shader.has_value());
+    // Drawn in material order: the farther, tilted plane first, then the nearer one facing the camera.
+    const rm::MaterialHandle farMaterial = makeMaterial(context, {.shader = *shader, .cullMode = rm::CullMode::None});
+    const rm::MaterialHandle nearMaterial = makeMaterial(context, {.shader = *shader, .cullMode = rm::CullMode::None});
+    const glm::mat4 facingCamera = glm::rotate(glm::mat4(1.0f), glm::radians(90.0f), {1.0f, 0.0f, 0.0f});
+    const std::array draws{
+        rm::DrawItem{*plane, farMaterial,
+                     glm::translate(glm::mat4(1.0f), {0.0f, 0.0f, 0.1f}) *
+                         glm::rotate(glm::mat4(1.0f), glm::radians(30.0f), {0.0f, 1.0f, 0.0f}) * facingCamera},
+        rm::DrawItem{*plane, nearMaterial, glm::translate(glm::mat4(1.0f), {0.0f, 0.0f, 0.4f}) * facingCamera}};
+
+    // The normals view shows which plane is in front: red is 0.5 (linear) facing the camera, 0.75 tilted.
+    rm::FrameView frame{.width = 320, .height = 240, .draws = draws, .settings = {.debugView = rm::DebugView::Normals}};
+    frame.camera.position = {0.0f, 0.0f, 5.0f};
+    const auto centreRed = [&context, &frame]
+    {
+        const std::vector<uint8_t> pixels = renderAndRead(context, frame);
+        return static_cast<int>(pixels[(std::size_t{120} * 320 + 160) * 4]);
+    };
+    CHECK(centreRed() < 200); // the nearer plane, 4.6 m away
+    // 4.6 m and 4.9 m both round to 5 m, so the plane drawn first keeps the pixel.
+    frame.settings.depthPrecision = 1.0f;
+    CHECK(centreRed() > 210);
+    frame.settings.depthPrecision = 0.0f;
+    CHECK(centreRed() < 200);
 }
 
 TEST_CASE("The scene target is sized to the internal resolution", "[gpu][renderer]")

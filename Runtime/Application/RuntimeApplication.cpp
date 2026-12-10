@@ -46,9 +46,11 @@ constexpr std::array kUpscaleModes{
     UpscaleMode{.filter = UpscaleFilter::Nearest, .integerScaling = true, .name = "integer (nearest)"},
 };
 
-constexpr std::array<float, 3> kVertexSnapSteps{0.0f, 1.0f, 2.0f}; // internal pixels; 0 = off
-constexpr float kVertexPrecision = 0.01f;                          // metres
-constexpr std::array<uint32_t, 3> kColorBits{0, 5, 3};             // per channel; 0 = full colour
+constexpr std::array<float, 3> kVertexSnapSteps{0.0f, 1.0f, 2.0f};   // internal pixels; 0 = off
+constexpr float kVertexPrecision = 0.01f;                            // metres
+constexpr std::array<uint32_t, 3> kColorBits{0, 5, 3};               // per channel; 0 = full colour
+constexpr std::array<float, 3> kDepthPrecisions{0.0f, 0.05f, 0.25f}; // metres; 0 = off
+constexpr FogSettings kShowcaseFog{.start = 6.0f, .end = 30.0f};
 
 constexpr std::array kTextureFilters{TextureFilter::Trilinear, TextureFilter::Bilinear, TextureFilter::Nearest};
 
@@ -125,13 +127,16 @@ Result<void> RuntimeApplication::onInit()
     map.bindAction("ToggleVertexPrecision", Key::P);
     map.bindAction("CycleColorDepth", Key::C);
     map.bindAction("ToggleDithering", Key::D);
+    map.bindAction("ToggleFog", Key::F);
+    map.bindAction("CycleDepthPrecision", Key::Z);
 
     RM_LOG_INFO("Runtime", "Press Space (gamepad A/Cross) to toggle the sky, L (gamepad X/Square) to switch "
                            "per-pixel/per-vertex lighting, K (gamepad Y/Triangle) to toggle shadows, Tab (gamepad "
                            "right shoulder) to cycle debug views, R (gamepad left shoulder) to cycle the internal "
                            "resolution, U to cycle upscaling, T to cycle texture filtering, A to toggle affine "
                            "texture mapping, V to cycle vertex snapping, P to toggle vertex precision, C to cycle "
-                           "the colour depth, D to toggle dithering, Escape to quit");
+                           "the colour depth, D to toggle dithering, F to toggle fog, Z to cycle depth precision, "
+                           "Escape to quit");
     return m_showcase.create(renderer());
 }
 
@@ -209,6 +214,17 @@ void RuntimeApplication::onUpdate(float deltaSeconds)
         m_dithering = !m_dithering;
         RM_LOG_INFO("Runtime", "Dithering {}", m_dithering ? "on" : "off");
     }
+    if (input().wasActionPressed("ToggleFog"))
+    {
+        m_showFog = !m_showFog;
+        RM_LOG_INFO("Runtime", "Fog {}", m_showFog ? "on" : "off");
+    }
+    if (input().wasActionPressed("CycleDepthPrecision"))
+    {
+        m_depthPrecisionIndex = (m_depthPrecisionIndex + 1) % kDepthPrecisions.size();
+        const float step = kDepthPrecisions[m_depthPrecisionIndex];
+        RM_LOG_INFO("Runtime", "Depth precision: {}", step == 0.0f ? std::string("full") : std::format("{} m", step));
+    }
 
     m_secondsSinceStats += deltaSeconds;
     if (m_secondsSinceStats >= kStatsRefreshSeconds)
@@ -238,6 +254,11 @@ void RuntimeApplication::onRender(FrameView& frame)
     settings.vertexPrecision = m_lowVertexPrecision ? kVertexPrecision : 0.0f;
     settings.colorBitsPerChannel = kColorBits[m_colorBitsIndex];
     settings.dithering = m_dithering;
+    settings.depthPrecision = kDepthPrecisions[m_depthPrecisionIndex];
+    if (m_showFog)
+    {
+        settings.fog = kShowcaseFog;
+    }
     if (!m_showSky)
     {
         frame.sky.reset();

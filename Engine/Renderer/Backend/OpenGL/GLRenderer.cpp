@@ -29,6 +29,7 @@
 #include <glm/gtc/constants.hpp>
 #include <glm/gtc/matrix_inverse.hpp>
 #include <glm/matrix.hpp>
+#include <glm/vector_relational.hpp>
 
 #include <algorithm>
 #include <array>
@@ -67,11 +68,14 @@ struct FrameUniforms
     glm::vec4 sunDirection;
     glm::vec4 sunColor;
     glm::vec4 ambientColor;
-    glm::vec4 retroVertex; // x = snap grid in internal pixels, y = precision in metres, z = affine amount
+    // x = snap grid in internal pixels, y = vertex precision in metres, z = affine amount, w = depth precision
+    glm::vec4 retroVertex;
     glm::vec4 internalSize;
     glm::vec4 retroColor; // x = colour steps per channel (0 = pass off), y = dithering
+    glm::vec4 fogColor;   // rgb = linear colour, a = sky amount
+    glm::vec4 fogRange;   // x = start, y = end, z = 1 when on
 };
-static_assert(sizeof(FrameUniforms) == 304);
+static_assert(sizeof(FrameUniforms) == 336);
 
 struct ObjectUniforms
 {
@@ -237,6 +241,8 @@ struct ShaderSlot
 {
     // Empty when the shader failed to build; drawing then uses the error program.
     gl::GLProgram program;
+    // See ShaderPrograms::retroDepthProgram.
+    gl::GLProgram retroDepthProgram;
     std::string name;
     // Every file the last build read or tried to read.
     std::vector<WatchedFile> files;
@@ -360,8 +366,18 @@ void enableDebugOutput()
     glDebugMessageControl(GL_DONT_CARE, GL_DONT_CARE, GL_DEBUG_SEVERITY_NOTIFICATION, 0, nullptr, GL_FALSE);
 }
 
-Result<gl::GLProgram> buildProgram(std::string_view vertexSource, std::string_view fragmentSource,
-                                   std::string_view name, const gl::ShaderIncludeLoader& loadInclude)
+struct ShaderPrograms
+{
+    gl::GLProgram program;
+    // Built with RM_RETRO_DEPTH defined, for frames with depth precision; empty when the fragment stage does not
+    // mention RM_RETRO_DEPTH. Kept separate so the normal program keeps early depth testing.
+    gl::GLProgram retroDepthProgram;
+};
+
+constexpr std::string_view kRetroDepthDefine = "RM_RETRO_DEPTH";
+
+Result<ShaderPrograms> buildProgram(std::string_view vertexSource, std::string_view fragmentSource,
+                                    std::string_view name, const gl::ShaderIncludeLoader& loadInclude)
 {
     Result<gl::PreprocessedShader> vertex =
         gl::preprocessShader(vertexSource, std::format("{}.vert", name), loadInclude);
@@ -375,7 +391,27 @@ Result<gl::GLProgram> buildProgram(std::string_view vertexSource, std::string_vi
     {
         return std::unexpected(fragment.error());
     }
-    return gl::compileProgram(*vertex, *fragment, name);
+    Result<gl::GLProgram> program = gl::compileProgram(*vertex, *fragment, name);
+    if (!program)
+    {
+        return std::unexpected(program.error());
+    }
+    ShaderPrograms programs{.program = std::move(*program), .retroDepthProgram = {}};
+    if (fragment->source.contains(kRetroDepthDefine))
+    {
+        // The preprocessor follows the #version line with its defines and a #line directive, so a define inserted
+        // directly after #version does not shift error line numbers.
+        gl::PreprocessedShader retroFragment = *fragment;
+        const std::size_t afterVersion = retroFragment.source.find('\n', retroFragment.source.find("#version")) + 1;
+        retroFragment.source.insert(afterVersion, std::format("#define {} 1\n", kRetroDepthDefine));
+        Result<gl::GLProgram> retroProgram = gl::compileProgram(*vertex, retroFragment, name);
+        if (!retroProgram)
+        {
+            return std::unexpected(retroProgram.error());
+        }
+        programs.retroDepthProgram = std::move(*retroProgram);
+    }
+    return programs;
 }
 
 void addVertexAttribute(GLuint vertexArray, GLuint location, GLint components, std::size_t offset, GLuint bindingIndex)
@@ -480,10 +516,19 @@ glm::vec4 retroVertexUniform(const RenderSettings& settings)
     const bool validAffine = valid(settings.affineTextureMapping, 1.0f);
     const bool validSnap = valid(settings.vertexSnapPixels, std::numeric_limits<float>::max());
     const bool validPrecision = valid(settings.vertexPrecision, std::numeric_limits<float>::max());
-    RM_ASSERT(validAffine && validSnap && validPrecision,
-              "affineTextureMapping must be in [0, 1] and vertexSnapPixels and vertexPrecision >= 0");
+    const bool validDepth = valid(settings.depthPrecision, std::numeric_limits<float>::max());
+    RM_ASSERT(validAffine && validSnap && validPrecision && validDepth,
+              "affineTextureMapping must be in [0, 1] and vertexSnapPixels, vertexPrecision and depthPrecision >= 0");
     return {validSnap ? settings.vertexSnapPixels : 0.0f, validPrecision ? settings.vertexPrecision : 0.0f,
-            validAffine ? settings.affineTextureMapping : 0.0f, 0.0f};
+            validAffine ? settings.affineTextureMapping : 0.0f, validDepth ? settings.depthPrecision : 0.0f};
+}
+
+bool isValidFog(const FogSettings& fog)
+{
+    const bool validColor = glm::all(glm::greaterThanEqual(fog.color, glm::vec3(0.0f))) && std::isfinite(fog.color.r) &&
+                            std::isfinite(fog.color.g) && std::isfinite(fog.color.b);
+    return validColor && std::isfinite(fog.end) && fog.start >= 0.0f && fog.end > fog.start && fog.skyAmount >= 0.0f &&
+           fog.skyAmount <= 1.0f;
 }
 
 bool isValid(const ShadowSettings& shadows)
@@ -566,6 +611,10 @@ struct Renderer::Impl
     LazyShader retroColorShader;
     // Colour steps per channel of the current frame's retro colour pass; 0 when it is off.
     uint32_t colorLevels = 0;
+    // The current frame's validated retro vertex and depth settings (frame block uRetroVertex); while w (depth
+    // precision) is set, surfaces draw with their RM_RETRO_DEPTH variants.
+    glm::vec4 retroVertex{0.0f};
+    bool retroDepth = false;
     gl::GLBuffer gridUniforms;
     gl::GLBuffer skyUniforms;
     gl::GLBuffer lightUniforms;
@@ -598,16 +647,27 @@ struct Renderer::Impl
                item.material.index < materials.size();
     }
 
+    // The slot's program for this frame (the RM_RETRO_DEPTH variant while depth precision is on); 0 when the shader
+    // failed to build.
+    [[nodiscard]] GLuint sceneProgram(const ShaderSlot& slot) const
+    {
+        if (retroDepth && slot.retroDepthProgram)
+        {
+            return slot.retroDepthProgram.id();
+        }
+        return slot.program ? slot.program.id() : 0;
+    }
+
     [[nodiscard]] GLuint programFor(const MaterialDesc& material) const
     {
-        const gl::GLProgram& program = shaders[material.shader.index].program;
-        return program ? program.id() : errorProgram.id();
+        const GLuint program = sceneProgram(shaders[material.shader.index]);
+        return program != 0 ? program : errorProgram.id();
     }
 
     // Reads `name`'s stages and includes, recording them in `files`. The outer error is a stage that cannot be read;
     // the inner result is the preprocess/compile/link outcome.
-    [[nodiscard]] Result<Result<gl::GLProgram>> buildShader(std::string_view name,
-                                                            std::vector<WatchedFile>& files) const
+    [[nodiscard]] Result<Result<ShaderPrograms>> buildShader(std::string_view name,
+                                                             std::vector<WatchedFile>& files) const
     {
         const Result<std::string> vertexSource = readWatched(stagePath(shaderDirectory, name, ".vert"), files);
         const Result<std::string> fragmentSource = readWatched(stagePath(shaderDirectory, name, ".frag"), files);
@@ -753,13 +813,13 @@ Result<std::unique_ptr<Renderer>> Renderer::create(const RendererDesc& desc)
 
     const gl::ShaderIncludeLoader noIncludes = [](std::string_view path) -> Result<std::string>
     { return makeError(ErrorCode::NotFound, "the error shader cannot include '{}'", path); };
-    Result<gl::GLProgram> errorProgram =
+    Result<ShaderPrograms> errorProgram =
         buildProgram(kErrorVertexShader, kErrorFragmentShader, "Built-in/Error", noIncludes);
     if (!errorProgram)
     {
         return makeError(ErrorCode::Internal, "Built-in error shader failed: {}", errorProgram.error().message);
     }
-    impl->errorProgram = std::move(*errorProgram);
+    impl->errorProgram = std::move(errorProgram->program);
 
     GLint uniformAlignment = 0;
     glGetIntegerv(GL_UNIFORM_BUFFER_OFFSET_ALIGNMENT, &uniformAlignment);
@@ -825,15 +885,16 @@ Result<ShaderHandle> Renderer::loadShader(std::string_view name)
         return it->second;
     }
 
-    ShaderSlot slot{.program = {}, .name = std::string(name), .files = {}};
-    Result<Result<gl::GLProgram>> build = m_impl->buildShader(name, slot.files);
+    ShaderSlot slot{.program = {}, .retroDepthProgram = {}, .name = std::string(name), .files = {}};
+    Result<Result<ShaderPrograms>> build = m_impl->buildShader(name, slot.files);
     if (!build)
     {
         return std::unexpected(build.error());
     }
     if (*build)
     {
-        slot.program = std::move(**build);
+        slot.program = std::move((*build)->program);
+        slot.retroDepthProgram = std::move((*build)->retroDepthProgram);
         RM_LOG_DEBUG("Renderer", "Loaded shader '{}'", name);
     }
     else
@@ -859,7 +920,7 @@ uint32_t Renderer::reloadChangedShaders()
             continue;
         }
         std::vector<WatchedFile> files;
-        Result<Result<gl::GLProgram>> build = impl.buildShader(slot.name, files);
+        Result<Result<ShaderPrograms>> build = impl.buildShader(slot.name, files);
         slot.files = std::move(files);
         if (!build || !*build)
         {
@@ -867,7 +928,8 @@ uint32_t Renderer::reloadChangedShaders()
                          build ? build->error().message : build.error().message, slot.name);
             continue;
         }
-        slot.program = std::move(**build);
+        slot.program = std::move((*build)->program);
+        slot.retroDepthProgram = std::move((*build)->retroDepthProgram);
         ++rebuilt;
         RM_LOG_INFO("Renderer", "Reloaded shader '{}'", slot.name);
     }
@@ -1023,6 +1085,8 @@ void Renderer::render(const FrameView& frame)
     layout.internalWidth = std::min(layout.internalWidth, maxTextureSize);
     layout.internalHeight = std::min(layout.internalHeight, maxTextureSize);
     const float aspectRatio = static_cast<float>(layout.internalWidth) / static_cast<float>(layout.internalHeight);
+    impl.retroVertex = retroVertexUniform(settings);
+    impl.retroDepth = impl.retroVertex.w > 0.0f;
 
     const ShadowSettings* shadows = nullptr;
     if (settings.shadows)
@@ -1044,7 +1108,7 @@ void Renderer::render(const FrameView& frame)
         if (ensureShader(impl.debugShader, kDebugShaderName, "debug view") &&
             impl.shaders[impl.debugShader.handle.index].program)
         {
-            debugProgram = impl.shaders[impl.debugShader.handle.index].program.id();
+            debugProgram = impl.sceneProgram(impl.shaders[impl.debugShader.handle.index]);
         }
         else
         {
@@ -1171,6 +1235,18 @@ SunLight Renderer::Impl::uploadFrameUniforms(const FrameView& frame, const Upsca
     RM_ASSERT(validColorBits, "colorBitsPerChannel must be at most kMaxColorBitsPerChannel");
     colorLevels =
         rm::retroColorLevels(validColorBits ? frame.settings.colorBitsPerChannel : 0, frame.settings.dithering);
+    glm::vec4 fogColor{0.0f};
+    glm::vec4 fogRange{0.0f};
+    if (const std::optional<FogSettings>& fog = frame.settings.fog)
+    {
+        const bool validFog = isValidFog(*fog);
+        RM_ASSERT(validFog, "Fog needs a colour >= 0, start >= 0, end > start and skyAmount in [0, 1]");
+        if (validFog)
+        {
+            fogColor = glm::vec4(fog->color, fog->skyAmount);
+            fogRange = glm::vec4(fog->start, fog->end, 1.0f, 0.0f);
+        }
+    }
     FrameUniforms frameData{
         .view = view,
         .projection = projection,
@@ -1179,10 +1255,12 @@ SunLight Renderer::Impl::uploadFrameUniforms(const FrameView& frame, const Upsca
         .sunDirection = glm::vec4(glm::normalize(kNeutralSunDirection), 0.0f),
         .sunColor = glm::vec4(glm::vec3(kNeutralSunColor), 0.0f),
         .ambientColor = glm::vec4(glm::vec3(kNeutralAmbientColor), 0.0f),
-        .retroVertex = retroVertexUniform(frame.settings),
+        .retroVertex = retroVertex,
         .internalSize =
             glm::vec4(static_cast<float>(layout.internalWidth), static_cast<float>(layout.internalHeight), 0.0f, 0.0f),
         .retroColor = glm::vec4(static_cast<float>(colorLevels), frame.settings.dithering ? 1.0f : 0.0f, 0.0f, 0.0f),
+        .fogColor = fogColor,
+        .fogRange = fogRange,
     };
     if (sky != nullptr)
     {
@@ -1352,8 +1430,8 @@ void Renderer::Impl::drawItems(const FrameView& frame, GLuint overrideProgram)
 
 void Renderer::Impl::drawGrid(const GridSettings& grid)
 {
-    const gl::GLProgram& program = shaders[gridShader.handle.index].program;
-    if (!program)
+    const GLuint program = sceneProgram(shaders[gridShader.handle.index]);
+    if (program == 0)
     {
         return; // The build error was logged when the shader loaded.
     }
@@ -1370,7 +1448,8 @@ void Renderer::Impl::drawGrid(const GridSettings& grid)
     glBindBufferBase(GL_UNIFORM_BUFFER, shader_bindings::kUniformBlockGrid, gridUniforms.id());
 
     // Tested against the scene depth but not written, so objects hide the grid and later passes ignore it. The
-    // offset pulls the grid towards the camera (larger depth under reverse-Z) so a floor at Y = 0 does not fight it.
+    // offset pulls the grid towards the camera (larger depth under reverse-Z) so a floor at Y = 0 does not fight it;
+    // with depth precision the shader applies a matching pull to its rounded depth.
     glEnable(GL_DEPTH_TEST);
     glDepthFunc(GL_GREATER);
     glDepthMask(GL_FALSE);
@@ -1380,7 +1459,7 @@ void Renderer::Impl::drawGrid(const GridSettings& grid)
     glEnable(GL_BLEND);
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 
-    glUseProgram(program.id());
+    glUseProgram(program);
     glBindVertexArray(emptyVertexArray.id());
     glDrawArrays(GL_TRIANGLES, 0, 6);
     countDraw(6);

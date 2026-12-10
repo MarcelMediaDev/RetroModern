@@ -42,6 +42,8 @@ private:
     bool m_lowVertexPrecision = false;
     std::size_t m_colorBitsIndex = 0;
     bool m_dithering = false;
+    bool m_showFog = false;
+    std::size_t m_depthPrecisionIndex = 0;
     float m_secondsSinceStats = 0.0f;
 };
 

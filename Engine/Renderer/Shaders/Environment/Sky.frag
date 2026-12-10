@@ -5,7 +5,7 @@
 //  Date:        2026-12-09
 //  File:        Engine/Renderer/Shaders/Environment/Sky.frag
 //  Description: Procedural sky: atmospheric scattering per pixel, a sun disc above the horizon and sunlit ground
-//               seen through the air below it, exposed and tone mapped.
+//               seen through the air below it, exposed, tone mapped and covered by the fog's sky amount.
 // =====================================================================================================================
 
 #version 450 core
@@ -14,6 +14,7 @@
 #include "Common/Sky.glsl"
 #include "Common/Atmosphere.glsl"
 #include "Common/Tonemap.glsl"
+#include "Common/Fog.glsl"
 
 in vec3 vDirection;
 
@@ -47,5 +48,5 @@ void main()
         radiance += uSkySunIntensity * kSunDiscRadiance * disc * sky.transmittance;
     }
 
-    outColor = vec4(tonemap(radiance * uSkyExposure), 1.0);
+    outColor = vec4(applySkyFog(tonemap(radiance * uSkyExposure)), 1.0);
 }

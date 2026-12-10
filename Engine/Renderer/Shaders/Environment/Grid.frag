@@ -6,17 +6,21 @@
 //  File:        Engine/Renderer/Shaders/Environment/Grid.frag
 //  Description: Anti-aliased minor and major grid lines about one pixel wide, computed per pixel from the world
 //               position. Lines fade where they would shimmer (closer than a few pixels) and towards the fade
-//               distance. Output is blended over the scene.
+//               distance. Output is fogged and blended over the scene; the RM_RETRO_DEPTH variant rounds its depth.
 // =====================================================================================================================
 
 #version 450 core
 
 #include "Common/Frame.glsl"
 #include "Common/Grid.glsl"
+#include "Common/Fog.glsl"
+#include "Common/RetroDepth.glsl"
 
 in vec3 vWorldPosition;
 
 layout(location = 0) out vec4 outColor;
+
+const float kGridDepthPull = 1e-4; // fraction of the distance
 
 // Coverage (0..1) of lines `spacing` metres apart.
 float lineCoverage(vec2 position, float spacing)
@@ -38,5 +42,9 @@ void main()
 
     float distanceToCamera = length(position - uCameraPosition.xz);
     color.a *= 1.0 - smoothstep(0.5 * uGridFadeDistance, uGridFadeDistance, distanceToCamera);
-    outColor = color;
+    outColor = vec4(applyFog(color.rgb, vWorldPosition), color.a);
+#ifdef RM_RETRO_DEPTH
+    // A floor at Y = 0 rounds to the same depth; stay just in front of it, as the polygon offset does otherwise.
+    gl_FragDepth = retroDepth(kGridDepthPull);
+#endif
 }

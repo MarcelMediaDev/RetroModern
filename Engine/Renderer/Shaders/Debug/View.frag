@@ -5,7 +5,8 @@
 //  Date:        2026-12-09
 //  File:        Engine/Renderer/Shaders/Debug/View.frag
 //  Description: Debug views: wireframe line colour, normals, texture coordinates, distance from the camera, light
-//               on a white surface, and where the sun and shadow-casting spot lights are blocked.
+//               on a white surface, and where the sun and shadow-casting spot lights are blocked. No fog. The
+//               RM_RETRO_DEPTH variant rounds its depth like the surfaces it replaces.
 // =====================================================================================================================
 
 #version 450 core
@@ -14,6 +15,7 @@
 #include "Common/Tonemap.glsl"
 #include "Common/DebugView.glsl"
 #include "Common/RetroVertex.glsl"
+#include "Common/RetroDepth.glsl"
 
 in vec3 vWorldPosition;
 in vec3 vNormal;
@@ -94,4 +96,7 @@ void main()
         break;
     }
     outColor = vec4(color, 1.0);
+#ifdef RM_RETRO_DEPTH
+    gl_FragDepth = retroDepth(0.0);
+#endif
 }

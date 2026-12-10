@@ -1,6 +1,6 @@
 # Renderer: frames, cameras, meshes, materials and shaders
 
-This page explains how to draw 3D objects with the renderer as it exists after the third slice of Phase 3 (render settings, resolution, texture filtering, affine texture mapping, vertex snapping, colour depth and dithering). The other retro effects (depth precision, fog, presets) are not available yet. Textures cannot be loaded from image files until the asset pipeline (Phase 6). See `ROADMAP.md`.
+This page explains how to draw 3D objects with the renderer as it exists after the fourth slice of Phase 3 (render settings, resolution, texture filtering, affine texture mapping, vertex snapping, colour depth, dithering, fog and depth precision). Presets are not available yet. Textures cannot be loaded from image files until the asset pipeline (Phase 6). See `ROADMAP.md`.
 
 ## Overview
 
@@ -58,7 +58,7 @@ void PrimitiveShowcase::buildFrame(FrameView& frame) const
 }
 ```
 
-`frame.settings` (`RenderSettings`) controls how the frame looks rather than what is in it: resolution and upscaling, texture filtering, retro vertex effects, colour depth and dithering, lighting mode, shadows and debug views. Each setting is described below and works on its own.
+`frame.settings` (`RenderSettings`) controls how the frame looks rather than what is in it: resolution and upscaling, texture filtering, retro vertex effects, colour depth and dithering, fog, depth precision, lighting mode, shadows and debug views. Each setting is described below and works on its own.
 
 The draw list is a view (`std::span`) of memory owned by the caller, which must stay alive until `render()` returns.
 
@@ -219,6 +219,41 @@ frame.settings.dithering = true;        // 4x4 ordered dither pattern hides the 
 Both apply to the finished image at the internal resolution, after the sky and grid and before upscaling, so each dither dot becomes a block of window pixels at low resolutions. Shades are spaced evenly in display (sRGB) brightness, like the hardware's. The debug views are reduced too. They run in an extra pass (`RenderPass::Post`) that only exists while one of them is on; it uses the built-in `Post/RetroColor` shader, and if that is missing an error is logged once and the image is shown unreduced.
 
 In the runtime, **C** cycles the colour depth (full, 5 bits, 3 bits) and **D** switches dithering on and off.
+
+## Fog
+
+Retro games hid their short draw distance behind fog. Set `frame.settings.fog` to fade surfaces into a colour with distance:
+
+```cpp
+frame.settings.fog = FogSettings{.color = glm::convertSRGBToLinear(glm::vec3(0.8f, 0.82f, 0.85f)),
+                                 .start = 6.0f,
+                                 .end = 30.0f};
+```
+
+| Field | Default | Meaning |
+|---|---|---|
+| `color` | light grey-blue | Linear colour surfaces fade to. |
+| `start` | 10 m | Distance from the camera where fog begins (≥ 0). |
+| `end` | 40 m | Distance where surfaces are fully fog colour (more than `start`). Between the two the fog thickens evenly. |
+| `skyAmount` | 1 | How much of the sky the fog colour replaces. 1 gives a plain fog-coloured background so distant objects melt into it, as in PS1 games; 0 leaves the sky untouched; values in between tint it. |
+
+Fog applies to every surface drawn with `Lit/Standard`, to the floor grid and to the sky, after lighting, so its colour is exactly what you set. It is calculated per pixel from the straight-line distance to the camera, so turning the camera does not change it. The debug data views show no fog.
+
+In the runtime, **F** switches fog on and off.
+
+## Depth precision
+
+Early 3D hardware sorted surfaces with little depth precision, so surfaces close to each other poked through one another and flickered. `frame.settings.depthPrecision` recreates this:
+
+```cpp
+frame.settings.depthPrecision = 0.05f; // depth is only known to 5 cm
+```
+
+With a step set (in metres, 0 = off), the depth of every surface pixel is rounded to that step from the camera before it is compared, so surfaces less than a step apart can show through each other, and objects standing on the floor get ragged bottom edges. The image is otherwise unchanged; the real depth buffer keeps its full precision.
+
+Shaders opt in with `Common/RetroDepth.glsl`: inside `#ifdef RM_RETRO_DEPTH` they write `gl_FragDepth = retroDepth(0.0);`. The renderer builds every shader that mentions `RM_RETRO_DEPTH` twice and uses the second version only while `depthPrecision` is set, because writing the depth makes the graphics card skip its early depth test; frames without the effect keep the faster version. `Lit/Standard`, `Debug/View` and the floor grid opt in; the grid stays just in front of a floor at the same rounded depth.
+
+In the runtime, **Z** cycles the depth precision (full, 5 cm, 25 cm).
 
 ## Debug views
 
