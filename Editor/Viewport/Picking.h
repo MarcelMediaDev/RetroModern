@@ -73,11 +73,12 @@ struct PickHit
     float distance = 0.0f; // metres from the ray origin
 };
 
-// The nearest object the ray hits among the active objects whose mesh and material are registered (the ones the
-// scene renderer draws), at the world transforms of the last Scene::updateWorldTransforms().
+// The nearest object the ray hits among the active objects the scene renderer draws (including those drawn with a
+// stand-in, see drawnResources), at the world transforms of the last Scene::updateWorldTransforms().
 [[nodiscard]] std::optional<PickHit> pickObject(Scene& scene, const ResourceRegistry& resources, const Ray& ray);
 
-// The registered triangles an object draws with, or null when it draws nothing.
+// The registered triangles an object draws with (a stand-in's when its own are missing), or null when it draws
+// nothing.
 [[nodiscard]] const MeshGeometry* drawnGeometry(const GameObject& object, const ResourceRegistry& resources);
 
 // Where a world point appears in a viewport `width` x `height` pixels (origin top-left, y down) showing `camera`

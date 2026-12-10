@@ -12,6 +12,7 @@
 #include "Engine/Core/Guid.h"
 #include "Engine/Renderer/RenderTypes.h"
 
+#include <optional>
 #include <span>
 #include <unordered_map>
 #include <unordered_set>
@@ -22,12 +23,28 @@ namespace rm
 
 class ResourceRegistry;
 class Scene;
+struct MeshRendererComponent;
+
+struct DrawnResources
+{
+    Guid meshId; // the GUID drawn, which is the error mesh when the component's mesh is missing
+    MeshHandle mesh;
+    MaterialHandle material;
+    bool substituted = false; // a missing mesh or material was replaced by the error stand-in
+};
+
+// What a mesh renderer draws with. A nil material draws the default material. An unregistered mesh draws the error
+// mesh with the error material, an unregistered material the error material. Empty when it draws nothing: the mesh is
+// nil, or a resource it needs (including a stand-in) is not registered.
+[[nodiscard]] std::optional<DrawnResources> drawnResources(const MeshRendererComponent& meshRenderer,
+                                                           const ResourceRegistry& resources);
 
 class SceneRenderer
 {
 public:
-    // Updates the scene's world transforms and fills the scene's part of `frame`: the draws of active objects whose
-    // mesh and material are registered, the lights, the sky and frame.settings.fog. The camera comes from the first
+    // Updates the scene's world transforms and fills the scene's part of `frame`: the draws of active mesh renderers
+    // (see drawnResources; one warning per object that draws a stand-in or nothing because of a missing resource),
+    // the lights, the sky and frame.settings.fog. The camera comes from the first
     // active primary camera in hierarchy order; returns false, leaving frame.camera unchanged, when there is none.
     // The draw and light lists live in this object until the next call.
     bool buildFrame(Scene& scene, const ResourceRegistry& resources, FrameView& frame);
@@ -41,7 +58,7 @@ private:
 
     std::vector<DrawItem> m_draws;
     std::vector<Light> m_lights;
-    // Objects whose missing mesh or material was already reported, so the warning is logged once.
+    // Objects whose missing mesh or material was already reported, so the warning is logged once per object.
     std::unordered_map<const Scene*, std::unordered_set<Guid>> m_reportedMissing;
 };
 

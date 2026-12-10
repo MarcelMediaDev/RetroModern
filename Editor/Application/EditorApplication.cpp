@@ -48,6 +48,7 @@ namespace
 {
 
 constexpr const char* kRecentProjectsFile = "RecentProjects.txt";
+constexpr float kAssetCheckSeconds = 0.5f;
 
 ApplicationDesc editorDesc()
 {
@@ -112,6 +113,15 @@ void EditorApplication::onShutdown()
 void EditorApplication::onUpdate(float deltaSeconds)
 {
     m_context.play.update(deltaSeconds);
+    m_secondsSinceAssetCheck += deltaSeconds;
+    if (m_project && m_secondsSinceAssetCheck >= kAssetCheckSeconds)
+    {
+        m_secondsSinceAssetCheck = 0.0f;
+        for (const Guid& changed : m_context.assets.update(m_context.importers, renderer(), m_context.resources))
+        {
+            m_context.thumbnails.invalidate(changed);
+        }
+    }
 }
 
 void EditorApplication::onRender(FrameView& frame)

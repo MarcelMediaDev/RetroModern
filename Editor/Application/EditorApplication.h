@@ -93,6 +93,7 @@ private:
     std::optional<std::filesystem::path> m_chosenProject;
     std::function<void()> m_afterSaving;
     std::string m_windowTitle;
+    float m_secondsSinceAssetCheck = 0.0f;
 };
 
 } // namespace rm::editor

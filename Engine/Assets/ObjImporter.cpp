@@ -36,8 +36,9 @@ constexpr std::array<ImportSettingInfo, 1> kSettings{ImportSettingInfo{.name = "
 class MtlReader final : public tinyobj::MaterialReader
 {
 public:
-    explicit MtlReader(std::filesystem::path folder)
+    MtlReader(std::filesystem::path folder, std::vector<std::filesystem::path>& dependencies)
         : m_folder(std::move(folder))
+        , m_dependencies(dependencies)
     {
     }
 
@@ -45,6 +46,7 @@ public:
                     std::map<std::string, int>* matMap, std::string* warn, std::string* err) override
     {
         const std::filesystem::path path = m_folder / pathFromUtf8(matId);
+        m_dependencies.push_back(path);
         std::ifstream stream(path, std::ios::binary);
         if (!stream)
         {
@@ -63,6 +65,7 @@ public:
 
 private:
     std::filesystem::path m_folder;
+    std::vector<std::filesystem::path>& m_dependencies;
     std::filesystem::path m_textureFolder;
 };
 
@@ -95,7 +98,9 @@ struct Builder
             return found->second;
         }
         std::optional<std::size_t> index;
-        const Result<std::string> bytes = readTextFile(textureFolder / pathFromUtf8(relative));
+        const std::filesystem::path path = textureFolder / pathFromUtf8(relative);
+        asset.dependencies.push_back(path);
+        const Result<std::string> bytes = readTextFile(path);
         Result<TextureData> image = bytes ? decodeImage(*bytes, relative, true) : std::unexpected(bytes.error());
         if (image)
         {
@@ -127,6 +132,7 @@ struct Builder
         if (!source.diffuse_texname.empty())
         {
             imported.baseColorTexture = texture(source.diffuse_texname);
+            imported.missingTexture = !imported.baseColorTexture;
         }
         const std::size_t index = asset.materials.size();
         asset.materials.push_back(std::move(imported));
@@ -248,7 +254,8 @@ Result<ImportedAsset> ObjImporter::import(const std::filesystem::path& source, c
         return std::unexpected(text.error());
     }
     std::istringstream stream(*text);
-    MtlReader mtlReader(source.parent_path());
+    std::vector<std::filesystem::path> mtlFiles;
+    MtlReader mtlReader(source.parent_path(), mtlFiles);
     tinyobj::attrib_t attrib;
     std::vector<tinyobj::shape_t> shapes;
     std::vector<tinyobj::material_t> materials;
@@ -275,6 +282,7 @@ Result<ImportedAsset> ObjImporter::import(const std::filesystem::path& source, c
                         mtlReader.textureFolder().empty() ? source.parent_path() : mtlReader.textureFolder(),
                     .sourceName = sourceName,
                     .scale = static_cast<float>(importSetting(meta.settings, "scale", 1.0))};
+    builder.asset.dependencies = std::move(mtlFiles);
     const std::string fallbackName = pathToUtf8(source.stem());
     for (const tinyobj::shape_t& shape : shapes)
     {

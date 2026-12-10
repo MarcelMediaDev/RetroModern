@@ -58,6 +58,10 @@ public:
     // Renders one thumbnail that was asked for. Call once per frame, outside the UI's drawing.
     void renderNext(Renderer& renderer, const AssetDatabase& assets, const ResourceRegistry& resources);
 
+    // Renders the model's thumbnail again, into the same target, when it was asked for (after the model is imported
+    // again). The old image is shown until then.
+    void invalidate(const Guid& model);
+
     // Forgets every thumbnail (when another project opens). The targets are reused.
     void clear();
 

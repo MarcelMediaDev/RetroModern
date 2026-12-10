@@ -273,6 +273,23 @@ void AssetBrowserPanel::drawDetails(const AssetRecord& asset)
             ImGui::PopTextWrapPos();
         }
     }
+    const std::vector<AssetDependency> dependencies = m_context.assets.dependencies(asset.id);
+    if (!dependencies.empty())
+    {
+        ImGui::TextColored(theme.colors.textMuted, "Uses (imported again when one changes):");
+        for (const AssetDependency& dependency : dependencies)
+        {
+            if (dependency.found)
+            {
+                ImGui::BulletText("%s", dependency.path.c_str());
+            }
+            else
+            {
+                ImGui::Bullet();
+                ImGui::TextColored(theme.colors.error, "%s (missing)", dependency.path.c_str());
+            }
+        }
+    }
     if (asset.type != AssetType::Model || m_context.assets.findModel(asset.id) == nullptr)
     {
         return;

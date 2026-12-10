@@ -1,6 +1,6 @@
 # Assets
 
-This page explains how a project's asset files (images, models and sounds) become resources the engine can use, for contributors. It describes what exists so far: the importer registry, `.meta` sidecar files, the asset database, the PNG/JPEG texture importer, the OBJ and glTF/GLB model importers and the WAV/OGG sound importer.
+This page explains how a project's asset files (images, models and sounds) become resources the engine can use, for contributors. It describes what exists so far: the importer registry, `.meta` sidecar files, the asset database, the PNG/JPEG texture importer, the OBJ and glTF/GLB model importers, the WAV/OGG sound importer, reimporting with dependency tracking and hot reload, and the stand-ins for missing resources.
 
 ## Overview
 
@@ -90,19 +90,43 @@ Problems are kept in `problems()` and logged as warnings in the **Assets** categ
 | `DuplicateContent` | The same contents as another asset | Both are kept |
 | `WrongImporter` | The `.meta` file is for another importer, or from a newer importer version | The asset is left out |
 | `MetaNotSaved` | A new `.meta` file could not be written | The asset is left out |
-| `ImportFailed` | The file cannot be imported or uploaded | The asset stays in the list, but nothing is registered |
+| `ImportFailed` | The file cannot be imported or uploaded | The asset stays in the list; nothing is registered, or, when it failed on a reimport, its previous import stays in use |
 
 Settings the importer does not have, or with the wrong type, are warned about and ignored (the default is used).
 
-`importAll(importers, renderer, resources)` imports every asset and registers what it produced; `unload(resources)` removes those registrations. A texture asset is registered under its own GUID. A model's meshes, materials and textures are registered under the GUIDs in its `.meta` file's `subAssets`: a part seen for the first time gets a new GUID, and the `.meta` file is saved with it, so references to a part survive reopening the project (if saving fails, a `MetaNotSaved` problem says so). An asset is registered completely or not at all: everything is uploaded first, and a part whose GUID is already registered fails the import. Model materials use the `Lit/Standard` shader. `findModel(id)` returns a model's objects (`ModelDescription`: name, parent, position, rotation, scale and the GUIDs of its mesh and material; a nil material means the default one), which the Asset Browser turns into scene objects.
+`importAll(importers, renderer, resources)` imports every asset and registers what it produced; `unload(resources)` removes those registrations. A texture asset is registered under its own GUID. A model's meshes, materials and textures are registered under the GUIDs in its `.meta` file's `subAssets`: a part seen for the first time gets a new GUID, and the `.meta` file is saved with it, so references to a part survive reopening the project (if saving fails, a `MetaNotSaved` problem says so). An asset is registered completely or not at all: everything is uploaded first, and a part whose GUID is already registered (other than by the asset's own previous import) fails the import. Model materials use the `Lit/Standard` shader; a material whose texture file could not be read (`ImportedMaterial::missingTexture`) gets `builtin::kMissingTexture`. After an import the `.meta` file's `importerVersion` is set to the importer's version. `findModel(id)` returns a model's objects (`ModelDescription`: name, parent, position, rotation, scale and the GUIDs of its mesh and material; a nil material means the default one), which the Asset Browser turns into scene objects.
 
-The renderer cannot free resources yet, so an unloaded project's meshes, materials and textures stay in GPU memory until the editor closes.
+The renderer cannot free resources yet, so an unloaded project's meshes, materials and textures, and parts a reimport dropped, stay in GPU memory until the editor closes.
+
+## Reimport and hot reload
+
+`update(importers, renderer, resources)` brings the registry up to date with the files on disk and returns the GUIDs of the assets it imported, imported again or removed. The editor calls it every 0.5 s while a project is open (`EditorApplication::onUpdate`). It is cheap when nothing changed: it lists the Assets folder with each file's write time and size and checks the stamps of every asset's dependencies, and returns at once if all are the same as last time. Otherwise it scans again (only files whose stamp changed are hashed again) and then:
+
+- assets whose file is gone are unregistered ("Removed ..."), and their `.meta` files are reported as `MissingSource`;
+- new assets are imported;
+- an asset is imported again ("Imported again: ...") when its contents hash, its `.meta` file (settings, importer version), or one of its dependencies changed. An asset whose import failed is also retried when a file was added to the folder, since the file it lacked may have arrived.
+
+A reimport keeps every GUID and handle: parts that still exist are updated behind their renderer handles (`Renderer::updateMesh`, `updateTexture`, `updateMaterial`), and a mesh's triangles in the registry are replaced, so scene objects and picking see the new version at once. New parts get GUIDs saved to the `.meta` file, parts the file no longer has are unregistered (objects using them show the stand-ins). If the reimport fails, the previous version stays registered and `ImportFailed` says so. Problems are logged only when they are new, so a broken file does not repeat its warning on every check.
+
+**Dependencies** are the other files an import read or looked for (`ImportedAsset::dependencies`, absolute paths, including missing ones): an OBJ's MTL files and textures, a glTF's buffer and image files. `dependencies(id)` returns them project-relative (or absolute when outside the project) with whether each exists; the Asset Browser lists them. Importers must record every file they open other than the source, or changes to it will not be noticed. A dependency that is itself an asset (a texture next to the model) is also imported as its own asset.
+
+## Missing resources
+
+An object whose Mesh Renderer refers to something that is not registered is still drawn, with built-in stand-ins (`Engine/Assets/BuiltinResources.h`):
+
+| Missing | Drawn with |
+|---|---|
+| The mesh | `builtin::kErrorMesh` (a 1 m cube) with `kErrorMaterial` |
+| The material | Its mesh with `kErrorMaterial` (`Lit/Standard` with `kMissingTexture`, a magenta and black checker) |
+| A model material's texture file | That material with `kMissingTexture` |
+
+`drawnResources(meshRenderer, resources)` (`Engine/Scene/SceneRenderer.h`) makes this choice for the scene renderer, which warns once per object, and for picking in the editor, so stand-ins can be selected and fixed. An object with a nil mesh draws nothing; a nil material means the default material. The stand-ins are not offered in the inspector's lists.
 
 ## Asset Browser
 
-The editor's **Asset Browser** panel (`Editor/Panels/AssetBrowserPanel`, World Building workspace, a tab beside the Console) shows the open project's assets: folders on the left ("All assets" or one folder's own files), tiles on the right, a warning line with every problem (hover it for the list), and below the tiles the selected asset's path, type, GUID, sound format, problems and, for models, their meshes, materials and textures. Assets that failed to import have a red outline.
+The editor's **Asset Browser** panel (`Editor/Panels/AssetBrowserPanel`, World Building workspace, a tab beside the Console) shows the open project's assets: folders on the left ("All assets" or one folder's own files), tiles on the right, a warning line with every problem (hover it for the list), and below the tiles the selected asset's path, type, GUID, sound format, problems, the files it uses (missing ones in red) and, for models, their meshes, materials and textures. Assets that failed to import have a red outline.
 
-- **Thumbnails**: an image tile shows the texture itself (`Renderer::previewTexture`, which shows sRGB textures' stored colours). A model tile shows a 128 × 128 render of the model (`ThumbnailCache`: each model gets its own renderer target from 2 up, one thumbnail is rendered per frame from `EditorApplication::onRender` with the Modern Low-Poly preset and no shadows, `thumbnailCamera` frames the model's registered meshes). A sound tile shows its encoding and length. Thumbnails are forgotten when a project opens or closes, and not updated while it is open.
+- **Thumbnails**: an image tile shows the texture itself (`Renderer::previewTexture`, which shows sRGB textures' stored colours). A model tile shows a 128 × 128 render of the model (`ThumbnailCache`: each model gets its own renderer target from 2 up, one thumbnail is rendered per frame from `EditorApplication::onRender` with the Modern Low-Poly preset and no shadows, `thumbnailCamera` frames the model's registered meshes). A sound tile shows its encoding and length. Thumbnails are forgotten when a project opens or closes; a model that is imported again is rendered again (`ThumbnailCache::invalidate`), keeping its old image until then.
 - **Drag and drop** (payloads in `Editor/Assets/AssetCatalog.h`, each one `Guid`): drag a model tile (`RM_MODEL`) into the Scene View to add it, or a mesh or material part (`RM_MESH`, `RM_MATERIAL`) onto the Mesh or Material field of a Mesh Renderer in the inspector. Textures and sounds cannot be dragged, because nothing takes them yet.
 - **Adding a model** (`Editor/Scene/ModelObjects`): `createModelObjects` builds a root object named after the file with one object per model node below it (names, hierarchy and transforms from the model; a Mesh Renderer with the node's mesh and material, or the default material). The objects do not refer back to the model, so they keep working, and keep their GUIDs, if the model changes. `dropPoint` puts the root where the pointer looks: on the surface it hits, otherwise on the ground (Y = 0) when looking down at it, otherwise at the camera pivot. The objects are created by one `CreateObjectsCommand` ("Add <name>") and selected.
 - **Choosing meshes and materials**: the Mesh Renderer drawer uses `PropertyEditor::drawChoice`, a list of `resourceChoices` (registered built-ins first, then every asset's parts named "box.obj: Lid", sorted) that also takes dropped parts. Each choice is validated and undone like any other property edit. A reference that is registered but comes from neither (for example a material created by code) shows as "Unlisted (…)", one that is not registered as "Missing (…)".
@@ -123,7 +147,7 @@ Images are decoded to RGBA8 with the bottom row first (stb_image, whose implemen
 Model importers return keyed parts (`ImportedAsset`: textures, materials, meshes, and nodes that refer to them by index, parents first). `PartKeys` makes the keys: `kind/name`, or `kind#index` for unnamed parts, with `#index` added when a name repeats. Keys must stay the same when the same file is imported again, because they hold the parts' GUIDs. A mesh without normals gets flat ones (`withFlatNormals`).
 
 - **OBJ**: one object per `o`/`g` group. A group with several materials becomes an object with a child per material ("Box (Red)"), each with its own mesh. Materials take the MTL diffuse colour (`Kd`) and texture (`map_Kd`, sRGB); a texture that cannot be read is left out with a warning. Other MTL properties are ignored.
-- **glTF/GLB**: the default scene's node hierarchy with each node's translation, rotation and scale (matrices are split into those). A mesh with several primitives becomes a child object per primitive ("Wheel (2)"). Vertex positions, normals, the first texture coordinates (flipped to the engine's bottom-left origin) and vertex colours are read. Materials take the base colour factor and texture, and `doubleSided` turns off back-face culling. Primitives that are not triangles are left out with a warning; transparent materials are drawn opaque with a warning. Buffers and images may be embedded, in the GLB binary chunk or in separate files.
+- **glTF/GLB**: the default scene's node hierarchy with each node's translation, rotation and scale (matrices are split into those). A mesh with several primitives becomes a child object per primitive ("Wheel (2)"). Vertex positions, normals, the first texture coordinates (flipped to the engine's bottom-left origin) and vertex colours are read. Materials take the base colour factor and texture, and `doubleSided` turns off back-face culling. Primitives that are not triangles are left out with a warning; transparent materials are drawn opaque with a warning. Buffers and images may be embedded, in the GLB binary chunk or in separate files next to the model; the importer reads separate files itself (not through fastgltf) so it can record them as dependencies. A missing buffer fails the import; a missing image only leaves its texture out with a warning.
 - **WAV/OGG**: the file is opened as the format its extension names (`.ogg` must be Vorbis; Opus is refused) and its first samples are decoded, so damaged and mislabelled files fail the import. Nothing is uploaded or played: the database keeps the format (`AudioInfo`: encoding, channels, sample rate, frame count, `durationSeconds()`), returned by `findAudio(id)` for the Asset Browser. Playback comes with the audio system (Phase 8).
 
 ## Troubleshooting
@@ -133,7 +157,9 @@ Model importers return keyed parts (`ImportedAsset`: textures, materials, meshes
 - **"... not a readable PNG or JPEG image"**: the file is damaged or in another format with the wrong extension.
 - **A `.meta` file cannot be read**: fix or delete it; the editor never overwrites a broken `.meta` file, because it holds the asset's GUID.
 - **"... the file contains no triangles"** or **"... a face refers to a vertex that does not exist"**: the OBJ file is empty or damaged.
-- **"... not a readable glTF file (...)"**: the JSON is invalid, or a buffer or image file it names is missing.
+- **"... not a readable glTF file (...)"**: the JSON is invalid.
+- **"... the buffer ... could not be read"**: a buffer file the glTF names is missing or not next to it. The model is imported as soon as the file appears.
+- **A magenta checker cube or surface**: the object's mesh or material is not registered (its asset was deleted, failed its first import, or the part was renamed), or a model's texture file is missing. The console names the object; the Asset Browser shows missing files in red.
 - **"... not a readable OGG Vorbis file"** or **"... has no readable sound"**: the sound is damaged, empty, or in another format than its extension says (for example an Opus `.ogg` or a renamed MP3).
 - **A model part lost its references**: its key changed, for example because an object or material was renamed in the modelling tool. The renamed part gets a new GUID.
 
@@ -142,5 +168,7 @@ Model importers return keyed parts (`ImportedAsset`: textures, materials, meshes
 - Playing sounds (Phase 8); other sound formats (MP3, FLAC, Opus).
 - Skinning, animation, cameras, lights, morph targets and PBR properties other than the base colour in models.
 - Texture and sound fields to drop textures and sounds on (no component has one yet); editing materials.
-- Reimporting when a file or its settings change, dependencies between assets, fallbacks for missing assets, hot reload — slice 5.
+- File change notifications (changes are found by polling, in the editor only); hot reload in the runtime, which does not load project assets yet.
+- Freeing the GPU memory of removed parts and unloaded projects.
+- Adding new model nodes to objects already placed from that model (placed objects are not linked to it).
 - Renaming and moving assets from the editor, editing import settings in the editor, the processed-asset cache (Phase 10).

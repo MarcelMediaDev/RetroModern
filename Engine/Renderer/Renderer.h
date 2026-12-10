@@ -82,6 +82,12 @@ public:
     // Fails if the shader handle, or the texture handle when one is set, does not name a resource of this renderer.
     [[nodiscard]] Result<MaterialHandle> createMaterial(const MaterialDesc& desc);
 
+    // Replace the contents behind an existing handle, so everything that holds it draws the new data. Each validates
+    // like its create function and leaves the old contents in place on failure.
+    [[nodiscard]] Result<void> updateMesh(MeshHandle mesh, const MeshData& data);
+    [[nodiscard]] Result<void> updateTexture(TextureHandle texture, const TextureData& data);
+    [[nodiscard]] Result<void> updateMaterial(MaterialHandle material, const MaterialDesc& desc);
+
     // When the frame requests shadows, first draws the shadow maps of the sun and the shadow-casting spot lights
     // ("Shadow/Depth" shader, loaded on first use; if it is missing, the error is logged once and shadows are off).
     // Renders the frame into the scene target (sRGB colour, 32-bit float reverse-Z depth) at the internal resolution

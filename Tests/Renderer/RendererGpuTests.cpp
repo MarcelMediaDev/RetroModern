@@ -890,9 +890,139 @@ TEST_CASE("Texture previews show the stored bytes and model thumbnails render in
     thumbnails.renderNext(*context.renderer, database, resources);
     CHECK(thumbnails.modelThumbnail(unknown, *context.renderer) == 0);
 
+    // Invalidated thumbnails are rendered again into the same target and keep the old image until then.
+    thumbnails.invalidate(tri);
+    CHECK(thumbnails.modelThumbnail(tri, *context.renderer) == thumbnail);
+    thumbnails.renderNext(*context.renderer, database, resources);
+    CHECK(thumbnails.modelThumbnail(tri, *context.renderer) == thumbnail);
+
     thumbnails.clear();
     CHECK(thumbnails.modelThumbnail(tri, *context.renderer) == 0);
     CHECK(capture.countAtLeast(rm::LogLevel::Warn) == 0);
+}
+
+TEST_CASE("Changed, new and removed assets are imported again behind the same GUIDs and handles", "[gpu][assets]")
+{
+    const rm::test::LogCapture capture;
+    GpuContext context = createContext();
+    const rm::test::TemporaryDirectory project;
+    const std::filesystem::path models = project.path() / "Assets" / "Models";
+    writeFile(models / "tri.obj", "mtllib tri.mtl\no Tri\nv 0 0 0\nv 1 0 0\nv 0 1 0\nusemtl Red\nf 1 2 3\n");
+    writeFile(models / "tri.mtl", "newmtl Red\nKd 1 0 0\nmap_Kd paint.png\n");
+    writeFile(models / "notes.txt", "not an asset");
+    rm::ImporterRegistry importers;
+    rm::registerBuiltinImporters(importers);
+    rm::ResourceRegistry resources;
+    REQUIRE(rm::registerBuiltinResources(*context.renderer, resources).has_value());
+    rm::AssetDatabase database;
+    database.refresh(project.path(), importers);
+    REQUIRE(database.importAll(importers, *context.renderer, resources) == 1);
+    const rm::Guid tri = database.assets().front().id;
+    const rm::Guid mesh = database.findModel(tri)->nodes.front().mesh;
+    const rm::MeshHandle meshHandle = resources.findMesh(mesh);
+    CHECK(capture.countAtLeast(rm::LogLevel::Warn) == 1); // paint.png is missing
+
+    // The material library and the missing texture are watched.
+    const std::vector<rm::AssetDependency> uses = database.dependencies(tri);
+    REQUIRE(uses.size() == 2);
+    CHECK(uses[0].path == "Assets/Models/tri.mtl");
+    CHECK(uses[0].found);
+    CHECK(uses[1].path == "Assets/Models/paint.png");
+    CHECK_FALSE(uses[1].found);
+    CHECK(database.update(importers, *context.renderer, resources).empty());
+
+    // A changed source is imported again: the mesh keeps its GUID and handle with the new triangles, new parts are
+    // registered and saved to the .meta file.
+    editFile(models / "tri.obj",
+             "mtllib tri.mtl\no Tri\nv 0 0 0\nv 2 0 0\nv 0 2 0\nusemtl Red\nf 1 2 3\no Quad\nv 0 0 1\nv 1 0 1\n"
+             "v 1 1 1\nv 0 1 1\nf 4 5 6 7\n");
+    CHECK(database.update(importers, *context.renderer, resources) == std::vector{tri});
+    CHECK(resources.findMesh(mesh) == meshHandle);
+    REQUIRE(resources.findMeshGeometry(mesh) != nullptr);
+    CHECK(resources.findMeshGeometry(mesh)->boundsMax.x == 2.0f);
+    const rm::AssetRecord* record = database.find(tri);
+    REQUIRE(record != nullptr);
+    const rm::Guid quad = record->meta.subAssets.at("mesh/Quad");
+    CHECK(resources.findMesh(quad).isValid());
+    CHECK(database.findModel(tri)->nodes.size() == 2);
+    REQUIRE(rm::loadAssetMeta(models / "tri.obj.meta").has_value());
+    CHECK(rm::loadAssetMeta(models / "tri.obj.meta")->subAssets.contains("mesh/Quad"));
+    CHECK(database.update(importers, *context.renderer, resources).empty());
+
+    // A dependency that appears causes an import too.
+    const std::vector<uint8_t> pixels(4, 200);
+    REQUIRE(stbi_write_png((models / "paint.png").string().c_str(), 1, 1, 4, pixels.data(), 4) != 0);
+    // paint.png is an asset of its own as well, found before tri.obj.
+    const std::vector<rm::Guid> appeared = database.update(importers, *context.renderer, resources);
+    const rm::AssetRecord* paint = database.findByPath("Assets/Models/paint.png");
+    REQUIRE(paint != nullptr);
+    CHECK(appeared == std::vector{paint->id, tri});
+    CHECK(database.dependencies(tri)[1].found);
+    const rm::Guid paintTexture = database.find(tri)->meta.subAssets.at("texture/paint.png");
+    CHECK(resources.findTexture(paintTexture).isValid());
+
+    // A part the source no longer has is unregistered.
+    editFile(models / "tri.obj", "mtllib tri.mtl\no Tri\nv 0 0 0\nv 1 0 0\nv 0 1 0\nusemtl Red\nf 1 2 3\n");
+    CHECK(database.update(importers, *context.renderer, resources) == std::vector{tri});
+    CHECK_FALSE(resources.findMesh(quad).isValid());
+    CHECK(resources.findMesh(mesh) == meshHandle);
+
+    // A broken source keeps the previous version. It is not tried again, or reported again, until something it may
+    // need changes.
+    editFile(models / "tri.obj", "v 0 0 0\nf 1 2 3\n");
+    CHECK(database.update(importers, *context.renderer, resources).empty());
+    CHECK(resources.findMesh(mesh) == meshHandle);
+    REQUIRE(database.problems().size() == 1);
+    CHECK(database.problems().front().kind == rm::AssetProblemKind::ImportFailed);
+    CHECK(database.problems().front().message.ends_with("its previous import stays in use"));
+    const std::size_t warnings = capture.countAtLeast(rm::LogLevel::Warn);
+    CHECK(database.update(importers, *context.renderer, resources).empty());
+    editFile(models / "notes.txt", "edited");
+    CHECK(database.update(importers, *context.renderer, resources).empty());
+    CHECK(database.problems().size() == 1);
+    CHECK(capture.countAtLeast(rm::LogLevel::Warn) == warnings);
+
+    // Changed settings in the .meta file cause an import.
+    editFile(models / "tri.obj", "mtllib tri.mtl\no Tri\nv 0 0 0\nv 1 0 0\nv 0 1 0\nusemtl Red\nf 1 2 3\n");
+    CHECK(database.update(importers, *context.renderer, resources) == std::vector{tri});
+    CHECK(database.problems().empty());
+    rm::AssetMeta meta = database.find(tri)->meta;
+    meta.settings["scale"] = 3.0;
+    REQUIRE(rm::saveAssetMeta(models / "tri.obj.meta", meta).has_value());
+    CHECK(database.update(importers, *context.renderer, resources) == std::vector{tri});
+    CHECK(resources.findMeshGeometry(mesh)->boundsMax.x == 3.0f);
+
+    // A model that fails for want of a file is imported once the file is added.
+    writeFile(models / "late.gltf",
+              R"({"asset": {"version": "2.0"}, "scenes": [{"nodes": [0]}], "nodes": [{"mesh": 0}],
+                  "meshes": [{"primitives": [{"attributes": {"POSITION": 0}}]}],
+                  "buffers": [{"uri": "late.bin", "byteLength": 36}],
+                  "bufferViews": [{"buffer": 0, "byteLength": 36}],
+                  "accessors": [{"bufferView": 0, "componentType": 5126, "count": 3, "type": "VEC3",
+                                 "min": [0, 0, 0], "max": [1, 1, 0]}]})");
+    CHECK(database.update(importers, *context.renderer, resources).empty());
+    const rm::AssetRecord* late = database.findByPath("Assets/Models/late.gltf");
+    REQUIRE(late != nullptr);
+    const rm::Guid lateId = late->id;
+    CHECK(database.findModel(lateId) == nullptr);
+    REQUIRE(database.problems().size() == 1);
+    CHECK(database.problems().front().path == "Assets/Models/late.gltf");
+    const std::array<float, 9> positions{0, 0, 0, 1, 0, 0, 0, 1, 0};
+    writeFile(models / "late.bin", std::string_view(reinterpret_cast<const char*>(positions.data()), 36));
+    CHECK(database.update(importers, *context.renderer, resources) == std::vector{lateId});
+    REQUIRE(database.findModel(lateId) != nullptr);
+    CHECK(database.problems().empty());
+
+    // A removed source unregisters everything it registered; its .meta file is reported.
+    std::filesystem::remove(models / "tri.obj");
+    const std::vector<rm::Guid> removed = database.update(importers, *context.renderer, resources);
+    CHECK(removed == std::vector{tri});
+    CHECK_FALSE(resources.findMesh(mesh).isValid());
+    CHECK_FALSE(resources.findTexture(paintTexture).isValid());
+    CHECK(database.findModel(tri) == nullptr);
+    REQUIRE(database.problems().size() == 1);
+    CHECK(database.problems().front().kind == rm::AssetProblemKind::MissingSource);
+    CHECK(capture.countAtLeast(rm::LogLevel::Error) == 0);
 }
 
 TEST_CASE("Renderer draws with fog and depth precision in every view", "[gpu][renderer]")
@@ -1097,6 +1227,56 @@ TEST_CASE("Renderer validates textures and materials", "[gpu][renderer]")
     CHECK(badTexture.error().code == rm::ErrorCode::InvalidArgument);
 
     CHECK(countErrors(capture, "GL") == 0);
+}
+
+TEST_CASE("Meshes, textures and materials update behind their handles and keep their contents on failure",
+          "[gpu][renderer]")
+{
+    const rm::test::LogCapture capture;
+    GpuContext context = createContext();
+    const rm::RendererStats& stats = context.renderer->stats();
+    const auto shader = context.renderer->loadShader("Lit/Standard");
+    REQUIRE(shader.has_value());
+
+    const auto texture = context.renderer->createTexture(
+        rm::TextureData{.width = 2, .height = 2, .pixels = std::vector<uint8_t>(2 * 2 * 4, 10)});
+    const auto mesh = context.renderer->createMesh(rm::primitives::cube());
+    REQUIRE(texture.has_value());
+    REQUIRE(mesh.has_value());
+    const rm::MaterialHandle material = makeMaterial(context, {.shader = *shader, .baseColorTexture = *texture});
+    const std::array draws{rm::DrawItem{*mesh, material, glm::mat4(1.0f)}};
+    renderFrame(context, draws);
+    const uint64_t textureBytes = stats.textureBytes;
+    const uint64_t bufferBytes = stats.bufferBytes;
+
+    const std::vector<uint8_t> pixels(4 * 4 * 4, 77);
+    REQUIRE(context.renderer->updateTexture(*texture, rm::TextureData{.width = 4, .height = 4, .pixels = pixels})
+                .has_value());
+    const auto preview = static_cast<GLuint>(context.renderer->previewTexture(*texture));
+    std::vector<uint8_t> read(pixels.size());
+    glGetTextureImage(preview, 0, GL_RGBA, GL_UNSIGNED_BYTE, static_cast<GLsizei>(read.size()), read.data());
+    CHECK(read == pixels);
+    const rm::MeshData sphere = rm::primitives::sphere();
+    REQUIRE(context.renderer->updateMesh(*mesh, sphere).has_value());
+    REQUIRE(context.renderer->updateMaterial(material, {.shader = *shader, .baseColor = {1.0f, 0.0f, 0.0f, 1.0f}})
+                .has_value());
+    renderFrame(context, draws);
+    CHECK(stats.triangles == sphere.indices.size() / 3);
+    CHECK(stats.textureBytes > textureBytes);
+    CHECK(stats.bufferBytes != bufferBytes);
+
+    // Invalid data and unknown handles fail and change nothing.
+    CHECK_FALSE(context.renderer->updateTexture(*texture, rm::TextureData{}).has_value());
+    CHECK_FALSE(context.renderer->updateTexture(rm::TextureHandle{}, rm::TextureData{}).has_value());
+    CHECK_FALSE(context.renderer->updateMesh(*mesh, rm::MeshData{}).has_value());
+    CHECK_FALSE(context.renderer->updateMesh(rm::MeshHandle{99}, sphere).has_value());
+    CHECK_FALSE(context.renderer->updateMaterial(material, {.shader = *shader, .baseColorTexture = {42}}).has_value());
+    CHECK_FALSE(context.renderer->updateMaterial(rm::MaterialHandle{99}, {.shader = *shader}).has_value());
+    renderFrame(context, draws);
+    CHECK(stats.triangles == sphere.indices.size() / 3);
+    glGetTextureImage(preview, 0, GL_RGBA, GL_UNSIGNED_BYTE, static_cast<GLsizei>(read.size()), read.data());
+    CHECK(read == pixels);
+    CHECK(capture.countAtLeast(rm::LogLevel::Error) == 0);
 }
 
 TEST_CASE("Loading the same shader twice returns the same handle", "[gpu][renderer]")

@@ -14,6 +14,7 @@
 #include "Engine/Scene/GameObject.h"
 #include "Engine/Scene/RenderComponents.h"
 #include "Engine/Scene/Scene.h"
+#include "Engine/Scene/SceneRenderer.h"
 
 #include <glm/common.hpp>
 #include <glm/geometric.hpp>
@@ -147,11 +148,12 @@ std::optional<float> intersectTriangle(const Ray& ray, const glm::vec3& a, const
 const MeshGeometry* drawnGeometry(const GameObject& object, const ResourceRegistry& resources)
 {
     const auto* renderer = object.tryGetComponent<MeshRendererComponent>();
-    if (renderer == nullptr || !resources.findMaterial(renderer->material).isValid())
+    if (renderer == nullptr)
     {
         return nullptr;
     }
-    return resources.findMeshGeometry(renderer->mesh);
+    const std::optional<DrawnResources> drawn = drawnResources(*renderer, resources);
+    return drawn ? resources.findMeshGeometry(drawn->meshId) : nullptr;
 }
 
 std::optional<glm::vec2> projectToViewport(const Camera& camera, const RenderSettings& settings, uint32_t width,

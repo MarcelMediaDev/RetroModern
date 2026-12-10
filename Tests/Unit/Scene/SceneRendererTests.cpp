@@ -5,9 +5,11 @@
 //  Date:        2026-12-09
 //  File:        Tests/Unit/Scene/SceneRendererTests.cpp
 //  Description: Tests of the resource registry and of building a frame from a scene: draws, inactive objects,
-//               missing resources, lights, the primary camera, the environment, folders and several scenes.
+//               missing resources and their stand-ins, lights, the primary camera, the environment, folders and several
+//               scenes.
 // =====================================================================================================================
 
+#include "Engine/Assets/BuiltinResources.h"
 #include "Engine/Assets/ResourceRegistry.h"
 #include "Engine/Renderer/Primitives.h"
 #include "Engine/Scene/GameObject.h"
@@ -116,6 +118,54 @@ TEST_CASE("Objects with unregistered resources are skipped with one warning", "[
     sceneRenderer.buildFrame(scene, resources, frame);
     CHECK(frame.draws.empty());
     CHECK(capture.countAtLeast(rm::LogLevel::Warn) == 1);
+}
+
+TEST_CASE("Missing meshes and materials draw the error stand-ins with one warning per object", "[scene][assets]")
+{
+    const rm::test::LogCapture capture;
+    rm::ResourceRegistry resources = makeResources();
+    constexpr rm::MeshHandle kErrorMesh{.index = 7};
+    constexpr rm::MaterialHandle kErrorMaterial{.index = 8};
+    constexpr rm::MaterialHandle kDefaultMaterial{.index = 9};
+    REQUIRE(resources.addMesh(rm::builtin::kErrorMesh, kErrorMesh, rm::primitives::cube()).has_value());
+    REQUIRE(resources.addMaterial(rm::builtin::kErrorMaterial, kErrorMaterial).has_value());
+    REQUIRE(resources.addMaterial(rm::builtin::kDefaultMaterial, kDefaultMaterial).has_value());
+
+    const rm::Guid missing(77, 77);
+    const auto drawn = [&](const rm::Guid& mesh, const rm::Guid& material)
+    { return rm::drawnResources(rm::MeshRendererComponent{.mesh = mesh, .material = material}, resources); };
+    const auto missingMesh = drawn(missing, kMaterial);
+    REQUIRE(missingMesh.has_value());
+    CHECK(missingMesh->meshId == rm::builtin::kErrorMesh);
+    CHECK(missingMesh->mesh == kErrorMesh);
+    CHECK(missingMesh->material == kErrorMaterial);
+    CHECK(missingMesh->substituted);
+    const auto missingMaterial = drawn(kMesh, missing);
+    REQUIRE(missingMaterial.has_value());
+    CHECK(missingMaterial->mesh == kMeshHandle);
+    CHECK(missingMaterial->material == kErrorMaterial);
+    CHECK(missingMaterial->substituted);
+    const auto noMaterial = drawn(kMesh, rm::Guid());
+    REQUIRE(noMaterial.has_value());
+    CHECK(noMaterial->material == kDefaultMaterial);
+    CHECK_FALSE(noMaterial->substituted);
+    CHECK_FALSE(drawn(rm::Guid(), kMaterial).has_value());
+
+    rm::Scene scene;
+    scene.createGameObject("No Mesh").addComponent<rm::MeshRendererComponent>(
+        rm::MeshRendererComponent{.material = kMaterial});
+    scene.createGameObject("Missing Mesh")
+        .addComponent<rm::MeshRendererComponent>(rm::MeshRendererComponent{.mesh = missing, .material = kMaterial});
+    scene.createGameObject("Missing Material")
+        .addComponent<rm::MeshRendererComponent>(rm::MeshRendererComponent{.mesh = kMesh, .material = missing});
+    rm::SceneRenderer sceneRenderer;
+    rm::FrameView frame;
+    sceneRenderer.buildFrame(scene, resources, frame);
+    sceneRenderer.buildFrame(scene, resources, frame);
+    REQUIRE(frame.draws.size() == 2);
+    CHECK(frame.draws[0].mesh == kErrorMesh);
+    CHECK(frame.draws[1].material == kErrorMaterial);
+    CHECK(capture.countAtLeast(rm::LogLevel::Warn) == 2);
 }
 
 TEST_CASE("Lights take their position and direction from the object", "[scene]")

@@ -4,7 +4,7 @@
 //  Author:      Marcel Ratajewski
 //  Date:        2026-12-09
 //  File:        Engine/Assets/BuiltinResources.cpp
-//  Description: Creates the built-in primitive meshes and the default material.
+//  Description: Creates the built-in primitive meshes, the default material and the stand-ins for missing resources.
 // =====================================================================================================================
 
 #include "Engine/Assets/BuiltinResources.h"
@@ -35,7 +35,24 @@ constexpr std::array kBuiltinMeshes{
     BuiltinMesh{builtin::kPlaneMesh, [] { return primitives::plane(kPlaneSize, kPlaneSubdivisions); }},
     BuiltinMesh{builtin::kSphereMesh, [] { return primitives::sphere(); }},
     BuiltinMesh{builtin::kCylinderMesh, [] { return primitives::cylinder(); }},
+    BuiltinMesh{builtin::kErrorMesh, [] { return primitives::cube(); }},
 };
+
+TextureData missingTextureData()
+{
+    constexpr uint32_t kSize = 8;
+    TextureData data{.width = kSize, .height = kSize};
+    data.pixels.reserve(std::size_t{kSize} * kSize * 4);
+    for (uint32_t y = 0; y < kSize; ++y)
+    {
+        for (uint32_t x = 0; x < kSize; ++x)
+        {
+            const uint8_t level = (x + y) % 2 == 0 ? 255 : 0;
+            data.pixels.insert(data.pixels.end(), {level, 0, level, 255});
+        }
+    }
+    return data;
+}
 
 } // namespace
 
@@ -65,7 +82,27 @@ Result<void> registerBuiltinResources(Renderer& renderer, ResourceRegistry& reso
     {
         return std::unexpected(material.error());
     }
-    return resources.addMaterial(builtin::kDefaultMaterial, *material);
+    if (Result<void> added = resources.addMaterial(builtin::kDefaultMaterial, *material); !added)
+    {
+        return added;
+    }
+
+    const Result<TextureHandle> missingTexture = renderer.createTexture(missingTextureData());
+    if (!missingTexture)
+    {
+        return std::unexpected(missingTexture.error());
+    }
+    if (Result<void> added = resources.addTexture(builtin::kMissingTexture, *missingTexture); !added)
+    {
+        return added;
+    }
+    const Result<MaterialHandle> errorMaterial =
+        renderer.createMaterial({.shader = *shader, .baseColorTexture = *missingTexture});
+    if (!errorMaterial)
+    {
+        return std::unexpected(errorMaterial.error());
+    }
+    return resources.addMaterial(builtin::kErrorMaterial, *errorMaterial);
 }
 
 } // namespace rm

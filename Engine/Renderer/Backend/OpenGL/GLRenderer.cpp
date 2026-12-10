@@ -202,6 +202,15 @@ struct GLMesh
     gl::GLBuffer vertexBuffer;
     gl::GLBuffer indexBuffer;
     GLsizei indexCount = 0;
+    uint64_t bytes = 0;
+};
+
+struct GLTextureSlot
+{
+    gl::GLTexture texture;
+    // An RGBA8 view of an sRGB texture, so UI code samples its stored bytes; empty for other textures.
+    gl::GLTexture preview;
+    uint64_t bytes = 0;
 };
 
 struct WatchedFile
@@ -295,6 +304,76 @@ struct ViewTargets
 GLsizei mipLevelCount(const TextureData& data)
 {
     return static_cast<GLsizei>(std::bit_width(std::max(data.width, data.height)));
+}
+
+void addVertexAttribute(GLuint vertexArray, GLuint location, GLint components, std::size_t offset, GLuint bindingIndex)
+{
+    glEnableVertexArrayAttrib(vertexArray, location);
+    glVertexArrayAttribFormat(vertexArray, location, components, GL_FLOAT, GL_FALSE, static_cast<GLuint>(offset));
+    glVertexArrayAttribBinding(vertexArray, location, bindingIndex);
+}
+
+Result<void> validateMesh(const MeshData& data)
+{
+    if (data.vertices.empty() || data.indices.empty())
+    {
+        return makeError(ErrorCode::InvalidArgument, "Mesh must have at least one vertex and one index");
+    }
+    if (data.indices.size() % 3 != 0)
+    {
+        return makeError(ErrorCode::InvalidArgument, "Mesh index count {} is not a multiple of 3", data.indices.size());
+    }
+    for (const uint32_t index : data.indices)
+    {
+        if (index >= data.vertices.size())
+        {
+            return makeError(ErrorCode::InvalidArgument, "Mesh index {} is out of range ({} vertices)", index,
+                             data.vertices.size());
+        }
+    }
+    return {};
+}
+
+// `data` must already be validated.
+GLMesh uploadMesh(const MeshData& data, uint32_t meshIndex)
+{
+    GLMesh mesh;
+    mesh.vertexBuffer =
+        gl::createStaticBuffer(std::as_bytes(std::span(data.vertices)), std::format("Mesh {} vertices", meshIndex));
+    mesh.indexBuffer =
+        gl::createStaticBuffer(std::as_bytes(std::span(data.indices)), std::format("Mesh {} indices", meshIndex));
+    mesh.indexCount = static_cast<GLsizei>(data.indices.size());
+    mesh.bytes = data.vertices.size() * sizeof(Vertex) + data.indices.size() * sizeof(uint32_t);
+
+    GLuint vertexArray = 0;
+    glCreateVertexArrays(1, &vertexArray);
+    mesh.vertexArray = gl::GLVertexArray(vertexArray);
+    gl::setObjectLabel(GL_VERTEX_ARRAY, vertexArray, std::format("Mesh {}", meshIndex));
+
+    constexpr GLuint kBindingIndex = 0;
+    glVertexArrayVertexBuffer(vertexArray, kBindingIndex, mesh.vertexBuffer.id(), 0, sizeof(Vertex));
+    glVertexArrayElementBuffer(vertexArray, mesh.indexBuffer.id());
+    addVertexAttribute(vertexArray, shader_bindings::kAttribPosition, 3, offsetof(Vertex, position), kBindingIndex);
+    addVertexAttribute(vertexArray, shader_bindings::kAttribNormal, 3, offsetof(Vertex, normal), kBindingIndex);
+    addVertexAttribute(vertexArray, shader_bindings::kAttribUv, 2, offsetof(Vertex, uv), kBindingIndex);
+    addVertexAttribute(vertexArray, shader_bindings::kAttribColor, 4, offsetof(Vertex, color), kBindingIndex);
+    return mesh;
+}
+
+Result<void> validateTexture(const TextureData& data, uint32_t maxSize)
+{
+    if (data.width == 0 || data.height == 0 || data.width > maxSize || data.height > maxSize)
+    {
+        return makeError(ErrorCode::InvalidArgument, "Texture size {}x{} must be between 1 and {} on each side",
+                         data.width, data.height, maxSize);
+    }
+    const std::size_t expectedBytes = static_cast<std::size_t>(data.width) * data.height * 4;
+    if (data.pixels.size() != expectedBytes)
+    {
+        return makeError(ErrorCode::InvalidArgument, "Texture {}x{} needs {} bytes of RGBA8 pixels but has {}",
+                         data.width, data.height, expectedBytes, data.pixels.size());
+    }
+    return {};
 }
 
 // `data` must already be validated (non-zero size, matching pixel count).
@@ -428,13 +507,6 @@ Result<ShaderPrograms> buildProgram(std::string_view vertexSource, std::string_v
         programs.retroDepthProgram = std::move(*retroProgram);
     }
     return programs;
-}
-
-void addVertexAttribute(GLuint vertexArray, GLuint location, GLint components, std::size_t offset, GLuint bindingIndex)
-{
-    glEnableVertexArrayAttrib(vertexArray, location);
-    glVertexArrayAttribFormat(vertexArray, location, components, GL_FLOAT, GL_FALSE, static_cast<GLuint>(offset));
-    glVertexArrayAttribBinding(vertexArray, location, bindingIndex);
 }
 
 std::size_t alignUp(std::size_t value, std::size_t alignment)
@@ -605,9 +677,7 @@ struct Renderer::Impl
     std::vector<ShaderSlot> shaders;
     std::unordered_map<std::string, ShaderHandle, StringHash, std::equal_to<>> shaderByName;
     gl::GLProgram errorProgram;
-    std::vector<gl::GLTexture> textures;
-    // By texture index: an RGBA8 view of each sRGB texture, so UI code samples its stored bytes; empty for others.
-    std::vector<gl::GLTexture> previewViews;
+    std::vector<GLTextureSlot> textures;
     gl::GLTexture whiteTexture;
     // Indexed by TextureFilter.
     std::array<gl::GLSampler, kTextureFilterCount> textureSamplers;
@@ -703,7 +773,8 @@ struct Renderer::Impl
 
     [[nodiscard]] GLuint baseColorTextureFor(const MaterialDesc& material) const
     {
-        return material.baseColorTexture.isValid() ? textures[material.baseColorTexture.index].id() : whiteTexture.id();
+        return material.baseColorTexture.isValid() ? textures[material.baseColorTexture.index].texture.id()
+                                                   : whiteTexture.id();
     }
 
     void resizeSceneTarget(uint32_t width, uint32_t height)
@@ -989,80 +1060,83 @@ uint32_t Renderer::reloadChangedShaders()
 
 Result<MeshHandle> Renderer::createMesh(const MeshData& data)
 {
-    if (data.vertices.empty() || data.indices.empty())
+    if (Result<void> valid = validateMesh(data); !valid)
     {
-        return makeError(ErrorCode::InvalidArgument, "Mesh must have at least one vertex and one index");
+        return std::unexpected(valid.error());
     }
-    if (data.indices.size() % 3 != 0)
-    {
-        return makeError(ErrorCode::InvalidArgument, "Mesh index count {} is not a multiple of 3", data.indices.size());
-    }
-    for (const uint32_t index : data.indices)
-    {
-        if (index >= data.vertices.size())
-        {
-            return makeError(ErrorCode::InvalidArgument, "Mesh index {} is out of range ({} vertices)", index,
-                             data.vertices.size());
-        }
-    }
-
     const uint32_t meshIndex = static_cast<uint32_t>(m_impl->meshes.size());
-    GLMesh mesh;
-    mesh.vertexBuffer =
-        gl::createStaticBuffer(std::as_bytes(std::span(data.vertices)), std::format("Mesh {} vertices", meshIndex));
-    mesh.indexBuffer =
-        gl::createStaticBuffer(std::as_bytes(std::span(data.indices)), std::format("Mesh {} indices", meshIndex));
-    mesh.indexCount = static_cast<GLsizei>(data.indices.size());
-    m_impl->bufferBytes += data.vertices.size() * sizeof(Vertex) + data.indices.size() * sizeof(uint32_t);
-
-    GLuint vertexArray = 0;
-    glCreateVertexArrays(1, &vertexArray);
-    mesh.vertexArray = gl::GLVertexArray(vertexArray);
-    gl::setObjectLabel(GL_VERTEX_ARRAY, vertexArray, std::format("Mesh {}", meshIndex));
-
-    constexpr GLuint kBindingIndex = 0;
-    glVertexArrayVertexBuffer(vertexArray, kBindingIndex, mesh.vertexBuffer.id(), 0, sizeof(Vertex));
-    glVertexArrayElementBuffer(vertexArray, mesh.indexBuffer.id());
-    addVertexAttribute(vertexArray, shader_bindings::kAttribPosition, 3, offsetof(Vertex, position), kBindingIndex);
-    addVertexAttribute(vertexArray, shader_bindings::kAttribNormal, 3, offsetof(Vertex, normal), kBindingIndex);
-    addVertexAttribute(vertexArray, shader_bindings::kAttribUv, 2, offsetof(Vertex, uv), kBindingIndex);
-    addVertexAttribute(vertexArray, shader_bindings::kAttribColor, 4, offsetof(Vertex, color), kBindingIndex);
-
-    m_impl->meshes.push_back(std::move(mesh));
+    m_impl->meshes.push_back(uploadMesh(data, meshIndex));
+    m_impl->bufferBytes += m_impl->meshes.back().bytes;
     return MeshHandle{meshIndex};
 }
 
-Result<TextureHandle> Renderer::createTexture(const TextureData& data)
+Result<void> Renderer::updateMesh(MeshHandle mesh, const MeshData& data)
 {
-    const auto maxSize = static_cast<uint32_t>(m_impl->maxTextureSize);
-    if (data.width == 0 || data.height == 0 || data.width > maxSize || data.height > maxSize)
+    if (!mesh.isValid() || mesh.index >= m_impl->meshes.size())
     {
-        return makeError(ErrorCode::InvalidArgument, "Texture size {}x{} must be between 1 and {} on each side",
-                         data.width, data.height, maxSize);
+        return makeError(ErrorCode::InvalidArgument, "Mesh {} does not exist", mesh.index);
     }
-    const std::size_t expectedBytes = static_cast<std::size_t>(data.width) * data.height * 4;
-    if (data.pixels.size() != expectedBytes)
+    if (Result<void> valid = validateMesh(data); !valid)
     {
-        return makeError(ErrorCode::InvalidArgument, "Texture {}x{} needs {} bytes of RGBA8 pixels but has {}",
-                         data.width, data.height, expectedBytes, data.pixels.size());
+        return valid;
     }
+    GLMesh& slot = m_impl->meshes[mesh.index];
+    m_impl->bufferBytes -= slot.bytes;
+    slot = uploadMesh(data, mesh.index);
+    m_impl->bufferBytes += slot.bytes;
+    return {};
+}
 
-    const TextureHandle handle{static_cast<uint32_t>(m_impl->textures.size())};
-    m_impl->textures.push_back(uploadTexture(data, std::format("Texture {}", handle.index)));
-    m_impl->textureBytes += uploadedTextureBytes(data);
-    gl::GLTexture preview;
+namespace
+{
+
+// `data` must already be validated.
+GLTextureSlot uploadTextureSlot(const TextureData& data, uint32_t textureIndex)
+{
+    GLTextureSlot slot{.texture = uploadTexture(data, std::format("Texture {}", textureIndex)),
+                       .bytes = uploadedTextureBytes(data)};
     if (data.srgb)
     {
         // Views need a name that was never bound, so glGenTextures rather than glCreateTextures.
         GLuint view = 0;
         glGenTextures(1, &view);
-        glTextureView(view, GL_TEXTURE_2D, m_impl->textures.back().id(), GL_RGBA8, 0,
-                      static_cast<GLuint>(mipLevelCount(data)), 0, 1);
-        preview = gl::GLTexture(view);
-        gl::setObjectLabel(GL_TEXTURE, view, std::format("Texture {} preview", handle.index));
+        glTextureView(view, GL_TEXTURE_2D, slot.texture.id(), GL_RGBA8, 0, static_cast<GLuint>(mipLevelCount(data)), 0,
+                      1);
+        slot.preview = gl::GLTexture(view);
+        gl::setObjectLabel(GL_TEXTURE, view, std::format("Texture {} preview", textureIndex));
     }
-    m_impl->previewViews.push_back(std::move(preview));
+    return slot;
+}
+
+} // namespace
+
+Result<TextureHandle> Renderer::createTexture(const TextureData& data)
+{
+    if (Result<void> valid = validateTexture(data, static_cast<uint32_t>(m_impl->maxTextureSize)); !valid)
+    {
+        return std::unexpected(valid.error());
+    }
+    const TextureHandle handle{static_cast<uint32_t>(m_impl->textures.size())};
+    m_impl->textures.push_back(uploadTextureSlot(data, handle.index));
+    m_impl->textureBytes += m_impl->textures.back().bytes;
     return handle;
+}
+
+Result<void> Renderer::updateTexture(TextureHandle texture, const TextureData& data)
+{
+    if (!texture.isValid() || texture.index >= m_impl->textures.size())
+    {
+        return makeError(ErrorCode::InvalidArgument, "Texture {} does not exist", texture.index);
+    }
+    if (Result<void> valid = validateTexture(data, static_cast<uint32_t>(m_impl->maxTextureSize)); !valid)
+    {
+        return valid;
+    }
+    GLTextureSlot& slot = m_impl->textures[texture.index];
+    m_impl->textureBytes -= slot.bytes;
+    slot = uploadTextureSlot(data, texture.index);
+    m_impl->textureBytes += slot.bytes;
+    return {};
 }
 
 uint64_t Renderer::previewTexture(TextureHandle texture) const
@@ -1071,31 +1145,63 @@ uint64_t Renderer::previewTexture(TextureHandle texture) const
     {
         return 0;
     }
-    const gl::GLTexture& view = m_impl->previewViews[texture.index];
-    return view ? view.id() : m_impl->textures[texture.index].id();
+    const GLTextureSlot& slot = m_impl->textures[texture.index];
+    return slot.preview ? slot.preview.id() : slot.texture.id();
 }
 
-Result<MaterialHandle> Renderer::createMaterial(const MaterialDesc& desc)
+namespace
 {
-    if (!desc.shader.isValid() || desc.shader.index >= m_impl->shaders.size())
+
+Result<void> validateMaterial(const MaterialDesc& desc, std::size_t shaderCount, std::size_t textureCount)
+{
+    if (!desc.shader.isValid() || desc.shader.index >= shaderCount)
     {
         return makeError(ErrorCode::InvalidArgument, "Material needs a shader loaded by this renderer");
     }
-    if (desc.baseColorTexture.isValid() && desc.baseColorTexture.index >= m_impl->textures.size())
+    if (desc.baseColorTexture.isValid() && desc.baseColorTexture.index >= textureCount)
     {
         return makeError(ErrorCode::InvalidArgument, "Material base colour texture {} does not exist",
                          desc.baseColorTexture.index);
     }
+    return {};
+}
 
-    const MaterialHandle handle{static_cast<uint32_t>(m_impl->materials.size())};
+GLMaterial uploadMaterial(const MaterialDesc& desc, uint32_t materialIndex)
+{
     const MaterialUniforms uniforms{desc.baseColor};
-    m_impl->materials.push_back(GLMaterial{
+    return GLMaterial{
         .desc = desc,
         .uniforms = gl::createStaticBuffer(std::as_bytes(std::span(&uniforms, 1)),
-                                           std::format("Material {} uniforms", handle.index)),
-    });
+                                           std::format("Material {} uniforms", materialIndex)),
+    };
+}
+
+} // namespace
+
+Result<MaterialHandle> Renderer::createMaterial(const MaterialDesc& desc)
+{
+    if (Result<void> valid = validateMaterial(desc, m_impl->shaders.size(), m_impl->textures.size()); !valid)
+    {
+        return std::unexpected(valid.error());
+    }
+    const MaterialHandle handle{static_cast<uint32_t>(m_impl->materials.size())};
+    m_impl->materials.push_back(uploadMaterial(desc, handle.index));
     m_impl->bufferBytes += sizeof(MaterialUniforms);
     return handle;
+}
+
+Result<void> Renderer::updateMaterial(MaterialHandle material, const MaterialDesc& desc)
+{
+    if (!material.isValid() || material.index >= m_impl->materials.size())
+    {
+        return makeError(ErrorCode::InvalidArgument, "Material {} does not exist", material.index);
+    }
+    if (Result<void> valid = validateMaterial(desc, m_impl->shaders.size(), m_impl->textures.size()); !valid)
+    {
+        return valid;
+    }
+    m_impl->materials[material.index] = uploadMaterial(desc, material.index);
+    return {};
 }
 
 void Renderer::render(const FrameView& frame)

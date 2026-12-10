@@ -4,11 +4,13 @@
 //  Author:      Marcel Ratajewski
 //  Date:        2026-12-09
 //  File:        Engine/Assets/AssetDatabase.cpp
-//  Description: Scanning a project's Assets folder, .meta handling, problem reports and importing.
+//  Description: Scanning a project's Assets folder, .meta handling, problem reports, importing, and importing again
+//               when sources, settings or dependencies change.
 // =====================================================================================================================
 
 #include "Engine/Assets/AssetDatabase.h"
 
+#include "Engine/Assets/BuiltinResources.h"
 #include "Engine/Assets/ImporterRegistry.h"
 #include "Engine/Assets/ResourceRegistry.h"
 #include "Engine/Core/FileSystem.h"
@@ -71,27 +73,94 @@ void warnAboutSettings(const AssetMeta& meta, const IAssetImporter& importer, st
 void AssetDatabase::refresh(const std::filesystem::path& projectRoot, const ImporterRegistry& importers)
 {
     m_root = projectRoot;
-    m_assets.clear();
-    m_problems.clear();
-
-    const std::filesystem::path folder = projectRoot / kAssetsFolder;
+    m_hashes.clear();
+    m_reportedProblems.clear();
+    scan(importers);
     std::error_code error;
-    if (!std::filesystem::is_directory(folder, error))
-    {
-        return;
-    }
+    m_files = listFiles(error);
+}
 
-    std::vector<std::filesystem::path> sources;
-    std::vector<std::filesystem::path> metas;
+AssetDatabase::FileStamp AssetDatabase::stampOf(const std::filesystem::path& path)
+{
+    std::error_code error;
+    FileStamp stamp{.writeTime = std::filesystem::last_write_time(path, error)};
+    if (error)
+    {
+        return {};
+    }
+    stamp.size = std::filesystem::file_size(path, error);
+    if (error)
+    {
+        return {};
+    }
+    stamp.exists = true;
+    return stamp;
+}
+
+AssetDatabase::FileListing AssetDatabase::listFiles(std::error_code& error) const
+{
+    FileListing files;
+    const std::filesystem::path folder = m_root / kAssetsFolder;
+    if (m_root.empty() || !std::filesystem::is_directory(folder, error))
+    {
+        error.clear();
+        return files;
+    }
     for (auto entry = std::filesystem::recursive_directory_iterator(
              folder, std::filesystem::directory_options::skip_permission_denied, error);
          !error && entry != std::filesystem::recursive_directory_iterator(); entry.increment(error))
     {
-        if (!entry->is_regular_file(error))
+        std::error_code entryError;
+        if (!entry->is_regular_file(entryError))
         {
             continue;
         }
-        const std::filesystem::path& path = entry->path();
+        FileStamp stamp{.writeTime = entry->last_write_time(entryError)};
+        stamp.size = entry->file_size(entryError);
+        stamp.exists = !entryError;
+        files.emplace(entry->path(), stamp);
+    }
+    return files;
+}
+
+bool AssetDatabase::dependenciesChanged() const
+{
+    return std::ranges::any_of(m_imported,
+                               [](const auto& entry)
+                               {
+                                   return std::ranges::any_of(
+                                       entry.second.dependencies, [](const auto& dependency)
+                                       { return stampOf(dependency.first) != dependency.second; });
+                               });
+}
+
+std::string AssetDatabase::relativePath(const std::filesystem::path& path) const
+{
+    const std::filesystem::path relative = path.lexically_relative(m_root);
+    if (relative.empty() || *relative.begin() == "..")
+    {
+        return pathToUtf8(path);
+    }
+    const std::u8string text = relative.generic_u8string();
+    return std::string(text.begin(), text.end());
+}
+
+void AssetDatabase::scan(const ImporterRegistry& importers)
+{
+    m_assets.clear();
+    m_problems.clear();
+
+    std::error_code error;
+    const FileListing files = listFiles(error);
+    if (error)
+    {
+        RM_LOG_WARN("Assets", "Could not read every folder in {}: {}", pathToUtf8(m_root / kAssetsFolder),
+                    error.message());
+    }
+    std::vector<std::filesystem::path> sources;
+    std::vector<std::filesystem::path> metas;
+    for (const auto& [path, stamp] : files)
+    {
         if (path.extension() == kAssetMetaExtension)
         {
             metas.push_back(path);
@@ -101,18 +170,6 @@ void AssetDatabase::refresh(const std::filesystem::path& projectRoot, const Impo
             sources.push_back(path);
         }
     }
-    if (error)
-    {
-        RM_LOG_WARN("Assets", "Could not read every folder in {}: {}", pathToUtf8(folder), error.message());
-    }
-    std::ranges::sort(sources);
-    std::ranges::sort(metas);
-
-    const auto relative = [&projectRoot](const std::filesystem::path& path)
-    {
-        const std::u8string text = path.lexically_relative(projectRoot).generic_u8string();
-        return std::string(text.begin(), text.end());
-    };
 
     for (const std::filesystem::path& meta : metas)
     {
@@ -120,21 +177,23 @@ void AssetDatabase::refresh(const std::filesystem::path& projectRoot, const Impo
         source.replace_extension();
         if (!std::filesystem::exists(source, error))
         {
-            addProblem(AssetProblemKind::MissingSource, relative(meta),
-                       std::format("its asset {} is missing (moved or deleted outside the editor?)", relative(source)));
+            addProblem(
+                AssetProblemKind::MissingSource, relativePath(meta),
+                std::format("its asset {} is missing (moved or deleted outside the editor?)", relativePath(source)));
         }
     }
 
+    std::map<std::filesystem::path, std::pair<FileStamp, uint64_t>> hashes;
     std::unordered_map<Guid, std::string> pathsById;
     std::unordered_map<uint64_t, std::string> pathsByHash;
     for (const std::filesystem::path& source : sources)
     {
-        const std::string path = relative(source);
+        const std::string path = relativePath(source);
         const IAssetImporter& importer = *importers.findByExtension(pathToUtf8(source.extension()));
         const std::filesystem::path metaPath = metaPathFor(source);
 
         AssetMeta meta;
-        if (std::filesystem::exists(metaPath, error))
+        if (files.contains(metaPath))
         {
             Result<AssetMeta> loaded = loadAssetMeta(metaPath);
             if (!loaded)
@@ -178,13 +237,23 @@ void AssetDatabase::refresh(const std::filesystem::path& projectRoot, const Impo
                                    other->second));
             continue;
         }
-        const Result<std::string> bytes = readTextFile(source);
-        if (!bytes)
+        const FileStamp stamp = files.at(source);
+        uint64_t hash = 0;
+        if (const auto cached = m_hashes.find(source); cached != m_hashes.end() && cached->second.first == stamp)
         {
-            addProblem(AssetProblemKind::ImportFailed, path, bytes.error().message);
-            continue;
+            hash = cached->second.second;
         }
-        const uint64_t hash = hashBytes(*bytes);
+        else
+        {
+            const Result<std::string> bytes = readTextFile(source);
+            if (!bytes)
+            {
+                addProblem(AssetProblemKind::ImportFailed, path, bytes.error().message);
+                continue;
+            }
+            hash = hashBytes(*bytes);
+        }
+        hashes.emplace(source, std::make_pair(stamp, hash));
         if (const auto other = pathsByHash.find(hash); other != pathsByHash.end())
         {
             addProblem(AssetProblemKind::DuplicateContent, path, std::format("it is a copy of {}", other->second));
@@ -197,6 +266,7 @@ void AssetDatabase::refresh(const std::filesystem::path& projectRoot, const Impo
         m_assets.push_back(AssetRecord{
             .id = meta.id, .path = path, .type = importer.type(), .meta = std::move(meta), .contentHash = hash});
     }
+    m_hashes = std::move(hashes);
 }
 
 uint32_t AssetDatabase::importAll(const ImporterRegistry& importers, Renderer& renderer, ResourceRegistry& resources)
@@ -204,23 +274,114 @@ uint32_t AssetDatabase::importAll(const ImporterRegistry& importers, Renderer& r
     uint32_t imported = 0;
     for (AssetRecord& asset : m_assets)
     {
-        const IAssetImporter* importer = importers.find(asset.meta.importer);
-        if (importer == nullptr)
-        {
-            addProblem(AssetProblemKind::ImportFailed, asset.path,
-                       std::format("there is no {} importer", asset.meta.importer));
-            continue;
-        }
-        if (const Result<void> result = importAsset(asset, *importer, renderer, resources); !result)
-        {
-            addProblem(AssetProblemKind::ImportFailed, asset.path, result.error().message);
-            continue;
-        }
-        ++imported;
+        imported += importOne(asset, importers, renderer, resources) ? 1 : 0;
     }
     RM_LOG_INFO("Assets", "Imported {} of {} assets from {}", imported, m_assets.size(),
                 pathToUtf8(m_root / kAssetsFolder));
+    std::error_code error;
+    m_files = listFiles(error);
     return imported;
+}
+
+std::vector<Guid> AssetDatabase::update(const ImporterRegistry& importers, Renderer& renderer,
+                                        ResourceRegistry& resources)
+{
+    std::vector<Guid> changed;
+    std::error_code error;
+    const FileListing files = m_root.empty() ? FileListing{} : listFiles(error);
+    if (m_root.empty() || (files == m_files && !dependenciesChanged()))
+    {
+        return changed;
+    }
+    const bool filesAdded =
+        std::ranges::any_of(files, [this](const auto& file) { return !m_files.contains(file.first); });
+
+    m_reportedProblems = std::move(m_problems);
+    scan(importers);
+    std::vector<Guid> removed;
+    for (const auto& [id, state] : m_imported)
+    {
+        if (find(id) == nullptr)
+        {
+            removed.push_back(id);
+        }
+    }
+    for (const Guid& id : removed)
+    {
+        RM_LOG_INFO("Assets", "Removed {}", m_imported.at(id).path);
+        forget(id, resources);
+        changed.push_back(id);
+    }
+    for (AssetRecord& asset : m_assets)
+    {
+        const IAssetImporter* importer = importers.find(asset.meta.importer);
+        if (importer != nullptr && !needsImport(asset, *importer, filesAdded))
+        {
+            if (const ImportState& state = m_imported.at(asset.id); state.failed)
+            {
+                addProblem(AssetProblemKind::ImportFailed, asset.path, state.failure);
+            }
+            continue;
+        }
+        const bool before = m_imported.contains(asset.id) && m_imported.at(asset.id).hasVersion;
+        if (importOne(asset, importers, renderer, resources))
+        {
+            RM_LOG_INFO("Assets", "{} {}", before ? "Imported again:" : "Imported", asset.path);
+            changed.push_back(asset.id);
+        }
+    }
+    m_files = listFiles(error);
+    return changed;
+}
+
+bool AssetDatabase::needsImport(const AssetRecord& asset, const IAssetImporter& importer, bool filesAdded) const
+{
+    const auto found = m_imported.find(asset.id);
+    if (found == m_imported.end())
+    {
+        return true;
+    }
+    const ImportState& state = found->second;
+    // A failed import may have needed a file that was missing, so a new file is a reason to try again.
+    if ((state.failed && filesAdded) || state.contentHash != asset.contentHash || state.meta != asset.meta ||
+        asset.meta.importerVersion != importer.version())
+    {
+        return true;
+    }
+    return std::ranges::any_of(state.dependencies,
+                               [](const auto& dependency) { return stampOf(dependency.first) != dependency.second; });
+}
+
+bool AssetDatabase::importOne(AssetRecord& asset, const ImporterRegistry& importers, Renderer& renderer,
+                              ResourceRegistry& resources)
+{
+    const IAssetImporter* importer = importers.find(asset.meta.importer);
+    if (importer == nullptr)
+    {
+        addProblem(AssetProblemKind::ImportFailed, asset.path,
+                   std::format("there is no {} importer", asset.meta.importer));
+        return false;
+    }
+    const Result<void> result = importAsset(asset, *importer, renderer, resources);
+    if (result)
+    {
+        return true;
+    }
+    // Tried again when the file, its .meta file or a file it used changes, or a file is added. The stamps are taken
+    // again so a dependency that is still missing does not count as a change.
+    ImportState& state = m_imported[asset.id];
+    state.path = asset.path;
+    state.contentHash = asset.contentHash;
+    state.meta = asset.meta;
+    state.failed = true;
+    for (auto& [path, stamp] : state.dependencies)
+    {
+        stamp = stampOf(path);
+    }
+    state.failure = state.hasVersion ? std::format("{}; its previous import stays in use", result.error().message)
+                                     : result.error().message;
+    addProblem(AssetProblemKind::ImportFailed, asset.path, state.failure);
+    return false;
 }
 
 Result<void> AssetDatabase::importAsset(AssetRecord& asset, const IAssetImporter& importer, Renderer& renderer,
@@ -233,51 +394,67 @@ Result<void> AssetDatabase::importAsset(AssetRecord& asset, const IAssetImporter
     }
     const ImportedAsset& imported = *result;
 
+    const auto previousState = m_imported.find(asset.id);
+    const std::vector<Guid> noParts;
+    const std::vector<Guid>& previousParts = previousState != m_imported.end() ? previousState->second.parts : noParts;
+    const auto wasPart = [&previousParts](const Guid& id) { return std::ranges::contains(previousParts, id); };
+
     // GUIDs first: the asset's own for the empty key, the .meta file's (or new ones) for the parts.
-    bool newParts = false;
+    AssetMeta meta = asset.meta;
     std::unordered_map<std::string, Guid> ids;
     const auto idFor = [&](const std::string& key) -> Result<Guid>
     {
         Guid id = asset.id;
         if (!key.empty())
         {
-            if (const auto known = asset.meta.subAssets.find(key); known != asset.meta.subAssets.end())
+            if (const auto known = meta.subAssets.find(key); known != meta.subAssets.end())
             {
                 id = known->second;
             }
             else
             {
                 id = Guid::generate();
-                asset.meta.subAssets.emplace(key, id);
-                newParts = true;
+                meta.subAssets.emplace(key, id);
             }
         }
         if (!ids.emplace(key, id).second)
         {
             return makeError(ErrorCode::Internal, "the importer produced the part \"{}\" twice", key);
         }
-        if (resources.findMesh(id).isValid() || resources.findMaterial(id).isValid() ||
-            resources.findTexture(id).isValid())
+        if (!wasPart(id) && (resources.findMesh(id).isValid() || resources.findMaterial(id).isValid() ||
+                             resources.findTexture(id).isValid()))
         {
             return makeError(ErrorCode::InvalidArgument, "the GUID {} of \"{}\" is already used by another resource",
                              id.toString(), key.empty() ? asset.path : key);
         }
         return id;
     };
-
-    // Upload everything before registering anything, so a failure registers nothing.
-    std::vector<std::pair<Guid, TextureHandle>> textures;
-    for (const ImportedTexture& texture : imported.textures)
+    const auto idsFor = [&idFor](const auto& parts) -> Result<std::vector<Guid>>
     {
-        const Result<Guid> id = idFor(texture.key);
-        Result<TextureHandle> handle = id ? renderer.createTexture(texture.data) : std::unexpected(id.error());
-        if (!handle)
+        std::vector<Guid> result;
+        for (const auto& part : parts)
         {
-            return std::unexpected(handle.error());
+            const Result<Guid> id = idFor(part.key);
+            if (!id)
+            {
+                return std::unexpected(id.error());
+            }
+            result.push_back(*id);
         }
-        textures.emplace_back(*id, *handle);
+        return result;
+    };
+    Result<std::vector<Guid>> textureIdsResult = idsFor(imported.textures);
+    Result<std::vector<Guid>> materialIdsResult =
+        textureIdsResult ? idsFor(imported.materials) : std::unexpected(textureIdsResult.error());
+    Result<std::vector<Guid>> meshIdsResult =
+        materialIdsResult ? idsFor(imported.meshes) : std::unexpected(materialIdsResult.error());
+    if (!meshIdsResult)
+    {
+        return std::unexpected(meshIdsResult.error());
     }
-    std::vector<std::pair<Guid, MaterialHandle>> materials;
+    const std::vector<Guid>& textureIds = *textureIdsResult;
+    const std::vector<Guid>& materialIds = *materialIdsResult;
+    const std::vector<Guid>& meshIds = *meshIdsResult;
     if (!imported.materials.empty() && !m_materialShader.isValid())
     {
         Result<ShaderHandle> shader = renderer.loadShader("Lit/Standard");
@@ -287,49 +464,96 @@ Result<void> AssetDatabase::importAsset(AssetRecord& asset, const IAssetImporter
         }
         m_materialShader = *shader;
     }
-    for (const ImportedMaterial& material : imported.materials)
+
+    // Parts imported before are updated behind their handles, so everything that holds one shows the new version;
+    // new parts are created. Nothing is registered until every upload succeeded.
+    std::vector<TextureHandle> textures;
+    for (std::size_t index = 0; index < imported.textures.size(); ++index)
     {
+        const TextureData& data = imported.textures[index].data;
+        const TextureHandle existing =
+            wasPart(textureIds[index]) ? resources.findTexture(textureIds[index]) : TextureHandle{};
+        Result<TextureHandle> handle =
+            existing.isValid() ? renderer.updateTexture(existing, data).transform([existing] { return existing; })
+                               : renderer.createTexture(data);
+        if (!handle)
+        {
+            return std::unexpected(handle.error());
+        }
+        textures.push_back(*handle);
+    }
+    std::vector<MaterialHandle> materials;
+    for (std::size_t index = 0; index < imported.materials.size(); ++index)
+    {
+        const ImportedMaterial& material = imported.materials[index];
         MaterialDesc desc{.shader = m_materialShader, .baseColor = material.baseColor, .cullMode = material.cullMode};
         if (material.baseColorTexture)
         {
-            desc.baseColorTexture = textures.at(*material.baseColorTexture).second;
+            desc.baseColorTexture = textures.at(*material.baseColorTexture);
         }
-        const Result<Guid> id = idFor(material.key);
-        Result<MaterialHandle> handle = id ? renderer.createMaterial(desc) : std::unexpected(id.error());
+        else if (material.missingTexture)
+        {
+            desc.baseColorTexture = resources.findTexture(builtin::kMissingTexture);
+        }
+        const MaterialHandle existing =
+            wasPart(materialIds[index]) ? resources.findMaterial(materialIds[index]) : MaterialHandle{};
+        Result<MaterialHandle> handle =
+            existing.isValid() ? renderer.updateMaterial(existing, desc).transform([existing] { return existing; })
+                               : renderer.createMaterial(desc);
         if (!handle)
         {
             return std::unexpected(handle.error());
         }
-        materials.emplace_back(*id, *handle);
+        materials.push_back(*handle);
     }
-    std::vector<std::pair<Guid, MeshHandle>> meshes;
-    for (const ImportedMesh& mesh : imported.meshes)
+    std::vector<MeshHandle> meshes;
+    for (std::size_t index = 0; index < imported.meshes.size(); ++index)
     {
-        const Result<Guid> id = idFor(mesh.key);
-        Result<MeshHandle> handle = id ? renderer.createMesh(mesh.data) : std::unexpected(id.error());
+        const MeshData& data = imported.meshes[index].data;
+        const MeshHandle existing = wasPart(meshIds[index]) ? resources.findMesh(meshIds[index]) : MeshHandle{};
+        Result<MeshHandle> handle = existing.isValid()
+                                        ? renderer.updateMesh(existing, data).transform([existing] { return existing; })
+                                        : renderer.createMesh(data);
         if (!handle)
         {
             return std::unexpected(handle.error());
         }
-        meshes.emplace_back(*id, *handle);
+        meshes.push_back(*handle);
     }
 
-    for (const auto& [id, handle] : textures)
+    ImportState state{.path = asset.path, .contentHash = asset.contentHash, .hasVersion = true};
+    for (const Guid& id : previousParts)
     {
-        [[maybe_unused]] const Result<void> added = resources.addTexture(id, handle);
-        m_registered.push_back(id);
+        if (!std::ranges::contains(textureIds, id) && !std::ranges::contains(materialIds, id) &&
+            !std::ranges::contains(meshIds, id))
+        {
+            resources.remove(id);
+        }
     }
-    for (const auto& [id, handle] : materials)
+    for (std::size_t index = 0; index < textures.size(); ++index)
     {
-        [[maybe_unused]] const Result<void> added = resources.addMaterial(id, handle);
-        m_registered.push_back(id);
+        if (!resources.findTexture(textureIds[index]).isValid())
+        {
+            [[maybe_unused]] const Result<void> added = resources.addTexture(textureIds[index], textures[index]);
+        }
+    }
+    for (std::size_t index = 0; index < materials.size(); ++index)
+    {
+        if (!resources.findMaterial(materialIds[index]).isValid())
+        {
+            [[maybe_unused]] const Result<void> added = resources.addMaterial(materialIds[index], materials[index]);
+        }
     }
     for (std::size_t index = 0; index < meshes.size(); ++index)
     {
+        // Registered again even when updated, so the registry keeps the new triangles.
+        resources.remove(meshIds[index]);
         [[maybe_unused]] const Result<void> added =
-            resources.addMesh(meshes[index].first, meshes[index].second, imported.meshes[index].data);
-        m_registered.push_back(meshes[index].first);
+            resources.addMesh(meshIds[index], meshes[index], imported.meshes[index].data);
     }
+    state.parts.insert(state.parts.end(), textureIds.begin(), textureIds.end());
+    state.parts.insert(state.parts.end(), materialIds.begin(), materialIds.end());
+    state.parts.insert(state.parts.end(), meshIds.begin(), meshIds.end());
 
     if (asset.type == AssetType::Model)
     {
@@ -341,8 +565,8 @@ Result<void> AssetDatabase::importAsset(AssetRecord& asset, const IAssetImporter
                                             .position = node.position,
                                             .rotation = node.rotation,
                                             .scale = node.scale,
-                                            .mesh = node.mesh ? meshes.at(*node.mesh).first : Guid(),
-                                            .material = node.material ? materials.at(*node.material).first : Guid()});
+                                            .mesh = node.mesh ? meshIds.at(*node.mesh) : Guid(),
+                                            .material = node.material ? materialIds.at(*node.material) : Guid()});
         }
         m_models.insert_or_assign(asset.id, std::move(model));
     }
@@ -350,32 +574,64 @@ Result<void> AssetDatabase::importAsset(AssetRecord& asset, const IAssetImporter
     {
         m_sounds.insert_or_assign(asset.id, *imported.audio);
     }
-
-    if (newParts)
+    for (const std::filesystem::path& dependency : imported.dependencies)
     {
+        const std::filesystem::path path = dependency.lexically_normal();
+        if (!std::ranges::contains(state.dependencies, path, &std::pair<std::filesystem::path, FileStamp>::first))
+        {
+            state.dependencies.emplace_back(path, stampOf(path));
+        }
+    }
+
+    meta.importerVersion = importer.version();
+    if (meta != asset.meta)
+    {
+        asset.meta = meta;
         if (const Result<void> saved = saveAssetMeta(metaPathFor(m_root / pathFromUtf8(asset.path)), asset.meta);
             !saved)
         {
             addProblem(AssetProblemKind::MetaNotSaved, asset.path,
-                       std::format("the GUIDs of its new parts could not be saved, so they change the next time the "
-                                   "project opens: {}",
+                       std::format("its .meta file could not be updated, so the GUIDs of its new parts change the "
+                                   "next time the project opens: {}",
                                    saved.error().message));
         }
     }
+    state.meta = asset.meta;
+    m_imported.insert_or_assign(asset.id, std::move(state));
     return {};
+}
+
+void AssetDatabase::forget(const Guid& asset, ResourceRegistry& resources)
+{
+    if (const auto found = m_imported.find(asset); found != m_imported.end())
+    {
+        for (const Guid& id : found->second.parts)
+        {
+            resources.remove(id);
+        }
+        m_imported.erase(found);
+    }
+    m_models.erase(asset);
+    m_sounds.erase(asset);
 }
 
 void AssetDatabase::unload(ResourceRegistry& resources)
 {
-    for (const Guid& id : m_registered)
+    for (const auto& [id, state] : m_imported)
     {
-        resources.remove(id);
+        for (const Guid& part : state.parts)
+        {
+            resources.remove(part);
+        }
     }
-    m_registered.clear();
+    m_imported.clear();
     m_models.clear();
     m_sounds.clear();
     m_assets.clear();
     m_problems.clear();
+    m_reportedProblems.clear();
+    m_files.clear();
+    m_hashes.clear();
     m_root.clear();
 }
 
@@ -389,6 +645,19 @@ const AudioInfo* AssetDatabase::findAudio(const Guid& id) const
 {
     const auto found = m_sounds.find(id);
     return found == m_sounds.end() ? nullptr : &found->second;
+}
+
+std::vector<AssetDependency> AssetDatabase::dependencies(const Guid& id) const
+{
+    std::vector<AssetDependency> result;
+    if (const auto found = m_imported.find(id); found != m_imported.end())
+    {
+        for (const auto& [path, stamp] : found->second.dependencies)
+        {
+            result.push_back(AssetDependency{.path = relativePath(path), .found = stamp.exists});
+        }
+    }
+    return result;
 }
 
 const AssetRecord* AssetDatabase::find(const Guid& id) const
@@ -405,8 +674,12 @@ const AssetRecord* AssetDatabase::findByPath(std::string_view path) const
 
 void AssetDatabase::addProblem(AssetProblemKind kind, std::string path, std::string message)
 {
-    RM_LOG_WARN("Assets", "{}: {}", path, message);
-    m_problems.push_back(AssetProblem{.kind = kind, .path = std::move(path), .message = std::move(message)});
+    AssetProblem problem{.kind = kind, .path = std::move(path), .message = std::move(message)};
+    if (!std::ranges::contains(m_reportedProblems, problem))
+    {
+        RM_LOG_WARN("Assets", "{}: {}", problem.path, problem.message);
+    }
+    m_problems.push_back(std::move(problem));
 }
 
 } // namespace rm

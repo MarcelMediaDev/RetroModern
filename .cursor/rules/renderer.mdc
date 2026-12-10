@@ -24,6 +24,7 @@ alwaysApply: false
 
 - Every GL object is owned by a move-only RAII wrapper in `Backend/OpenGL/` (`GLBuffer`, `GLTexture`, `GLProgram`, `GLFramebuffer`, `GLVertexArray`). Destructors delete the object; no manual `glDelete*` elsewhere.
 - Higher-level code holds handles into renderer-owned pools, not wrappers.
+- `updateMesh`, `updateTexture` and `updateMaterial` replace a resource's contents in its existing slot (handles never change). They share the validation and upload helpers with the matching `create*` function in `GLRenderer.cpp`, validate before touching the slot so a failure leaves the old contents, and keep the memory statistics in step. Change both paths together through those helpers.
 
 ## Shaders
 
@@ -61,7 +62,7 @@ UI and editor overlays never render into the internal-resolution target. Excepti
 
 ## Materials and diagnostics
 
-- Materials are data (`MaterialDesc`: shader + parameters + textures + render state such as `CullMode`); no per-material C++ classes. Today they are created in code with `Renderer::createMaterial`; from Phase 6 they are loaded from `.rmmat` assets that reference textures by GUID.
+- Materials are data (`MaterialDesc`: shader + parameters + textures + render state such as `CullMode`); no per-material C++ classes. They are created with `Renderer::createMaterial`, in code or by the asset database from a model's materials; `.rmmat` material assets do not exist yet.
 - Material parameters live in the per-material uniform block (`Common/Material.glsl`); textures are bound to units from `ShaderBindings.h` (`RM_TEX_*`). A material without a texture samples the built-in white texture, so shaders never branch on "has texture".
 - Diagnostic views (`DebugView`: wireframe, normals, UVs, depth, lighting-only, shadows) are renderer features, selected by `RenderSettings::debugView`. Data views go through the single `Debug/View` shader, which must use the shared lighting and shadow includes; its `Common/DebugView.glsl` values mirror `DebugView` (static_assert in the backend).
 - Every draw call goes through `countDraw()` so `RendererStats` stays exact. GPU time comes from `GLFrameTimer` (timestamps after every `RenderPass`, read back only when available, never stalling); new passes either fit an existing `RenderPass` or add one (public API change). Memory counted in stats is what the renderer allocates: account for every new GPU allocation. Expose measurements via `RendererStats`, not logs.

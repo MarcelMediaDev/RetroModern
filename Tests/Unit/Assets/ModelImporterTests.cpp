@@ -272,7 +272,13 @@ TEST_CASE("OBJ import scales positions, leaves out missing textures and rejects 
     CHECK(scaled->meshes[2].data.vertices[0].position == glm::vec3(0, 0, 2));
     CHECK(scaled->textures.empty());
     CHECK_FALSE(scaled->materials[0].baseColorTexture);
+    CHECK(scaled->materials[0].missingTexture);
+    CHECK_FALSE(scaled->materials[1].missingTexture);
     CHECK(capture.countAtLeast(rm::LogLevel::Warn) == 1);
+    // The material library and the missing texture are both dependencies.
+    REQUIRE(scaled->dependencies.size() == 2);
+    CHECK(scaled->dependencies[0] == directory.path() / "box.mtl");
+    CHECK(scaled->dependencies[1] == directory.path() / "crate.png");
 
     writeFile(directory.path() / "bad.obj", "v 0 0 0\nf 1 2 3\n");
     CHECK_FALSE(importer.import(directory.path() / "bad.obj", metaFor("obj")));
@@ -325,7 +331,22 @@ TEST_CASE("glTF files import their hierarchy, meshes, materials and textures", "
     REQUIRE(asset->textures.size() == 1);
     CHECK(asset->textures[0].key == "texture/crate");
     CHECK(asset->textures[0].data.height == 2);
+    CHECK_FALSE(asset->materials[0].missingTexture);
+    REQUIRE(asset->dependencies.size() == 2);
+    CHECK(asset->dependencies[0] == directory.path() / "triangle.bin");
+    CHECK(asset->dependencies[1] == directory.path() / "crate.png");
     CHECK(capture.countAtLeast(rm::LogLevel::Warn) == 0);
+
+    // Without its image the model still imports; the material is marked as missing its texture.
+    std::filesystem::remove(directory.path() / "crate.png");
+    const rm::Result<rm::ImportedAsset> withoutImage =
+        importer.import(directory.path() / "model.gltf", metaFor("gltf"));
+    REQUIRE(withoutImage);
+    CHECK(withoutImage->textures.empty());
+    CHECK_FALSE(withoutImage->materials[0].baseColorTexture);
+    CHECK(withoutImage->materials[0].missingTexture);
+    CHECK(withoutImage->dependencies.size() == 2);
+    CHECK(capture.countAtLeast(rm::LogLevel::Warn) == 1);
 }
 
 TEST_CASE("GLB files import every triangle primitive as a child object", "[assets]")
@@ -352,6 +373,7 @@ TEST_CASE("GLB files import every triangle primitive as a child object", "[asset
     REQUIRE(asset->materials.size() == 1);
     CHECK(asset->materials[0].baseColor == glm::vec4(0, 0, 1, 0.5f));
     CHECK(asset->materials[0].cullMode == rm::CullMode::Back);
+    CHECK(asset->dependencies.empty());
     // The point primitive and the transparent material are reported.
     CHECK(capture.countAtLeast(rm::LogLevel::Warn) == 2);
 }

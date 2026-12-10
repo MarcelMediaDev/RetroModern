@@ -56,6 +56,8 @@ struct ImportedMaterial
     glm::vec4 baseColor{1.0f}; // linear
     // Index into ImportedAsset::textures.
     std::optional<std::size_t> baseColorTexture;
+    // The file names a base colour texture that could not be read; the material shows the missing texture.
+    bool missingTexture = false;
     CullMode cullMode = CullMode::Back;
 };
 
@@ -87,6 +89,9 @@ struct ImportedAsset
     std::vector<ImportedNode> nodes;
     // The format of a sound asset; nothing is uploaded for it.
     std::optional<AudioInfo> audio;
+    // Other files the import read or looked for (material libraries, textures, buffers), including missing ones, so
+    // the asset is imported again when one of them appears, changes or disappears.
+    std::vector<std::filesystem::path> dependencies;
 };
 
 // Makes keys for the parts of an import from their names, so a part keeps its key (and GUID) when others are added or

@@ -36,11 +36,14 @@ constexpr std::array<ImportSettingInfo, 1> kSettings{ImportSettingInfo{.name = "
 class Converter
 {
 public:
-    Converter(const fastgltf::Asset& gltf, std::string sourceName, float scale)
+    Converter(const fastgltf::Asset& gltf, std::filesystem::path folder, std::string sourceName, float scale,
+              std::vector<std::filesystem::path> dependencies)
         : m_gltf(gltf)
+        , m_folder(std::move(folder))
         , m_sourceName(std::move(sourceName))
         , m_scale(scale)
     {
+        m_asset.dependencies = std::move(dependencies);
     }
 
     Result<void> convert()
@@ -260,6 +263,7 @@ private:
             if (const auto& image = m_gltf.textures[texture->textureIndex].imageIndex; image)
             {
                 imported.baseColorTexture = textureFor(*image);
+                imported.missingTexture = !imported.baseColorTexture;
             }
         }
         const std::size_t result = m_asset.materials.size();
@@ -278,12 +282,9 @@ private:
         if (imageIndex < m_gltf.images.size())
         {
             const fastgltf::Image& image = m_gltf.images[imageIndex];
-            const std::span<const std::byte> bytes = imageBytes(image);
             const std::string name = image.name.empty() ? std::format("image {}", imageIndex) : std::string(image.name);
-            Result<TextureData> decoded =
-                bytes.empty() ? makeError(ErrorCode::ParseError, "{}: its data is not in the file", name)
-                              : decodeImage(std::string_view(reinterpret_cast<const char*>(bytes.data()), bytes.size()),
-                                            name, true);
+            const Result<std::string> bytes = imageBytes(image, name);
+            Result<TextureData> decoded = bytes ? decodeImage(*bytes, name, true) : std::unexpected(bytes.error());
             if (decoded)
             {
                 result = m_asset.textures.size();
@@ -299,26 +300,42 @@ private:
         return result;
     }
 
-    std::span<const std::byte> imageBytes(const fastgltf::Image& image) const
+    Result<std::string> imageBytes(const fastgltf::Image& image, const std::string& name)
     {
+        const auto inFile = [&name](std::span<const std::byte> bytes) -> Result<std::string>
+        {
+            if (bytes.empty())
+            {
+                return makeError(ErrorCode::ParseError, "{}: its data is not in the file", name);
+            }
+            return std::string(reinterpret_cast<const char*>(bytes.data()), bytes.size());
+        };
         return std::visit(
             fastgltf::visitor{
-                [](const auto&) { return std::span<const std::byte>(); },
-                [](const fastgltf::sources::Array& array)
-                { return std::span<const std::byte>(array.bytes.data(), array.bytes.size_bytes()); },
-                [](const fastgltf::sources::Vector& vector)
-                { return std::span<const std::byte>(vector.bytes.data(), vector.bytes.size()); },
-                [this](const fastgltf::sources::BufferView& view)
+                [&](const auto&) { return inFile({}); },
+                [&](const fastgltf::sources::Array& array) { return inFile({array.bytes.data(), array.bytes.size()}); },
+                [&](const fastgltf::sources::BufferView& view)
                 {
-                    return view.bufferViewIndex < m_gltf.bufferViews.size()
-                               ? fastgltf::DefaultBufferDataAdapter{}(m_gltf, view.bufferViewIndex)
-                               : std::span<const std::byte>();
+                    return inFile(view.bufferViewIndex < m_gltf.bufferViews.size()
+                                      ? fastgltf::DefaultBufferDataAdapter{}(m_gltf, view.bufferViewIndex)
+                                      : std::span<const std::byte>());
+                },
+                [&](const fastgltf::sources::URI& uri) -> Result<std::string>
+                {
+                    if (!uri.uri->isLocalPath())
+                    {
+                        return makeError(ErrorCode::ParseError, "{}: only files next to the model are read", name);
+                    }
+                    const std::filesystem::path path = m_folder / uri.uri->fspath();
+                    m_asset.dependencies.push_back(path);
+                    return readTextFile(path);
                 },
             },
             image.data);
     }
 
     const fastgltf::Asset& m_gltf;
+    std::filesystem::path m_folder;
     std::string m_sourceName;
     float m_scale;
     ImportedAsset m_asset;
@@ -351,15 +368,47 @@ Result<ImportedAsset> GltfImporter::import(const std::filesystem::path& source, 
                          "{}: could not be read ({})", sourceName, fastgltf::getErrorMessage(data.error()));
     }
     fastgltf::Parser parser;
-    constexpr auto kOptions = fastgltf::Options::LoadExternalBuffers | fastgltf::Options::LoadExternalImages |
-                              fastgltf::Options::DecomposeNodeMatrices | fastgltf::Options::GenerateMeshIndices;
-    fastgltf::Expected<fastgltf::Asset> gltf = parser.loadGltf(data.get(), source.parent_path(), kOptions);
+    // External buffers and images are read here rather than by fastgltf, so their paths are known and a missing image
+    // leaves only its texture out.
+    constexpr auto kOptions = fastgltf::Options::DecomposeNodeMatrices | fastgltf::Options::GenerateMeshIndices;
+    const std::filesystem::path folder = source.parent_path();
+    fastgltf::Expected<fastgltf::Asset> gltf = parser.loadGltf(data.get(), folder, kOptions);
     if (gltf.error() != fastgltf::Error::None)
     {
         return makeError(ErrorCode::ParseError, "{}: not a readable glTF file ({})", sourceName,
                          fastgltf::getErrorMessage(gltf.error()));
     }
-    Converter converter(gltf.get(), sourceName, static_cast<float>(importSetting(meta.settings, "scale", 1.0)));
+    std::vector<std::filesystem::path> dependencies;
+    for (fastgltf::Buffer& buffer : gltf->buffers)
+    {
+        const auto* uri = std::get_if<fastgltf::sources::URI>(&buffer.data);
+        if (uri == nullptr)
+        {
+            continue;
+        }
+        if (!uri->uri->isLocalPath())
+        {
+            return makeError(ErrorCode::ParseError, "{}: the buffer {} is not a file next to the model", sourceName,
+                             uri->uri->string());
+        }
+        const std::filesystem::path path = folder / uri->uri->fspath();
+        dependencies.push_back(path);
+        const Result<std::string> bytes = readTextFile(path);
+        if (!bytes)
+        {
+            return makeError(bytes.error().code, "{}: the buffer {} could not be read: {}", sourceName,
+                             uri->uri->string(), bytes.error().message);
+        }
+        if (uri->fileByteOffset + buffer.byteLength > bytes->size())
+        {
+            return makeError(ErrorCode::ParseError, "{}: the buffer {} is shorter than the file says", sourceName,
+                             uri->uri->string());
+        }
+        const auto* first = reinterpret_cast<const std::byte*>(bytes->data()) + uri->fileByteOffset;
+        buffer.data = fastgltf::sources::Vector{.bytes = std::vector<std::byte>(first, first + buffer.byteLength)};
+    }
+    Converter converter(gltf.get(), folder, sourceName, static_cast<float>(importSetting(meta.settings, "scale", 1.0)),
+                        std::move(dependencies));
     if (Result<void> converted = converter.convert(); !converted)
     {
         return std::unexpected(converted.error());

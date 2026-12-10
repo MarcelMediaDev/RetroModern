@@ -9,6 +9,7 @@
 // =====================================================================================================================
 
 #include "Editor/Viewport/Picking.h"
+#include "Engine/Assets/BuiltinResources.h"
 #include "Engine/Assets/ResourceRegistry.h"
 #include "Engine/Renderer/Primitives.h"
 #include "Engine/Scene/GameObject.h"
@@ -171,6 +172,28 @@ TEST_CASE("Picking uses the world transform and skips objects that are not drawn
     CHECK(hit->object == cube.guid());
     // The cube's corner edge is at x = 3 + 2.83 along z = 0; at x = 5 the face is 0.83 m in front of it.
     CHECK(hit->distance == Approx(10.0f - (2.0f * std::sqrt(2.0f) - 2.0f)).margin(1e-3));
+}
+
+TEST_CASE("Objects drawn with the error stand-ins can be picked", "[editor][picking]")
+{
+    rm::ResourceRegistry resources = makeResources();
+    REQUIRE(resources.addMesh(rm::builtin::kErrorMesh, rm::MeshHandle{.index = 1}, rm::primitives::cube()).has_value());
+    REQUIRE(resources.addMaterial(rm::builtin::kErrorMaterial, rm::MaterialHandle{.index = 1}).has_value());
+    rm::Scene scene;
+    const rm::GameObject broken = addCube(scene, {0.0f, 0.0f, 0.0f}, kUnregisteredMaterial);
+    rm::GameObject missingMesh = scene.createGameObject("Missing Mesh");
+    missingMesh.getTransform().position = {0.0f, 5.0f, 0.0f};
+    missingMesh.addComponent<rm::MeshRendererComponent>(
+        rm::MeshRendererComponent{.mesh = rm::Guid(20, 9), .material = kMaterial});
+    scene.updateWorldTransforms();
+
+    const auto hit = editor::pickObject(scene, resources, kForwardRay);
+    REQUIRE(hit.has_value());
+    CHECK(hit->object == broken.guid());
+    const auto high = editor::pickObject(scene, resources,
+                                         editor::Ray{.origin = {0.0f, 5.0f, 10.0f}, .direction = {0.0f, 0.0f, -1.0f}});
+    REQUIRE(high.has_value());
+    CHECK(high->object == missingMesh.guid());
 }
 
 TEST_CASE("World points project into the viewport where the picking ray starts", "[editor][picking]")

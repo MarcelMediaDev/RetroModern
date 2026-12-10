@@ -22,9 +22,11 @@
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
+#include <map>
 #include <optional>
 #include <string>
 #include <string_view>
+#include <system_error>
 #include <unordered_map>
 #include <vector>
 
@@ -62,7 +64,7 @@ enum class AssetProblemKind : uint8_t
     WrongImporter,
     // A new .meta file could not be written; the asset is left out.
     MetaNotSaved,
-    // The source file could not be imported or uploaded.
+    // The source file could not be imported or uploaded. When it was imported before, that version stays in use.
     ImportFailed,
 };
 
@@ -91,6 +93,16 @@ struct AssetProblem
     // Project-relative, like AssetRecord::path.
     std::string path;
     std::string message;
+
+    bool operator==(const AssetProblem&) const = default;
+};
+
+struct AssetDependency
+{
+    // Project-relative like AssetRecord::path when inside the project, otherwise the full path.
+    std::string path;
+    // The file existed at the import.
+    bool found = false;
 };
 
 class AssetDatabase
@@ -103,11 +115,22 @@ public:
 
     // Imports every asset and registers what it produced in `resources`: a texture asset under its GUID, a model's
     // meshes, materials and textures under the GUIDs its .meta file keeps for them (new parts get new GUIDs, saved to
-    // the .meta file). Materials are drawn with "Lit/Standard". An asset is registered completely or not at all;
-    // failures are recorded as ImportFailed problems. Returns how many assets were imported.
+    // the .meta file). Materials are drawn with "Lit/Standard"; one whose texture could not be read shows
+    // builtin::kMissingTexture. An asset is registered completely or not at all; failures are recorded as
+    // ImportFailed problems. Returns how many assets were imported.
     uint32_t importAll(const ImporterRegistry& importers, Renderer& renderer, ResourceRegistry& resources);
 
-    // Removes every resource importAll() registered from `resources` and forgets the assets. The renderer resources
+    // Hot reload, for polling: when a file in the Assets folder or a file an import depends on appeared, changed or
+    // disappeared since the last call, scans again (as refresh() does) and brings the resources up to date. New assets
+    // are imported and removed ones unregistered. An asset is imported again when its contents, its .meta file or a
+    // file it depends on changed, or, after a failed import, when a file was added; its parts keep their GUIDs and
+    // renderer handles (the renderer updates their contents), new parts are added and parts the source no longer has
+    // are unregistered. When the file cannot be imported the previous version stays in use; only an upload the renderer
+    // refuses part-way (a texture larger than the GPU supports) leaves the parts before it updated. Problems already
+    // reported are not logged again. Returns the GUIDs of the assets that were imported, imported again or removed.
+    std::vector<Guid> update(const ImporterRegistry& importers, Renderer& renderer, ResourceRegistry& resources);
+
+    // Removes every resource the database registered from `resources` and forgets the assets. The renderer resources
     // stay allocated, because the renderer cannot free them yet.
     void unload(ResourceRegistry& resources);
 
@@ -119,16 +142,58 @@ public:
     [[nodiscard]] const ModelDescription* findModel(const Guid& id) const;
     // The format of an imported sound asset, or null.
     [[nodiscard]] const AudioInfo* findAudio(const Guid& id) const;
+    // The other files the asset's last import read or looked for (see ImportedAsset::dependencies).
+    [[nodiscard]] std::vector<AssetDependency> dependencies(const Guid& id) const;
 
 private:
+    struct FileStamp
+    {
+        std::filesystem::file_time_type writeTime{};
+        uintmax_t size = 0;
+        bool exists = false;
+
+        bool operator==(const FileStamp&) const = default;
+    };
+    using FileListing = std::map<std::filesystem::path, FileStamp>;
+
+    // What the last import attempt of an asset was made from, and what the last successful one registered.
+    struct ImportState
+    {
+        std::string path;
+        uint64_t contentHash = 0;
+        AssetMeta meta;
+        std::vector<std::pair<std::filesystem::path, FileStamp>> dependencies;
+        std::vector<Guid> parts;
+        // An import succeeded; `parts` and `dependencies` are from the last one that did.
+        bool hasVersion = false;
+        bool failed = false;
+        // The ImportFailed problem of the last attempt, reported again while the asset is not tried again.
+        std::string failure;
+    };
+
+    [[nodiscard]] static FileStamp stampOf(const std::filesystem::path& path);
+    [[nodiscard]] FileListing listFiles(std::error_code& error) const;
+    [[nodiscard]] bool dependenciesChanged() const;
+    void scan(const ImporterRegistry& importers);
+    [[nodiscard]] bool needsImport(const AssetRecord& asset, const IAssetImporter& importer, bool filesAdded) const;
+    bool importOne(AssetRecord& asset, const ImporterRegistry& importers, Renderer& renderer,
+                   ResourceRegistry& resources);
     Result<void> importAsset(AssetRecord& asset, const IAssetImporter& importer, Renderer& renderer,
                              ResourceRegistry& resources);
+    void forget(const Guid& asset, ResourceRegistry& resources);
     void addProblem(AssetProblemKind kind, std::string path, std::string message);
+    [[nodiscard]] std::string relativePath(const std::filesystem::path& path) const;
 
     std::filesystem::path m_root;
     std::vector<AssetRecord> m_assets;
     std::vector<AssetProblem> m_problems;
-    std::vector<Guid> m_registered;
+    // The problems of the scan before, so update() logs only new ones.
+    std::vector<AssetProblem> m_reportedProblems;
+    // The Assets folder as of the last scan or import, to see whether anything changed.
+    FileListing m_files;
+    // Content hashes by file, valid while the file's stamp is unchanged.
+    std::map<std::filesystem::path, std::pair<FileStamp, uint64_t>> m_hashes;
+    std::unordered_map<Guid, ImportState> m_imported;
     std::unordered_map<Guid, ModelDescription> m_models;
     std::unordered_map<Guid, AudioInfo> m_sounds;
     ShaderHandle m_materialShader;

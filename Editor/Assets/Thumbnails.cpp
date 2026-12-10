@@ -117,7 +117,8 @@ void ThumbnailCache::renderNext(Renderer& renderer, const AssetDatabase& assets,
         const ModelDraws draws = model != nullptr ? modelDraws(*model, resources) : ModelDraws{};
         if (draws.draws.empty())
         {
-            continue; // Nothing to show; the browser keeps its placeholder.
+            entry.rendered = false; // Nothing to show; the browser shows its placeholder.
+            continue;
         }
         RenderSettings settings = modernLowPolyPreset();
         settings.shadows.reset();
@@ -132,6 +133,14 @@ void ThumbnailCache::renderNext(Renderer& renderer, const AssetDatabase& assets,
         renderer.render(frame);
         entry.rendered = true;
         return;
+    }
+}
+
+void ThumbnailCache::invalidate(const Guid& model)
+{
+    if (m_entries.contains(model) && !std::ranges::contains(m_requested, model))
+    {
+        m_requested.push_back(model);
     }
 }
 

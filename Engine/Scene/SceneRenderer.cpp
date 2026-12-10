@@ -9,6 +9,7 @@
 
 #include "Engine/Scene/SceneRenderer.h"
 
+#include "Engine/Assets/BuiltinResources.h"
 #include "Engine/Assets/ResourceRegistry.h"
 #include "Engine/Core/Log.h"
 #include "Engine/Scene/Components.h"
@@ -43,6 +44,37 @@ glm::quat worldRotation(const glm::mat4& world)
 }
 
 } // namespace
+
+std::optional<DrawnResources> drawnResources(const MeshRendererComponent& meshRenderer,
+                                             const ResourceRegistry& resources)
+{
+    if (!meshRenderer.mesh.isValid())
+    {
+        return std::nullopt;
+    }
+    DrawnResources drawn{.meshId = meshRenderer.mesh, .mesh = resources.findMesh(meshRenderer.mesh)};
+    if (drawn.mesh.isValid())
+    {
+        const Guid& material = meshRenderer.material.isValid() ? meshRenderer.material : builtin::kDefaultMaterial;
+        drawn.material = resources.findMaterial(material);
+    }
+    else
+    {
+        drawn.meshId = builtin::kErrorMesh;
+        drawn.mesh = resources.findMesh(builtin::kErrorMesh);
+        drawn.substituted = true;
+    }
+    if (!drawn.material.isValid())
+    {
+        drawn.material = resources.findMaterial(builtin::kErrorMaterial);
+        drawn.substituted = true;
+    }
+    if (!drawn.mesh.isValid() || !drawn.material.isValid())
+    {
+        return std::nullopt;
+    }
+    return drawn;
+}
 
 bool SceneRenderer::buildFrame(Scene& scene, const ResourceRegistry& resources, FrameView& frame)
 {
@@ -94,16 +126,18 @@ void SceneRenderer::collect(Scene& scene, const ResourceRegistry& resources, Fra
 
         if (const auto* meshRenderer = registry.try_get<MeshRendererComponent>(entity))
         {
-            const MeshHandle mesh = resources.findMesh(meshRenderer->mesh);
-            const MaterialHandle material = resources.findMaterial(meshRenderer->material);
-            if (mesh.isValid() && material.isValid())
+            const std::optional<DrawnResources> drawn = drawnResources(*meshRenderer, resources);
+            if (drawn)
             {
-                m_draws.push_back(DrawItem{mesh, material, world});
+                m_draws.push_back(DrawItem{drawn->mesh, drawn->material, world});
             }
-            else if (reportedMissing.insert(id).second)
+            const bool missing = drawn ? drawn->substituted : meshRenderer->mesh.isValid();
+            if (missing && reportedMissing.insert(id).second)
             {
-                RM_LOG_WARN("Scene", "Object '{}' is not drawn: its {} is not registered",
-                            registry.get<MetadataComponent>(entity).name, mesh.isValid() ? "material" : "mesh");
+                const char* what = resources.findMesh(meshRenderer->mesh).isValid() ? "material" : "mesh";
+                RM_LOG_WARN("Scene", "Object '{}' {}: its {} is not registered",
+                            registry.get<MetadataComponent>(entity).name,
+                            drawn ? "is drawn with the error stand-in" : "is not drawn", what);
             }
         }
         if (const auto* light = registry.try_get<LightComponent>(entity))

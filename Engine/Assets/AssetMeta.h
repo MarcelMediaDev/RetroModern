@@ -37,6 +37,8 @@ struct AssetMeta
     // Assets made from parts of the source (a model's meshes and materials) under a key the importer chooses, so they
     // keep their GUIDs when the source is imported again.
     std::map<std::string, Guid, std::less<>> subAssets;
+
+    bool operator==(const AssetMeta&) const = default;
 };
 
 } // namespace rm
