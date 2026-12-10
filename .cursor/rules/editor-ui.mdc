@@ -6,7 +6,7 @@ alwaysApply: false
 
 # Editor
 
-## Implemented so far (Phase 5 slices 1–4)
+## Implemented so far (Phase 5 slices 1–5)
 
 - `Editor/UI/ImGuiLayer` owns the ImGui context and the vcpkg-built SDL3/OpenGL3 backends; it receives SDL events through `Platform::setEventHook` and draws in `Application::onRenderOverlay()`. Do not call ImGui outside `beginFrame()`/`endFrame()`.
 - `Editor/UI/Theme` holds `EditorTheme` tokens (`defaultTheme()`, `applyTheme()`); add a token there instead of a literal in a panel.
@@ -14,7 +14,8 @@ alwaysApply: false
 - `Editor/Panels/EditorPanel.h` (`IEditorPanel`: `id()`, `displayName()`, `fillsWindow()`, `onImGui()`, open state; no icon or `onUpdate()` yet) and `PanelRegistry` (`emplace<Panel>(...)`, `find`, `draw`, `drawMenuItems`). Panels draw only their content; the registry owns `Begin`/`End`.
 - The scene is rendered with `FrameOutput::Texture` at the size `ViewportPanel` reports; the viewport shows `Renderer::outputTexture()` with flipped V. Editor logic without UI code (e.g. `Editor/Viewport/EditorCamera`) is compiled into `rm_tests` and unit tested.
 - Panels receive the `EditorContext` (`Editor/Application/EditorContext.h`: scene, resources, `ComponentRegistry`, `CommandHistory`, `Selection`, `EditorCamera`, render settings) by reference; editor-only state goes there, not into engine types. The selection is a GUID; always look it up with `Scene::findByGuid` and handle a missing object.
-- Picking (`Editor/Viewport/Picking`) tests rays against the CPU triangles kept by `ResourceRegistry`; never read meshes back from the GPU.
+- Picking (`Editor/Viewport/Picking`) tests rays against the CPU triangles kept by `ResourceRegistry`; never read meshes back from the GPU. Overlays that line up with the picture use `viewportImageRect` (the image inside black bars).
+- Gizmos: ImGuizmo is used only in `ViewportPanel` (include `<imgui.h>` before `<ImGuizmo.h>`, `ImGuizmo::BeginFrame()` after `ImGuiLayer::beginFrame()`), with a conventional `glm::perspectiveRH_NO` projection, never the renderer's reverse-Z one. Results go through `applyGizmo()` and a `SetPropertiesCommand` per changed frame, merged between `endEdit()` calls at drag start and end.
 - `Editor/Commands`: `ICommand` (`name`, `execute` = redo, `undo`, `mergeWith`), `CommandHistory` (`execute`, `endEdit`, `undo`, `redo`, 500 steps) and `SceneCommands.h` (`SetPropertiesCommand`, `CreateObjectsCommand`, `DeleteObjectCommand`, `ComponentCommand`). Object subtrees are kept as `serializeObjects()` text. Call `history.endEdit()` when a continuous interaction starts and ends.
 - `Editor/Panels/InspectorPanel` draws every registered component of the selection from its `PropertyInfo` (one widget per `PropertyType`, exhaustive switch) and validates with `TypeInfo::check()` before running a `SetPropertiesCommand`.
 - Not yet existing (described below as the target design): `Editor/UI/Widgets`, `ui::helpTooltip`, workspaces, `InspectorDrawerRegistry`, curve/object/script reference properties, the scene dirty flag. Until `ui::helpTooltip` exists, use `ImGui::SetItemTooltip` for tooltips.

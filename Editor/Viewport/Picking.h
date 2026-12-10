@@ -37,6 +37,17 @@ struct Ray
     glm::vec3 direction{0.0f, 0.0f, -1.0f}; // unit length
 };
 
+// The part of a viewport `width` x `height` pixels (origin top-left, y down) the image covers when drawn with
+// `settings`, inside any black bars, and the image's aspect ratio. Empty when nothing is drawn.
+struct ImageRect
+{
+    glm::vec2 topLeft{0.0f};
+    glm::vec2 size{0.0f};
+    float aspectRatio = 1.0f;
+};
+[[nodiscard]] std::optional<ImageRect> viewportImageRect(const RenderSettings& settings, uint32_t width,
+                                                         uint32_t height);
+
 // Where a point of a viewport `width` x `height` pixels (origin top-left, y down) falls in the image the renderer
 // draws there with `settings` (which may leave black bars): normalised device coordinates (x right, y up, -1..1) and
 // the image's aspect ratio. Empty when the point is on a bar or outside the viewport.

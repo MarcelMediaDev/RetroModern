@@ -51,6 +51,8 @@ All notable changes to RetroModern are documented here. The format follows [Keep
 - Editor hierarchy panel and selection: click objects in the viewport or hierarchy to select them (outlined in the viewport), F or double-click to frame the selection, and a **Create** menu for empty objects, folders, primitives, lights and cameras.
 - Editor undo and redo (**Edit → Undo**, Ctrl+Z; **Redo**, Ctrl+Y or Ctrl+Shift+Z) for every scene change, with drags and typing undone in one step, and **Edit → Delete** (Del) for the selected object.
 - Editor inspector: the selected object's components with an editor for every property (checkboxes, drag fields, colours, rotations in degrees, text, drop-downs), generated from the component metadata. Changes that break a component's rules are refused with the reason shown. Components can be added and removed.
+- Editor gizmos: move, rotate and scale the selected object in the viewport (toolbar or W/E/R), with world or local axes (X) and snapping (toolbar or hold Ctrl; steps set by right-clicking Snap). Each drag is one undo step.
+- `TransformComponent::setLocalMatrix`, the inverse of `localMatrix()`. Reparenting now keeps an object's negative scale axes where possible instead of always mirroring along X.
 - Copying objects between or within scenes: `serializeObjects` and `deserializeObjects` (rm.scene text without an environment; objects keep their GUIDs and parents).
 - `GameObject::siblingIndex` and `setSiblingIndex` to read and change an object's place among its siblings.
 - `ResourceRegistry::addMesh` now takes the mesh data and keeps its triangles (`findMeshGeometry`) for picking. **Breaking:** callers pass the `MeshData` as a third argument.

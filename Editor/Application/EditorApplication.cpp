@@ -19,6 +19,9 @@
 
 #include <imgui.h>
 
+// ImGuizmo.h needs imgui.h first.
+#include <ImGuizmo.h>
+
 #include <memory>
 #include <span>
 #include <string>
@@ -66,8 +69,7 @@ Result<void> EditorApplication::onInit()
     platform().setEventHook([this](const void* nativeEvent) { m_ui.processEvent(nativeEvent); });
     m_panels.emplace<HierarchyPanel>(m_context);
     m_viewport = &m_panels.emplace<ViewportPanel>(renderer(), m_context);
-    m_panels.emplace<InspectorPanel>(m_context);
-    return {};
+    m_panels.emplace<InspectorPanel>(m_context);    return {};
 }
 
 void EditorApplication::onShutdown()
@@ -91,6 +93,7 @@ void EditorApplication::onRender(FrameView& frame)
 void EditorApplication::onRenderOverlay()
 {
     m_ui.beginFrame();
+    ImGuizmo::BeginFrame();
     handleShortcuts();
     drawMainMenu();
     m_dockspace.draw();

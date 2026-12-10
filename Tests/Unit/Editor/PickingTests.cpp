@@ -79,6 +79,23 @@ TEST_CASE("Viewport points map into the image and miss on the black bars", "[edi
     CHECK_FALSE(editor::viewportToImage(fullWindow, 800, 400, {900.0f, 10.0f}).has_value());
 }
 
+TEST_CASE("The image rectangle leaves out the black bars", "[editor][picking]")
+{
+    const auto full = editor::viewportImageRect(rm::RenderSettings{}, 800, 400);
+    REQUIRE(full.has_value());
+    CHECK(full->topLeft == glm::vec2(0.0f));
+    CHECK(full->size == glm::vec2(800.0f, 400.0f));
+
+    // Bars above and below a 2:1 image in a 400 x 400 viewport.
+    const auto wide = editor::viewportImageRect(rm::RenderSettings{.aspectRatio = 2.0f}, 400, 400);
+    REQUIRE(wide.has_value());
+    CHECK(wide->topLeft == glm::vec2(0.0f, 100.0f));
+    CHECK(wide->size == glm::vec2(400.0f, 200.0f));
+    CHECK(wide->aspectRatio == Approx(2.0f));
+
+    CHECK_FALSE(editor::viewportImageRect(rm::RenderSettings{}, 0, 400).has_value());
+}
+
 TEST_CASE("Camera rays go through the image point", "[editor][picking]")
 {
     rm::Camera camera;

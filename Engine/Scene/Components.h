@@ -43,6 +43,9 @@ struct TransformComponent
     glm::vec3 scale{1.0f};
 
     [[nodiscard]] glm::mat4 localMatrix() const;
+    // Sets the values so localMatrix() gives `matrix` (which must have no shear). Scale axes that are negative now stay
+    // negative when the matrix allows it; otherwise a mirrored matrix gives a negative scale.x.
+    void setLocalMatrix(const glm::mat4& matrix);
 };
 
 // Managed by Scene and GameObject; change it through GameObject::setParent(), not directly.

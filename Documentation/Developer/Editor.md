@@ -1,6 +1,6 @@
 # Editor
 
-This page explains how the editor (`RetroModernEditor`) is built, for contributors. Phase 5 builds it in slices (see `ROADMAP.md`); this page describes what exists so far: the Dear ImGui interface, theme and dock area, the panel registry, the scene viewport with its camera, the hierarchy and selection, undo and redo, and the inspector.
+This page explains how the editor (`RetroModernEditor`) is built, for contributors. Phase 5 builds it in slices (see `ROADMAP.md`); this page describes what exists so far: the Dear ImGui interface, theme and dock area, the panel registry, the scene viewport with its camera and gizmos, the hierarchy and selection, undo and redo, and the inspector.
 
 ## Overview
 
@@ -14,6 +14,7 @@ The editor is an `rm::Application` like the runtime (see [ApplicationAndInput.md
 | `IEditorPanel`, `PanelRegistry` | `Editor/Panels/` | One dockable window per panel; the registry draws the open ones and lists them in the View menu. |
 | `ViewportPanel` | `Editor/Panels/ViewportPanel.h` | Shows the rendered scene and steers the editor camera. |
 | `EditorCamera` | `Editor/Viewport/EditorCamera.h` | Fly, orbit, pan, dolly and focus maths; no UI code, unit tested. |
+| Gizmo | `Editor/Viewport/Gizmo.h` | Gizmo settings (operation, world/local, snapping) and turning a gizmo result into a transform; drawn with ImGuizmo by the viewport. |
 | Picking | `Editor/Viewport/Picking.h` | Rays through the viewport image, ray–triangle tests, nearest object under the mouse, projection of world points. |
 | `HierarchyPanel` | `Editor/Panels/HierarchyPanel.h` | The scene's objects as a tree; selects and frames objects. |
 | `Selection` | `Editor/Scene/Selection.h` | The selected object's GUID. |
@@ -63,6 +64,9 @@ The viewport shows the scene through the editor camera, which is independent of 
 | Mouse wheel | Move towards or away from that point |
 | Left click | Select the object under the pointer; clicking empty space or the sky clears the selection |
 | F | Frame the selected object (also double-click it in the hierarchy) |
+| W / E / R | Gizmo: move, rotate, scale (not while flying) |
+| X | Gizmo axes: switch between world and local |
+| Ctrl while dragging the gizmo | Snap to the steps |
 
 The camera keeps a pivot point a set distance in front of it: orbiting circles the pivot, panning moves the pivot with the mouse, and the wheel changes the distance (0.1 m to 10 km). Flying moves the pivot along with the camera. Looking up or down stops just short of vertical. Once a drag has started in the viewport it continues when the pointer leaves it, until the button is released. Framing keeps the view direction and moves the camera so the object's bounding sphere fills the view's height.
 
@@ -71,6 +75,14 @@ The camera keeps a pivot point a set distance in front of it: orbiting circles t
 One object can be selected at a time (`EditorContext::selection`, stored as a GUID). The hierarchy highlights it and the viewport outlines the bounding box of its mesh in the accent colour.
 
 Clicking in the viewport casts a ray from the editor camera through the pointer (`viewportToImage` then `cameraRay`; points on the black bars of a fixed aspect ratio hit nothing) and tests it against the triangles of every active object whose mesh and material are registered, which are the objects the scene renderer draws. `ResourceRegistry` keeps a copy of every mesh's positions and indices for this. Each object's box is tested first, so only objects the ray passes near cost a triangle test. Triangles count from both sides. Objects without a mesh (lights, cameras, empty objects, folders) cannot be clicked in the viewport; select them in the hierarchy.
+
+## Gizmos
+
+The selected object (unless it is a folder, which has no transform) gets an [ImGuizmo](https://github.com/CedricGuillemet/ImGuizmo) gizmo in the viewport. The toolbar at the viewport's top left chooses **Move**, **Rotate** or **Scale**, **World** or **Local** axes (scaling always uses the object's own axes) and **Snap**; right-click Snap to set the steps (0.5 m, 15°, 0.1 by default). The settings are `EditorContext::gizmo` (`GizmoSettings`) and are not saved yet.
+
+How a drag becomes one undo step: ImGuizmo edits a copy of the object's world matrix. Each frame it changes, `applyGizmo()` turns it into a local transform under the parent's world matrix and takes over only what the operation changes (position, rotation or scale), so the other values keep their exact numbers. The viewport runs a `SetPropertiesCommand` with all three Transform properties; the history merges them, and the viewport calls `endEdit()` when the drag starts and ends. Undo names the step "Change Transform".
+
+ImGuizmo gets its own conventional OpenGL projection with the camera's field of view, near and far planes and the image's aspect ratio, because the renderer's reverse-Z projection does not suit it, and its rectangle is the image inside any black bars (`viewportImageRect`). `ImGuizmo::BeginFrame()` runs after `ImGuiLayer::beginFrame()`. While the camera is being steered, or Alt is held for orbiting, the gizmo ignores the mouse; clicks on the gizmo never change the selection.
 
 ## Hierarchy
 
@@ -143,7 +155,8 @@ ImGui saves the layout and window positions to `Settings/EditorLayout.ini` next 
 
 ## Not yet available
 
-- Console, gizmos and play mode (later Phase 5 slices). The showcase scene is not animated while editing; animation returns with play mode.
+- Console and play mode (later Phase 5 slices).
+- Gizmos for several objects at once, pivot choice (centre or origin), saving gizmo settings. The showcase scene is not animated while editing; animation returns with play mode.
 - Selecting several objects; dragging or renaming objects in the hierarchy (rename in the inspector).
 - Choosing meshes and materials in the inspector (Phase 6 asset browser), colours brighter than 1.0 (use the light's intensity), editing the scene environment.
 - Undo history across scene loads, and marking the scene as changed (there is no scene saving in the editor yet).

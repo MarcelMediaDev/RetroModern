@@ -5,7 +5,8 @@
 //  Date:        2026-12-09
 //  File:        Editor/Panels/ViewportPanel.h
 //  Description: The scene viewport: shows the renderer's output texture, steers the editor camera with the mouse
-//               and keyboard while the pointer is over it, selects objects by clicking and outlines the selection.
+//               and keyboard while the pointer is over it, selects objects by clicking, outlines the selection and
+//               moves, rotates and scales it with a gizmo.
 // =====================================================================================================================
 
 #pragma once
@@ -53,10 +54,15 @@ private:
     void navigate(bool hovered, float viewportHeight);
     void selectAt(const glm::vec2& point);
     void drawSelectionBox(const glm::vec2& topLeft);
+    // Returns true while the gizmo is under the mouse or being dragged, so clicks go to it.
+    bool drawGizmo(const glm::vec2& topLeft);
+    void drawToolbar(const glm::vec2& topLeft);
+    void handleGizmoKeys();
 
     const Renderer& m_renderer;
     EditorContext& m_context;
     Navigation m_navigation = Navigation::None;
+    bool m_gizmoDragging = false;
     uint32_t m_width = 0;
     uint32_t m_height = 0;
     int m_drawnInFrame = -1;

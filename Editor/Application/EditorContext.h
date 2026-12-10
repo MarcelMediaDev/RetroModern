@@ -5,7 +5,8 @@
 //  Date:        2026-12-09
 //  File:        Editor/Application/EditorContext.h
 //  Description: The editor's shared state that panels work on: the edited scene, its resources and component
-//               metadata, the undo history, the selection, the viewport camera and the render settings.
+//               metadata, the undo history, the selection, the viewport camera, the gizmo settings and the render
+//               settings.
 // =====================================================================================================================
 
 #pragma once
@@ -13,6 +14,7 @@
 #include "Editor/Commands/CommandHistory.h"
 #include "Editor/Scene/Selection.h"
 #include "Editor/Viewport/EditorCamera.h"
+#include "Editor/Viewport/Gizmo.h"
 #include "Engine/Assets/ResourceRegistry.h"
 #include "Engine/Renderer/RenderPresets.h"
 #include "Engine/Renderer/RenderTypes.h"
@@ -36,6 +38,7 @@ struct EditorContext
     CommandHistory history;
     Selection selection;
     EditorCamera camera;
+    GizmoSettings gizmo;
     RenderSettings renderSettings = modernLowPolyPreset();
 };
 

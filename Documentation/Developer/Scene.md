@@ -27,7 +27,7 @@ child.setParent(parent);
 |---|---|
 | `IdComponent` | The object's GUID, a 128-bit identifier that never changes and is unique in the scene. |
 | `MetadataComponent` | `name` and `active`. Inactive objects, and everything below them, are skipped by scene systems. `isActiveInHierarchy()` tells whether the object and all its parents are active. |
-| `TransformComponent` | `position`, `rotation` (a quaternion) and `scale`, relative to the parent. Folders do not have one. |
+| `TransformComponent` | `position`, `rotation` (a quaternion) and `scale`, relative to the parent. `localMatrix()` combines them; `setLocalMatrix()` splits a matrix without shear back into them, keeping negative scale axes where it can. Folders do not have one. |
 | `HierarchyComponent` | The parent's GUID and the ordered list of children. The scene manages it; change it with `setParent()`. |
 | `WorldTransformComponent` | Runtime only: the world matrix as of the last `Scene::updateWorldTransforms()`. |
 

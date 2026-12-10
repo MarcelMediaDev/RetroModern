@@ -10,17 +10,26 @@
 #include "Editor/Panels/ViewportPanel.h"
 
 #include "Editor/Application/EditorContext.h"
+#include "Editor/Commands/SceneCommands.h"
 #include "Editor/UI/Dockspace.h"
 #include "Editor/UI/Theme.h"
+#include "Editor/Viewport/Gizmo.h"
 #include "Editor/Viewport/Picking.h"
 #include "Engine/Renderer/Renderer.h"
 #include "Engine/Scene/GameObject.h"
 
+#include <glm/gtc/matrix_transform.hpp>
+#include <glm/gtc/type_ptr.hpp>
 #include <imgui.h>
+
+// ImGuizmo.h needs imgui.h first.
+#include <ImGuizmo.h>
 
 #include <algorithm>
 #include <array>
+#include <memory>
 #include <optional>
+#include <vector>
 
 namespace rm::editor
 {
@@ -67,20 +76,28 @@ void ViewportPanel::onImGui()
                                              ImVec2(0.0f, 1.0f), ImVec2(1.0f, 0.0f));
     }
     drawSelectionBox({topLeft.x, topLeft.y});
+    const bool gizmoHasMouse = drawGizmo({topLeft.x, topLeft.y});
+    // Submitted before the input button, so the toolbar gets the clicks on it.
+    drawToolbar({topLeft.x, topLeft.y});
 
     // Takes the mouse buttons, so dragging in the viewport never moves the window.
+    ImGui::SetCursorScreenPos(topLeft);
     ImGui::InvisibleButton("##ViewportInput", area,
                            ImGuiButtonFlags_MouseButtonLeft | ImGuiButtonFlags_MouseButtonRight |
                                ImGuiButtonFlags_MouseButtonMiddle);
     const bool hovered = ImGui::IsItemHovered();
     const ImGuiIO& io = ImGui::GetIO();
-    if (ImGui::IsItemClicked(ImGuiMouseButton_Left) && !io.KeyAlt)
+    if (ImGui::IsItemClicked(ImGuiMouseButton_Left) && !io.KeyAlt && !gizmoHasMouse)
     {
         selectAt({io.MousePos.x - topLeft.x, io.MousePos.y - topLeft.y});
     }
-    if ((hovered || ImGui::IsWindowFocused()) && !io.WantTextInput && ImGui::IsKeyPressed(ImGuiKey_F, false))
+    if ((hovered || ImGui::IsWindowFocused()) && !io.WantTextInput)
     {
-        focusSelection(m_context);
+        if (ImGui::IsKeyPressed(ImGuiKey_F, false))
+        {
+            focusSelection(m_context);
+        }
+        handleGizmoKeys();
     }
     navigate(hovered, area.y);
 }
@@ -152,6 +169,181 @@ void ViewportPanel::drawSelectionBox(const glm::vec2& topLeft)
                 drawList.AddLine(corners[corner], corners[corner | bit], color, theme.selectionLineWidth);
             }
         }
+    }
+}
+
+bool ViewportPanel::drawGizmo(const glm::vec2& topLeft)
+{
+    GameObject object = m_context.scene.findByGuid(m_context.selection.object());
+    const std::optional<ImageRect> image = viewportImageRect(m_context.renderSettings, m_width, m_height);
+    if (!object.isValid() || object.isFolder() || !image)
+    {
+        m_gizmoDragging = false;
+        return false;
+    }
+
+    const GizmoSettings& settings = m_context.gizmo;
+    const Camera& camera = m_context.camera.camera();
+    const glm::mat4 view = camera.viewMatrix();
+    // ImGuizmo expects a conventional OpenGL projection, not the renderer's reverse-Z one.
+    const glm::mat4 projection =
+        glm::perspectiveRH_NO(camera.verticalFov, image->aspectRatio, camera.nearPlane, camera.farPlane);
+    glm::mat4 world = object.worldMatrix();
+    const GameObject parent = object.parent();
+    const glm::mat4 parentWorld = parent.isValid() ? parent.worldMatrix() : glm::mat4(1.0f);
+
+    ImGuizmo::OPERATION operation = ImGuizmo::TRANSLATE;
+    switch (settings.operation)
+    {
+    case GizmoOperation::Move:
+        operation = ImGuizmo::TRANSLATE;
+        break;
+    case GizmoOperation::Rotate:
+        operation = ImGuizmo::ROTATE;
+        break;
+    case GizmoOperation::Scale:
+        operation = ImGuizmo::SCALE;
+        break;
+    }
+    ImGuizmo::MODE mode = ImGuizmo::WORLD;
+    switch (settings.space)
+    {
+    case GizmoSpace::World:
+        mode = ImGuizmo::WORLD;
+        break;
+    case GizmoSpace::Local:
+        mode = ImGuizmo::LOCAL;
+        break;
+    }
+    const ImGuiIO& io = ImGui::GetIO();
+    const float step = snapStep(settings);
+    const std::array<float, 3> snap{step, step, step};
+    const bool snapping = settings.snap || io.KeyCtrl;
+
+    ImGuizmo::SetOrthographic(false);
+    ImGuizmo::SetDrawlist();
+    ImGuizmo::SetRect(topLeft.x + image->topLeft.x, topLeft.y + image->topLeft.y, image->size.x, image->size.y);
+    // Navigating with Alt + left mouse button must not grab the gizmo.
+    ImGuizmo::Enable(m_navigation == Navigation::None && !io.KeyAlt);
+    const bool changed = ImGuizmo::Manipulate(glm::value_ptr(view), glm::value_ptr(projection), operation, mode,
+                                              glm::value_ptr(world), nullptr, snapping ? snap.data() : nullptr);
+
+    // Every frame of a drag runs a command; they merge into one undo step between the two endEdit() calls.
+    const bool dragging = ImGuizmo::IsUsing();
+    if (dragging && !m_gizmoDragging)
+    {
+        m_context.history.endEdit();
+    }
+    if (changed)
+    {
+        const TransformComponent before = object.getTransform();
+        const TransformComponent after = applyGizmo(before, parentWorld, world, settings.operation);
+        m_context.history.execute(std::make_unique<SetPropertiesCommand>(
+            m_context.scene, m_context.components, object.guid(), "Transform",
+            std::vector{PropertyChange{"position", before.position, after.position},
+                        PropertyChange{"rotation", before.rotation, after.rotation},
+                        PropertyChange{"scale", before.scale, after.scale}}));
+    }
+    if (!dragging && m_gizmoDragging)
+    {
+        m_context.history.endEdit();
+    }
+    m_gizmoDragging = dragging;
+    return dragging || ImGuizmo::IsOver();
+}
+
+namespace
+{
+
+bool toolbarButton(const char* label, bool active, const char* tooltip)
+{
+    const EditorTheme& theme = defaultTheme();
+    if (active)
+    {
+        ImGui::PushStyleColor(ImGuiCol_Button, theme.colors.accent);
+        ImGui::PushStyleColor(ImGuiCol_ButtonHovered, theme.colors.accentHover);
+    }
+    const bool pressed = ImGui::Button(label);
+    if (active)
+    {
+        ImGui::PopStyleColor(2);
+    }
+    ImGui::SetItemTooltip("%s", tooltip);
+    return pressed;
+}
+
+} // namespace
+
+void ViewportPanel::drawToolbar(const glm::vec2& topLeft)
+{
+    GizmoSettings& settings = m_context.gizmo;
+    const ImVec2 padding = defaultTheme().windowPadding;
+    ImGui::SetCursorScreenPos(ImVec2(topLeft.x + padding.x, topLeft.y + padding.y));
+    if (toolbarButton("Move", settings.operation == GizmoOperation::Move, "Move the selected object (W)."))
+    {
+        settings.operation = GizmoOperation::Move;
+    }
+    ImGui::SameLine();
+    if (toolbarButton("Rotate", settings.operation == GizmoOperation::Rotate, "Rotate the selected object (E)."))
+    {
+        settings.operation = GizmoOperation::Rotate;
+    }
+    ImGui::SameLine();
+    if (toolbarButton("Scale", settings.operation == GizmoOperation::Scale, "Scale the selected object (R)."))
+    {
+        settings.operation = GizmoOperation::Scale;
+    }
+    ImGui::SameLine(0.0f, padding.x * 2.0f);
+    const bool local = settings.space == GizmoSpace::Local;
+    if (toolbarButton(local ? "Local" : "World", false,
+                      "Whether the gizmo's axes follow the world or the object's own rotation (X). Scaling always "
+                      "uses the object's axes."))
+    {
+        settings.space = local ? GizmoSpace::World : GizmoSpace::Local;
+    }
+    ImGui::SameLine(0.0f, padding.x * 2.0f);
+    if (toolbarButton("Snap", settings.snap,
+                      "Move, rotate and scale in fixed steps. Hold Ctrl to snap while this is "
+                      "off. Right-click to set the steps."))
+    {
+        settings.snap = !settings.snap;
+    }
+    if (ImGui::BeginPopupContextItem("snap steps"))
+    {
+        ImGui::SetNextItemWidth(ImGui::GetFontSize() * 6.0f);
+        ImGui::DragFloat("Move (m)", &settings.moveStep, 0.01f, 0.001f, 1000.0f, "%.3f", ImGuiSliderFlags_AlwaysClamp);
+        ImGui::SetNextItemWidth(ImGui::GetFontSize() * 6.0f);
+        ImGui::DragFloat("Rotate (degrees)", &settings.rotateStepDegrees, 0.5f, 0.1f, 180.0f, "%.1f",
+                         ImGuiSliderFlags_AlwaysClamp);
+        ImGui::SetNextItemWidth(ImGui::GetFontSize() * 6.0f);
+        ImGui::DragFloat("Scale", &settings.scaleStep, 0.01f, 0.001f, 100.0f, "%.3f", ImGuiSliderFlags_AlwaysClamp);
+        ImGui::EndPopup();
+    }
+}
+
+void ViewportPanel::handleGizmoKeys()
+{
+    // W and E also fly the camera while the right mouse button is held.
+    if (m_navigation != Navigation::None || ImGui::IsMouseDown(ImGuiMouseButton_Right) || m_gizmoDragging)
+    {
+        return;
+    }
+    GizmoSettings& settings = m_context.gizmo;
+    if (ImGui::IsKeyPressed(ImGuiKey_W, false))
+    {
+        settings.operation = GizmoOperation::Move;
+    }
+    if (ImGui::IsKeyPressed(ImGuiKey_E, false))
+    {
+        settings.operation = GizmoOperation::Rotate;
+    }
+    if (ImGui::IsKeyPressed(ImGuiKey_R, false))
+    {
+        settings.operation = GizmoOperation::Scale;
+    }
+    if (ImGui::IsKeyPressed(ImGuiKey_X, false))
+    {
+        settings.space = settings.space == GizmoSpace::World ? GizmoSpace::Local : GizmoSpace::World;
     }
 }
 

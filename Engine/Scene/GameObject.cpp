@@ -18,32 +18,6 @@
 namespace rm
 {
 
-namespace
-{
-
-// The inverse of TransformComponent::localMatrix() for matrices without shear.
-void setFromMatrix(TransformComponent& transform, const glm::mat4& matrix)
-{
-    glm::vec3 axes[3] = {glm::vec3(matrix[0]), glm::vec3(matrix[1]), glm::vec3(matrix[2])};
-    glm::vec3 scale{glm::length(axes[0]), glm::length(axes[1]), glm::length(axes[2])};
-    if (glm::dot(glm::cross(axes[0], axes[1]), axes[2]) < 0.0f)
-    {
-        scale.x = -scale.x; // a mirrored matrix: keep a proper rotation and flip one axis
-    }
-    for (int axis = 0; axis < 3; ++axis)
-    {
-        if (scale[axis] != 0.0f)
-        {
-            axes[axis] /= scale[axis];
-        }
-    }
-    transform.position = glm::vec3(matrix[3]);
-    transform.rotation = glm::normalize(glm::quat_cast(glm::mat3(axes[0], axes[1], axes[2])));
-    transform.scale = scale;
-}
-
-} // namespace
-
 bool GameObject::isActiveInHierarchy() const
 {
     for (GameObject object = *this; object.isValid(); object = object.parent())
@@ -112,7 +86,7 @@ bool GameObject::setParent(GameObject newParent, bool keepWorldTransform)
         if (TransformComponent* transform = tryGetComponent<TransformComponent>())
         {
             const glm::mat4 parentWorld = newParent.isValid() ? newParent.worldMatrix() : glm::mat4(1.0f);
-            setFromMatrix(*transform, glm::inverse(parentWorld) * world);
+            transform->setLocalMatrix(glm::inverse(parentWorld) * world);
         }
     }
     return true;

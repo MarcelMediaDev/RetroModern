@@ -4,8 +4,7 @@
 #  Author:      Marcel Ratajewski
 #  Date:        2026-12-09
 #  File:        Editor/CMakeLists.txt
-#  Description: Builds RetroModernEditor.exe. Editor UI libraries (Dear ImGui, ImGuizmo) are linked here from
-#               Phase 5 onwards.
+#  Description: Builds RetroModernEditor.exe with the editor UI libraries (Dear ImGui, ImGuizmo).
 # ======================================================================================================================
 
 add_executable(RetroModernEditor)
@@ -34,6 +33,8 @@ target_sources(RetroModernEditor PRIVATE
     Scene/Selection.h
     Viewport/EditorCamera.h
     Viewport/EditorCamera.cpp
+    Viewport/Gizmo.h
+    Viewport/Gizmo.cpp
     Viewport/Picking.h
     Viewport/Picking.cpp
     UI/Dockspace.h
@@ -45,4 +46,4 @@ target_sources(RetroModernEditor PRIVATE
 
 rm_configure_executable(RetroModernEditor)
 
-target_link_libraries(RetroModernEditor PRIVATE RetroModern::Engine imgui::imgui)
+target_link_libraries(RetroModernEditor PRIVATE RetroModern::Engine imgui::imgui imguizmo::imguizmo)

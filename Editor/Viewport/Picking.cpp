@@ -64,8 +64,7 @@ bool hitsBox(const Ray& ray, const glm::vec3& boxMin, const glm::vec3& boxMax, f
 
 } // namespace
 
-std::optional<ImagePoint> viewportToImage(const RenderSettings& settings, uint32_t width, uint32_t height,
-                                          const glm::vec2& point)
+std::optional<ImageRect> viewportImageRect(const RenderSettings& settings, uint32_t width, uint32_t height)
 {
     if (width == 0 || height == 0)
     {
@@ -73,18 +72,36 @@ std::optional<ImagePoint> viewportToImage(const RenderSettings& settings, uint32
     }
     const UpscaleLayout layout = computeUpscaleLayout(settings, width, height);
     const PixelRect& image = layout.output;
+    if (image.width == 0 || image.height == 0)
+    {
+        return std::nullopt;
+    }
     // The layout's rectangle starts at the bottom-left.
-    const float x = point.x - static_cast<float>(image.x);
-    const float y = static_cast<float>(height) - point.y - static_cast<float>(image.y);
-    const auto imageWidth = static_cast<float>(image.width);
-    const auto imageHeight = static_cast<float>(image.height);
-    if (image.width == 0 || image.height == 0 || x < 0.0f || y < 0.0f || x > imageWidth || y > imageHeight)
+    return ImageRect{
+        .topLeft = {static_cast<float>(image.x),
+                    static_cast<float>(height) - static_cast<float>(image.y + image.height)},
+        .size = {static_cast<float>(image.width), static_cast<float>(image.height)},
+        .aspectRatio = static_cast<float>(layout.internalWidth) / static_cast<float>(layout.internalHeight),
+    };
+}
+
+std::optional<ImagePoint> viewportToImage(const RenderSettings& settings, uint32_t width, uint32_t height,
+                                          const glm::vec2& point)
+{
+    const std::optional<ImageRect> image = viewportImageRect(settings, width, height);
+    if (!image)
+    {
+        return std::nullopt;
+    }
+    const float x = point.x - image->topLeft.x;
+    const float y = image->topLeft.y + image->size.y - point.y; // up from the image's bottom
+    if (x < 0.0f || y < 0.0f || x > image->size.x || y > image->size.y)
     {
         return std::nullopt;
     }
     return ImagePoint{
-        .ndc = {x / imageWidth * 2.0f - 1.0f, y / imageHeight * 2.0f - 1.0f},
-        .aspectRatio = static_cast<float>(layout.internalWidth) / static_cast<float>(layout.internalHeight),
+        .ndc = {x / image->size.x * 2.0f - 1.0f, y / image->size.y * 2.0f - 1.0f},
+        .aspectRatio = image->aspectRatio,
     };
 }
 
