@@ -12,6 +12,7 @@
 #include <glm/geometric.hpp>
 
 #include <algorithm>
+#include <cctype>
 #include <format>
 
 namespace rm
@@ -25,6 +26,8 @@ std::string_view toString(AssetType type)
         return "Texture";
     case AssetType::Model:
         return "Model";
+    case AssetType::Audio:
+        return "Audio";
     }
     return "Unknown";
 }
@@ -38,6 +41,14 @@ std::string PartKeys::make(std::string_view kind, std::string_view name, std::si
     }
     m_used.push_back(key);
     return key;
+}
+
+std::string asciiLowercase(std::string_view text)
+{
+    std::string result(text);
+    std::ranges::transform(result, result.begin(), [](char character)
+                           { return static_cast<char>(std::tolower(static_cast<unsigned char>(character))); });
+    return result;
 }
 
 MeshData withFlatNormals(const MeshData& mesh)

@@ -117,6 +117,8 @@ public:
     [[nodiscard]] const AssetRecord* findByPath(std::string_view path) const;
     // The objects of an imported model asset, or null.
     [[nodiscard]] const ModelDescription* findModel(const Guid& id) const;
+    // The format of an imported sound asset, or null.
+    [[nodiscard]] const AudioInfo* findAudio(const Guid& id) const;
 
 private:
     Result<void> importAsset(AssetRecord& asset, const IAssetImporter& importer, Renderer& renderer,
@@ -128,6 +130,7 @@ private:
     std::vector<AssetProblem> m_problems;
     std::vector<Guid> m_registered;
     std::unordered_map<Guid, ModelDescription> m_models;
+    std::unordered_map<Guid, AudioInfo> m_sounds;
     ShaderHandle m_materialShader;
 };
 

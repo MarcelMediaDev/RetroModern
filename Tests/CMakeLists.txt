@@ -15,6 +15,7 @@ add_executable(rm_tests)
 target_sources(rm_tests PRIVATE
     TestUtilities.h
     Unit/Assets/AssetDatabaseTests.cpp
+    Unit/Assets/AudioImporterTests.cpp
     Unit/Assets/ModelImporterTests.cpp
     Unit/Core/FileTests.cpp
     Unit/Core/FrameClockTests.cpp

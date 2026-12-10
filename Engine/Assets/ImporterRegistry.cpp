@@ -9,13 +9,13 @@
 
 #include "Engine/Assets/ImporterRegistry.h"
 
+#include "Engine/Assets/AudioImporter.h"
 #include "Engine/Assets/GltfImporter.h"
 #include "Engine/Assets/ObjImporter.h"
 #include "Engine/Assets/TextureImporter.h"
 #include "Engine/Core/Assert.h"
 
 #include <algorithm>
-#include <cctype>
 #include <string>
 
 namespace rm
@@ -24,17 +24,9 @@ namespace rm
 namespace
 {
 
-std::string lowercase(std::string_view text)
-{
-    std::string result(text);
-    std::ranges::transform(result, result.begin(), [](char character)
-                           { return static_cast<char>(std::tolower(static_cast<unsigned char>(character))); });
-    return result;
-}
-
 bool isValidExtension(std::string_view extension)
 {
-    return extension.size() > 1 && extension.front() == '.' && extension == lowercase(extension);
+    return extension.size() > 1 && extension.front() == '.' && extension == asciiLowercase(extension);
 }
 
 } // namespace
@@ -70,7 +62,7 @@ Result<void> ImporterRegistry::add(std::unique_ptr<IAssetImporter> importer)
 
 const IAssetImporter* ImporterRegistry::findByExtension(std::string_view extension) const
 {
-    const std::string wanted = lowercase(extension);
+    const std::string wanted = asciiLowercase(extension);
     for (const std::unique_ptr<IAssetImporter>& importer : m_importers)
     {
         if (std::ranges::contains(importer->extensions(), std::string_view(wanted)))
@@ -92,7 +84,8 @@ void registerBuiltinImporters(ImporterRegistry& registry)
     [[maybe_unused]] const Result<void> texture = registry.add(std::make_unique<TextureImporter>());
     [[maybe_unused]] const Result<void> obj = registry.add(std::make_unique<ObjImporter>());
     [[maybe_unused]] const Result<void> gltf = registry.add(std::make_unique<GltfImporter>());
-    RM_ASSERT(texture && obj && gltf, "The built-in importers must register");
+    [[maybe_unused]] const Result<void> audio = registry.add(std::make_unique<AudioImporter>());
+    RM_ASSERT(texture && obj && gltf && audio, "The built-in importers must register");
 }
 
 } // namespace rm

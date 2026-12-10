@@ -14,6 +14,8 @@ target_sources(rm_engine PRIVATE
     AssetImporter.h
     AssetImporter.cpp
     AssetMeta.h
+    AudioImporter.h
+    AudioImporter.cpp
     BuiltinResources.h
     BuiltinResources.cpp
     GltfImporter.h

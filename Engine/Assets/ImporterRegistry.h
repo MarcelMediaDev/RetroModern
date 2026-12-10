@@ -34,7 +34,7 @@ private:
     std::vector<std::unique_ptr<IAssetImporter>> m_importers;
 };
 
-// Adds the engine's importers: textures (PNG, JPEG) and models (OBJ, glTF, GLB).
+// Adds the engine's importers: textures (PNG, JPEG), models (OBJ, glTF, GLB) and sounds (WAV, OGG).
 void registerBuiltinImporters(ImporterRegistry& registry);
 
 } // namespace rm

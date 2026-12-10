@@ -1,6 +1,6 @@
 # Assets
 
-This page explains how a project's asset files (images and models, and in a later Phase 6 slice sounds) become resources the renderer can use, for contributors. It describes what exists so far: the importer registry, `.meta` sidecar files, the asset database, the PNG/JPEG texture importer and the OBJ and glTF/GLB model importers.
+This page explains how a project's asset files (images, models and sounds) become resources the engine can use, for contributors. It describes what exists so far: the importer registry, `.meta` sidecar files, the asset database, the PNG/JPEG texture importer, the OBJ and glTF/GLB model importers and the WAV/OGG sound importer.
 
 ## Overview
 
@@ -15,6 +15,7 @@ An **asset** is a source file in a project's `Assets` folder that an importer ca
 | `TextureImporter` | `Engine/Assets/TextureImporter.h` | PNG and JPEG images as RGBA8 textures (stb_image). |
 | `ObjImporter` | `Engine/Assets/ObjImporter.h` | OBJ models with their MTL materials and textures (tinyobjloader). |
 | `GltfImporter` | `Engine/Assets/GltfImporter.h` | glTF and GLB models: node hierarchy, meshes, materials, textures (fastgltf). |
+| `AudioImporter` | `Engine/Assets/AudioImporter.h` | Checks WAV and OGG Vorbis sounds and reads their format, through `readAudioInfo` in `Engine/Audio/AudioDecoder.h` (miniaudio, stb_vorbis). |
 | `AssetDatabase` | `Engine/Assets/AssetDatabase.h` | Finds a project's assets, creates `.meta` files, reports problems, imports assets into the `ResourceRegistry`, keeps each model's object hierarchy. |
 | `ResourceRegistry` | `Engine/Assets/ResourceRegistry.h` | Turns GUIDs into renderer handles (meshes, materials, textures). |
 
@@ -106,6 +107,7 @@ An importer implements `IAssetImporter`: `id()` (stored in `.meta` files, never 
 | `texture` | `.png`, `.jpg`, `.jpeg` | `srgb` (default `true`): the image holds colours. Set it to `false` for data such as masks. |
 | `obj` | `.obj` | `scale` (default `1`): multiplies every position. |
 | `gltf` | `.gltf`, `.glb` | `scale` (default `1`): multiplies every position and node translation. |
+| `audio` | `.wav`, `.ogg` | None. |
 
 Images are decoded to RGBA8 with the bottom row first (stb_image, whose implementation is compiled in `TextureImporter.cpp` only).
 
@@ -113,6 +115,7 @@ Model importers return keyed parts (`ImportedAsset`: textures, materials, meshes
 
 - **OBJ**: one object per `o`/`g` group. A group with several materials becomes an object with a child per material ("Box (Red)"), each with its own mesh. Materials take the MTL diffuse colour (`Kd`) and texture (`map_Kd`, sRGB); a texture that cannot be read is left out with a warning. Other MTL properties are ignored.
 - **glTF/GLB**: the default scene's node hierarchy with each node's translation, rotation and scale (matrices are split into those). A mesh with several primitives becomes a child object per primitive ("Wheel (2)"). Vertex positions, normals, the first texture coordinates (flipped to the engine's bottom-left origin) and vertex colours are read. Materials take the base colour factor and texture, and `doubleSided` turns off back-face culling. Primitives that are not triangles are left out with a warning; transparent materials are drawn opaque with a warning. Buffers and images may be embedded, in the GLB binary chunk or in separate files.
+- **WAV/OGG**: the file is opened as the format its extension names (`.ogg` must be Vorbis; Opus is refused) and its first samples are decoded, so damaged and mislabelled files fail the import. Nothing is uploaded or played: the database keeps the format (`AudioInfo`: encoding, channels, sample rate, frame count, `durationSeconds()`), returned by `findAudio(id)` for the Asset Browser. Playback comes with the audio system (Phase 8).
 
 ## Troubleshooting
 
@@ -122,11 +125,12 @@ Model importers return keyed parts (`ImportedAsset`: textures, materials, meshes
 - **A `.meta` file cannot be read**: fix or delete it; the editor never overwrites a broken `.meta` file, because it holds the asset's GUID.
 - **"... the file contains no triangles"** or **"... a face refers to a vertex that does not exist"**: the OBJ file is empty or damaged.
 - **"... not a readable glTF file (...)"**: the JSON is invalid, or a buffer or image file it names is missing.
+- **"... not a readable OGG Vorbis file"** or **"... has no readable sound"**: the sound is damaged, empty, or in another format than its extension says (for example an Opus `.ogg` or a renamed MP3).
 - **A model part lost its references**: its key changed, for example because an object or material was renamed in the modelling tool. The renamed part gets a new GUID.
 
 ## Not yet available
 
-- Sounds (WAV, OGG) — Phase 6 slice 3.
+- Playing sounds (Phase 8); other sound formats (MP3, FLAC, Opus).
 - Skinning, animation, cameras, lights, morph targets and PBR properties other than the base colour in models.
 - The Asset Browser and choosing assets in the inspector — slice 4.
 - Reimporting when a file or its settings change, dependencies between assets, fallbacks for missing assets, hot reload — slice 5.

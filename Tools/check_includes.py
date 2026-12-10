@@ -39,7 +39,7 @@ ALLOWED_FIRST_PARTY = {
     "Editor/": ("Engine/", "Runtime/", "Editor/"),
 }
 
-# Third-party header prefix -> directories allowed to include it. Tests are exempt.
+# Third-party header prefix -> directories allowed to include it; the first matching prefix decides. Tests are exempt.
 THIRD_PARTY_OWNERS = {
     "SDL3/": ("Engine/Platform/", "Engine/Input/", "Editor/UI/Backend/"),
     "glad/": ("Engine/Renderer/Backend/OpenGL/",),
@@ -55,6 +55,8 @@ THIRD_PARTY_OWNERS = {
     "imgui": ("Editor/",),
     "ImGuizmo": ("Editor/",),
     "nlohmann/": ("Engine/Serialization/",),
+    # miniaudio decodes OGG Vorbis through stb_vorbis compiled in the same file; checked before the other stb headers.
+    "stb_vorbis": ("Engine/Audio/",),
     "stb_": ("Engine/Assets/",),
     "fastgltf/": ("Engine/Assets/",),
     "tiny_obj_loader.h": ("Engine/Assets/",),
@@ -109,8 +111,9 @@ def check_source(path: str, text: str) -> list[Violation]:
             violations.append(Violation(path, number, f"<{target}> (EnTT) is not allowed in this module"))
             continue
         for prefix, owners in THIRD_PARTY_OWNERS.items():
-            if target.startswith(prefix) and not path.startswith(owners):
-                violations.append(Violation(path, number, f"<{target}> may only be included from {', '.join(owners)}"))
+            if target.startswith(prefix):
+                if not path.startswith(owners):
+                    violations.append(Violation(path, number, f"<{target}> may only be included from {', '.join(owners)}"))
                 break
     return violations
 
@@ -147,6 +150,9 @@ def self_test() -> int:
         ("Engine/Scene/Scene.cpp", '#include "Scene.h"', 1),
         ("Tests/Dependencies/Smoke.cpp", "#include <Jolt/Jolt.h>", 0),
         ("Engine/Core/Log.cpp", "#include <vector>", 0),
+        ("Engine/Audio/AudioDecoder.cpp", "#include <stb_vorbis.c>", 0),
+        ("Engine/Assets/TextureImporter.cpp", "#include <stb_vorbis.c>", 1),
+        ("Engine/Audio/AudioDecoder.cpp", "#include <stb_image.h>", 1),
     ]
     failures = 0
     for path, line, expected in cases:

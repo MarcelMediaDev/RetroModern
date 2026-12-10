@@ -20,7 +20,7 @@ alwaysApply: false
 
 ## Audio (miniaudio)
 
-- miniaudio stays inside `Engine/Audio`. One implementation `.cpp` defines `MINIAUDIO_IMPLEMENTATION`.
+- miniaudio stays inside `Engine/Audio`. One implementation `.cpp` (`Engine/Audio/AudioDecoder.cpp`) defines `MINIAUDIO_IMPLEMENTATION` and compiles stb_vorbis, which miniaudio uses for OGG Vorbis; stb_vorbis is included nowhere else. So far the module only reads sound formats (`readAudioInfo`); playback comes in Phase 8.
 - Audio sources reference clips by asset GUID; buses (Master, Music, SFX, UI, Voice) are defined in project settings.
 
 ## Gameplay (`Runtime/`)

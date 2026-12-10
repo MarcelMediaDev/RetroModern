@@ -346,6 +346,10 @@ Result<void> AssetDatabase::importAsset(AssetRecord& asset, const IAssetImporter
         }
         m_models.insert_or_assign(asset.id, std::move(model));
     }
+    if (imported.audio)
+    {
+        m_sounds.insert_or_assign(asset.id, *imported.audio);
+    }
 
     if (newParts)
     {
@@ -369,6 +373,7 @@ void AssetDatabase::unload(ResourceRegistry& resources)
     }
     m_registered.clear();
     m_models.clear();
+    m_sounds.clear();
     m_assets.clear();
     m_problems.clear();
     m_root.clear();
@@ -378,6 +383,12 @@ const ModelDescription* AssetDatabase::findModel(const Guid& id) const
 {
     const auto found = m_models.find(id);
     return found == m_models.end() ? nullptr : &found->second;
+}
+
+const AudioInfo* AssetDatabase::findAudio(const Guid& id) const
+{
+    const auto found = m_sounds.find(id);
+    return found == m_sounds.end() ? nullptr : &found->second;
 }
 
 const AssetRecord* AssetDatabase::find(const Guid& id) const

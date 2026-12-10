@@ -6,12 +6,13 @@
 //  File:        Engine/Assets/AssetImporter.h
 //  Description: The interface every asset importer implements: which files it reads, its settings, and turning a
 //               source file into CPU data the asset database uploads (textures, materials, meshes and a model's
-//               objects), with helpers shared by importers.
+//               objects) or keeps (a sound's format), with helpers shared by importers.
 // =====================================================================================================================
 
 #pragma once
 
 #include "Engine/Assets/AssetMeta.h"
+#include "Engine/Audio/AudioDecoder.h"
 #include "Engine/Core/Result.h"
 #include "Engine/Renderer/RenderTypes.h"
 
@@ -36,6 +37,7 @@ enum class AssetType : uint8_t
 {
     Texture,
     Model,
+    Audio,
 };
 
 [[nodiscard]] std::string_view toString(AssetType type);
@@ -83,6 +85,8 @@ struct ImportedAsset
     std::vector<ImportedMaterial> materials;
     std::vector<ImportedMesh> meshes;
     std::vector<ImportedNode> nodes;
+    // The format of a sound asset; nothing is uploaded for it.
+    std::optional<AudioInfo> audio;
 };
 
 // Makes keys for the parts of an import from their names, so a part keeps its key (and GUID) when others are added or
@@ -136,6 +140,9 @@ template <typename T>
     const T* value = std::get_if<T>(&found->second);
     return value != nullptr ? *value : fallback;
 }
+
+// `text` with the ASCII letters A-Z lowered (file extensions).
+[[nodiscard]] std::string asciiLowercase(std::string_view text);
 
 // The triangles of `mesh` with three vertices each, all facing the way the triangle faces (for files without normals,
 // and the faceted low-poly look). Requires every index to be in range.
