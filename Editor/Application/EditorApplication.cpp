@@ -55,6 +55,7 @@ Result<void> EditorApplication::onInit()
         return ui;
     }
     platform().setEventHook([this](const void* nativeEvent) { m_ui.processEvent(nativeEvent); });
+    m_viewport = &m_panels.emplace<ViewportPanel>(renderer());
     return {};
 }
 
@@ -74,6 +75,11 @@ void EditorApplication::onRender(FrameView& frame)
     frame.settings = modernLowPolyPreset();
     m_sceneRenderer.buildFrame(m_scene, m_resources, frame);
     frame.grid = GridSettings{};
+    frame.camera = m_viewport->camera().camera();
+    // The viewport's size from the latest UI frame; 0 x 0 (nothing rendered) while it is closed or hidden.
+    frame.width = m_viewport->frameWidth();
+    frame.height = m_viewport->frameHeight();
+    frame.output = FrameOutput::Texture;
 }
 
 void EditorApplication::onRenderOverlay()
@@ -81,6 +87,7 @@ void EditorApplication::onRenderOverlay()
     m_ui.beginFrame();
     drawMainMenu();
     m_dockspace.draw();
+    m_panels.draw();
     m_ui.endFrame();
 }
 
@@ -100,6 +107,8 @@ void EditorApplication::drawMainMenu()
     }
     if (ImGui::BeginMenu("View"))
     {
+        m_panels.drawMenuItems();
+        ImGui::Separator();
         if (ImGui::MenuItem("Reset Layout"))
         {
             m_dockspace.resetLayout();

@@ -47,6 +47,8 @@ All notable changes to RetroModern are documented here. The format follows [Keep
 - Scene folders (`Scene::createFolder`): objects without a transform that group other objects; they sit at the root or in other folders.
 - Several scenes can be drawn together (`SceneRenderer::buildFrame` with a list of scenes); the first scene provides the sky and fog.
 - Editor interface (Dear ImGui): a themed main menu (**File → Exit**, **View → Reset Layout**) and a dock area whose layout is saved to `Settings/EditorLayout.ini`.
+- Editor viewport panel showing the scene through an editor camera: right mouse button to look around with WASD/QE to fly, Alt + left mouse button to orbit, middle mouse button to pan, wheel to move closer. Panels can be closed and reopened from the View menu.
+- Rendering into a texture: `FrameView::output = FrameOutput::Texture` and `Renderer::outputTexture()`. The renderer now sets the OpenGL state it relies on at the start of every frame.
 - Engine hooks for native libraries: `Platform::setEventHook`, `Window::nativeWindow`/`nativeGLContext` and `Application::onRenderOverlay`.
 - Prefabs (interim, until the asset database): `PrefabLibrary`, `instantiatePrefab`, `.rmprefab` files (`rm.prefab` v1). Scene files (`rm.scene` v3) store only the properties of prefab instances that differ from the prefab, so prefab changes reach instances when a scene is loaded.
 - Component metadata: `ComponentRegistry` describes every component and the sky and fog settings (names, descriptions, categories, documentation links, typed properties with limits, defaults and enum names) and can add, read, write and validate them without knowing their C++ type.

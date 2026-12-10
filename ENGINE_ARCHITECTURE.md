@@ -1,6 +1,6 @@
 # RetroModern — Engine Architecture
 
-> Status: **Phase 5 — editor foundation in progress** (Phase 4 complete; Phase 5 slice 1: ImGui integration, theme and dockspace; next: slice 2, panel registry and viewport). Sections marked *(planned)* describe approved design that is not implemented yet.
+> Status: **Phase 5 — editor foundation in progress** (Phase 4 complete; Phase 5 slices 1–2: ImGui integration, theme, dockspace, panel registry, viewport rendered into a texture, editor camera; next: slice 3, hierarchy and selection). Sections marked *(planned)* describe approved design that is not implemented yet.
 > This document describes the code as it is or as it has been approved. Update it in the same change as any structural change.
 
 ## 1. Goals
@@ -61,7 +61,7 @@ Dependencies point downward only. The runtime executable never links editor code
 | `rm_engine` | **exists** (partial) | static | Now: `Application` lifecycle, the temporary `ShowcaseScene`, scenes (`Scene`, `GameObject`, core and render components, `SceneEnvironment`, `SceneRenderer`) and the `ResourceRegistry` with built-in resources, the component registry and metadata, scene and prefab serialization (`SceneSerializer`) and the interim `PrefabLibrary`. Later: assets/resources, physics, audio, scripting, runtime UI, animation | `rm_core`, `rm_platform`, `rm_renderer`, EnTT | nlohmann/json; later: stb_image, fastgltf, tinyobjloader, Jolt, miniaudio, Lua + sol2 |
 | `rm_gameplay` | Phase 8+ | static | Player controllers, interaction, smartphone, computer, game UI | `rm_engine` | — |
 | `RetroModernRuntime` | **exists** | exe | `Runtime/Application`. Now: showcase scene. Later: loads a packaged project | `rm_engine` (`rm_gameplay` from Phase 8) | — |
-| `RetroModernEditor` | **exists** (partial) | exe | All of `Editor/`. Now: ImGui main menu and dock area (`Editor/UI`) over the showcase scene. Later: panels, gizmos, commands, play mode | `rm_engine` (`rm_gameplay` from Phase 8) | ImGui (docking, with its vcpkg-built SDL3 and OpenGL3 backends); later: ImGuizmo |
+| `RetroModernEditor` | **exists** (partial) | exe | All of `Editor/`. Now: ImGui main menu and dock area (`Editor/UI`), panel registry and viewport panel (`Editor/Panels`) showing the showcase scene through the editor camera (`Editor/Viewport`). Later: hierarchy, inspector, gizmos, commands, play mode | `rm_engine` (`rm_gameplay` from Phase 8) | ImGui (docking, with its vcpkg-built SDL3 and OpenGL3 backends); later: ImGuizmo |
 | `rm_tests` | **exists** | exe | `Tests/` (unit, dependency smoke tests; integration later) | — | Catch2, every engine lib |
 
 Targets are created in the phase that gives them real content, so no empty placeholder libraries exist. Splitting `rm_engine` further is deferred until a module needs to be built or tested independently; directory boundaries and include rules are still enforced inside it.

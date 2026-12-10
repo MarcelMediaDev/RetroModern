@@ -83,7 +83,9 @@ public:
     // When the frame requests shadows, first draws the shadow maps of the sun and the shadow-casting spot lights
     // ("Shadow/Depth" shader, loaded on first use; if it is missing, the error is logged once and shadows are off).
     // Renders the frame into the scene target (sRGB colour, 32-bit float reverse-Z depth) at the internal resolution
-    // of `frame.settings`, then scales it into the window's back buffer (black where the image does not reach). Draws
+    // of `frame.settings`, then scales it into the window's back buffer, or into the output texture when
+    // `frame.output` is Texture (black where the image does not reach). Sets the graphics state it needs at the start,
+    // so other code on the same context (the editor's UI) may change it between frames. Draws
     // use depth testing and their material's cull mode, reordered by shader, material and mesh to reduce state changes.
     // Then, when requested by the frame, the sky ("Environment/Sky") fills the background and the grid
     // ("Environment/Grid") is drawn. Both shaders load on first use; if their files are missing, the error is logged
@@ -91,6 +93,11 @@ public:
     // Common/Frame.glsl. Debug views use "Debug/View" (loaded on first use; if missing, the error is logged once and
     // the frame renders normally).
     void render(const FrameView& frame);
+
+    // Native handle (the OpenGL texture name) of the image rendered by the latest frame with FrameOutput::Texture:
+    // frame.width x frame.height RGBA8, display-encoded (sample it without sRGB conversion), first row at the bottom.
+    // 0 before the first such frame. The handle changes when the frame size changes.
+    [[nodiscard]] uint64_t outputTexture() const;
 
 private:
     std::unique_ptr<Impl> m_impl;

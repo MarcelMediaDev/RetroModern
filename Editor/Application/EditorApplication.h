@@ -4,11 +4,14 @@
 //  Author:      Marcel Ratajewski
 //  Date:        2026-12-09
 //  File:        Editor/Application/EditorApplication.h
-//  Description: The editor application: the editor UI (main menu and dock area) over the showcase scene.
+//  Description: The editor application: the editor UI (main menu, dock area and panels) with the showcase scene in
+//               the viewport.
 // =====================================================================================================================
 
 #pragma once
 
+#include "Editor/Panels/PanelRegistry.h"
+#include "Editor/Panels/ViewportPanel.h"
 #include "Editor/UI/Dockspace.h"
 #include "Editor/UI/ImGuiLayer.h"
 #include "Engine/Application/Application.h"
@@ -41,6 +44,8 @@ private:
     ShowcaseScene m_showcase;
     ImGuiLayer m_ui;
     Dockspace m_dockspace;
+    PanelRegistry m_panels;
+    ViewportPanel* m_viewport = nullptr;
 };
 
 } // namespace rm::editor

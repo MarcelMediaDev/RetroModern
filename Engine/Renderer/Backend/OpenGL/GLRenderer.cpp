@@ -272,8 +272,9 @@ struct SceneTarget
     uint32_t height = 0;
 };
 
-// Display-encoded RGBA8 image written by the retro colour pass, sized like the scene target. Created on first use.
-struct PostTarget
+// Display-encoded RGBA8 image: the retro colour pass's result (sized like the scene target) or the frame's output
+// texture (sized like the frame). Created on first use.
+struct ColorTarget
 {
     gl::GLFramebuffer framebuffer;
     gl::GLTexture color;
@@ -292,6 +293,11 @@ gl::GLTexture uploadTexture(const TextureData& data, std::string_view label)
     const GLsizei levels = mipLevelCount(data);
     gl::GLTexture texture =
         gl::createTexture2D(data.width, data.height, levels, data.srgb ? GL_SRGB8_ALPHA8 : GL_RGBA8, label);
+    // Tightly packed rows, whatever other code on the context set.
+    glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
+    glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
+    glPixelStorei(GL_UNPACK_SKIP_ROWS, 0);
+    glPixelStorei(GL_UNPACK_SKIP_PIXELS, 0);
     glTextureSubImage2D(texture.id(), 0, 0, 0, static_cast<GLsizei>(data.width), static_cast<GLsizei>(data.height),
                         GL_RGBA, GL_UNSIGNED_BYTE, data.pixels.data());
     glGenerateTextureMipmap(texture.id());
@@ -596,7 +602,8 @@ struct Renderer::Impl
     GLint maxTextureSize = 0;
     std::vector<GLMaterial> materials;
     SceneTarget sceneTarget;
-    PostTarget postTarget;
+    ColorTarget postTarget;
+    ColorTarget outputTarget;
 
     gl::GLBuffer frameUniforms;
     gl::GLBuffer objectUniforms;
@@ -716,29 +723,45 @@ struct Renderer::Impl
         sceneTarget.height = height;
     }
 
-    void resizePostTarget(uint32_t width, uint32_t height)
+    // Other code on the same context (the editor's UI) may leave state behind; sets everything the passes assume and
+    // do not set themselves.
+    static void resetState()
     {
-        if (postTarget.framebuffer && postTarget.width == width && postTarget.height == height)
+        glClipControl(GL_LOWER_LEFT, GL_ZERO_TO_ONE);
+        glDisable(GL_SCISSOR_TEST);
+        glDisable(GL_STENCIL_TEST);
+        glDisable(GL_BLEND);
+        glDisable(GL_PRIMITIVE_RESTART);
+        glDisable(GL_FRAMEBUFFER_SRGB);
+        glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
+        glDepthMask(GL_TRUE);
+        glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
+        glFrontFace(GL_CCW);
+    }
+
+    void resizeColorTarget(ColorTarget& target, uint32_t width, uint32_t height, const char* label)
+    {
+        if (target.framebuffer && target.width == width && target.height == height)
         {
             return;
         }
-        constexpr uint64_t kPostBytesPerPixel = 4;
-        textureBytes -= uint64_t{postTarget.width} * postTarget.height * kPostBytesPerPixel;
-        textureBytes += uint64_t{width} * height * kPostBytesPerPixel;
-        postTarget.color = gl::createTexture2D(width, height, 1, GL_RGBA8, "Retro colour");
+        constexpr uint64_t kBytesPerPixel = 4;
+        textureBytes -= uint64_t{target.width} * target.height * kBytesPerPixel;
+        textureBytes += uint64_t{width} * height * kBytesPerPixel;
+        target.color = gl::createTexture2D(width, height, 1, GL_RGBA8, label);
         GLuint framebuffer = 0;
         glCreateFramebuffers(1, &framebuffer);
-        postTarget.framebuffer = gl::GLFramebuffer(framebuffer);
-        gl::setObjectLabel(GL_FRAMEBUFFER, framebuffer, "Retro colour target");
-        glNamedFramebufferTexture(framebuffer, GL_COLOR_ATTACHMENT0, postTarget.color.id(), 0);
+        target.framebuffer = gl::GLFramebuffer(framebuffer);
+        gl::setObjectLabel(GL_FRAMEBUFFER, framebuffer, label);
+        glNamedFramebufferTexture(framebuffer, GL_COLOR_ATTACHMENT0, target.color.id(), 0);
         const GLenum status = glCheckNamedFramebufferStatus(framebuffer, GL_FRAMEBUFFER);
-        RM_ASSERT(status == GL_FRAMEBUFFER_COMPLETE, "Retro colour target is incomplete");
+        RM_ASSERT(status == GL_FRAMEBUFFER_COMPLETE, "Colour target is incomplete");
         if (status != GL_FRAMEBUFFER_COMPLETE)
         {
-            RM_LOG_ERROR("Renderer", "Retro colour target {}x{} is incomplete (status 0x{:X})", width, height, status);
+            RM_LOG_ERROR("Renderer", "{} target {}x{} is incomplete (status 0x{:X})", label, width, height, status);
         }
-        postTarget.width = width;
-        postTarget.height = height;
+        target.width = width;
+        target.height = height;
     }
 
     // Reduces the scene image to the frame's colour depth into the post target. Returns its framebuffer, or the
@@ -876,6 +899,11 @@ const RendererInfo& Renderer::info() const
 const RendererStats& Renderer::stats() const
 {
     return m_impl->stats;
+}
+
+uint64_t Renderer::outputTexture() const
+{
+    return m_impl->outputTarget.color.id();
 }
 
 Result<ShaderHandle> Renderer::loadShader(std::string_view name)
@@ -1045,6 +1073,7 @@ void Renderer::render(const FrameView& frame)
     impl.stats.triangles = 0;
     impl.stats.shadowMapPasses = 0;
     impl.frameTimer.beginFrame();
+    Impl::resetState();
 
     const auto ensureShader = [this, &impl](LazyShader& shader, std::string_view name, std::string_view feature)
     {
@@ -1189,20 +1218,31 @@ void Renderer::render(const FrameView& frame)
     GLuint imageFramebuffer = sceneFramebuffer;
     if (impl.colorLevels > 0 && ensureShader(impl.retroColorShader, kRetroColorShaderName, "retro colour pass"))
     {
-        impl.resizePostTarget(layout.internalWidth, layout.internalHeight);
+        impl.resizeColorTarget(impl.postTarget, layout.internalWidth, layout.internalHeight, "Retro colour");
         imageFramebuffer = impl.drawRetroColor(sceneFramebuffer);
     }
     impl.frameTimer.endPass(RenderPass::Post);
 
-    // Scale the image into the window's back buffer (bilinear upscaling therefore blends in display space), on
-    // black where the image does not cover the window.
+    // Scale the image into the window's back buffer or the output texture (bilinear upscaling therefore blends in
+    // display space), on black where the image does not cover it.
+    GLuint outputFramebuffer = 0;
+    switch (frame.output)
+    {
+    case FrameOutput::Window:
+        break;
+    case FrameOutput::Texture:
+        impl.resizeColorTarget(impl.outputTarget, frame.width, frame.height, "Frame output");
+        outputFramebuffer = impl.outputTarget.framebuffer.id();
+        break;
+    }
     constexpr glm::vec4 kBarColor{0.0f, 0.0f, 0.0f, 1.0f};
-    glClearNamedFramebufferfv(0, GL_COLOR, 0, &kBarColor.r);
+    glClearNamedFramebufferfv(outputFramebuffer, GL_COLOR, 0, &kBarColor.r);
     const PixelRect& output = layout.output;
-    glBlitNamedFramebuffer(
-        imageFramebuffer, 0, 0, 0, static_cast<GLint>(layout.internalWidth), static_cast<GLint>(layout.internalHeight),
-        static_cast<GLint>(output.x), static_cast<GLint>(output.y), static_cast<GLint>(output.x + output.width),
-        static_cast<GLint>(output.y + output.height), GL_COLOR_BUFFER_BIT, blitFilter(settings.upscaleFilter));
+    glBlitNamedFramebuffer(imageFramebuffer, outputFramebuffer, 0, 0, static_cast<GLint>(layout.internalWidth),
+                           static_cast<GLint>(layout.internalHeight), static_cast<GLint>(output.x),
+                           static_cast<GLint>(output.y), static_cast<GLint>(output.x + output.width),
+                           static_cast<GLint>(output.y + output.height), GL_COLOR_BUFFER_BIT,
+                           blitFilter(settings.upscaleFilter));
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
     impl.frameTimer.endPass(RenderPass::Present);
 

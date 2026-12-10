@@ -19,6 +19,7 @@ target_sources(rm_tests PRIVATE
     Unit/Core/GuidTests.cpp
     Unit/Core/LogTests.cpp
     Unit/Core/ResultTests.cpp
+    Unit/Editor/EditorCameraTests.cpp
     Unit/Input/InputMapTests.cpp
     Unit/Input/InputStateTests.cpp
     Unit/Input/SdlInputTranslationTests.cpp
@@ -39,6 +40,10 @@ target_sources(rm_tests PRIVATE
     Renderer/RendererGpuTests.cpp
     Dependencies/ThirdPartyImplementations.cpp
     Dependencies/ThirdPartySmokeTests.cpp)
+
+# Editor logic that does not draw UI is compiled into the tests directly (the editor itself is an executable).
+target_sources(rm_tests PRIVATE
+    ${PROJECT_SOURCE_DIR}/Editor/Viewport/EditorCamera.cpp)
 
 rm_set_target_defaults(rm_tests)
 

@@ -2,7 +2,7 @@
 
 Checkboxes are ticked only for functionality that is implemented, built and verified.
 
-**Current milestone: Phase 5 — Editor foundation** (Phases 0, 1, 2, 3 and 4 complete; Phase 5 slice 1 done; next: slice 2, panel registry and viewport).
+**Current milestone: Phase 5 — Editor foundation** (Phases 0, 1, 2, 3 and 4 complete; Phase 5 slices 1–2 done; next: slice 3, hierarchy and selection).
 
 ## First functional milestone: The Sandbox
 
@@ -129,7 +129,7 @@ Phase 4 is complete. The sandbox items that depend on it ("Save and reload the s
 
 Built in eight slices, one per task: (1) ImGui integration, theme, dockspace, default layout; (2) panel registry, viewport panel showing the renderer's output texture, fly/orbit camera; (3) hierarchy panel, selection (viewport and hierarchy), Create menu; (4) command history with undo/redo and the metadata inspector; (5) gizmos; (6) console and diagnostics panels, workspaces with saved layouts; (7) play-in-editor on a serialized copy and the render preset switch; (8) welcome screen and projects (`rm.project` v1).
 
-- [ ] ImGui integration, custom theme, docking, default layout  *(sandbox)*
+- [x] ImGui integration, custom theme, docking, default layout  *(sandbox)*
 - [ ] Panel registry, workspaces with saved layouts
 - [ ] Scene viewport, fly/orbit camera, selection (viewport + hierarchy)  *(sandbox)*
 - [ ] Gizmos (move/rotate/scale, world/local, snapping)  *(sandbox)*
@@ -141,6 +141,8 @@ Built in eight slices, one per task: (1) ImGui integration, theme, dockspace, de
 - [ ] Welcome screen / project open
 
 Slice 1 notes: `Editor/UI` adds `ImGuiLayer` (ImGui context, vcpkg-built SDL3 and OpenGL3 backends), `EditorTheme` tokens with `applyTheme` (dark, teal accent, Segoe UI 17 px with fallback to the built-in font), and `Dockspace` (dock area over the window with a see-through centre, default layout of Hierarchy, Inspector, Console and Viewport built when no layout is saved, **View → Reset Layout**). The layout is saved to `Settings/EditorLayout.ini` beside the executable. Engine hooks: `Platform::setEventHook`, `Window::nativeWindow`/`nativeGLContext` and `Application::onRenderOverlay`. Checked in the running editor: the themed main menu draws over the scene, the layout file is written, no warnings. Not verified: docking itself (there are no panels to dock until slice 2), menu clicks (input cannot be sent to the window from the tools). The ImGui item stays open until the viewport panel shows the layout working. Not included: high-DPI scaling, per-user layout files. 156/156 tests pass in Debug and Release (no editor unit tests yet; the editor has no test target).
+
+Slice 2 notes: `FrameView::output` (`FrameOutput::Window` or `Texture`) sends the present pass into an offscreen RGBA8 texture of the frame size instead of the window, `Renderer::outputTexture()` returns its OpenGL name, and `render()` resets scissor, stencil, blending, colour/depth masks, polygon mode, winding, clip control and sRGB writes at the start of each frame (texture uploads also reset the unpack state). `Editor/Panels` adds `IEditorPanel` (id, display name, fills-window flag, `onImGui`, open state) and `PanelRegistry` (draws open panels, View-menu toggles); `ViewportPanel` draws the output texture and an input button over it, and reports its size for the next frame (0 while hidden, so nothing renders). `Editor/Viewport/EditorCamera` flies, orbits, pans and dollies around a pivot; its tests compile the editor source into `rm_tests` directly. A GPU test renders into the texture with stale scissor, blend and colour-mask state and checks the texture is fully drawn and the window untouched. Checked in the running editor: the viewport fills the dock area and shows the showcase through the editor camera; with docking now visible, the ImGui item is ticked. Not verified live: the camera controls (input cannot be sent to the window); they are covered by unit tests only. Not included: focusing on a selection (slice 3), pointer locking while flying, saving panel open state. 162/162 tests pass in Debug and Release.
 
 ## Phase 6 — Asset pipeline
 

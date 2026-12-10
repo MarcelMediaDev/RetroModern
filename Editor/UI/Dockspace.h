@@ -25,7 +25,7 @@ class Dockspace
 {
 public:
     // Call once per UI frame after the main menu bar and before any panel. Builds the default layout when there is
-    // no saved one or a reset was requested. The central area lets the frame behind it show through.
+    // no saved one or a reset was requested. Its background covers the window, which the renderer leaves untouched.
     void draw();
 
     // The default layout replaces the current one on the next draw().

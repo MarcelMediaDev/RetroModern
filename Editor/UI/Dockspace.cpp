@@ -53,7 +53,7 @@ void Dockspace::draw()
         buildDefaultLayout(dockspace, viewport);
         m_resetRequested = false;
     }
-    ImGui::DockSpaceOverViewport(dockspace, &viewport, ImGuiDockNodeFlags_PassthruCentralNode);
+    ImGui::DockSpaceOverViewport(dockspace, &viewport);
 }
 
 } // namespace rm::editor

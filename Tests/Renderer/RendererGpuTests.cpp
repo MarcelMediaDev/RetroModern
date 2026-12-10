@@ -634,6 +634,48 @@ TEST_CASE("The retro colour pass quantises and dithers the image", "[gpu][render
     CHECK((white == 5 || white == 6));
 }
 
+TEST_CASE("Frames can render into the output texture, whatever state other code left behind", "[gpu][renderer]")
+{
+    const rm::test::LogCapture capture;
+    GpuContext context = createContext();
+    CHECK(context.renderer->outputTexture() == 0);
+
+    // The window frame's clear colour, linear 0.1, is 89 when display-encoded.
+    rm::InputState input;
+    context.platform->pollEvents(input);
+    context.renderer->render(rm::FrameView{.width = 320, .height = 240, .clearColor = {0.1f, 0.1f, 0.1f, 1.0f}});
+
+    // State an editor UI pass could leave behind.
+    glEnable(GL_SCISSOR_TEST);
+    glScissor(0, 0, 1, 1);
+    glEnable(GL_BLEND);
+    glColorMask(GL_TRUE, GL_FALSE, GL_TRUE, GL_TRUE);
+    context.renderer->render(rm::FrameView{.width = 64,
+                                           .height = 32,
+                                           .clearColor = {1.0f, 1.0f, 1.0f, 1.0f},
+                                           .settings = {.internalHeight = 16},
+                                           .output = rm::FrameOutput::Texture});
+    const auto texture = static_cast<GLuint>(context.renderer->outputTexture());
+    REQUIRE(texture != 0);
+
+    GLint width = 0;
+    GLint height = 0;
+    glGetTextureLevelParameteriv(texture, 0, GL_TEXTURE_WIDTH, &width);
+    glGetTextureLevelParameteriv(texture, 0, GL_TEXTURE_HEIGHT, &height);
+    CHECK(width == 64);
+    CHECK(height == 32);
+    std::vector<uint8_t> image(std::size_t{64} * 32 * 4);
+    glGetTextureImage(texture, 0, GL_RGBA, GL_UNSIGNED_BYTE, static_cast<GLsizei>(image.size()), image.data());
+    CHECK(allColorChannelsNear(image, 255));
+
+    std::vector<uint8_t> window(std::size_t{320} * 240 * 4);
+    glReadBuffer(GL_BACK);
+    glReadPixels(0, 0, 320, 240, GL_RGBA, GL_UNSIGNED_BYTE, window.data());
+    CHECK(allColorChannelsNear(window, 89));
+    context.window->swapBuffers();
+    CHECK(capture.countAtLeast(rm::LogLevel::Warn) == 0);
+}
+
 TEST_CASE("Renderer draws with fog and depth precision in every view", "[gpu][renderer]")
 {
     const rm::test::LogCapture capture;

@@ -6,12 +6,14 @@ alwaysApply: false
 
 # Editor
 
-## Implemented so far (Phase 5 slice 1)
+## Implemented so far (Phase 5 slices 1–2)
 
 - `Editor/UI/ImGuiLayer` owns the ImGui context and the vcpkg-built SDL3/OpenGL3 backends; it receives SDL events through `Platform::setEventHook` and draws in `Application::onRenderOverlay()`. Do not call ImGui outside `beginFrame()`/`endFrame()`.
 - `Editor/UI/Theme` holds `EditorTheme` tokens (`defaultTheme()`, `applyTheme()`); add a token there instead of a literal in a panel.
 - `Editor/UI/Dockspace` draws the main dock area and the default layout; docked windows are identified by the names in `panel_names`. The layout file is `Settings/EditorLayout.ini` beside the executable.
-- Not yet existing (described below as the target design): `Editor/UI/Widgets`, `ui::helpTooltip`, `IEditorPanel`/`PanelRegistry`, workspaces, `InspectorDrawerRegistry`, `CommandHistory`. Until `ui::helpTooltip` exists, use `ImGui::SetItemTooltip` for tooltips.
+- `Editor/Panels/EditorPanel.h` (`IEditorPanel`: `id()`, `displayName()`, `fillsWindow()`, `onImGui()`, open state; no icon or `onUpdate()` yet) and `PanelRegistry` (`emplace<Panel>(...)`, `find`, `draw`, `drawMenuItems`). Panels draw only their content; the registry owns `Begin`/`End`.
+- The scene is rendered with `FrameOutput::Texture` at the size `ViewportPanel` reports; the viewport shows `Renderer::outputTexture()` with flipped V. Editor logic without UI code (e.g. `Editor/Viewport/EditorCamera`) is compiled into `rm_tests` and unit tested.
+- Not yet existing (described below as the target design): `Editor/UI/Widgets`, `ui::helpTooltip`, workspaces, `InspectorDrawerRegistry`, `CommandHistory`. Until `ui::helpTooltip` exists, use `ImGui::SetItemTooltip` for tooltips.
 
 ## Design system
 

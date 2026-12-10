@@ -258,6 +258,14 @@ struct RenderSettings
 inline constexpr uint32_t kMaxInternalHeight = 4320;
 inline constexpr uint32_t kMaxColorBitsPerChannel = 8;
 
+// Where the finished image goes.
+enum class FrameOutput : uint8_t
+{
+    Window,  // The window's back buffer.
+    Texture, // An offscreen texture of the frame's size (Renderer::outputTexture()), e.g. an editor viewport. The
+             // window is left untouched.
+};
+
 // Everything the renderer needs for one frame. Built by the application (later by scene systems); the renderer
 // keeps no reference to it after render() returns.
 struct FrameView
@@ -275,6 +283,7 @@ struct FrameView
     // Added to the sun and sky light. Their brightness is scaled by the sky's exposure, like the sun's.
     std::span<const Light> lights;
     RenderSettings settings;
+    FrameOutput output = FrameOutput::Window;
 };
 
 // Parts of a frame, in drawing order. Shadows covers every shadow map; Opaque includes the wireframe overlay;

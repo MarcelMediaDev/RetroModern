@@ -159,6 +159,20 @@ frame.settings.integerScaling = true;                      // every pixel exactl
 
 Everything in the scene, including the sky, grid and shadows, is drawn at the internal resolution, so lines and edges become blocky too. In a 16:9 window, 240 pixels tall gives a 427×240 image.
 
+## Rendering into a texture
+
+By default the finished image goes into the window. With `frame.output = FrameOutput::Texture` it goes into an offscreen texture of `frame.width`×`frame.height` instead, with the same upscaling and black bars, and the window is not touched. The editor viewport uses this (code from `Editor/Application/EditorApplication.cpp`):
+
+```cpp
+frame.width = m_viewport->frameWidth();
+frame.height = m_viewport->frameHeight();
+frame.output = FrameOutput::Texture;
+```
+
+`renderer.outputTexture()` returns the texture's OpenGL name as a `uint64_t` (0 before the first such frame). It is RGBA8 and already display-encoded, its first row is the bottom of the image, and the name changes when the size changes, so ask for it every frame.
+
+`render()` sets the OpenGL state it depends on (scissor, blending, colour mask, polygon mode and others) at the start of each frame, so other code drawing on the same context between frames, like the editor's interface, cannot break it.
+
 ## Texture filtering
 
 `frame.settings.textureFilter` chooses how textures are read:

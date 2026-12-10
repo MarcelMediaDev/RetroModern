@@ -1,49 +1,82 @@
 # Editor
 
-This page explains how the editor (`RetroModernEditor`) is built, for contributors. It covers the first slice of Phase 5: the Dear ImGui interface, the theme and the dock area. Panels (viewport, hierarchy, inspector, console) follow in the next slices; see `ROADMAP.md`.
+This page explains how the editor (`RetroModernEditor`) is built, for contributors. Phase 5 builds it in slices (see `ROADMAP.md`); this page describes what exists so far: the Dear ImGui interface, theme and dock area, the panel registry, and the scene viewport with its camera.
 
 ## Overview
 
-The editor is an `rm::Application` like the runtime (see [ApplicationAndInput.md](ApplicationAndInput.md)). It draws the scene with the same renderer, then draws its interface on top with [Dear ImGui](https://github.com/ocornut/imgui) (docking branch). All editor code lives in `Editor/`; the runtime never links it.
+The editor is an `rm::Application` like the runtime (see [ApplicationAndInput.md](ApplicationAndInput.md)). It renders the scene with the same renderer into a texture, and shows that texture and its tools with [Dear ImGui](https://github.com/ocornut/imgui) (docking branch). All editor code lives in `Editor/`; the runtime never links it.
 
 | Part | File | Job |
 |---|---|---|
 | `ImGuiLayer` | `Editor/UI/ImGuiLayer.h` | Owns the ImGui context and its SDL3 and OpenGL3 backends; starts and finishes each UI frame. |
 | `EditorTheme` | `Editor/UI/Theme.h` | Design tokens: colours, spacing, rounding, font. `applyTheme()` maps them onto ImGui's style. |
 | `Dockspace` | `Editor/UI/Dockspace.h` | The dock area that fills the window below the main menu, and the default layout. |
+| `IEditorPanel`, `PanelRegistry` | `Editor/Panels/` | One dockable window per panel; the registry draws the open ones and lists them in the View menu. |
+| `ViewportPanel` | `Editor/Panels/ViewportPanel.h` | Shows the rendered scene and steers the editor camera. |
+| `EditorCamera` | `Editor/Viewport/EditorCamera.h` | Fly, orbit, pan and dolly maths; no UI code, unit tested. |
 | `EditorApplication` | `Editor/Application/EditorApplication.h` | Wires these together and draws the main menu. |
 
 ## How a frame is drawn
 
 1. `Platform::pollEvents` passes every SDL event to the hook the editor installed in `onInit()`, which forwards it to `ImGuiLayer::processEvent`. The same events still reach the engine's input.
-2. `onRender` fills the frame from the scene as before; the renderer draws it into the window.
-3. `onRenderOverlay` runs `ImGuiLayer::beginFrame()`, the main menu, `Dockspace::draw()` and `ImGuiLayer::endFrame()`, which draws the interface into the window's back buffer on top of the scene.
+2. `onRender` fills the frame from the scene, replaces its camera with the editor camera and sets `frame.output = FrameOutput::Texture` with the viewport's size, so the renderer draws into its output texture and leaves the window alone (see [Renderer.md](Renderer.md#rendering-into-a-texture)). While the viewport is closed or hidden in a tab, the size is 0×0 and nothing is rendered.
+3. `onRenderOverlay` runs `ImGuiLayer::beginFrame()`, the main menu, `Dockspace::draw()`, `PanelRegistry::draw()` and `ImGuiLayer::endFrame()`, which draws the interface into the window. The viewport panel shows the texture rendered in step 2.
 
-The ImGui backends are compiled by vcpkg (`imgui` features `sdl3-binding` and `opengl3-binding`); the editor only includes `imgui_impl_sdl3.h` and `imgui_impl_opengl3.h`, which declare the SDL types themselves, so no SDL header is included outside `Engine/Platform`. The OpenGL3 backend saves and restores the OpenGL state it changes.
+The viewport's size is measured while the interface is drawn, after rendering, so the scene is rendered at the size the viewport had in the previous frame; while the panel is being resized the picture is stretched for one frame.
+
+The ImGui backends are compiled by vcpkg (`imgui` features `sdl3-binding` and `opengl3-binding`); the editor only includes `imgui_impl_sdl3.h` and `imgui_impl_opengl3.h`, which declare the SDL types themselves, so no SDL header is included outside `Engine/Platform`. The OpenGL3 backend saves and restores the OpenGL state it changes, and the renderer sets its own state at the start of every frame.
 
 ## Theme
 
 Panels take every colour and size from the tokens of `defaultTheme()` (for example `colors.warning`, `framePadding`) instead of writing literals. The theme is dark with a teal accent. The UI font is Segoe UI at 17 px (`C:/Windows/Fonts/segoeui.ttf`); when that file does not exist, ImGui's built-in font is used.
 
+## Panels
+
+A panel derives from `IEditorPanel` and implements `id()` (stable, never shown), `displayName()` (window title, which ImGui also uses to remember the docking, so it must not change) and `onImGui()` (the content, called only while the window is visible). `fillsWindow()` returning true removes the window padding and scroll bars. Panels are added once at startup:
+
+```cpp
+m_viewport = &m_panels.emplace<ViewportPanel>(renderer());
+```
+
+The registry gives every panel a close button and a check-marked entry in the **View** menu to open it again. The open/closed state is not saved yet; every panel is open at startup.
+
+## Viewport and camera
+
+The viewport shows the scene through the editor camera, which is independent of the scene's cameras. Controls while the pointer is over the viewport:
+
+| Input | Action |
+|---|---|
+| Hold right mouse button + move | Look around (fly) |
+| W/A/S/D while flying | Move forward, left, back, right; Q/E down and up; Shift moves 4× faster |
+| Alt + left mouse button + move | Orbit around the point in front of the camera |
+| Middle mouse button + move | Pan |
+| Mouse wheel | Move towards or away from that point |
+
+The camera keeps a pivot point a set distance in front of it: orbiting circles the pivot, panning moves the pivot with the mouse, and the wheel changes the distance (0.1 m to 10 km). Flying moves the pivot along with the camera. Looking up or down stops just short of vertical. Once a drag has started in the viewport it continues when the pointer leaves it, until the button is released.
+
 ## Layout
 
-The dock area covers the window below the main menu. Its centre lets the frame behind it show through. The default layout puts the Hierarchy on the left, the Inspector on the right, the Console at the bottom and the Viewport in the middle (window names in `panel_names`, `Editor/UI/Dockspace.h`); those areas stay invisible until the panels exist.
+The dock area covers the window below the main menu. The default layout puts the Hierarchy on the left, the Inspector on the right, the Console at the bottom and the Viewport in the middle (window names in `panel_names`, `Editor/UI/Dockspace.h`); areas whose panels do not exist yet are left out.
 
 ImGui saves the layout and window positions to `Settings/EditorLayout.ini` next to the executable and restores it on the next start. **View → Reset Layout** brings back the default layout. If the folder cannot be created, a warning is logged and the layout is not saved.
 
 ## Menus
 
 - **File → Exit** closes the editor.
+- **View → *panel name*** opens or closes that panel.
 - **View → Reset Layout** restores the default layout.
 
 ## Troubleshooting
 
 - **The text looks pixelated**: Segoe UI was not found and ImGui's small built-in font is used.
-- **Panels are in odd places after an update**: use **View → Reset Layout**, or delete `Settings/EditorLayout.ini`.
+- **Panels are in odd places after an update, or a new panel floats**: use **View → Reset Layout**, or delete `Settings/EditorLayout.ini`.
+- **The viewport stays dark**: check that it is not closed (View menu) and look for shader errors in `Logs/RetroModernEditor.log`.
 - **The editor closes at startup**: check `Logs/RetroModernEditor.log`; a failed ImGui backend start is logged as an error.
 
 ## Not yet available
 
-- Panels, the scene viewport, selection, gizmos, undo and play mode (later Phase 5 slices).
+- Hierarchy, inspector, console, selection, gizmos, undo and play mode (later Phase 5 slices).
+- Focusing the camera on a selected object (needs selection).
+- Locking the mouse pointer while flying: it is hidden, but turning stops when it reaches the screen edge.
 - Scaling the interface for high-DPI displays: the font size is fixed.
 - Saving the layout per user (it is saved beside the executable); workspaces with their own layouts come in slice 6.
