@@ -53,8 +53,10 @@ public:
 
     [[nodiscard]] const RendererInfo& info() const;
 
-    // Statistics of the most recent render() call (GPU times are from a few frames earlier).
-    [[nodiscard]] const RendererStats& stats() const;
+    // Statistics of the most recent render() call for `target` (FrameView::target; GPU times are from a few frames
+    // earlier). All zero for a target that was never rendered. The memory figures cover every target. The reference
+    // stays valid for the renderer's lifetime for target 0 and for any target once it has rendered a frame.
+    [[nodiscard]] const RendererStats& stats(uint32_t target = 0) const;
 
     // Loads `<shaderDirectory>/<name>.vert` and `.frag`, e.g. name "Lit/Standard". Shader files may use
     // `#include "Common/File.glsl"` (paths relative to the shader directory). Repeated loads of the same name return
@@ -94,10 +96,10 @@ public:
     // the frame renders normally).
     void render(const FrameView& frame);
 
-    // Native handle (the OpenGL texture name) of the image rendered by the latest frame with FrameOutput::Texture:
-    // frame.width x frame.height RGBA8, display-encoded (sample it without sRGB conversion), first row at the bottom.
-    // 0 before the first such frame. The handle changes when the frame size changes.
-    [[nodiscard]] uint64_t outputTexture() const;
+    // Native handle (the OpenGL texture name) of the image rendered by the latest frame with FrameOutput::Texture for
+    // `target`: frame.width x frame.height RGBA8, display-encoded (sample it without sRGB conversion), first row at
+    // the bottom. 0 before the first such frame. The handle changes when the frame size changes.
+    [[nodiscard]] uint64_t outputTexture(uint32_t target = 0) const;
 
 private:
     std::unique_ptr<Impl> m_impl;

@@ -36,12 +36,16 @@ target_sources(RetroModernEditor PRIVATE
     Panels/DiagnosticsPanel.h
     Panels/DiagnosticsPanel.cpp
     Panels/EditorPanel.h
+    Panels/GameViewPanel.h
+    Panels/GameViewPanel.cpp
     Panels/HierarchyPanel.h
     Panels/HierarchyPanel.cpp
     Panels/InspectorPanel.h
     Panels/InspectorPanel.cpp
     Panels/PanelRegistry.h
     Panels/PanelRegistry.cpp
+    Panels/ViewFrame.h
+    Panels/ViewFrame.cpp
     Panels/ViewportPanel.h
     Panels/ViewportPanel.cpp
     Project/Project.h

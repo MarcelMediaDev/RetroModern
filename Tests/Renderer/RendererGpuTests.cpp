@@ -676,6 +676,47 @@ TEST_CASE("Frames can render into the output texture, whatever state other code 
     CHECK(capture.countAtLeast(rm::LogLevel::Warn) == 0);
 }
 
+TEST_CASE("Each frame target keeps its own output texture and statistics", "[gpu][renderer]")
+{
+    const rm::test::LogCapture capture;
+    GpuContext context = createContext();
+    CHECK(context.renderer->outputTexture(1) == 0);
+
+    const auto renderTarget = [&context](uint32_t target, uint32_t width, uint32_t height, const glm::vec4& clear,
+                                         std::optional<rm::GridSettings> grid)
+    {
+        context.renderer->render(rm::FrameView{.width = width,
+                                               .height = height,
+                                               .clearColor = clear,
+                                               .grid = grid,
+                                               .output = rm::FrameOutput::Texture,
+                                               .target = target});
+    };
+    renderTarget(0, 64, 32, {1.0f, 1.0f, 1.0f, 1.0f}, std::nullopt);
+    renderTarget(1, 32, 16, {0.0f, 0.0f, 0.0f, 1.0f}, rm::GridSettings{});
+    const auto gameTexture = static_cast<GLuint>(context.renderer->outputTexture(1));
+    REQUIRE(gameTexture != 0);
+    CHECK(gameTexture != context.renderer->outputTexture(0));
+    CHECK(context.renderer->stats(0).drawCalls == 0);
+    CHECK(context.renderer->stats(1).drawCalls == 1);
+
+    // Rendering the other target again leaves this one's texture and statistics alone.
+    renderTarget(0, 64, 32, {1.0f, 1.0f, 1.0f, 1.0f}, std::nullopt);
+    CHECK(context.renderer->outputTexture(1) == gameTexture);
+    CHECK(context.renderer->stats(1).drawCalls == 1);
+    GLint width = 0;
+    glGetTextureLevelParameteriv(gameTexture, 0, GL_TEXTURE_WIDTH, &width);
+    CHECK(width == 32);
+    std::vector<uint8_t> white(std::size_t{64} * 32 * 4);
+    glGetTextureImage(static_cast<GLuint>(context.renderer->outputTexture(0)), 0, GL_RGBA, GL_UNSIGNED_BYTE,
+                      static_cast<GLsizei>(white.size()), white.data());
+    CHECK(allColorChannelsNear(white, 255));
+
+    CHECK(context.renderer->outputTexture(7) == 0);
+    CHECK(context.renderer->stats(7).drawCalls == 0);
+    CHECK(capture.countAtLeast(rm::LogLevel::Warn) == 0);
+}
+
 TEST_CASE("Renderer draws with fog and depth precision in every view", "[gpu][renderer]")
 {
     const rm::test::LogCapture capture;

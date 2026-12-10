@@ -10,6 +10,7 @@
 #include "Editor/Panels/DiagnosticsPanel.h"
 
 #include "Editor/Application/EditorContext.h"
+#include "Editor/Panels/ViewFrame.h"
 #include "Editor/UI/Dockspace.h"
 #include "Engine/Renderer/Renderer.h"
 
@@ -44,7 +45,7 @@ const char* passName(RenderPass pass)
     case RenderPass::Post:
         return "Retro colour";
     case RenderPass::Present:
-        return "Scaling to the viewport";
+        return "Scaling to the view";
     }
     return "?";
 }
@@ -72,6 +73,32 @@ bool beginRows(const char* id)
     ImGui::TableSetupColumn("label", ImGuiTableColumnFlags_WidthStretch, 0.5f);
     ImGui::TableSetupColumn("value", ImGuiTableColumnFlags_WidthStretch, 0.5f);
     return true;
+}
+
+void drawViewStats(const char* view, const RendererStats& stats)
+{
+    if (!ImGui::CollapsingHeader(view, ImGuiTreeNodeFlags_DefaultOpen))
+    {
+        return;
+    }
+    ImGui::SetItemTooltip("Measurements of the latest frame of the %s. They stop changing while the view is hidden.",
+                          view);
+    if (!beginRows(view))
+    {
+        return;
+    }
+    row("CPU time", std::format("{:.2f} ms", stats.cpuMilliseconds), "Time spent preparing the frame.");
+    row("GPU time", std::format("{:.2f} ms", stats.gpuMilliseconds),
+        "Time the graphics card spent drawing, measured a few frames late.");
+    for (std::size_t pass = 0; pass < kRenderPassCount; ++pass)
+    {
+        const std::string label = std::format("    {}", passName(static_cast<RenderPass>(pass)));
+        row(label.c_str(), std::format("{:.2f} ms", stats.passGpuMilliseconds[pass]));
+    }
+    row("Draw calls", std::to_string(stats.drawCalls), "Separate drawing commands, shadow maps included.");
+    row("Triangles", std::to_string(stats.triangles));
+    row("Shadow maps", std::to_string(stats.shadowMapPasses), "Shadow maps drawn this frame.");
+    ImGui::EndTable();
 }
 
 } // namespace
@@ -106,23 +133,14 @@ void DiagnosticsPanel::onImGui()
                               static_cast<int>(kHistoryLength), slowest);
     }
 
-    const RendererStats& stats = m_renderer.stats();
-    if (ImGui::CollapsingHeader("Renderer", ImGuiTreeNodeFlags_DefaultOpen))
+    drawViewStats("Scene View", m_renderer.stats(view_targets::kScene));
+    drawViewStats("Game View", m_renderer.stats(view_targets::kGame));
+    if (ImGui::CollapsingHeader("Memory", ImGuiTreeNodeFlags_DefaultOpen))
     {
-        ImGui::SetItemTooltip("Measurements of the latest frame of the viewport.");
-        if (beginRows("renderer"))
+        ImGui::SetItemTooltip("Graphics memory of everything the renderer created, for both views.");
+        if (beginRows("memory"))
         {
-            row("CPU time", std::format("{:.2f} ms", stats.cpuMilliseconds), "Time spent preparing the frame.");
-            row("GPU time", std::format("{:.2f} ms", stats.gpuMilliseconds),
-                "Time the graphics card spent drawing, measured a few frames late.");
-            for (std::size_t pass = 0; pass < kRenderPassCount; ++pass)
-            {
-                const std::string label = std::format("    {}", passName(static_cast<RenderPass>(pass)));
-                row(label.c_str(), std::format("{:.2f} ms", stats.passGpuMilliseconds[pass]));
-            }
-            row("Draw calls", std::to_string(stats.drawCalls), "Separate drawing commands, shadow maps included.");
-            row("Triangles", std::to_string(stats.triangles));
-            row("Shadow maps", std::to_string(stats.shadowMapPasses), "Shadow maps drawn this frame.");
+            const RendererStats& stats = m_renderer.stats(view_targets::kScene);
             row("Texture memory", std::format("{:.1f} MB", static_cast<double>(stats.textureBytes) / kBytesPerMegabyte),
                 "Textures and render targets the renderer created.");
             row("Buffer memory", std::format("{:.1f} MB", static_cast<double>(stats.bufferBytes) / kBytesPerMegabyte),

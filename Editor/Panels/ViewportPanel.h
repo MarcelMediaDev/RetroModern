@@ -4,15 +4,16 @@
 //  Author:      Marcel Ratajewski
 //  Date:        2026-12-09
 //  File:        Editor/Panels/ViewportPanel.h
-//  Description: The scene viewport: shows the renderer's output texture, steers the editor camera with the mouse
-//               and keyboard while the pointer is over it, selects objects by clicking, outlines the selection,
-//               moves, rotates and scales it with a gizmo, and switches the render preset. While playing it only
-//               shows the game.
+//  Description: The Scene View: shows the scene through the editor camera, steers that camera with the mouse and
+//               keyboard while the pointer is over it, selects objects by clicking, outlines the selection, moves,
+//               rotates and scales it with a gizmo, and switches the render preset. While playing it shows the
+//               running game through the editor camera, which can still be steered.
 // =====================================================================================================================
 
 #pragma once
 
 #include "Editor/Panels/EditorPanel.h"
+#include "Editor/Panels/ViewFrame.h"
 
 #include <glm/vec2.hpp>
 
@@ -40,8 +41,7 @@ public:
     [[nodiscard]] bool fillsWindow() const override { return true; }
     void onImGui() override;
 
-    // Size in pixels to render the next frame at: the viewport's area in the latest UI frame, or 0 x 0 when the
-    // viewport was not visible in it (then nothing needs rendering).
+    // Size in pixels to render the next frame at (see ViewFrame).
     [[nodiscard]] uint32_t frameWidth() const;
     [[nodiscard]] uint32_t frameHeight() const;
 
@@ -69,9 +69,7 @@ private:
     std::size_t m_preset = 0; // into renderPresets()
     Navigation m_navigation = Navigation::None;
     bool m_gizmoDragging = false;
-    uint32_t m_width = 0;
-    uint32_t m_height = 0;
-    int m_drawnInFrame = -1;
+    ViewFrame m_view;
 };
 
 // Moves the editor camera so the selected objects fill the view. Does nothing without a selection or for folders.

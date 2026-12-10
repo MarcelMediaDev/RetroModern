@@ -171,6 +171,19 @@ frame.output = FrameOutput::Texture;
 
 `renderer.outputTexture()` returns the texture's OpenGL name as a `uint64_t` (0 before the first such frame). It is RGBA8 and already display-encoded, its first row is the bottom of the image, and the name changes when the size changes, so ask for it every frame.
 
+### Several output targets
+
+`frame.target` (default 0) picks which set of render targets the frame uses. Each target has its own internal-resolution image, output texture and statistics, so two views of different sizes can be rendered every frame without resizing each other's textures. The editor renders its Scene View into target 0 and its Game View into target 1:
+
+```cpp
+frame.output = FrameOutput::Texture;
+frame.target = view_targets::kGame;
+renderer().render(frame);
+const uint64_t texture = renderer().outputTexture(view_targets::kGame);
+```
+
+A target is created the first time a frame uses it and keeps its textures afterwards. `outputTexture(target)` is 0 for a target that was never rendered.
+
 `render()` sets the OpenGL state it depends on (scissor, blending, colour mask, polygon mode and others) at the start of each frame, so other code drawing on the same context between frames, like the editor's interface, cannot break it.
 
 ## Texture filtering
@@ -297,7 +310,7 @@ All views except `None` and `Wireframe` draw every object with the built-in `Deb
 
 ## Renderer statistics
 
-`renderer.stats()` describes the most recent `render()` call:
+`renderer.stats(target)` describes the most recent `render()` call for that output target (0 by default; all zeros for a target never rendered). The memory fields are the renderer's total over all targets:
 
 ```cpp
 const RendererStats& stats = renderer().stats();
@@ -312,7 +325,7 @@ RM_LOG_INFO("Game", "{} draws, {:.2f} ms GPU", stats.drawCalls, stats.gpuMillise
 | `gpuMilliseconds`, `passGpuMilliseconds` | Time the graphics card spent on the frame, in total and per `RenderPass` (shadows, opaque, sky, grid, post, present). Measured without making the CPU wait, so they describe a frame from a few frames ago and are 0 for the first frames. |
 | `textureBytes`, `bufferBytes` | GPU memory the renderer allocated: textures with their mip levels, the scene and retro colour targets and shadow maps; meshes and uniform buffers. |
 
-The runtime shows these in its window title. The editor will show them in its diagnostics panel (Phase 5).
+The runtime shows these in its window title. The editor's diagnostics panel shows them for the Scene View and the Game View.
 
 ## Cameras
 

@@ -1,6 +1,6 @@
 # Editor
 
-This page explains how the editor (`RetroModernEditor`) is built, for contributors. Phase 5 builds it in slices (see `ROADMAP.md`); this page describes what exists so far: the Dear ImGui interface, theme and dock area, the panel registry, the scene viewport with its camera and gizmos, the hierarchy and selection, undo and redo, the inspector, the console and diagnostics panels, workspaces, the render preset switch, play mode, and the welcome screen with projects.
+This page explains how the editor (`RetroModernEditor`) is built, for contributors. Phase 5 builds it in slices (see `ROADMAP.md`); this page describes what exists so far: the Dear ImGui interface, theme and dock area, the panel registry, the Scene View with its camera and gizmos, the Game View, the hierarchy and selection, undo and redo, the inspector, the console and diagnostics panels, workspaces, the render preset switch, play mode, and the welcome screen with projects.
 
 ## Overview
 
@@ -15,7 +15,9 @@ The editor is an `rm::Application` like the runtime (see [ApplicationAndInput.md
 | `ConsolePanel`, `LogBuffer` | `Editor/Panels/ConsolePanel.h`, `Editor/Diagnostics/LogBuffer.h` | The log messages with filters. |
 | `DiagnosticsPanel` | `Editor/Panels/DiagnosticsPanel.h` | Frame time, renderer statistics, scene counts, graphics card. |
 | `IEditorPanel`, `PanelRegistry` | `Editor/Panels/` | One dockable window per panel; the registry draws the open ones and lists them in the View menu. |
-| `ViewportPanel` | `Editor/Panels/ViewportPanel.h` | Shows the rendered scene and steers the editor camera. |
+| `ViewportPanel` | `Editor/Panels/ViewportPanel.h` | The Scene View: the scene through the editor camera, with picking and gizmos. |
+| `GameViewPanel` | `Editor/Panels/GameViewPanel.h` | The Game View: the scene through its primary camera. |
+| `ViewFrame` | `Editor/Panels/ViewFrame.h` | The size and position a view panel was drawn at, and drawing an output texture into it. |
 | `EditorCamera` | `Editor/Viewport/EditorCamera.h` | Fly, orbit, pan, dolly and focus maths; no UI code, unit tested. |
 | Gizmo | `Editor/Viewport/Gizmo.h` | Gizmo settings (operation, world/local, snapping) and turning a gizmo result into a transform; drawn with ImGuizmo by the viewport. |
 | Picking | `Editor/Viewport/Picking.h` | Rays through the viewport image, ray–triangle tests, nearest object under the mouse, projection of world points. |
@@ -32,10 +34,10 @@ The editor is an `rm::Application` like the runtime (see [ApplicationAndInput.md
 ## How a frame is drawn
 
 1. `Platform::pollEvents` passes every SDL event to the hook the editor installed in `onInit()`, which forwards it to `ImGuiLayer::processEvent`. The same events still reach the engine's input.
-2. `onUpdate` advances the game while playing. `onRender` fills the frame from the shown scene (the play copy while playing), replaces its camera with the editor camera unless the game is playing through its own camera, and sets `frame.output = FrameOutput::Texture` with the viewport's size, so the renderer draws into its output texture and leaves the window alone (see [Renderer.md](Renderer.md#rendering-into-a-texture)). While the viewport is closed or hidden in a tab, the size is 0×0 and nothing is rendered.
-3. `onRenderOverlay` carries out a requested workspace switch (`WorkspaceManager::beforeFrame()`), then runs `ImGuiLayer::beginFrame()`, `ImGuizmo::BeginFrame()`, the keyboard shortcuts, the main menu, `Dockspace::draw()`, `PanelRegistry::draw()` and `ImGuiLayer::endFrame()`, which draws the interface into the window, and finally saves the layout if it changed (`WorkspaceManager::afterFrame()`). The viewport panel shows the texture rendered in step 2.
+2. `onUpdate` advances the game while playing. `onRender` first renders the Game View (`renderGameView`): the shown scene (the play copy while playing) through its primary camera, into output target `view_targets::kGame`. Then it renders the Scene View: the same scene through the editor camera with the grid, into target `view_targets::kScene`. Both use `frame.output = FrameOutput::Texture` with their panel's size, so the renderer draws into output textures and leaves the window alone (see [Renderer.md](Renderer.md#several-output-targets)). A view that is closed or hidden in a tab has the size 0×0 and is not rendered.
+3. `onRenderOverlay` carries out a requested workspace switch (`WorkspaceManager::beforeFrame()`), then runs `ImGuiLayer::beginFrame()`, `ImGuizmo::BeginFrame()`, the keyboard shortcuts, the main menu, `Dockspace::draw()`, `PanelRegistry::draw()` and `ImGuiLayer::endFrame()`, which draws the interface into the window, and finally saves the layout if it changed (`WorkspaceManager::afterFrame()`). The two view panels show the textures rendered in step 2.
 
-The viewport's size is measured while the interface is drawn, after rendering, so the scene is rendered at the size the viewport had in the previous frame; while the panel is being resized the picture is stretched for one frame.
+A view's size is measured while the interface is drawn, after rendering, so the scene is rendered at the size the view had in the previous frame; while the panel is being resized the picture is stretched for one frame.
 
 The ImGui backends are compiled by vcpkg (`imgui` features `sdl3-binding` and `opengl3-binding`); the editor only includes `imgui_impl_sdl3.h` and `imgui_impl_opengl3.h`, which declare the SDL types themselves, so no SDL header is included outside `Engine/Platform`. The OpenGL3 backend saves and restores the OpenGL state it changes, and the renderer sets its own state at the start of every frame.
 
@@ -55,9 +57,15 @@ m_panels.emplace<InspectorPanel>(m_context);
 
 The registry gives every panel a close button and a check-marked entry in the **View** menu to open it again. The open/closed state is not saved yet; every panel is open at startup.
 
+## Scene View and Game View
+
+The **Scene View** (`ViewportPanel`, window title "Scene View") is where the scene is edited: it always shows the editor camera, the grid, the selection outlines and the gizmo. The **Game View** (`GameViewPanel`) shows the scene as the game sees it, through the first active camera with Primary ticked, without the grid; with no such camera it shows a hint instead. Both use the same render settings and are drawn by `ViewFrame`, which records the size and position of the image each frame.
+
+The Game View is updated while editing too, so moving an object in the Scene View shows in the Game View at once. Each view has its own render targets in the renderer, so they can have different sizes. A hidden view costs no rendering, but its textures stay allocated.
+
 ## Viewport and camera
 
-The viewport shows the scene through the editor camera, which is independent of the scene's cameras. Controls while the pointer is over the viewport:
+The Scene View shows the scene through the editor camera, which is independent of the scene's cameras. Controls while the pointer is over the Scene View:
 
 | Input | Action |
 |---|---|
@@ -98,10 +106,11 @@ The drop-down at the right of the viewport toolbar switches the look between the
 
 ## Play mode
 
-**Play** runs the game in the viewport on a copy of the scene (`PlayMode`, `Editor/Application/PlayMode.h`, held by `EditorContext::play`). The copy is made by saving the scene to rm.scene text and loading it into a new `Scene`, so it is exactly what a saved and reloaded scene would be, with the same GUIDs. While playing:
+**Play** runs the game on a copy of the scene (`PlayMode`, `Editor/Application/PlayMode.h`, held by `EditorContext::play`). The copy is made by saving the scene to rm.scene text and loading it into a new `Scene`, so it is exactly what a saved and reloaded scene would be, with the same GUIDs. While playing:
 
 - `EditorApplication::onUpdate` advances the game on the copy: for now the showcase animation (`ShowcaseScene::update`), the same logic the runtime runs. Each session starts it from the beginning. **Pause** freezes it.
-- The viewport shows the copy through its first active primary camera, as the runtime does (through the editor camera if it has none). The gizmo, the selection outline, clicking to select and the camera controls are off.
+- Play brings the Game View to the front; it shows the copy through its first active primary camera, as the runtime does. Stop brings the Scene View back to the front.
+- The Scene View shows the copy through the editor camera, which can still be steered. The gizmo, the selection outline, clicking to select, F and the gizmo keys are off.
 - The hierarchy and inspector show the copy (`EditorContext::activeScene()`); the selection carries over because the GUIDs are the same. The inspector is read-only.
 - Undo, redo, delete and the Create menu are unavailable: they work on the edited scene, which is not shown, and the history never refers to the copy.
 
@@ -172,7 +181,7 @@ The toolbar has **Clear** (the log file keeps the messages), check boxes for mes
 
 ## Diagnostics
 
-The diagnostics panel shows the editor's frame time with a graph of the last 240 frames (recorded while the panel is shown), the renderer's statistics for the latest frame (`Renderer::stats()`: CPU and GPU time, GPU time per pass, draw calls, triangles, shadow maps, texture and buffer memory), the number of objects in the scene, and the graphics card (`Renderer::info()`). GPU times arrive a few frames late, because the renderer never waits for the graphics card.
+The diagnostics panel shows the editor's frame time with a graph of the last 240 frames (recorded while the panel is shown), the renderer's statistics for the latest frame of each view in its own section, Scene View and Game View (`Renderer::stats(target)`: CPU and GPU time, GPU time per pass, draw calls, triangles, shadow maps), the renderer's texture and buffer memory, the number of objects in the scene, and the graphics card (`Renderer::info()`). GPU times arrive a few frames late, because the renderer never waits for the graphics card.
 
 ## Workspaces and layout
 
@@ -180,12 +189,12 @@ The dock area covers the window below the main menu. A workspace (`Editor/UI/Wor
 
 | Workspace | Panels | Default layout |
 |---|---|---|
-| World Building | Hierarchy, Viewport, Inspector, Console | Hierarchy left, Inspector right, Console below, Viewport in the middle (Diagnostics opens as a tab next to the Console) |
-| Performance | Viewport, Diagnostics, Console | Diagnostics right (Hierarchy and Inspector open as tabs there), Console below, a large Viewport |
+| World Building | Hierarchy, Scene View, Game View, Inspector, Console | Hierarchy left, Inspector right, Console below, Scene View in the middle with the Game View as a tab beside it (Diagnostics opens as a tab next to the Console) |
+| Performance | Scene View, Game View, Diagnostics, Console | Diagnostics right (Hierarchy and Inspector open as tabs there), Console below, the Scene View and Game View side by side |
 
 **View → Workspace** switches. The current layout is saved, and the other workspace's saved layout is loaded at the start of the next frame (ImGui can only load layouts between frames); a workspace without a saved layout gets its default one. The panels of the workspace are opened and the others closed. **View → Reset Layout** restores the current workspace's default layout and panels.
 
-`WorkspaceManager` saves each layout to `Layouts/<workspace id>.ini` and the chosen workspace to `Workspace.txt` in the user's settings folder (`Platform::userDataDirectory("Editor")`, on Windows `%APPDATA%/RetroModern/Editor`), whenever ImGui reports a change and when the editor closes. ImGui's own ini saving is switched off. If the folder cannot be created, a warning is logged and nothing is saved. The window titles that layouts refer to are in `panel_names` (`Editor/UI/Dockspace.h`); renaming a panel loses its place in saved layouts.
+`WorkspaceManager` saves each layout to `Layouts/<workspace id>.v2.ini` (the `v2` started with the Scene and Game views, because layouts saved before refer to a "Viewport" window; those are not loaded, so each workspace gets its default layout once) and the chosen workspace to `Workspace.txt` in the user's settings folder (`Platform::userDataDirectory("Editor")`, on Windows `%APPDATA%/RetroModern/Editor`), whenever ImGui reports a change and when the editor closes. ImGui's own ini saving is switched off. If the folder cannot be created, a warning is logged and nothing is saved. The window titles that layouts refer to are in `panel_names` (`Editor/UI/Dockspace.h`); renaming a panel loses its place in saved layouts.
 
 To add a workspace, add an entry with its panel ids and a layout function to the table in `Editor/UI/Workspaces.cpp`.
 
@@ -219,7 +228,8 @@ Unsaved changes are tracked by `CommandHistory::isModified()`: undoing back to t
 - **The text looks pixelated**: Segoe UI was not found and ImGui's small built-in font is used.
 - **Panels are in odd places after an update, or a new panel floats**: use **View → Reset Layout**, or delete the files in `%APPDATA%/RetroModern/Editor/Layouts`.
 - **A panel is missing**: open it from the View menu; switching workspaces closes the panels the new workspace does not use.
-- **The viewport stays dark**: check that it is not closed (View menu) and look for shader errors in `Logs/RetroModernEditor.log`.
+- **The Scene View stays dark**: check that it is not closed (View menu) and look for shader errors in `Logs/RetroModernEditor.log`.
+- **The Game View says "No camera"**: add a Camera component to an object (Create → Camera) or tick Primary on one.
 - **The editor closes at startup**: check `Logs/RetroModernEditor.log`; a failed ImGui backend start is logged as an error.
 - **A value snaps back in the inspector**: the change broke a rule of the component; the reason is shown under it.
 - **The inspector is greyed out, or nothing can be selected in the viewport**: the game is playing; press Stop (Ctrl+P).
@@ -228,7 +238,7 @@ Unsaved changes are tracked by `CommandHistory::isModified()`: undoing back to t
 
 ## Not yet available
 
-- Editing while playing (the inspector is read-only), selecting by clicking in the viewport while playing, a free camera while playing, keeping changes made while playing, playing in a separate window, physics and scripts (Phase 8; the showcase animation is the only game logic).
+- Editing while playing (the inspector is read-only), selecting by clicking in the Scene View while playing, keeping changes made while playing, playing in a separate window, physics and scripts (Phase 8; the showcase animation is the only game logic).
 - Saving the chosen render preset, and fine-tuning individual render settings in the editor.
 - Pivot choice (selection centre or active object; it is always the active object), saving gizmo settings, box selection in the viewport.
 - Saving which panels are open (switching or restarting opens the workspace's panels), user-defined workspaces, the Terrain, Gameplay, Materials and Cinematics workspaces (their panels do not exist yet).

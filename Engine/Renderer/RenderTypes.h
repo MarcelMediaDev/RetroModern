@@ -284,6 +284,10 @@ struct FrameView
     std::span<const Light> lights;
     RenderSettings settings;
     FrameOutput output = FrameOutput::Window;
+    // The view this frame is for, chosen by the application (e.g. the editor's Scene and Game views). Each target
+    // keeps its own render targets, output texture and statistics, so several views of different sizes can render
+    // every frame without resizing each other's targets.
+    uint32_t target = 0;
 };
 
 // Parts of a frame, in drawing order. Shadows covers every shadow map; Opaque includes the wireframe overlay;
@@ -299,7 +303,7 @@ enum class RenderPass : uint8_t
 };
 inline constexpr std::size_t kRenderPassCount = 6;
 
-// Measurements of the most recent Renderer::render() call.
+// Measurements of the most recent Renderer::render() call for one FrameView::target.
 struct RendererStats
 {
     uint32_t drawCalls = 0; // all passes, including shadow maps

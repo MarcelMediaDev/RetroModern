@@ -5,13 +5,14 @@
 //  Date:        2026-12-09
 //  File:        Editor/Application/EditorApplication.h
 //  Description: The editor application: the welcome screen, projects, and the editor UI (main menu, dock area and
-//               panels) editing a project's scene and playing it in the viewport.
+//               panels) editing a project's scene and playing it in the Scene and Game views.
 // =====================================================================================================================
 
 #pragma once
 
 #include "Editor/Application/EditorContext.h"
 #include "Editor/Diagnostics/LogBuffer.h"
+#include "Editor/Panels/GameViewPanel.h"
 #include "Editor/Panels/PanelRegistry.h"
 #include "Editor/Panels/ViewportPanel.h"
 #include "Editor/Project/Project.h"
@@ -64,6 +65,9 @@ private:
     void drawFileMenuItems();
     void drawPlayControls();
     void togglePlay();
+    void bringToFront(const IEditorPanel& panel);
+    // Renders the Game View's frame when the view is visible.
+    void renderGameView(const glm::vec4& clearColor);
     void drawEditMenuItems();
     void drawCreateMenuItems();
     void handleShortcuts();
@@ -81,6 +85,7 @@ private:
     WorkspaceManager m_workspaces;
     PanelRegistry m_panels;
     ViewportPanel* m_viewport = nullptr;
+    GameViewPanel* m_gameView = nullptr;
     RecentProjects m_recent;
     std::optional<WelcomeScreen> m_welcome;
     std::optional<EditorProject> m_project;

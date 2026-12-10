@@ -282,6 +282,16 @@ struct ColorTarget
     uint32_t height = 0;
 };
 
+// Everything one FrameView::target keeps between frames. Created on its first frame (target 0 with the renderer).
+struct ViewTargets
+{
+    SceneTarget scene;
+    ColorTarget post;
+    ColorTarget output;
+    gl::GLFrameTimer frameTimer;
+    RendererStats stats;
+};
+
 GLsizei mipLevelCount(const TextureData& data)
 {
     return static_cast<GLsizei>(std::bit_width(std::max(data.width, data.height)));
@@ -601,9 +611,9 @@ struct Renderer::Impl
     std::array<gl::GLSampler, kTextureFilterCount> textureSamplers;
     GLint maxTextureSize = 0;
     std::vector<GLMaterial> materials;
-    SceneTarget sceneTarget;
-    ColorTarget postTarget;
-    ColorTarget outputTarget;
+    std::unordered_map<uint32_t, ViewTargets> views;
+    // The target of the frame being rendered; set for the whole of render().
+    ViewTargets* currentView = nullptr;
 
     gl::GLBuffer frameUniforms;
     gl::GLBuffer objectUniforms;
@@ -638,8 +648,6 @@ struct Renderer::Impl
     // Core profile draws need a bound vertex array even when the vertex shader reads no attributes.
     gl::GLVertexArray emptyVertexArray;
 
-    gl::GLFrameTimer frameTimer;
-    RendererStats stats;
     // Memory of resources owned directly by Impl (the shadow maps count their own).
     uint64_t textureBytes = 0;
     uint64_t bufferBytes = 0;
@@ -698,6 +706,7 @@ struct Renderer::Impl
 
     void resizeSceneTarget(uint32_t width, uint32_t height)
     {
+        SceneTarget& sceneTarget = currentView->scene;
         if (sceneTarget.framebuffer && sceneTarget.width == width && sceneTarget.height == height)
         {
             return;
@@ -780,8 +789,8 @@ struct Renderer::Impl
     void drawWireframe(const FrameView& frame, GLuint program);
     void countDraw(GLsizei indexCount)
     {
-        ++stats.drawCalls;
-        stats.triangles += static_cast<uint64_t>(indexCount) / 3;
+        ++currentView->stats.drawCalls;
+        currentView->stats.triangles += static_cast<uint64_t>(indexCount) / 3;
     }
     void drawGrid(const GridSettings& grid);
     void drawSky(const SkySettings& sky, const Camera& camera, float aspectRatio);
@@ -855,7 +864,8 @@ Result<std::unique_ptr<Renderer>> Renderer::create(const RendererDesc& desc)
     impl->debugUniforms = gl::createDynamicBuffer(sizeof(DebugUniforms), "Debug uniforms");
     impl->bufferBytes = sizeof(FrameUniforms) + sizeof(GridUniforms) + sizeof(SkyUniforms) + sizeof(LightsUniforms) +
                         sizeof(DebugUniforms);
-    impl->frameTimer = gl::GLFrameTimer::create();
+    // Target 0 exists from the start, so references to its statistics stay valid.
+    impl->views[0].frameTimer = gl::GLFrameTimer::create();
     GLuint emptyVertexArray = 0;
     glCreateVertexArrays(1, &emptyVertexArray);
     impl->emptyVertexArray = gl::GLVertexArray(emptyVertexArray);
@@ -896,14 +906,17 @@ const RendererInfo& Renderer::info() const
     return m_impl->info;
 }
 
-const RendererStats& Renderer::stats() const
+const RendererStats& Renderer::stats(uint32_t target) const
 {
-    return m_impl->stats;
+    static const RendererStats kNoStats;
+    const auto it = m_impl->views.find(target);
+    return it != m_impl->views.end() ? it->second.stats : kNoStats;
 }
 
-uint64_t Renderer::outputTexture() const
+uint64_t Renderer::outputTexture(uint32_t target) const
 {
-    return m_impl->outputTarget.color.id();
+    const auto it = m_impl->views.find(target);
+    return it != m_impl->views.end() ? it->second.output.color.id() : 0;
 }
 
 Result<ShaderHandle> Renderer::loadShader(std::string_view name)
@@ -1069,10 +1082,17 @@ void Renderer::render(const FrameView& frame)
         return;
     }
     const auto cpuStart = std::chrono::steady_clock::now();
-    impl.stats.drawCalls = 0;
-    impl.stats.triangles = 0;
-    impl.stats.shadowMapPasses = 0;
-    impl.frameTimer.beginFrame();
+    const auto [found, created] = impl.views.try_emplace(frame.target);
+    ViewTargets& view = found->second;
+    if (created)
+    {
+        view.frameTimer = gl::GLFrameTimer::create();
+    }
+    impl.currentView = &view;
+    view.stats.drawCalls = 0;
+    view.stats.triangles = 0;
+    view.stats.shadowMapPasses = 0;
+    view.frameTimer.beginFrame();
     Impl::resetState();
 
     const auto ensureShader = [this, &impl](LazyShader& shader, std::string_view name, std::string_view feature)
@@ -1168,17 +1188,17 @@ void Renderer::render(const FrameView& frame)
             impl.drawAllWith(frame, shadowProgram);
         }
         impl.shadowMaps.endPasses();
-        impl.stats.shadowMapPasses = passCount;
+        view.stats.shadowMapPasses = passCount;
     }
     else
     {
         impl.shadowMaps.disable();
     }
     impl.shadowMaps.bind();
-    impl.frameTimer.endPass(RenderPass::Shadows);
+    view.frameTimer.endPass(RenderPass::Shadows);
 
     impl.resizeSceneTarget(layout.internalWidth, layout.internalHeight);
-    const GLuint sceneFramebuffer = impl.sceneTarget.framebuffer.id();
+    const GLuint sceneFramebuffer = view.scene.framebuffer.id();
     glBindFramebuffer(GL_FRAMEBUFFER, sceneFramebuffer);
     glViewport(0, 0, static_cast<GLsizei>(layout.internalWidth), static_cast<GLsizei>(layout.internalHeight));
     // Shaders output linear colour; the sRGB target encodes it on write (including the clear colour).
@@ -1194,14 +1214,14 @@ void Renderer::render(const FrameView& frame)
     {
         impl.drawWireframe(frame, debugProgram);
     }
-    impl.frameTimer.endPass(RenderPass::Opaque);
+    view.frameTimer.endPass(RenderPass::Opaque);
 
     // The data views show only the objects.
     if (!dataView && sky != nullptr && ensureShader(impl.skyShader, kSkyShaderName, "sky"))
     {
         impl.drawSky(*sky, frame.camera, aspectRatio);
     }
-    impl.frameTimer.endPass(RenderPass::Sky);
+    view.frameTimer.endPass(RenderPass::Sky);
     if (!dataView && frame.grid)
     {
         const bool validGrid = isValid(*frame.grid);
@@ -1211,17 +1231,17 @@ void Renderer::render(const FrameView& frame)
             impl.drawGrid(*frame.grid);
         }
     }
-    impl.frameTimer.endPass(RenderPass::Grid);
+    view.frameTimer.endPass(RenderPass::Grid);
 
     // Both targets hold display-encoded values from here on; nothing below converts them.
     glDisable(GL_FRAMEBUFFER_SRGB);
     GLuint imageFramebuffer = sceneFramebuffer;
     if (impl.colorLevels > 0 && ensureShader(impl.retroColorShader, kRetroColorShaderName, "retro colour pass"))
     {
-        impl.resizeColorTarget(impl.postTarget, layout.internalWidth, layout.internalHeight, "Retro colour");
+        impl.resizeColorTarget(view.post, layout.internalWidth, layout.internalHeight, "Retro colour");
         imageFramebuffer = impl.drawRetroColor(sceneFramebuffer);
     }
-    impl.frameTimer.endPass(RenderPass::Post);
+    view.frameTimer.endPass(RenderPass::Post);
 
     // Scale the image into the window's back buffer or the output texture (bilinear upscaling therefore blends in
     // display space), on black where the image does not cover it.
@@ -1231,8 +1251,8 @@ void Renderer::render(const FrameView& frame)
     case FrameOutput::Window:
         break;
     case FrameOutput::Texture:
-        impl.resizeColorTarget(impl.outputTarget, frame.width, frame.height, "Frame output");
-        outputFramebuffer = impl.outputTarget.framebuffer.id();
+        impl.resizeColorTarget(view.output, frame.width, frame.height, "Frame output");
+        outputFramebuffer = view.output.framebuffer.id();
         break;
     }
     constexpr glm::vec4 kBarColor{0.0f, 0.0f, 0.0f, 1.0f};
@@ -1244,11 +1264,11 @@ void Renderer::render(const FrameView& frame)
                            static_cast<GLint>(output.y + output.height), GL_COLOR_BUFFER_BIT,
                            blitFilter(settings.upscaleFilter));
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
-    impl.frameTimer.endPass(RenderPass::Present);
+    view.frameTimer.endPass(RenderPass::Present);
 
-    RendererStats& stats = impl.stats;
-    stats.gpuMilliseconds = impl.frameTimer.frameMilliseconds();
-    stats.passGpuMilliseconds = impl.frameTimer.passMilliseconds();
+    RendererStats& stats = view.stats;
+    stats.gpuMilliseconds = view.frameTimer.frameMilliseconds();
+    stats.passGpuMilliseconds = view.frameTimer.passMilliseconds();
     stats.textureBytes = impl.textureBytes + impl.shadowMaps.textureBytes();
     stats.bufferBytes = impl.bufferBytes + impl.shadowMaps.bufferBytes();
     stats.cpuMilliseconds =
@@ -1517,16 +1537,16 @@ GLuint Renderer::Impl::drawRetroColor(GLuint sceneFramebuffer)
         return sceneFramebuffer; // The build error was logged when the shader loaded.
     }
 
-    glBindFramebuffer(GL_FRAMEBUFFER, postTarget.framebuffer.id());
+    glBindFramebuffer(GL_FRAMEBUFFER, currentView->post.framebuffer.id());
     glDisable(GL_DEPTH_TEST);
     glDisable(GL_CULL_FACE);
     glDisable(GL_BLEND);
-    glBindTextureUnit(shader_bindings::kTextureSceneColor, sceneTarget.color.id());
+    glBindTextureUnit(shader_bindings::kTextureSceneColor, currentView->scene.color.id());
     glUseProgram(program.id());
     glBindVertexArray(emptyVertexArray.id());
     glDrawArrays(GL_TRIANGLES, 0, 3);
     countDraw(3);
-    return postTarget.framebuffer.id();
+    return currentView->post.framebuffer.id();
 }
 
 void Renderer::Impl::drawSky(const SkySettings& sky, const Camera& camera, float aspectRatio)

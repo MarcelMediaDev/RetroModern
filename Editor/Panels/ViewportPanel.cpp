@@ -70,39 +70,31 @@ const char* ViewportPanel::displayName() const
 
 void ViewportPanel::onImGui()
 {
-    const ImVec2 area = ImGui::GetContentRegionAvail();
-    m_width = static_cast<uint32_t>(std::max(area.x, 0.0f));
-    m_height = static_cast<uint32_t>(std::max(area.y, 0.0f));
-    m_drawnInFrame = ImGui::GetFrameCount();
-    if (m_width == 0 || m_height == 0)
+    if (!m_view.begin())
     {
         return;
     }
+    m_view.drawImage(m_renderer.outputTexture(view_targets::kScene));
+    const glm::vec2 topLeftPoint = m_view.topLeft();
+    const glm::vec2 bottomRightPoint = m_view.bottomRight();
+    const ImVec2 topLeft(topLeftPoint.x, topLeftPoint.y);
+    const ImVec2 bottomRight(bottomRightPoint.x, bottomRightPoint.y);
 
-    // The texture holds the previous frame, so while the panel is being resized it is stretched for one frame.
-    const ImVec2 topLeft = ImGui::GetCursorScreenPos();
-    const ImVec2 bottomRight(topLeft.x + area.x, topLeft.y + area.y);
-    if (const uint64_t texture = m_renderer.outputTexture(); texture != 0)
-    {
-        // Texture rows start at the bottom; ImGui's start at the top.
-        ImGui::GetWindowDrawList()->AddImage(ImTextureRef(static_cast<ImTextureID>(texture)), topLeft, bottomRight,
-                                             ImVec2(0.0f, 1.0f), ImVec2(1.0f, 0.0f));
-    }
-    // While playing, the viewport shows the game through its own camera; the editing tools wait until Stop.
+    // While playing, the view shows the running copy through the editor camera, which can still be steered; the
+    // editing tools wait until Stop.
     const bool playing = m_context.play.isPlaying();
     bool gizmoHasMouse = false;
     if (playing)
     {
         m_gizmoDragging = false;
-        m_navigation = Navigation::None;
     }
     else
     {
-        drawSelectionBoxes({topLeft.x, topLeft.y});
-        gizmoHasMouse = drawGizmo({topLeft.x, topLeft.y});
+        drawSelectionBoxes(topLeftPoint);
+        gizmoHasMouse = drawGizmo(topLeftPoint);
     }
     // Submitted before the input button, so the toolbar gets the clicks on it.
-    drawToolbar({topLeft.x, topLeft.y});
+    drawToolbar(topLeftPoint);
 
     // ImGuizmo only grabs a handle when no item was hovered in this or the previous frame, so the input button is left
     // out while the mouse rests on a handle. Once a drag starts the button takes the click, which keeps a floating
@@ -118,20 +110,16 @@ void ViewportPanel::onImGui()
     {
         // Takes the mouse buttons, so dragging in the viewport never moves the window.
         ImGui::SetCursorScreenPos(topLeft);
-        ImGui::InvisibleButton("##ViewportInput", area,
+        ImGui::InvisibleButton("##ViewportInput", ImVec2(bottomRight.x - topLeft.x, bottomRight.y - topLeft.y),
                                ImGuiButtonFlags_MouseButtonLeft | ImGuiButtonFlags_MouseButtonRight |
                                    ImGuiButtonFlags_MouseButtonMiddle);
         hovered = ImGui::IsItemHovered();
     }
-    if (playing)
-    {
-        return;
-    }
-    if (!overHandle && ImGui::IsItemClicked(ImGuiMouseButton_Left) && !io.KeyAlt && !gizmoHasMouse)
+    if (!playing && !overHandle && ImGui::IsItemClicked(ImGuiMouseButton_Left) && !io.KeyAlt && !gizmoHasMouse)
     {
         selectAt({io.MousePos.x - topLeft.x, io.MousePos.y - topLeft.y});
     }
-    if ((hovered || ImGui::IsWindowFocused()) && !io.WantTextInput)
+    if (!playing && (hovered || ImGui::IsWindowFocused()) && !io.WantTextInput)
     {
         if (ImGui::IsKeyPressed(ImGuiKey_F, false))
         {
@@ -139,22 +127,23 @@ void ViewportPanel::onImGui()
         }
         handleGizmoKeys();
     }
-    navigate(hovered, area.y);
+    navigate(hovered, static_cast<float>(m_view.height()));
 }
 
 uint32_t ViewportPanel::frameWidth() const
 {
-    return m_drawnInFrame == ImGui::GetFrameCount() ? m_width : 0;
+    return m_view.frameWidth();
 }
 
 uint32_t ViewportPanel::frameHeight() const
 {
-    return m_drawnInFrame == ImGui::GetFrameCount() ? m_height : 0;
+    return m_view.frameHeight();
 }
 
 void ViewportPanel::selectAt(const glm::vec2& point)
 {
-    const std::optional<ImagePoint> imagePoint = viewportToImage(m_context.renderSettings, m_width, m_height, point);
+    const std::optional<ImagePoint> imagePoint =
+        viewportToImage(m_context.renderSettings, m_view.width(), m_view.height(), point);
     const std::optional<PickHit> hit =
         imagePoint ? pickObject(m_context.scene, m_context.resources, cameraRay(m_context.camera.camera(), *imagePoint))
                    : std::nullopt;
@@ -209,7 +198,7 @@ void ViewportPanel::drawSelectionBox(const glm::vec2& topLeft, const GameObject&
                               (corner & 2U) != 0 ? geometry->boundsMax.y : geometry->boundsMin.y,
                               (corner & 4U) != 0 ? geometry->boundsMax.z : geometry->boundsMin.z);
         const std::optional<glm::vec2> point =
-            projectToViewport(m_context.camera.camera(), m_context.renderSettings, m_width, m_height,
+            projectToViewport(m_context.camera.camera(), m_context.renderSettings, m_view.width(), m_view.height(),
                               glm::vec3(world * glm::vec4(local, 1.0f)));
         if (!point)
         {
@@ -245,7 +234,7 @@ bool ViewportPanel::drawGizmo(const glm::vec2& topLeft)
             objects.push_back(object);
         }
     }
-    const std::optional<ImageRect> image = viewportImageRect(m_context.renderSettings, m_width, m_height);
+    const std::optional<ImageRect> image = viewportImageRect(m_context.renderSettings, m_view.width(), m_view.height());
     if (objects.empty() || !image)
     {
         m_gizmoDragging = false;

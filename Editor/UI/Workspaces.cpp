@@ -30,10 +30,10 @@ constexpr float kInspectorWidth = 0.24f;
 constexpr float kBottomHeight = 0.25f;
 constexpr float kDiagnosticsWidth = 0.3f;
 
-constexpr std::array<std::string_view, 4> kWorldBuildingPanels{"hierarchy", "viewport", "inspector", "console"};
-constexpr std::array<std::string_view, 3> kPerformancePanels{"viewport", "diagnostics", "console"};
+constexpr std::array<std::string_view, 5> kWorldBuildingPanels{"hierarchy", "viewport", "game", "inspector", "console"};
+constexpr std::array<std::string_view, 4> kPerformancePanels{"viewport", "game", "diagnostics", "console"};
 
-// Hierarchy left, inspector right, console below, viewport in the middle.
+// Hierarchy left, inspector right, console below, the Scene View in the middle with the Game View as a tab behind it.
 void buildWorldBuilding(ImGuiID dockspace)
 {
     ImGuiID center = dockspace;
@@ -46,9 +46,11 @@ void buildWorldBuilding(ImGuiID dockspace)
     ImGui::DockBuilderDockWindow(panel_names::kConsole, bottom);
     ImGui::DockBuilderDockWindow(panel_names::kDiagnostics, bottom);
     ImGui::DockBuilderDockWindow(panel_names::kViewport, center);
+    ImGui::DockBuilderDockWindow(panel_names::kGameView, center);
 }
 
-// Diagnostics right (with the hierarchy and inspector as tabs when opened), console below, a large viewport.
+// Diagnostics right (with the hierarchy and inspector as tabs when opened), console below, the Scene View on the left
+// of the middle and the Game View on its right, so both can be watched while playing.
 void buildPerformance(ImGuiID dockspace)
 {
     ImGuiID center = dockspace;
@@ -58,18 +60,21 @@ void buildPerformance(ImGuiID dockspace)
     ImGui::DockBuilderDockWindow(panel_names::kHierarchy, right);
     ImGui::DockBuilderDockWindow(panel_names::kInspector, right);
     ImGui::DockBuilderDockWindow(panel_names::kConsole, bottom);
+    const ImGuiID game = ImGui::DockBuilderSplitNode(center, ImGuiDir_Right, 0.5f, nullptr, &center);
     ImGui::DockBuilderDockWindow(panel_names::kViewport, center);
+    ImGui::DockBuilderDockWindow(panel_names::kGameView, game);
 }
 
 constexpr std::array kWorkspaces{
     Workspace{.id = "world-building",
               .name = "World Building",
-              .tooltip = "Build scenes: hierarchy, viewport, inspector and console.",
+              .tooltip = "Build scenes: hierarchy, Scene and Game views, inspector and console.",
               .panels = kWorldBuildingPanels,
               .buildLayout = buildWorldBuilding},
     Workspace{.id = "performance",
               .name = "Performance",
-              .tooltip = "Find out what makes a scene slow: a large viewport with diagnostics and the console.",
+              .tooltip = "Find out what makes a scene slow: the Scene and Game views side by side with diagnostics "
+                         "and the console.",
               .panels = kPerformancePanels,
               .buildLayout = buildPerformance},
 };
@@ -167,7 +172,9 @@ void WorkspaceManager::save() const
 
 std::filesystem::path WorkspaceManager::layoutFile(const Workspace& workspace) const
 {
-    return m_directory / "Layouts" / (std::string(workspace.id) + ".ini");
+    // Version 2: layouts from before the Scene and Game views name the viewport window "Viewport" and are not loaded,
+    // so the default layout with both views is built instead.
+    return m_directory / "Layouts" / (std::string(workspace.id) + ".v2.ini");
 }
 
 void WorkspaceManager::saveLayout() const

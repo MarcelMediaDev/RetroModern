@@ -12,6 +12,7 @@
 #include "Editor/Commands/SceneCommands.h"
 #include "Editor/Panels/ConsolePanel.h"
 #include "Editor/Panels/DiagnosticsPanel.h"
+#include "Editor/Panels/GameViewPanel.h"
 #include "Editor/Panels/HierarchyPanel.h"
 #include "Editor/Panels/InspectorPanel.h"
 #include "Editor/Scene/Duplicate.h"
@@ -91,6 +92,7 @@ Result<void> EditorApplication::onInit()
 
     m_panels.emplace<HierarchyPanel>(m_context);
     m_viewport = &m_panels.emplace<ViewportPanel>(renderer(), m_context);
+    m_gameView = &m_panels.emplace<GameViewPanel>(renderer());
     m_panels.emplace<InspectorPanel>(m_context);
     m_panels.emplace<ConsolePanel>(m_log);
     m_panels.emplace<DiagnosticsPanel>(renderer(), m_context);
@@ -112,18 +114,39 @@ void EditorApplication::onUpdate(float deltaSeconds)
 
 void EditorApplication::onRender(FrameView& frame)
 {
+    // Rendered first: the scene renderer's draw lists are reused for the Scene View's frame below.
+    renderGameView(frame.clearColor);
+
     frame.settings = m_context.renderSettings;
-    const bool hasGameCamera = m_sceneRenderer.buildFrame(m_context.activeScene(), m_context.resources, frame);
+    m_sceneRenderer.buildFrame(m_context.activeScene(), m_context.resources, frame);
     frame.grid = GridSettings{};
-    // While playing, the game is seen through its own camera, as in the runtime.
-    if (!m_context.play.isPlaying() || !hasGameCamera)
-    {
-        frame.camera = m_context.camera.camera();
-    }
-    // The viewport's size from the latest UI frame; 0 x 0 (nothing rendered) while it is closed or hidden.
+    frame.camera = m_context.camera.camera();
+    // The view's size from the latest UI frame; 0 x 0 (nothing rendered) while it is closed or hidden.
     frame.width = m_viewport->frameWidth();
     frame.height = m_viewport->frameHeight();
     frame.output = FrameOutput::Texture;
+    frame.target = view_targets::kScene;
+}
+
+void EditorApplication::renderGameView(const glm::vec4& clearColor)
+{
+    FrameView frame{.width = m_gameView->frameWidth(),
+                    .height = m_gameView->frameHeight(),
+                    .clearColor = clearColor,
+                    .settings = m_context.renderSettings,
+                    .output = FrameOutput::Texture,
+                    .target = view_targets::kGame};
+    if (frame.width == 0 || frame.height == 0)
+    {
+        return;
+    }
+    // The game's own camera, as in the runtime; no grid.
+    const bool hasCamera = m_sceneRenderer.buildFrame(m_context.activeScene(), m_context.resources, frame);
+    m_gameView->setHasCamera(hasCamera);
+    if (hasCamera)
+    {
+        renderer().render(frame);
+    }
 }
 
 void EditorApplication::onCloseRequested()
@@ -436,23 +459,24 @@ void EditorApplication::drawPlayControls()
                         style.ItemSpacing.x;
     ImGui::SetCursorPosX(std::max(ImGui::GetCursorPosX(), (ImGui::GetWindowWidth() - width) * 0.5f));
     const EditorTheme& theme = defaultTheme();
-    if (play.isPlaying())
+    // The button toggles play, so the colours are pushed and popped by the state it was drawn in.
+    const bool playing = play.isPlaying();
+    if (playing)
     {
         ImGui::PushStyleColor(ImGuiCol_Button, theme.colors.accent);
         ImGui::PushStyleColor(ImGuiCol_ButtonHovered, theme.colors.accentHover);
     }
-    if (ImGui::Button(play.isPlaying() ? "Stop" : "Play"))
+    if (ImGui::Button(playing ? "Stop" : "Play"))
     {
         togglePlay();
     }
-    if (play.isPlaying())
+    if (playing)
     {
         ImGui::PopStyleColor(2);
     }
-    ImGui::SetItemTooltip("%s", play.isPlaying()
-                                    ? "Stop playing and return to the scene as it was before Play (Ctrl+P)."
-                                    : "Play the scene in the viewport. Play runs on a copy: everything that "
-                                      "happens while playing is discarded when you stop (Ctrl+P).");
+    ImGui::SetItemTooltip("%s", playing ? "Stop playing and return to the scene as it was before Play (Ctrl+P)."
+                                        : "Play the scene in the Game View. Play runs on a copy: everything that "
+                                          "happens while playing is discarded when you stop (Ctrl+P).");
     ImGui::BeginDisabled(!play.isPlaying());
     if (ImGui::Button(play.isPaused() ? "Resume" : "Pause"))
     {
@@ -472,12 +496,24 @@ void EditorApplication::togglePlay()
     if (play.isPlaying())
     {
         play.stop();
+        bringToFront(*m_viewport);
         return;
     }
     m_context.history.endEdit();
     if (Result<void> started = play.start(m_context.scene, m_context.components, m_showcase); !started)
     {
         RM_LOG_ERROR("Editor", "Could not start playing: {}", started.error().message);
+        return;
+    }
+    bringToFront(*m_gameView);
+}
+
+void EditorApplication::bringToFront(const IEditorPanel& panel)
+{
+    // Selects the panel's tab when it shares a dock area with another view.
+    if (panel.isOpen())
+    {
+        ImGui::SetWindowFocus(panel.displayName());
     }
 }
 

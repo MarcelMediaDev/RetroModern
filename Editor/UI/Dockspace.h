@@ -18,7 +18,8 @@ struct Workspace;
 // Window titles of the panels (ImGui identifies docked windows by name).
 namespace panel_names
 {
-inline constexpr const char* kViewport = "Viewport";
+inline constexpr const char* kViewport = "Scene View";
+inline constexpr const char* kGameView = "Game View";
 inline constexpr const char* kHierarchy = "Hierarchy";
 inline constexpr const char* kInspector = "Inspector";
 inline constexpr const char* kConsole = "Console";
