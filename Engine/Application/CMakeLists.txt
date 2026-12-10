@@ -12,3 +12,7 @@ target_sources(rm_engine PRIVATE
     Application.cpp
     PrimitiveShowcase.h
     PrimitiveShowcase.cpp)
+
+# Debug/Dev builds read shaders from the source tree so edits hot reload without a build.
+target_compile_definitions(rm_engine PRIVATE
+    "$<$<NOT:$<CONFIG:Release>>:RM_SHADER_SOURCE_DIR=\"${RM_ENGINE_SHADER_DIR}\">")

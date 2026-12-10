@@ -14,6 +14,8 @@
 #include <glm/gtc/color_space.hpp>
 
 #include <chrono>
+#include <filesystem>
+#include <system_error>
 #include <thread>
 #include <utility>
 
@@ -25,9 +27,27 @@ namespace
 
 #if defined(RM_ENABLE_ASSERTS)
 constexpr bool kDebugGraphics = true;
+constexpr bool kShaderHotReload = true;
 #else
 constexpr bool kDebugGraphics = false;
+constexpr bool kShaderHotReload = false;
 #endif
+
+constexpr float kShaderCheckSeconds = 0.5f;
+
+// Debug/Dev builds read the shaders from the source tree so that saving a shader is enough to reload it; when the
+// executable runs without its source tree, they use the copy beside the executable like Release builds.
+std::filesystem::path shaderDirectory(const std::filesystem::path& executableDirectory)
+{
+#if defined(RM_SHADER_SOURCE_DIR)
+    const std::filesystem::path sourceDirectory(RM_SHADER_SOURCE_DIR);
+    if (std::error_code error; std::filesystem::is_directory(sourceDirectory, error))
+    {
+        return sourceDirectory;
+    }
+#endif
+    return executableDirectory / "Shaders";
+}
 
 constexpr glm::vec4 kDefaultClearColorSrgb{0.08f, 0.08f, 0.1f, 1.0f};
 
@@ -94,9 +114,12 @@ Result<void> Application::startup()
     }
     m_window = std::move(*window);
 
+    const std::filesystem::path shaders = shaderDirectory(executableDirectory);
+    RM_LOG_INFO("Application", "Shaders from {}{}", shaders.string(),
+                kShaderHotReload ? " (reloaded when they change)" : "");
     Result<std::unique_ptr<Renderer>> renderer = Renderer::create(RendererDesc{
         .loadProc = &Window::getGLProcAddress,
-        .shaderDirectory = executableDirectory / "Shaders",
+        .shaderDirectory = shaders,
         .enableDebugOutput = windowDesc.debugContext,
     });
     if (!renderer)
@@ -127,6 +150,16 @@ void Application::runFrame()
         onFixedUpdate(stepSeconds);
     }
     onUpdate(deltaSeconds);
+
+    if constexpr (kShaderHotReload)
+    {
+        m_secondsSinceShaderCheck += deltaSeconds;
+        if (m_secondsSinceShaderCheck >= kShaderCheckSeconds)
+        {
+            m_secondsSinceShaderCheck = 0.0f;
+            m_renderer->reloadChangedShaders();
+        }
+    }
 
     const PixelSize size = m_window->pixelSize();
     if (size.width == 0 || size.height == 0)

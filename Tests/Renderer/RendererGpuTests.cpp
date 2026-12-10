@@ -7,9 +7,10 @@
 //  Description: GPU tests ([gpu]): create a hidden window with an OpenGL 4.5 debug context, start the renderer,
 //               load shaders (including the error-shader fallback), create meshes, textures and materials, and
 //               render frames (with and without the floor grid, sky, lights, shadows and debug views) without any
-//               driver errors, and check the frame statistics.
+//               driver errors, check the frame statistics and reload edited shaders.
 // =====================================================================================================================
 
+#include "Engine/Core/FileSystem.h"
 #include "Engine/Input/InputState.h"
 #include "Engine/Platform/Platform.h"
 #include "Engine/Platform/Window.h"
@@ -23,6 +24,8 @@
 
 #include <algorithm>
 #include <array>
+#include <chrono>
+#include <filesystem>
 #include <fstream>
 #include <optional>
 
@@ -109,6 +112,22 @@ void writeFile(const std::filesystem::path& path, std::string_view text)
     std::filesystem::create_directories(path.parent_path());
     std::ofstream(path, std::ios::binary) << text;
 }
+
+// Rewrites a file and moves its write time forward, so the change is seen even within the file system's clock tick.
+void editFile(const std::filesystem::path& path, std::string_view text)
+{
+    const std::filesystem::file_time_type previous = std::filesystem::last_write_time(path);
+    writeFile(path, text);
+    std::filesystem::last_write_time(path, previous + std::chrono::seconds(1));
+}
+
+constexpr std::string_view kTintVertex = "#version 450 core\n"
+                                         "layout(location = RM_ATTRIB_POSITION) in vec3 aPosition;\n"
+                                         "void main() { gl_Position = vec4(aPosition, 1.0); }\n";
+constexpr std::string_view kTintFragment = "#version 450 core\n"
+                                           "#include \"Parts/Tint.glsl\"\n"
+                                           "out vec4 outColor;\n"
+                                           "void main() { outColor = tint(); }\n";
 
 } // namespace
 
@@ -520,6 +539,98 @@ TEST_CASE("Shaders that fail to build fall back to the error shader", "[gpu][ren
     const std::array draws{rm::DrawItem{*cube, makeMaterial(context, {.shader = *broken}), glm::mat4(1.0f)},
                            rm::DrawItem{*cube, makeMaterial(context, {.shader = *missingInclude}), glm::mat4(1.0f)}};
     renderFrame(context, draws);
+    CHECK(countErrors(capture, "GL") == 0);
+}
+
+TEST_CASE("Changed shaders reload behind the same handle and keep their last working version", "[gpu][renderer]")
+{
+    const rm::test::TemporaryDirectory shaders;
+    writeFile(shaders.path() / "Tint.vert", kTintVertex);
+    writeFile(shaders.path() / "Tint.frag", kTintFragment);
+    writeFile(shaders.path() / "Parts/Tint.glsl", "vec4 tint() { return vec4(1.0, 0.0, 0.0, 1.0); }\n");
+
+    const rm::test::LogCapture capture;
+    GpuContext context = createContext(shaders.path());
+    const auto shader = context.renderer->loadShader("Tint");
+    REQUIRE(shader.has_value());
+    const auto cube = context.renderer->createMesh(rm::primitives::cube());
+    REQUIRE(cube.has_value());
+    const std::array draws{rm::DrawItem{*cube, makeMaterial(context, {.shader = *shader}), glm::mat4(1.0f)}};
+    renderFrame(context, draws);
+
+    CHECK(context.renderer->reloadChangedShaders() == 0);
+
+    editFile(shaders.path() / "Parts/Tint.glsl", "vec4 tint() { return vec4(0.0, 1.0, 0.0, 1.0); }\n");
+    CHECK(context.renderer->reloadChangedShaders() == 1);
+    CHECK(context.renderer->reloadChangedShaders() == 0);
+    const auto again = context.renderer->loadShader("Tint");
+    REQUIRE(again.has_value());
+    CHECK(*again == *shader);
+    renderFrame(context, draws);
+    CHECK(capture.countAtLeast(rm::LogLevel::Error) == 0);
+
+    editFile(shaders.path() / "Tint.frag", "#version 450 core\nvoid main() { this is not glsl }\n");
+    CHECK(context.renderer->reloadChangedShaders() == 0);
+    CHECK(countErrors(capture, "Renderer") == 1);
+    const bool keepsPrevious =
+        std::ranges::any_of(capture.messages, [](const rm::test::CapturedMessage& message)
+                            { return message.text.find("keeps its previous version") != std::string::npos; });
+    CHECK(keepsPrevious);
+    renderFrame(context, draws);
+    CHECK(context.renderer->reloadChangedShaders() == 0);
+    CHECK(countErrors(capture, "Renderer") == 1);
+
+    editFile(shaders.path() / "Tint.frag", kTintFragment);
+    CHECK(context.renderer->reloadChangedShaders() == 1);
+    renderFrame(context, draws);
+    CHECK(countErrors(capture, "Renderer") == 1);
+    CHECK(countErrors(capture, "GL") == 0);
+}
+
+TEST_CASE("A shader that failed to build is rebuilt once it is fixed", "[gpu][renderer]")
+{
+    const rm::test::TemporaryDirectory shaders;
+    writeFile(shaders.path() / "Tint.vert", kTintVertex);
+    writeFile(shaders.path() / "Tint.frag", kTintFragment);
+
+    const rm::test::LogCapture capture;
+    GpuContext context = createContext(shaders.path());
+    const auto shader = context.renderer->loadShader("Tint");
+    REQUIRE(shader.has_value());
+    CHECK(countErrors(capture, "Renderer") == 1); // Parts/Tint.glsl does not exist yet.
+    CHECK(context.renderer->reloadChangedShaders() == 0);
+
+    writeFile(shaders.path() / "Parts/Tint.glsl", "vec4 tint() { return vec4(1.0); }\n");
+    CHECK(context.renderer->reloadChangedShaders() == 1);
+    CHECK(countErrors(capture, "Renderer") == 1);
+}
+
+TEST_CASE("A missing built-in shader loads once its files appear", "[gpu][renderer]")
+{
+    const rm::test::TemporaryDirectory shaders;
+    std::filesystem::copy(RM_TEST_SHADER_DIR, shaders.path(), std::filesystem::copy_options::recursive);
+    const std::filesystem::path grid = shaders.path() / "Environment";
+    const rm::Result<std::string> gridVertex = rm::readTextFile(grid / "Grid.vert");
+    const rm::Result<std::string> gridFragment = rm::readTextFile(grid / "Grid.frag");
+    REQUIRE(gridVertex.has_value());
+    REQUIRE(gridFragment.has_value());
+    std::filesystem::remove(grid / "Grid.vert");
+    std::filesystem::remove(grid / "Grid.frag");
+
+    const rm::test::LogCapture capture;
+    GpuContext context = createContext(shaders.path());
+    renderFrame(context, {}, {.grid = rm::GridSettings{}});
+    CHECK(context.renderer->stats().drawCalls == 0);
+    CHECK(context.renderer->reloadChangedShaders() == 0);
+    renderFrame(context, {}, {.grid = rm::GridSettings{}});
+    CHECK(countErrors(capture, "Renderer") == 1);
+
+    writeFile(grid / "Grid.vert", *gridVertex);
+    writeFile(grid / "Grid.frag", *gridFragment);
+    context.renderer->reloadChangedShaders();
+    renderFrame(context, {}, {.grid = rm::GridSettings{}});
+    CHECK(context.renderer->stats().drawCalls == 1);
+    CHECK(countErrors(capture, "Renderer") == 1);
     CHECK(countErrors(capture, "GL") == 0);
 }
 

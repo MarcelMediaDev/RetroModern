@@ -87,6 +87,7 @@ private:
     FrameClock m_clock;
     FixedStepAccumulator m_fixedStep;
     glm::vec4 m_clearColor;
+    float m_secondsSinceShaderCheck = 0.0f;
     bool m_quitRequested = false;
     bool m_initialized = false;
 };

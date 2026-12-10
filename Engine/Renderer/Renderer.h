@@ -63,6 +63,13 @@ public:
     // the error is logged and the handle draws with the built-in magenta error shader instead.
     [[nodiscard]] Result<ShaderHandle> loadShader(std::string_view name);
 
+    // Rebuilds every loaded shader whose stage or include files changed on disk since it was last built, behind the
+    // same handle, and returns how many were rebuilt. A shader whose new source cannot be read or fails to build logs
+    // the error and keeps its previous version (the error shader if it never built). Built-in shaders that were
+    // missing are retried on the next frame that needs them once their files change. For development builds; the
+    // check reads the write time of every file involved.
+    uint32_t reloadChangedShaders();
+
     // Uploads a triangle-list mesh. Fails if the data is empty or an index is out of range.
     [[nodiscard]] Result<MeshHandle> createMesh(const MeshData& data);
 

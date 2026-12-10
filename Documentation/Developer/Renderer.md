@@ -1,6 +1,6 @@
 # Renderer: frames, cameras, meshes, materials and shaders
 
-This page explains how to draw 3D objects with the renderer as it exists after the last slice of Phase 2 (debug views and statistics). Shader hot reload is not available yet, and textures cannot be loaded from image files until the asset pipeline (Phase 6). See `ROADMAP.md`.
+This page explains how to draw 3D objects with the renderer as it exists at the end of Phase 2 (renderer foundation). Textures cannot be loaded from image files until the asset pipeline (Phase 6). See `ROADMAP.md`.
 
 ## Overview
 
@@ -249,15 +249,24 @@ Shaders live in `Engine/Renderer/Shaders/` and are copied next to each executabl
 
 `Lit/Standard` is the standard surface shader: it multiplies the material colour, texture and vertex colour and lights the result (see "Lights" above). New lit shaders should include `Common/Lighting.glsl` rather than computing light themselves: call `surfaceLight(position, normal)` (in the vertex shader for per-vertex mode, in the fragment shader for per-pixel mode) and pass the result to `shadowedIrradiance(light, position, normal)` in the fragment shader to apply shadows.
 
+### Editing shaders while the program runs
+
+In Debug and Dev builds, the editor and runtime read shaders straight from `Engine/Renderer/Shaders` in the source folder (the log line `Shaders from ...` shows which folder is used). Save a `.vert`, `.frag` or `.glsl` file and every shader that uses it is rebuilt within half a second; the log says `Reloaded shader 'Lit/Standard'`. Nothing else changes: objects keep their materials.
+
+If the edited shader does not compile, the error is logged as usual and the shader keeps drawing its previous version until you fix it. A grid, sky, shadow or debug-view shader that was missing at start is picked up once its files appear.
+
+Release builds read the copy of the shaders beside the executable and do not watch for changes; rebuild to update that copy. Code that creates its own renderer can call `renderer.reloadChangedShaders()` itself; it returns how many shaders it rebuilt.
+
 ## Troubleshooting
 
 - **An object is bright magenta.** Its shader failed to build. The log contains an error such as `Shader 'Lit/Standard' (fragment stage) failed to compile. Source files: 0 = Lit/Standard.frag` followed by `0(22) : error ...`. The first number is the file from the "Source files" list, the number in brackets is the line.
-- **`loadShader` returns `NotFound`.** The `.vert` or `.frag` file does not exist in the deployed `Shaders` folder. Check the name and rebuild.
+- **`loadShader` returns `NotFound`.** The `.vert` or `.frag` file does not exist in the shader folder named in the `Shaders from ...` log line. Check the name (in Release, also rebuild).
+- **A saved shader edit does not show up.** Check that it is a Debug or Dev build and that the log line `Shaders from ...` names the source folder. If the log says the shader `keeps its previous version`, the edit does not compile; the error above it gives the file and line.
 - **An object is missing.** Check that its triangles are counter-clockwise from the outside (clockwise faces are culled, unless the material uses `CullMode::None`) and that it is in front of the camera, between the near and far distances.
 - **Colours look washed out or too bright.** A display colour was passed without `glm::convertSRGBToLinear`, or a colour image was created with `srgb = false`.
 - **The sky is missing or the scene is very dark.** If the background is the plain clear colour, the log says the `Environment/Sky` shader files are missing (objects are still lit by the sky's light). If everything is dark, the sun is below or near the horizon; raise `exposure`.
 - **A light has no visible effect.** It is beyond the 16th light, its `range` does not reach the surface, the surface faces away, or the sun outshines it (try a higher `intensity` or switch the sky off). In per-vertex mode, the light may fall between the vertices of a large triangle.
 - **No shadows.** `frame.shadows` is not set, the sun is below the horizon, the spot light lacks `castsShadows` or is beyond the 4th shadow-casting spot, or the object is farther than `distance` from the camera. If `Shadow/Depth` is missing from the shader folder, an error is logged once and shadows stay off.
 - **Blocky or jagged shadow edges.** Raise `resolution`, lower `distance`, or set `soft = true`.
-- **The grid does not appear.** The frame's `grid` is not set, or the log says the `Environment/Grid` shader files are missing from the deployed `Shaders` folder (the grid is then disabled until restart). A floor placed above Y = 0 hides the grid.
+- **The grid does not appear.** The frame's `grid` is not set, or the log says the `Environment/Grid` shader files are missing from the shader folder (the grid stays off until the files appear, or until restart in Release). A floor placed above Y = 0 hides the grid.
 - **`createMaterial` fails.** The shader or texture handle came from another renderer or was never created; check the error message.

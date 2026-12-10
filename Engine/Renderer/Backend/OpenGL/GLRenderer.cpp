@@ -5,8 +5,8 @@
 //  Date:        2026-12-09
 //  File:        Engine/Renderer/Backend/OpenGL/GLRenderer.cpp
 //  Description: OpenGL 4.5 implementation of rm::Renderer: function loading, device checks, debug output,
-//               mesh, shader (with the error-shader fallback), texture and material resources, uniform buffers,
-//               the sRGB / float-depth scene target, the light list, frame rendering (shadow maps, opaque
+//               mesh, shader (with the error-shader fallback and hot reload), texture and material resources, uniform
+//               buffers, the sRGB / float-depth scene target, the light list, frame rendering (shadow maps, opaque
 //               draws, debug views, sky, floor grid) and frame statistics.
 // =====================================================================================================================
 
@@ -36,10 +36,13 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <filesystem>
 #include <format>
 #include <functional>
+#include <initializer_list>
 #include <span>
 #include <string>
+#include <system_error>
 #include <tuple>
 #include <unordered_map>
 #include <utility>
@@ -190,16 +193,54 @@ struct GLMesh
     GLsizei indexCount = 0;
 };
 
+struct WatchedFile
+{
+    std::filesystem::path path;
+    // file_time_type::min() when the file did not exist.
+    std::filesystem::file_time_type writeTime;
+};
+
+std::filesystem::file_time_type writeTimeOf(const std::filesystem::path& path)
+{
+    std::error_code error;
+    const std::filesystem::file_time_type time = std::filesystem::last_write_time(path, error);
+    return error ? std::filesystem::file_time_type::min() : time;
+}
+
+bool anyChanged(std::span<const WatchedFile> files)
+{
+    return std::ranges::any_of(files, [](const WatchedFile& file) { return writeTimeOf(file.path) != file.writeTime; });
+}
+
+// Records the write time before reading, so a change during the read is still detected next time.
+Result<std::string> readWatched(const std::filesystem::path& path, std::vector<WatchedFile>& files)
+{
+    files.push_back(WatchedFile{.path = path, .writeTime = writeTimeOf(path)});
+    return readTextFile(path);
+}
+
+std::filesystem::path stagePath(const std::filesystem::path& directory, std::string_view name, std::string_view stage)
+{
+    std::filesystem::path path = directory / std::filesystem::path(name);
+    path += stage;
+    return path;
+}
+
 struct ShaderSlot
 {
     // Empty when the shader failed to build; drawing then uses the error program.
     gl::GLProgram program;
+    std::string name;
+    // Every file the last build read or tried to read.
+    std::vector<WatchedFile> files;
 };
 
 struct LazyShader
 {
     ShaderHandle handle;
     bool unavailable = false;
+    // The stage files as they were when loading failed.
+    std::vector<WatchedFile> missingFiles;
 };
 
 struct GLMaterial
@@ -485,6 +526,26 @@ struct Renderer::Impl
         return program ? program.id() : errorProgram.id();
     }
 
+    // Reads `name`'s stages and includes, recording them in `files`. The outer error is a stage that cannot be read;
+    // the inner result is the preprocess/compile/link outcome.
+    [[nodiscard]] Result<Result<gl::GLProgram>> buildShader(std::string_view name,
+                                                            std::vector<WatchedFile>& files) const
+    {
+        const Result<std::string> vertexSource = readWatched(stagePath(shaderDirectory, name, ".vert"), files);
+        const Result<std::string> fragmentSource = readWatched(stagePath(shaderDirectory, name, ".frag"), files);
+        if (!vertexSource)
+        {
+            return std::unexpected(vertexSource.error());
+        }
+        if (!fragmentSource)
+        {
+            return std::unexpected(fragmentSource.error());
+        }
+        const gl::ShaderIncludeLoader loadInclude = [this, &files](std::string_view path)
+        { return readWatched(shaderDirectory / std::filesystem::path(path), files); };
+        return buildProgram(*vertexSource, *fragmentSource, name, loadInclude);
+    }
+
     [[nodiscard]] GLuint baseColorTextureFor(const MaterialDesc& material) const
     {
         return material.baseColorTexture.isValid() ? textures[material.baseColorTexture.index].id() : whiteTexture.id();
@@ -652,35 +713,20 @@ Result<ShaderHandle> Renderer::loadShader(std::string_view name)
         return it->second;
     }
 
-    const std::filesystem::path basePath = m_impl->shaderDirectory / std::filesystem::path(name);
-    std::filesystem::path vertexPath = basePath;
-    vertexPath += ".vert";
-    std::filesystem::path fragmentPath = basePath;
-    fragmentPath += ".frag";
-
-    const Result<std::string> vertexSource = readTextFile(vertexPath);
-    if (!vertexSource)
+    ShaderSlot slot{.program = {}, .name = std::string(name), .files = {}};
+    Result<Result<gl::GLProgram>> build = m_impl->buildShader(name, slot.files);
+    if (!build)
     {
-        return std::unexpected(vertexSource.error());
+        return std::unexpected(build.error());
     }
-    const Result<std::string> fragmentSource = readTextFile(fragmentPath);
-    if (!fragmentSource)
+    if (*build)
     {
-        return std::unexpected(fragmentSource.error());
-    }
-
-    const gl::ShaderIncludeLoader loadInclude = [this](std::string_view path)
-    { return readTextFile(m_impl->shaderDirectory / std::filesystem::path(path)); };
-
-    ShaderSlot slot;
-    if (Result<gl::GLProgram> program = buildProgram(*vertexSource, *fragmentSource, name, loadInclude))
-    {
-        slot.program = std::move(*program);
+        slot.program = std::move(**build);
         RM_LOG_DEBUG("Renderer", "Loaded shader '{}'", name);
     }
     else
     {
-        RM_LOG_ERROR("Renderer", "{}\nShader '{}' will draw with the error shader (magenta).", program.error().message,
+        RM_LOG_ERROR("Renderer", "{}\nShader '{}' will draw with the error shader (magenta).", build->error().message,
                      name);
     }
 
@@ -688,6 +734,39 @@ Result<ShaderHandle> Renderer::loadShader(std::string_view name)
     m_impl->shaders.push_back(std::move(slot));
     m_impl->shaderByName.emplace(std::string(name), handle);
     return handle;
+}
+
+uint32_t Renderer::reloadChangedShaders()
+{
+    Impl& impl = *m_impl;
+    uint32_t rebuilt = 0;
+    for (ShaderSlot& slot : impl.shaders)
+    {
+        if (!anyChanged(slot.files))
+        {
+            continue;
+        }
+        std::vector<WatchedFile> files;
+        Result<Result<gl::GLProgram>> build = impl.buildShader(slot.name, files);
+        slot.files = std::move(files);
+        if (!build || !*build)
+        {
+            RM_LOG_ERROR("Renderer", "{}\nShader '{}' keeps its previous version.",
+                         build ? build->error().message : build.error().message, slot.name);
+            continue;
+        }
+        slot.program = std::move(**build);
+        ++rebuilt;
+        RM_LOG_INFO("Renderer", "Reloaded shader '{}'", slot.name);
+    }
+    for (LazyShader* shader : {&impl.gridShader, &impl.skyShader, &impl.shadowShader, &impl.debugShader})
+    {
+        if (shader->unavailable && anyChanged(shader->missingFiles))
+        {
+            shader->unavailable = false;
+        }
+    }
+    return rebuilt;
 }
 
 Result<MeshHandle> Renderer::createMesh(const MeshData& data)
@@ -792,7 +871,7 @@ void Renderer::render(const FrameView& frame)
     impl.stats.shadowMapPasses = 0;
     impl.frameTimer.beginFrame();
 
-    const auto ensureShader = [this](LazyShader& shader, std::string_view name, std::string_view feature)
+    const auto ensureShader = [this, &impl](LazyShader& shader, std::string_view name, std::string_view feature)
     {
         if (!shader.handle.isValid() && !shader.unavailable)
         {
@@ -804,6 +883,12 @@ void Renderer::render(const FrameView& frame)
             {
                 RM_LOG_ERROR("Renderer", "{}\nThe {} is disabled.", loaded.error().message, feature);
                 shader.unavailable = true;
+                shader.missingFiles.clear();
+                for (const std::string_view stage : {".vert", ".frag"})
+                {
+                    const std::filesystem::path path = stagePath(impl.shaderDirectory, name, stage);
+                    shader.missingFiles.push_back(WatchedFile{.path = path, .writeTime = writeTimeOf(path)});
+                }
             }
         }
         return shader.handle.isValid();
