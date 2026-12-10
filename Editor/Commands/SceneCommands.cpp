@@ -185,6 +185,41 @@ void DeleteObjectsCommand::undo()
     }
 }
 
+SetEnvironmentCommand::SetEnvironmentCommand(Scene& scene, SceneEnvironment before, SceneEnvironment after,
+                                             std::string name)
+    : m_scene(scene)
+    , m_before(std::move(before))
+    , m_after(std::move(after))
+    , m_name(std::move(name))
+{
+}
+
+void SetEnvironmentCommand::execute()
+{
+    m_scene.environment() = m_after;
+}
+
+void SetEnvironmentCommand::undo()
+{
+    m_scene.environment() = m_before;
+}
+
+bool SetEnvironmentCommand::canMergeWith(const ICommand& next) const
+{
+    const auto* other = dynamic_cast<const SetEnvironmentCommand*>(&next);
+    return other != nullptr && &other->m_scene == &m_scene && other->m_name == m_name;
+}
+
+bool SetEnvironmentCommand::mergeWith(const ICommand& next)
+{
+    if (!canMergeWith(next))
+    {
+        return false;
+    }
+    m_after = static_cast<const SetEnvironmentCommand&>(next).m_after;
+    return true;
+}
+
 ComponentCommand::ComponentCommand(Scene& scene, const ComponentRegistry& registry, Guid object, std::string component,
                                    Action action)
     : m_scene(scene)

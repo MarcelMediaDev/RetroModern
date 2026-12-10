@@ -12,6 +12,7 @@
 
 #include "Editor/Commands/Command.h"
 #include "Engine/Core/Guid.h"
+#include "Engine/Scene/SceneEnvironment.h"
 #include "Engine/Scene/TypeInfo.h"
 
 #include <cstddef>
@@ -100,6 +101,25 @@ private:
     std::vector<Deleted> m_objects; // by ascending sibling index
     std::string m_name;
     std::string m_text;
+};
+
+// Replaces the scene's environment (sky and fog). Merges with a later environment change in the same edit.
+class SetEnvironmentCommand final : public ICommand
+{
+public:
+    SetEnvironmentCommand(Scene& scene, SceneEnvironment before, SceneEnvironment after, std::string name);
+
+    [[nodiscard]] std::string name() const override { return m_name; }
+    void execute() override;
+    void undo() override;
+    [[nodiscard]] bool canMergeWith(const ICommand& next) const override;
+    [[nodiscard]] bool mergeWith(const ICommand& next) override;
+
+private:
+    Scene& m_scene;
+    SceneEnvironment m_before;
+    SceneEnvironment m_after;
+    std::string m_name;
 };
 
 // Adds a component with its default values, or removes one; undoing a removal restores its property values.

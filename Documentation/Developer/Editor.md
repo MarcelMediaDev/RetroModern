@@ -24,7 +24,7 @@ The editor is an `rm::Application` like the runtime (see [ApplicationAndInput.md
 | Object factory | `Editor/Scene/ObjectFactory.h` | The objects of the **Create** menu. |
 | `ICommand`, `CommandHistory` | `Editor/Commands/` | Undoable edits and the undo/redo history. |
 | Scene commands | `Editor/Commands/SceneCommands.h` | Changing properties, creating and deleting objects, adding and removing components. |
-| `InspectorPanel` | `Editor/Panels/InspectorPanel.h` | The selected object's components and properties, generated from the component metadata. |
+| `InspectorPanel` | `Editor/Panels/InspectorPanel.h` | The selected objects' shared components and properties, generated from the component metadata, or the scene's sky and fog when nothing is selected. |
 | `PlayMode` | `Editor/Application/PlayMode.h` | Play-in-editor on a copy of the scene that is discarded on Stop. |
 | `EditorContext` | `Editor/Application/EditorContext.h` | State the panels share: scene, resources, component registry, undo history, play mode, selection, camera, render settings. |
 | `EditorApplication` | `Editor/Application/EditorApplication.h` | Wires these together and draws the main menu. |
@@ -78,7 +78,7 @@ The camera keeps a pivot point a set distance in front of it: orbiting circles t
 
 ## Selection and picking
 
-Any number of objects can be selected (`EditorContext::selection`, GUIDs in the order they were selected). The last one selected is the **active** object: the inspector shows it and the gizmo pivots on it. The hierarchy highlights every selected object and the viewport outlines the bounding box of each one's mesh in the accent colour, the active one in the lighter accent. Operations on the selection (delete, duplicate, gizmos) act on `selectedRoots()`: the selected objects that still exist and have no selected ancestor, since children follow their parent. **Edit → Select All** (Ctrl+A) selects every object.
+Any number of objects can be selected (`EditorContext::selection`, GUIDs in the order they were selected). The last one selected is the **active** object: the gizmo pivots on it, and the inspector edits all selected objects together. The hierarchy highlights every selected object and the viewport outlines the bounding box of each one's mesh in the accent colour, the active one in the lighter accent. Operations on the selection (delete, duplicate, gizmos) act on `selectedRoots()`: the selected objects that still exist and have no selected ancestor, since children follow their parent. **Edit → Select All** (Ctrl+A) selects every object.
 
 Clicking in the viewport casts a ray from the editor camera through the pointer (`viewportToImage` then `cameraRay`; points on the black bars of a fixed aspect ratio hit nothing) and tests it against the triangles of every active object whose mesh and material are registered, which are the objects the scene renderer draws. `ResourceRegistry` keeps a copy of every mesh's positions and indices for this. Each object's box is tested first, so only objects the ray passes near cost a triangle test. Triangles count from both sides. Objects without a mesh (lights, cameras, empty objects, folders) cannot be clicked in the viewport; select them in the hierarchy.
 
@@ -153,6 +153,17 @@ Before a change is made, the new value is written into the component, the whole 
 
 **Add Component** at the bottom lists the registered components the object does not have; right-clicking a component's header offers **Remove Component**. Scene-managed components (Object) and Transform cannot be added or removed. Folders have no Add Component button, and prefab instances can neither add nor remove components.
 
+**Several objects.** With more than one object selected the inspector shows only the components every selected object has (`sharedComponents` in `Editor/Inspector/InspectorRules.h`), with a note naming the active object. A value that differs between them is drawn muted with a tooltip; changing it sets it on all of them (for Vec3 fields only the dragged axis, so dragging Position Y keeps each object's X and Z). Every object's component is checked separately and all changes run as one `CommandGroup`, so one undo puts them all back. Remove and Add Component act on every selected object; Add Component lists the components at least one of them lacks and adds the chosen one to those that lack it.
+
+**Property editor and drawers.** The widgets live in `PropertyEditor` (`Editor/Inspector/PropertyEditor.h`): it draws one property over any number of targets and hands each change to a callback that builds the command, so the components and the environment share it. A component can have a custom drawer, registered by component name in `InspectorDrawers` (`Editor/Inspector/InspectorDrawers.h`); a drawer gets the selected objects and a function that draws one property with the normal widget. Built in:
+
+| Component | Drawer |
+|---|---|
+| Light | Shows only the properties the light type uses (`lightPropertyApplies`): Range for point and spot lights, the cone angles and Casts Shadows for spot lights. With several lights selected a property shows when it applies to at least one. |
+| Camera | All properties plus **Align with Scene View**, which moves and turns each selected camera to the Scene View camera's pose as one undo step. |
+
+**Scene environment.** With nothing selected the inspector edits the scene's sky and fog. Each has a checkbox that switches it on or off and its properties below; every change runs as a `SetEnvironmentCommand` (`Editor/Commands/SceneCommands.h`), and dragging one value merges into one undo step ("Change Sky", "Change Fog").
+
 ## Console
 
 The console (`ConsolePanel`) shows every log message since the editor started, from a `LogBuffer` (`Editor/Diagnostics/LogBuffer.h`) that the editor creates first and that registers itself as a log sink. Each line has the local time, the category and the text; a message logged several times in a row is shown once with a count, such as "(x3)". Warnings are drawn in the warning colour and errors in the error colour. The buffer keeps the last 5000 messages and can be read from any thread.
@@ -223,7 +234,7 @@ Unsaved changes are tracked by `CommandHistory::isModified()`: undoing back to t
 - Saving which panels are open (switching or restarting opens the workspace's panels), user-defined workspaces, the Terrain, Gameplay, Materials and Cinematics workspaces (their panels do not exist yet).
 - Console commands, filtering the console by category, and the console of a running game (play mode).
 - Dragging or renaming objects in the hierarchy (rename in the inspector); placing duplicates right after their originals.
-- Choosing meshes and materials in the inspector (Phase 6 asset browser), colours brighter than 1.0 (use the light's intensity), editing the scene environment.
+- Choosing meshes and materials in the inspector (Phase 6 asset browser), colours brighter than 1.0 (use the light's intensity), resetting a component to its defaults, copying component values between objects.
 - Several scenes per project, Save As, choosing another startup scene, project settings, opening a project from the command line, the asset folders' contents (Phase 6).
 - Opening collapsed hierarchy nodes when an object inside them is clicked in the viewport.
 - Locking the mouse pointer while flying: it is hidden, but turning stops when it reaches the screen edge.

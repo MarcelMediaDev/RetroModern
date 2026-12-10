@@ -25,6 +25,12 @@ target_sources(RetroModernEditor PRIVATE
     Commands/SceneCommands.cpp
     Diagnostics/LogBuffer.h
     Diagnostics/LogBuffer.cpp
+    Inspector/InspectorDrawers.h
+    Inspector/InspectorDrawers.cpp
+    Inspector/InspectorRules.h
+    Inspector/InspectorRules.cpp
+    Inspector/PropertyEditor.h
+    Inspector/PropertyEditor.cpp
     Panels/ConsolePanel.h
     Panels/ConsolePanel.cpp
     Panels/DiagnosticsPanel.h

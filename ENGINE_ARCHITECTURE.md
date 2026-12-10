@@ -1,6 +1,6 @@
 # RetroModern — Engine Architecture
 
-> Status: **Phase 5 — editor foundation in progress** (Phase 4 complete; Phase 5 slices 1–8: ImGui integration, theme, dockspace, panel registry, viewport rendered into a texture, editor camera, hierarchy, picking and selection, Create menu, command history with undo/redo, metadata inspector, gizmos, console and diagnostics panels, workspaces with per-user layouts, play-in-editor on a scene copy, render preset switch, welcome screen and rm.project v1 projects; Phase 5.1 editor completion: slices 1–2 gizmo fix and multi-selection done; next: inspector, Scene and Game views, then Phase 6). Sections marked *(planned)* describe approved design that is not implemented yet.
+> Status: **Phase 5 — editor foundation in progress** (Phase 4 complete; Phase 5 slices 1–8: ImGui integration, theme, dockspace, panel registry, viewport rendered into a texture, editor camera, hierarchy, picking and selection, Create menu, command history with undo/redo, metadata inspector, gizmos, console and diagnostics panels, workspaces with per-user layouts, play-in-editor on a scene copy, render preset switch, welcome screen and rm.project v1 projects; Phase 5.1 editor completion: slices 1–3 gizmo fix, multi-selection and inspector multi-editing, drawers and environment done; next: Scene and Game views, then Phase 6). Sections marked *(planned)* describe approved design that is not implemented yet.
 > This document describes the code as it is or as it has been approved. Update it in the same change as any structural change.
 
 ## 1. Goals
