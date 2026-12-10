@@ -177,6 +177,43 @@ std::optional<glm::vec2> projectToViewport(const Camera& camera, const RenderSet
     return glm::vec2(x, static_cast<float>(height) - yFromBottom);
 }
 
+std::optional<ViewportSegment> projectSegmentToViewport(const Camera& camera, const RenderSettings& settings,
+                                                        uint32_t width, uint32_t height, glm::vec3 start, glm::vec3 end)
+{
+    const glm::mat4 view = camera.viewMatrix();
+    const float startDepth = -(view * glm::vec4(start, 1.0f)).z;
+    const float endDepth = -(view * glm::vec4(end, 1.0f)).z;
+    const float minDepth = camera.nearPlane;
+    if (startDepth < minDepth && endDepth < minDepth)
+    {
+        return std::nullopt;
+    }
+    if (startDepth < minDepth)
+    {
+        start = glm::mix(start, end, (minDepth - startDepth) / (endDepth - startDepth));
+    }
+    else if (endDepth < minDepth)
+    {
+        end = glm::mix(end, start, (minDepth - endDepth) / (startDepth - endDepth));
+    }
+    const std::optional<glm::vec2> projectedStart = projectToViewport(camera, settings, width, height, start);
+    const std::optional<glm::vec2> projectedEnd = projectToViewport(camera, settings, width, height, end);
+    if (!projectedStart || !projectedEnd)
+    {
+        return std::nullopt;
+    }
+    return ViewportSegment{.start = *projectedStart, .end = *projectedEnd};
+}
+
+float distanceToSegment(const glm::vec2& point, const ViewportSegment& segment)
+{
+    const glm::vec2 along = segment.end - segment.start;
+    const float lengthSquared = glm::dot(along, along);
+    const float t =
+        lengthSquared > 0.0f ? std::clamp(glm::dot(point - segment.start, along) / lengthSquared, 0.0f, 1.0f) : 0.0f;
+    return glm::length(point - (segment.start + along * t));
+}
+
 std::optional<BoundingSphere> objectBounds(const GameObject& object, const ResourceRegistry& resources)
 {
     if (object.isFolder())

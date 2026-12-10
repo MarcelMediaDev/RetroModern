@@ -45,6 +45,15 @@ glm::quat worldRotation(const glm::mat4& world)
 
 } // namespace
 
+Camera sceneCamera(const CameraComponent& camera, const glm::mat4& world)
+{
+    return Camera{.position = worldPosition(world),
+                  .rotation = worldRotation(world),
+                  .verticalFov = camera.verticalFov,
+                  .nearPlane = camera.nearPlane,
+                  .farPlane = camera.farPlane};
+}
+
 std::optional<DrawnResources> drawnResources(const MeshRendererComponent& meshRenderer,
                                              const ResourceRegistry& resources)
 {
@@ -155,11 +164,7 @@ void SceneRenderer::collect(Scene& scene, const ResourceRegistry& resources, Fra
         if (const auto* camera = registry.try_get<CameraComponent>(entity); camera && camera->primary && !foundCamera)
         {
             foundCamera = true;
-            frame.camera = Camera{.position = worldPosition(world),
-                                  .rotation = worldRotation(world),
-                                  .verticalFov = camera->verticalFov,
-                                  .nearPlane = camera->nearPlane,
-                                  .farPlane = camera->farPlane};
+            frame.camera = sceneCamera(*camera, world);
         }
     }
 }

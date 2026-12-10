@@ -23,6 +23,7 @@ namespace rm
 
 class ResourceRegistry;
 class Scene;
+struct CameraComponent;
 struct MeshRendererComponent;
 
 struct DrawnResources
@@ -38,6 +39,10 @@ struct DrawnResources
 // nil, or a resource it needs (including a stand-in) is not registered.
 [[nodiscard]] std::optional<DrawnResources> drawnResources(const MeshRendererComponent& meshRenderer,
                                                            const ResourceRegistry& resources);
+
+// The view through a camera object whose world matrix is `world` (its scale is ignored), as the scene is rendered
+// through it.
+[[nodiscard]] Camera sceneCamera(const CameraComponent& camera, const glm::mat4& world);
 
 class SceneRenderer
 {

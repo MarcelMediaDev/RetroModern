@@ -20,7 +20,7 @@ namespace rm
 {
 
 // Draws a mesh with a material at the object's world transform. Both are resource GUIDs (see ResourceRegistry);
-// an object whose mesh or material is not registered is not drawn.
+// unregistered ones are drawn with stand-ins (see drawnResources).
 struct MeshRendererComponent
 {
     Guid mesh;

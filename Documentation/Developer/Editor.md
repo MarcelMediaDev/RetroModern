@@ -20,7 +20,8 @@ The editor is an `rm::Application` like the runtime (see [ApplicationAndInput.md
 | `ViewFrame` | `Editor/Panels/ViewFrame.h` | The size and position a view panel was drawn at, and drawing an output texture into it. |
 | `EditorCamera` | `Editor/Viewport/EditorCamera.h` | Fly, orbit, pan, dolly and focus maths; no UI code, unit tested. |
 | Gizmo | `Editor/Viewport/Gizmo.h` | Gizmo settings (operation, world/local, snapping) and turning a gizmo result into a transform; drawn with ImGuizmo by the viewport. |
-| Picking | `Editor/Viewport/Picking.h` | Rays through the viewport image, ray–triangle tests, nearest object under the mouse, projection of world points. |
+| Picking | `Editor/Viewport/Picking.h` | Rays through the viewport image, ray–triangle tests, nearest object under the mouse, projection of world points and segments. |
+| Camera markers | `Editor/Viewport/CameraMarker.h` | The lines that show cameras in the Scene View. |
 | `HierarchyPanel` | `Editor/Panels/HierarchyPanel.h` | The scene's objects as a tree; selects and frames objects. |
 | `Selection` | `Editor/Scene/Selection.h` | The selected objects' GUIDs in selection order (the last is the active one) and `selectedRoots()`. |
 | Object factory | `Editor/Scene/ObjectFactory.h` | The objects of the **Create** menu. |
@@ -61,7 +62,7 @@ The registry gives every panel a close button and a check-marked entry in the **
 
 ## Scene View and Game View
 
-The **Scene View** (`ViewportPanel`, window title "Scene View") is where the scene is edited: it always shows the editor camera, the grid, the selection outlines and the gizmo. The **Game View** (`GameViewPanel`) shows the scene as the game sees it, through the first active camera with Primary ticked, without the grid; with no such camera it shows a hint instead. Both use the same render settings and are drawn by `ViewFrame`, which records the size and position of the image each frame.
+The **Scene View** (`ViewportPanel`, window title "Scene View") is where the scene is edited: it always shows the editor camera, the grid, the camera markers, the selection outlines and the gizmo. The **Game View** (`GameViewPanel`) shows the scene as the game sees it, through the first active camera with Primary ticked, without the grid; with no such camera it shows a hint instead. Both use the same render settings and are drawn by `ViewFrame`, which records the size and position of the image each frame.
 
 The Game View is updated while editing too, so moving an object in the Scene View shows in the Game View at once. Each view has its own render targets in the renderer, so they can have different sizes. A hidden view costs no rendering, but its textures stay allocated.
 
@@ -92,7 +93,11 @@ The camera keeps a pivot point a set distance in front of it: orbiting circles t
 
 Any number of objects can be selected (`EditorContext::selection`, GUIDs in the order they were selected). The last one selected is the **active** object: the gizmo pivots on it, and the inspector edits all selected objects together. The hierarchy highlights every selected object and the viewport outlines the bounding box of each one's mesh in the accent colour, the active one in the lighter accent. Operations on the selection (delete, duplicate, gizmos) act on `selectedRoots()`: the selected objects that still exist and have no selected ancestor, since children follow their parent. **Edit → Select All** (Ctrl+A) selects every object.
 
-Clicking in the viewport casts a ray from the editor camera through the pointer (`viewportToImage` then `cameraRay`; points on the black bars of a fixed aspect ratio hit nothing) and tests it against the triangles of every active object whose mesh and material are registered, which are the objects the scene renderer draws. `ResourceRegistry` keeps a copy of every mesh's positions and indices for this. Each object's box is tested first, so only objects the ray passes near cost a triangle test. Triangles count from both sides. Objects without a mesh (lights, cameras, empty objects, folders) cannot be clicked in the viewport; select them in the hierarchy.
+Clicking in the viewport casts a ray from the editor camera through the pointer (`viewportToImage` then `cameraRay`; points on the black bars of a fixed aspect ratio hit nothing) and tests it against the triangles of every object the scene renderer draws (`drawnGeometry`, stand-ins included). `ResourceRegistry` keeps a copy of every mesh's positions and indices for this. Each object's box is tested first, so only objects the ray passes near cost a triangle test. Triangles count from both sides. A click within 6 pixels (at 100% scaling) of a camera marker selects that camera instead, since markers are drawn over the scene. Other objects without a mesh (lights, empty objects, folders) cannot be clicked in the viewport; select them in the hierarchy.
+
+## Camera markers
+
+The Scene View draws every active camera of the scene it shows (`ViewportPanel::drawCameraMarkers`), both while editing and while playing, so a camera that the game moves can be watched from the editor camera. The marker (`cameraMarkerLines`, `Editor/Viewport/CameraMarker.h`) is a pyramid 0.6 m deep from the camera's position along its view, shaped by its field of view and the Game View's aspect ratio (`EditorContext::gameAspectRatio`, 16:9 until the Game View has been drawn), with a triangle above it on the camera's up side. Its lines are the theme's text colour on a dark edge, so they show on light and dark scenes; a selected camera is drawn in the accent colour (the active one in the lighter accent) and also shows its whole view frustum from the near to the far plane (`cameraFrustumLines`). The camera's view comes from `sceneCamera()`, the same function the scene renderer looks through. Lines are cut where they pass behind the editor camera (`projectSegmentToViewport`).
 
 ## Gizmos
 
@@ -254,4 +259,5 @@ Unsaved changes are tracked by `CommandHistory::isModified()`: undoing back to t
 - Several scenes per project, Save As, choosing another startup scene, project settings, opening a project from the command line.
 - Opening collapsed hierarchy nodes when an object inside them is clicked in the viewport.
 - Locking the mouse pointer while flying: it is hidden, but turning stops when it reaches the screen edge.
+- Markers for lights in the Scene View (their position, direction, range and cone), and a preview of a selected camera's view inside the Scene View.
 - A setting to make the interface larger or smaller than Windows' scaling. Asset Browser thumbnails are rendered at 128 × 128 pixels, so they are slightly soft at scales above about 125%.

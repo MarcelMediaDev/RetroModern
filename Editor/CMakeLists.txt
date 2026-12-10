@@ -66,6 +66,8 @@ target_sources(RetroModernEditor PRIVATE
     Scene/ModelObjects.cpp
     Scene/Selection.h
     Scene/Selection.cpp
+    Viewport/CameraMarker.h
+    Viewport/CameraMarker.cpp
     Viewport/EditorCamera.h
     Viewport/EditorCamera.cpp
     Viewport/Gizmo.h

@@ -15,12 +15,15 @@
 
 #include "Editor/Panels/EditorPanel.h"
 #include "Editor/Panels/ViewFrame.h"
+#include "Editor/Viewport/Picking.h"
 #include "Engine/Core/Guid.h"
 
 #include <glm/vec2.hpp>
 
 #include <cstddef>
 #include <cstdint>
+#include <optional>
+#include <vector>
 
 namespace rm
 {
@@ -58,6 +61,11 @@ private:
 
     void navigate(bool hovered, float viewportHeight);
     void selectAt(const glm::vec2& point);
+    // Draws every active camera of the shown scene (with its whole frustum when selected) and keeps where the markers
+    // were drawn for selectAt.
+    void drawCameraMarkers(const glm::vec2& topLeft);
+    // The camera whose marker passes within a few pixels of `point` (in the view), the nearest one if several.
+    [[nodiscard]] std::optional<Guid> cameraMarkerAt(const glm::vec2& point) const;
     void drawSelectionBoxes(const glm::vec2& topLeft);
     void drawSelectionBox(const glm::vec2& topLeft, const GameObject& object, bool active);
     // Returns true while the gizmo is under the mouse or being dragged, so clicks go to it.
@@ -76,6 +84,13 @@ private:
     Navigation m_navigation = Navigation::None;
     bool m_gizmoDragging = false;
     ViewFrame m_view;
+
+    struct DrawnMarker
+    {
+        Guid object;
+        std::vector<ViewportSegment> lines; // in the view, origin top-left
+    };
+    std::vector<DrawnMarker> m_cameraMarkers;
 };
 
 // Moves the editor camera so the selected objects fill the view. Does nothing without a selection or for folders.

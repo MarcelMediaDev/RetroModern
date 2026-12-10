@@ -23,6 +23,7 @@ target_sources(rm_tests PRIVATE
     Unit/Core/LogTests.cpp
     Unit/Core/ResultTests.cpp
     Unit/Editor/AssetCatalogTests.cpp
+    Unit/Editor/CameraMarkerTests.cpp
     Unit/Editor/CommandTests.cpp
     Unit/Editor/EditorCameraTests.cpp
     Unit/Editor/GizmoTests.cpp
@@ -73,6 +74,7 @@ target_sources(rm_tests PRIVATE
     ${PROJECT_SOURCE_DIR}/Editor/Scene/ModelObjects.cpp
     ${PROJECT_SOURCE_DIR}/Editor/Scene/ObjectFactory.cpp
     ${PROJECT_SOURCE_DIR}/Editor/Scene/Selection.cpp
+    ${PROJECT_SOURCE_DIR}/Editor/Viewport/CameraMarker.cpp
     ${PROJECT_SOURCE_DIR}/Editor/Viewport/EditorCamera.cpp
     ${PROJECT_SOURCE_DIR}/Editor/Viewport/Gizmo.cpp
     ${PROJECT_SOURCE_DIR}/Editor/Viewport/Picking.cpp)

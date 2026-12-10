@@ -54,6 +54,9 @@ struct EditorContext
     EditorCamera camera;
     GizmoSettings gizmo;
     RenderSettings renderSettings = modernLowPolyPreset();
+    // The aspect ratio of the Game View's image when it was last rendered; the Scene View shapes camera markers with
+    // it.
+    float gameAspectRatio = 16.0f / 9.0f;
     // The Asset Browser's model thumbnails; EditorApplication renders those asked for.
     ThumbnailCache thumbnails;
 

@@ -60,6 +60,7 @@ const EditorTheme& defaultTheme()
         .frameRounding = 3.0f,
         .scrollbarSize = 12.0f,
         .selectionLineWidth = 2.0f,
+        .markerLineWidth = 1.5f,
         .fontFile = "C:/Windows/Fonts/segoeui.ttf",
         .fontSize = 17.0f,
     };

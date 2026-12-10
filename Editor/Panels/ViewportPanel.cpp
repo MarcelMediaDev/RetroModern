@@ -17,6 +17,7 @@
 #include "Editor/Scene/Selection.h"
 #include "Editor/UI/Dockspace.h"
 #include "Editor/UI/Theme.h"
+#include "Editor/Viewport/CameraMarker.h"
 #include "Editor/Viewport/Gizmo.h"
 #include "Editor/Viewport/Picking.h"
 #include "Engine/Core/Assert.h"
@@ -24,6 +25,8 @@
 #include "Engine/Renderer/RenderPresets.h"
 #include "Engine/Renderer/Renderer.h"
 #include "Engine/Scene/GameObject.h"
+#include "Engine/Scene/RenderComponents.h"
+#include "Engine/Scene/SceneRenderer.h"
 #include "Engine/Serialization/SceneSerializer.h"
 
 #include <glm/gtc/matrix_transform.hpp>
@@ -89,6 +92,7 @@ void ViewportPanel::onImGui()
     // While playing, the view shows the running copy through the editor camera, which can still be steered; the
     // editing tools wait until Stop.
     const bool playing = m_context.play.isPlaying();
+    drawCameraMarkers(topLeftPoint);
     bool gizmoHasMouse = false;
     if (playing)
     {
@@ -197,9 +201,16 @@ void ViewportPanel::selectAt(const glm::vec2& point)
 {
     const std::optional<ImagePoint> imagePoint =
         viewportToImage(m_context.renderSettings, m_view.width(), m_view.height(), point);
-    const std::optional<PickHit> hit =
-        imagePoint ? pickObject(m_context.scene, m_context.resources, cameraRay(m_context.camera.camera(), *imagePoint))
-                   : std::nullopt;
+    // Markers are drawn over the scene, so they win over the mesh behind them.
+    std::optional<Guid> hit = imagePoint ? cameraMarkerAt(point) : std::nullopt;
+    if (!hit && imagePoint)
+    {
+        if (const std::optional<PickHit> picked =
+                pickObject(m_context.scene, m_context.resources, cameraRay(m_context.camera.camera(), *imagePoint)))
+        {
+            hit = picked->object;
+        }
+    }
     // Ctrl+click adds or removes an object, Shift+click adds one; a miss with either key held changes nothing.
     const ImGuiIO& io = ImGui::GetIO();
     Selection& selection = m_context.selection;
@@ -212,16 +223,88 @@ void ViewportPanel::selectAt(const glm::vec2& point)
     }
     else if (io.KeyCtrl)
     {
-        selection.toggle(hit->object);
+        selection.toggle(*hit);
     }
     else if (io.KeyShift)
     {
-        selection.add(hit->object);
+        selection.add(*hit);
     }
     else
     {
-        selection.select(hit->object);
+        selection.select(*hit);
     }
+}
+
+void ViewportPanel::drawCameraMarkers(const glm::vec2& topLeft)
+{
+    m_cameraMarkers.clear();
+    const EditorTheme& theme = defaultTheme();
+    const float lineWidth = theme.markerLineWidth * uiScale();
+    const ImU32 edgeColor = ImGui::ColorConvertFloat4ToU32(theme.colors.border);
+    ImDrawList& drawList = *ImGui::GetWindowDrawList();
+    const Camera& editorCamera = m_context.camera.camera();
+    const auto drawLines = [&](const std::vector<LineSegment>& lines, ImU32 color, std::vector<ViewportSegment>* drawn)
+    {
+        for (const LineSegment& line : lines)
+        {
+            const std::optional<ViewportSegment> segment = projectSegmentToViewport(
+                editorCamera, m_context.renderSettings, m_view.width(), m_view.height(), line.start, line.end);
+            if (!segment)
+            {
+                continue;
+            }
+            const ImVec2 start(topLeft.x + segment->start.x, topLeft.y + segment->start.y);
+            const ImVec2 end(topLeft.x + segment->end.x, topLeft.y + segment->end.y);
+            // A dark edge keeps the line visible on light and dark backgrounds.
+            drawList.AddLine(start, end, edgeColor, lineWidth * 2.5f);
+            drawList.AddLine(start, end, color, lineWidth);
+            if (drawn != nullptr)
+            {
+                drawn->push_back(*segment);
+            }
+        }
+    };
+
+    Scene& scene = m_context.activeScene();
+    for (const auto [entity, component] : scene.registry().view<CameraComponent>().each())
+    {
+        const GameObject object(&scene, entity);
+        if (!object.isActiveInHierarchy())
+        {
+            continue;
+        }
+        const Camera camera = sceneCamera(component, object.worldMatrix());
+        const bool selected = m_context.selection.isSelected(object.guid());
+        const ImVec4& color = !selected                                       ? theme.colors.text
+                              : object.guid() == m_context.selection.object() ? theme.colors.accentHover
+                                                                              : theme.colors.accent;
+        const ImU32 lineColor = ImGui::ColorConvertFloat4ToU32(color);
+        if (selected)
+        {
+            drawLines(cameraFrustumLines(camera, m_context.gameAspectRatio), lineColor, nullptr);
+        }
+        DrawnMarker& marker = m_cameraMarkers.emplace_back(DrawnMarker{.object = object.guid(), .lines = {}});
+        drawLines(cameraMarkerLines(camera, m_context.gameAspectRatio), lineColor, &marker.lines);
+    }
+}
+
+std::optional<Guid> ViewportPanel::cameraMarkerAt(const glm::vec2& point) const
+{
+    constexpr float kPickDistance = 6.0f; // pixels at 100% display scaling
+    float nearest = kPickDistance * uiScale();
+    std::optional<Guid> found;
+    for (const DrawnMarker& marker : m_cameraMarkers)
+    {
+        for (const ViewportSegment& line : marker.lines)
+        {
+            if (const float distance = distanceToSegment(point, line); distance <= nearest)
+            {
+                nearest = distance;
+                found = marker.object;
+            }
+        }
+    }
+    return found;
 }
 
 void ViewportPanel::drawSelectionBoxes(const glm::vec2& topLeft)

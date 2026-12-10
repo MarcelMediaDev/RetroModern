@@ -45,6 +45,8 @@ struct EditorTheme
     float scrollbarSize = 0.0f;
     // Outline of the selected object in the viewport (drawn in the accent colour).
     float selectionLineWidth = 0.0f;
+    // Lines of objects without a mesh shown in the viewport, such as cameras (text colour on a border-colour edge).
+    float markerLineWidth = 0.0f;
     // The UI font; ImGui's built-in font is used when the file does not exist.
     std::filesystem::path fontFile;
     float fontSize = 0.0f;

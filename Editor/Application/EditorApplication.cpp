@@ -20,6 +20,7 @@
 #include "Editor/Scene/ObjectFactory.h"
 #include "Editor/Scene/Selection.h"
 #include "Editor/UI/Theme.h"
+#include "Editor/Viewport/Picking.h"
 #include "Engine/Assets/BuiltinResources.h"
 #include "Engine/Core/FileSystem.h"
 #include "Engine/Core/Log.h"
@@ -152,6 +153,10 @@ void EditorApplication::renderGameView(const glm::vec4& clearColor)
     if (frame.width == 0 || frame.height == 0)
     {
         return;
+    }
+    if (const std::optional<ImageRect> image = viewportImageRect(frame.settings, frame.width, frame.height))
+    {
+        m_context.gameAspectRatio = image->aspectRatio;
     }
     // The game's own camera, as in the runtime; no grid.
     const bool hasCamera = m_sceneRenderer.buildFrame(m_context.activeScene(), m_context.resources, frame);

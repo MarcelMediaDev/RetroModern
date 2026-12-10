@@ -86,6 +86,20 @@ struct PickHit
 [[nodiscard]] std::optional<glm::vec2> projectToViewport(const Camera& camera, const RenderSettings& settings,
                                                          uint32_t width, uint32_t height, const glm::vec3& point);
 
+// Where a world line segment appears in the viewport (as projectToViewport), cut to the part at least the near plane
+// in front of the camera. Empty when all of it is closer or behind.
+struct ViewportSegment
+{
+    glm::vec2 start{0.0f};
+    glm::vec2 end{0.0f};
+};
+[[nodiscard]] std::optional<ViewportSegment> projectSegmentToViewport(const Camera& camera,
+                                                                      const RenderSettings& settings, uint32_t width,
+                                                                      uint32_t height, glm::vec3 start, glm::vec3 end);
+
+// Distance from `point` to the nearest point of the segment.
+[[nodiscard]] float distanceToSegment(const glm::vec2& point, const ViewportSegment& segment);
+
 struct BoundingSphere
 {
     glm::vec3 center{0.0f};

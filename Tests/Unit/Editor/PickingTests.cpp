@@ -111,6 +111,40 @@ TEST_CASE("Camera rays go through the image point", "[editor][picking]")
     CHECK(glm::length(top.direction) == Approx(1.0f));
 }
 
+TEST_CASE("Segments are cut at the near plane before they are projected", "[editor][picking]")
+{
+    const rm::Camera camera; // at the origin, looking down -Z
+    const rm::RenderSettings settings;
+
+    const auto ahead =
+        editor::projectSegmentToViewport(camera, settings, 800, 400, {0.0f, 0.0f, -5.0f}, {0.0f, 1.0f, -5.0f});
+    REQUIRE(ahead.has_value());
+    CHECK(ahead->start.x == Approx(400.0f));
+    CHECK(ahead->start.y == Approx(200.0f));
+    CHECK(ahead->end.y < ahead->start.y);
+
+    // From in front to behind the camera: the part behind is left out, so the end lands far to the left.
+    const auto crossing =
+        editor::projectSegmentToViewport(camera, settings, 800, 400, {-1.0f, 0.0f, -5.0f}, {-1.0f, 0.0f, 5.0f});
+    REQUIRE(crossing.has_value());
+    CHECK(crossing->start.x < 400.0f);
+    CHECK(crossing->end.x < crossing->start.x);
+    CHECK(crossing->end.y == Approx(200.0f));
+
+    CHECK_FALSE(editor::projectSegmentToViewport(camera, settings, 800, 400, {0.0f, 0.0f, 1.0f}, {1.0f, 0.0f, 2.0f})
+                    .has_value());
+}
+
+TEST_CASE("The distance to a segment is measured to its nearest point", "[editor][picking]")
+{
+    const editor::ViewportSegment segment{.start = {0.0f, 0.0f}, .end = {10.0f, 0.0f}};
+    CHECK(editor::distanceToSegment({5.0f, 3.0f}, segment) == Approx(3.0f));
+    CHECK(editor::distanceToSegment({13.0f, 4.0f}, segment) == Approx(5.0f));
+    CHECK(editor::distanceToSegment({-3.0f, 0.0f}, segment) == Approx(3.0f));
+    const editor::ViewportSegment point{.start = {1.0f, 1.0f}, .end = {1.0f, 1.0f}};
+    CHECK(editor::distanceToSegment({4.0f, 5.0f}, point) == Approx(5.0f));
+}
+
 TEST_CASE("Rays hit triangles from either side and only in front", "[editor][picking]")
 {
     const glm::vec3 a(-1.0f, -1.0f, 0.0f);
