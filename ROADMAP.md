@@ -2,7 +2,7 @@
 
 Checkboxes are ticked only for functionality that is implemented, built and verified.
 
-**Current milestone: Phase 5.1 — Editor completion** (Phases 0–5 complete, Phase 5 pending the sandbox checklist above; Phase 5.1 complete; next: Phase 6).
+**Current milestone: Phase 6 — Asset pipeline** (Phases 0–5.1 complete, Phase 5 pending the sandbox checklist above; Phase 6 slice 1 done; next: Phase 6 slice 2, model importers).
 
 ## First functional milestone: The Sandbox
 
@@ -175,10 +175,14 @@ Slice 4 notes: `FrameView::target` (default 0) picks one of the renderer's per-t
 
 ## Phase 6 — Asset pipeline
 
-- [ ] Importer registry, `.meta` sidecars, asset database
+Built in five slices (approved): (1) importer registry, `.meta` sidecars (`rm.meta` v1), asset database and the PNG/JPEG importer; (2) OBJ and glTF/GLB importers with sub-assets; (3) WAV and OGG importers (validation and metadata; playback in Phase 8); (4) Asset Browser with thumbnails, dragging models into the scene and asset selection in the inspector; (5) reimport, dependency tracking, missing-asset fallbacks and hot reload. The editor imports from source files into memory; the processed-asset `Cache/` and loading assets in the runtime come with packaging (Phase 10). Models dropped into a scene become plain objects without a link to the model.
+
+- [x] Importer registry, `.meta` sidecars, asset database
 - [ ] OBJ, glTF/GLB, PNG, JPEG, WAV, OGG importers
 - [ ] Asset Browser with thumbnails, drag and drop
 - [ ] Reimport, dependency tracking, missing asset detection, hot reload
+
+Slice 1 notes: `AssetMeta` (`Engine/Assets/AssetMeta.h`) and its serializer (`Engine/Serialization/AssetMetaSerializer.h`, `rm.meta` v1: `id`, `importer`, `importerVersion`, `settings` of booleans and numbers, `subAssets` by key; fixture `Tests/Data/Serialization/rm.meta/v1.json`). `IAssetImporter` returns CPU data only; `ImporterRegistry` finds importers by lowercase extension or id and refuses clashes; `TextureImporter` ("texture" v1, `.png`/`.jpg`/`.jpeg`, setting `srgb`) decodes with stb_image, whose implementation moved from the tests into `TextureImporter.cpp` (the tests now compile stb_image_write instead). `AssetDatabase::refresh` scans `<project>/Assets` in sorted order, writes `.meta` files with default settings for new files, hashes contents (FNV-1a) and records InvalidMeta, MissingSource, DuplicateId, DuplicateContent, WrongImporter, MetaNotSaved and ImportFailed problems, logged as warnings; broken `.meta` files are never overwritten. `importAll` uploads textures and registers them in `ResourceRegistry` (now with `addTexture`, `findTexture`, `remove`); `unload` removes them. The editor refreshes and imports when a project opens and unloads on close. Unit tests cover the meta format (fixture, validation, unknown fields, newer versions), importer lookup, PNG and JPEG decoding, settings, stable GUIDs and every problem kind; a GPU test imports a good and a broken PNG. Checked in the running editor: a PNG put into MyGame's `Assets/Textures` got a `.meta` file with a new GUID and `srgb: true`, and the log read "New asset Assets/Textures/checker.png" and "Imported 1 of 1 assets"; the test files were removed afterwards. Limitations: imported textures are not used by anything until materials (slice 2); the renderer cannot free resources, so an unloaded project's textures stay in GPU memory until the editor closes. The Release editor executable was not relinked because the user's Release editor was running; its objects compiled, and the Release tests and runtime were built and run. 222/222 tests pass in Debug and Release.
 
 ## Phase 7 — Terrain
 

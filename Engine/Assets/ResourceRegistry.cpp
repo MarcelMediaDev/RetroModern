@@ -4,7 +4,8 @@
 //  Author:      Marcel Ratajewski
 //  Date:        2026-12-09
 //  File:        Engine/Assets/ResourceRegistry.cpp
-//  Description: GUID to renderer handle lookup for meshes and materials, and the CPU copies of mesh triangles.
+//  Description: GUID to renderer handle lookup for meshes, materials and textures, and the CPU copies of mesh
+//               triangles.
 // =====================================================================================================================
 
 #include "Engine/Assets/ResourceRegistry.h"
@@ -80,6 +81,23 @@ Result<void> ResourceRegistry::addMaterial(const Guid& id, MaterialHandle materi
     return {};
 }
 
+Result<void> ResourceRegistry::addTexture(const Guid& id, TextureHandle texture)
+{
+    if (Result<void> valid = checkRegistration(m_textures.contains(id), id, texture.isValid(), "texture"); !valid)
+    {
+        return valid;
+    }
+    m_textures.emplace(id, texture);
+    return {};
+}
+
+void ResourceRegistry::remove(const Guid& id)
+{
+    m_meshes.erase(id);
+    m_materials.erase(id);
+    m_textures.erase(id);
+}
+
 MeshHandle ResourceRegistry::findMesh(const Guid& id) const
 {
     const auto found = m_meshes.find(id);
@@ -90,6 +108,12 @@ MaterialHandle ResourceRegistry::findMaterial(const Guid& id) const
 {
     const auto found = m_materials.find(id);
     return found == m_materials.end() ? MaterialHandle{} : found->second;
+}
+
+TextureHandle ResourceRegistry::findTexture(const Guid& id) const
+{
+    const auto found = m_textures.find(id);
+    return found == m_textures.end() ? TextureHandle{} : found->second;
 }
 
 const MeshGeometry* ResourceRegistry::findMeshGeometry(const Guid& id) const

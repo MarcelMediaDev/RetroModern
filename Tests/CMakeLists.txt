@@ -14,6 +14,7 @@ add_executable(rm_tests)
 
 target_sources(rm_tests PRIVATE
     TestUtilities.h
+    Unit/Assets/AssetDatabaseTests.cpp
     Unit/Core/FileTests.cpp
     Unit/Core/FrameClockTests.cpp
     Unit/Core/GuidTests.cpp
@@ -44,6 +45,7 @@ target_sources(rm_tests PRIVATE
     Unit/Scene/PrefabTests.cpp
     Unit/Scene/SceneRendererTests.cpp
     Unit/Scene/SceneTests.cpp
+    Unit/Serialization/AssetMetaSerializerTests.cpp
     Unit/Serialization/PrefabSerializerTests.cpp
     Unit/Serialization/ProjectSerializerTests.cpp
     Unit/Serialization/SceneSerializerTests.cpp

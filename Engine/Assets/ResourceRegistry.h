@@ -4,8 +4,8 @@
 //  Author:      Marcel Ratajewski
 //  Date:        2026-12-09
 //  File:        Engine/Assets/ResourceRegistry.h
-//  Description: Maps the GUIDs that scenes refer to onto the renderer's mesh and material handles, and keeps a CPU
-//               copy of each mesh's triangles for picking.
+//  Description: Maps the GUIDs that scenes and assets refer to onto the renderer's mesh, material and texture
+//               handles, and keeps a CPU copy of each mesh's triangles for picking.
 // =====================================================================================================================
 
 #pragma once
@@ -33,8 +33,8 @@ struct MeshGeometry
     glm::vec3 boundsMax{0.0f};
 };
 
-// Scenes refer to meshes and materials by GUID; this turns them into renderer handles. Built-in resources are added
-// by registerBuiltinResources(); until the asset pipeline (Phase 6) the application adds the rest.
+// Scenes refer to meshes, materials and textures by GUID; this turns them into renderer handles. Built-in resources
+// are added by registerBuiltinResources(), project assets by the AssetDatabase.
 class ResourceRegistry
 {
 public:
@@ -42,10 +42,15 @@ public:
     // created from; its positions and indices are kept (see findMeshGeometry).
     [[nodiscard]] Result<void> addMesh(const Guid& id, MeshHandle mesh, const MeshData& data);
     [[nodiscard]] Result<void> addMaterial(const Guid& id, MaterialHandle material);
+    [[nodiscard]] Result<void> addTexture(const Guid& id, TextureHandle texture);
+
+    // Forgets whatever is registered under the GUID. The renderer resource itself stays allocated.
+    void remove(const Guid& id);
 
     // Invalid handles when nothing is registered under the GUID.
     [[nodiscard]] MeshHandle findMesh(const Guid& id) const;
     [[nodiscard]] MaterialHandle findMaterial(const Guid& id) const;
+    [[nodiscard]] TextureHandle findTexture(const Guid& id) const;
     // Null when no mesh is registered under the GUID.
     [[nodiscard]] const MeshGeometry* findMeshGeometry(const Guid& id) const;
 
@@ -58,6 +63,7 @@ private:
 
     std::unordered_map<Guid, MeshEntry> m_meshes;
     std::unordered_map<Guid, MaterialHandle> m_materials;
+    std::unordered_map<Guid, TextureHandle> m_textures;
 };
 
 } // namespace rm

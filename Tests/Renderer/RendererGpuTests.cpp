@@ -12,7 +12,9 @@
 // =====================================================================================================================
 
 #include "Engine/Application/ShowcaseScene.h"
+#include "Engine/Assets/AssetDatabase.h"
 #include "Engine/Assets/BuiltinResources.h"
+#include "Engine/Assets/ImporterRegistry.h"
 #include "Engine/Assets/ResourceRegistry.h"
 #include "Engine/Core/FileSystem.h"
 #include "Engine/Input/InputState.h"
@@ -30,6 +32,7 @@
 #include <glad/glad.h>
 #include <glm/gtc/color_space.hpp>
 #include <glm/gtc/matrix_transform.hpp>
+#include <stb_image_write.h>
 
 #include <algorithm>
 #include <array>
@@ -715,6 +718,47 @@ TEST_CASE("Each frame target keeps its own output texture and statistics", "[gpu
     CHECK(context.renderer->outputTexture(7) == 0);
     CHECK(context.renderer->stats(7).drawCalls == 0);
     CHECK(capture.countAtLeast(rm::LogLevel::Warn) == 0);
+}
+
+TEST_CASE("Imported textures are uploaded and registered under their asset GUID", "[gpu][assets]")
+{
+    const rm::test::LogCapture capture;
+    GpuContext context = createContext();
+    const rm::test::TemporaryDirectory project;
+    const std::filesystem::path textures = project.path() / "Assets" / "Textures";
+    std::filesystem::create_directories(textures);
+    const std::array<uint8_t, 16> pixels{255, 0, 0, 255, 0, 255, 0, 255, 0, 0, 255, 255, 255, 255, 255, 255};
+    REQUIRE(stbi_write_png((textures / "crate.png").string().c_str(), 2, 2, 4, pixels.data(), 8) != 0);
+    std::ofstream(textures / "broken.png") << "not a png";
+
+    rm::ImporterRegistry importers;
+    rm::registerBuiltinImporters(importers);
+    rm::ResourceRegistry resources;
+    rm::AssetDatabase database;
+    database.refresh(project.path(), importers);
+    REQUIRE(database.assets().size() == 2);
+    CHECK(database.importAll(importers, *context.renderer, resources) == 1);
+
+    const rm::AssetRecord* crate = database.findByPath("Assets/Textures/crate.png");
+    const rm::AssetRecord* broken = database.findByPath("Assets/Textures/broken.png");
+    REQUIRE(crate != nullptr);
+    REQUIRE(broken != nullptr);
+    CHECK(resources.findTexture(crate->id).isValid());
+    CHECK_FALSE(resources.findTexture(broken->id).isValid());
+    REQUIRE(database.problems().size() == 1);
+    CHECK(database.problems().front().kind == rm::AssetProblemKind::ImportFailed);
+    CHECK(database.problems().front().path == "Assets/Textures/broken.png");
+    CHECK(capture.countAtLeast(rm::LogLevel::Warn) == 1);
+
+    // The texture works in a material.
+    const auto shader = context.renderer->loadShader("Lit/Standard");
+    REQUIRE(shader.has_value());
+    CHECK(context.renderer->createMaterial({.shader = *shader, .baseColorTexture = resources.findTexture(crate->id)}));
+
+    const rm::Guid id = crate->id;
+    database.unload(resources);
+    CHECK_FALSE(resources.findTexture(id).isValid());
+    CHECK(database.assets().empty());
 }
 
 TEST_CASE("Renderer draws with fog and depth precision in every view", "[gpu][renderer]")

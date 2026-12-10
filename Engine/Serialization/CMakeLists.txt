@@ -9,6 +9,8 @@
 # ======================================================================================================================
 
 target_sources(rm_engine PRIVATE
+    AssetMetaSerializer.h
+    AssetMetaSerializer.cpp
     JsonDocument.h
     JsonDocument.cpp
     ProjectSerializer.h

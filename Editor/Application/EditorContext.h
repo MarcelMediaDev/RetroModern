@@ -4,9 +4,9 @@
 //  Author:      Marcel Ratajewski
 //  Date:        2026-12-09
 //  File:        Editor/Application/EditorContext.h
-//  Description: The editor's shared state that panels work on: the edited scene, its resources and component
-//               metadata, the undo history, play mode, the selection, the viewport camera, the gizmo settings and
-//               the render settings.
+//  Description: The editor's shared state that panels work on: the edited scene, its resources, the project's
+//               assets and component metadata, the undo history, play mode, the selection, the viewport camera, the
+//               gizmo settings and the render settings.
 // =====================================================================================================================
 
 #pragma once
@@ -16,6 +16,8 @@
 #include "Editor/Scene/Selection.h"
 #include "Editor/Viewport/EditorCamera.h"
 #include "Editor/Viewport/Gizmo.h"
+#include "Engine/Assets/AssetDatabase.h"
+#include "Engine/Assets/ImporterRegistry.h"
 #include "Engine/Assets/ResourceRegistry.h"
 #include "Engine/Renderer/RenderPresets.h"
 #include "Engine/Renderer/RenderTypes.h"
@@ -28,6 +30,14 @@ namespace rm::editor
 struct EditorContext
 {
     ResourceRegistry resources;
+    ImporterRegistry importers = []
+    {
+        ImporterRegistry registry;
+        registerBuiltinImporters(registry);
+        return registry;
+    }();
+    // The open project's assets, registered in `resources`.
+    AssetDatabase assets;
     ComponentRegistry components = []
     {
         ComponentRegistry registry;

@@ -253,6 +253,9 @@ bool EditorApplication::openProject(const std::filesystem::path& file)
     }
     m_context.history.clear();
     m_context.selection.clear();
+    m_context.assets.unload(m_context.resources);
+    m_context.assets.refresh(project.root(), m_context.importers);
+    m_context.assets.importAll(m_context.importers, renderer(), m_context.resources);
     m_project = std::move(project);
     m_recent.add(m_project->file);
     m_recent.save();
@@ -283,6 +286,7 @@ void EditorApplication::closeProject()
     m_context.scene.clear();
     m_context.history.clear();
     m_context.selection.clear();
+    m_context.assets.unload(m_context.resources);
     m_project.reset();
 }
 
