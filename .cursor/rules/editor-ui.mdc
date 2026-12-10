@@ -6,7 +6,7 @@ alwaysApply: false
 
 # Editor
 
-## Implemented so far (Phase 5 slices 1–7)
+## Implemented so far (Phase 5 slices 1–8)
 
 - `Editor/UI/ImGuiLayer` owns the ImGui context and the vcpkg-built SDL3/OpenGL3 backends; it receives SDL events through `Platform::setEventHook` and draws in `Application::onRenderOverlay()`. Do not call ImGui outside `beginFrame()`/`endFrame()`.
 - `Editor/UI/Theme` holds `EditorTheme` tokens (`defaultTheme()`, `applyTheme()`); add a token there instead of a literal in a panel.
@@ -19,6 +19,7 @@ alwaysApply: false
 - Gizmos: ImGuizmo is used only in `ViewportPanel` (include `<imgui.h>` before `<ImGuizmo.h>`, `ImGuizmo::BeginFrame()` after `ImGuiLayer::beginFrame()`), with a conventional `glm::perspectiveRH_NO` projection, never the renderer's reverse-Z one. Results go through `applyGizmo()` and a `SetPropertiesCommand` per changed frame, merged between `endEdit()` calls at drag start and end.
 - `Editor/Commands`: `ICommand` (`name`, `execute` = redo, `undo`, `mergeWith`), `CommandHistory` (`execute`, `endEdit`, `undo`, `redo`, 500 steps) and `SceneCommands.h` (`SetPropertiesCommand`, `CreateObjectsCommand`, `DeleteObjectCommand`, `ComponentCommand`). Object subtrees are kept as `serializeObjects()` text. Call `history.endEdit()` when a continuous interaction starts and ends.
 - Play mode: `EditorContext::play` (`PlayMode`) holds the serialize/deserialize copy while playing. Panels that show the scene read `EditorContext::activeScene()`; commands and the history always use `EditorContext::scene`, and every editing action (inspector, gizmo, picking, Edit and Create menus, shortcuts) is disabled while `play.isPlaying()`.
+- Projects: `EditorApplication` holds `std::optional<EditorProject>`; without one only the File menu and `WelcomeScreen` are drawn. Project creation is `createProject()` (`Editor/Project`), the recent list `RecentProjects`. Anything that would drop unsaved changes goes through `afterSavingChanges()`; saving calls `CommandHistory::markSaved()`. System dialogs are `Platform::showOpenFileDialog`/`showOpenFolderDialog`, whose callbacks run in `pollEvents()`, outside the ImGui frame: store the result and act on it in the next frame.
 - Render presets in the editor come from `renderPresets()` (`Engine/Renderer/RenderPresets.h`); do not keep another list.
 - `Editor/Panels/InspectorPanel` draws every registered component of the selection from its `PropertyInfo` (one widget per `PropertyType`, exhaustive switch) and validates with `TypeInfo::check()` before running a `SetPropertiesCommand`.
 - Not yet existing (described below as the target design): `Editor/UI/Widgets`, `ui::helpTooltip`, the Terrain/Gameplay/Materials/Cinematics workspaces, `InspectorDrawerRegistry`, curve/object/script reference properties, the scene dirty flag. Until `ui::helpTooltip` exists, use `ImGui::SetItemTooltip` for tooltips.

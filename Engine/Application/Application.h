@@ -63,6 +63,9 @@ protected:
     virtual void onRender(FrameView& /*frame*/) {}
     // Called after the frame was rendered and before it is shown, to draw on top of it (the editor's UI).
     virtual void onRenderOverlay() {}
+    // Called when the user closes the window or the system asks the application to quit. The default quits; override
+    // to ask first (for example about unsaved changes) and call requestQuit() later.
+    virtual void onCloseRequested() { requestQuit(); }
     // Called once before engine services are destroyed.
     virtual void onShutdown() {}
 

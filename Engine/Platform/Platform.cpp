@@ -4,11 +4,12 @@
 //  Author:      Marcel Ratajewski
 //  Date:        2026-12-09
 //  File:        Engine/Platform/Platform.cpp
-//  Description: SDL3 initialisation, event pumping and gamepad hot-plug handling.
+//  Description: SDL3 initialisation, event pumping, gamepad hot-plug handling, directories and file dialogs.
 // =====================================================================================================================
 
 #include "Engine/Platform/Platform.h"
 
+#include "Engine/Core/FileSystem.h"
 #include "Engine/Core/Log.h"
 #include "Engine/Input/InputState.h"
 #include "Engine/Input/SdlInputTranslation.h"
@@ -17,6 +18,8 @@
 
 #include <algorithm>
 #include <atomic>
+#include <mutex>
+#include <string>
 #include <vector>
 
 namespace rm
@@ -81,6 +84,52 @@ struct Platform::Gamepads
     }
 };
 
+// The system calls back with a dialog's result on a thread of its choosing; results wait here until pollEvents()
+// hands them over on the main thread.
+struct Platform::Dialogs
+{
+    struct Outcome
+    {
+        PathCallback onChosen;
+        std::filesystem::path path;
+        std::string error; // not empty when the dialog failed
+    };
+
+    // Owned by SDL from the call that opens the dialog until its callback, which deletes it.
+    struct Request
+    {
+        std::shared_ptr<Dialogs> dialogs;
+        PathCallback onChosen;
+        std::string filterName;
+        std::string pattern;
+        std::string startFolder;
+        SDL_DialogFileFilter filter{};
+    };
+
+    std::mutex mutex;
+    std::vector<Outcome> finished;
+
+    static void SDLCALL onDone(void* userData, const char* const* files, int /*filter*/)
+    {
+        const std::unique_ptr<Request> request(static_cast<Request*>(userData));
+        Outcome outcome{.onChosen = std::move(request->onChosen), .path = {}, .error = {}};
+        if (files == nullptr)
+        {
+            outcome.error = SDL_GetError();
+        }
+        else if (files[0] == nullptr)
+        {
+            return; // cancelled
+        }
+        else
+        {
+            outcome.path = pathFromUtf8(files[0]);
+        }
+        const std::scoped_lock lock(request->dialogs->mutex);
+        request->dialogs->finished.push_back(std::move(outcome));
+    }
+};
+
 Result<std::unique_ptr<Platform>> Platform::initialize()
 {
     if (g_platformAlive.exchange(true))
@@ -100,6 +149,7 @@ Result<std::unique_ptr<Platform>> Platform::initialize()
 
 Platform::Platform(PrivateTag)
     : m_gamepads(std::make_unique<Gamepads>())
+    , m_dialogs(std::make_shared<Dialogs>())
 {
 }
 
@@ -160,6 +210,23 @@ PlatformEvents Platform::pollEvents(InputState& input)
             break;
         }
     }
+
+    std::vector<Dialogs::Outcome> finished;
+    {
+        const std::scoped_lock lock(m_dialogs->mutex);
+        finished.swap(m_dialogs->finished);
+    }
+    for (const Dialogs::Outcome& outcome : finished)
+    {
+        if (!outcome.error.empty())
+        {
+            RM_LOG_WARN("Platform", "The file dialog failed: {}", outcome.error);
+        }
+        else if (outcome.onChosen)
+        {
+            outcome.onChosen(outcome.path);
+        }
+    }
     return result;
 }
 
@@ -185,6 +252,47 @@ std::filesystem::path Platform::userDataDirectory(const char* application) const
     std::filesystem::path path(reinterpret_cast<const char8_t*>(prefPath));
     SDL_free(prefPath);
     return path;
+}
+
+std::filesystem::path Platform::documentsDirectory() const
+{
+    const char* documents = SDL_GetUserFolder(SDL_FOLDER_DOCUMENTS);
+    if (documents == nullptr)
+    {
+        RM_LOG_WARN("Platform", "SDL_GetUserFolder failed ({}); there is no documents folder", SDL_GetError());
+        return {};
+    }
+    return pathFromUtf8(documents);
+}
+
+void Platform::showOpenFileDialog(std::string_view filterName, std::string_view extension, PathCallback onChosen)
+{
+    if (extension.starts_with('.'))
+    {
+        extension.remove_prefix(1);
+    }
+    auto request = std::make_unique<Dialogs::Request>(Dialogs::Request{.dialogs = m_dialogs,
+                                                                       .onChosen = std::move(onChosen),
+                                                                       .filterName = std::string(filterName),
+                                                                       .pattern = std::string(extension),
+                                                                       .startFolder = {},
+                                                                       .filter = {}});
+    request->filter = SDL_DialogFileFilter{.name = request->filterName.c_str(), .pattern = request->pattern.c_str()};
+    Dialogs::Request* owned = request.release();
+    SDL_ShowOpenFileDialog(&Dialogs::onDone, owned, nullptr, &owned->filter, 1, nullptr, false);
+}
+
+void Platform::showOpenFolderDialog(const std::filesystem::path& startFolder, PathCallback onChosen)
+{
+    auto request = std::make_unique<Dialogs::Request>(Dialogs::Request{.dialogs = m_dialogs,
+                                                                       .onChosen = std::move(onChosen),
+                                                                       .filterName = {},
+                                                                       .pattern = {},
+                                                                       .startFolder = pathToUtf8(startFolder),
+                                                                       .filter = {}});
+    Dialogs::Request* owned = request.release();
+    SDL_ShowOpenFolderDialog(&Dialogs::onDone, owned, nullptr,
+                             owned->startFolder.empty() ? nullptr : owned->startFolder.c_str(), false);
 }
 
 } // namespace rm

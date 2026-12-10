@@ -4,8 +4,8 @@
 //  Author:      Marcel Ratajewski
 //  Date:        2026-12-09
 //  File:        Editor/Application/EditorApplication.h
-//  Description: The editor application: the editor UI (main menu, dock area and panels) editing the showcase scene,
-//               and playing it in the viewport.
+//  Description: The editor application: the welcome screen, projects, and the editor UI (main menu, dock area and
+//               panels) editing a project's scene and playing it in the viewport.
 // =====================================================================================================================
 
 #pragma once
@@ -14,12 +14,21 @@
 #include "Editor/Diagnostics/LogBuffer.h"
 #include "Editor/Panels/PanelRegistry.h"
 #include "Editor/Panels/ViewportPanel.h"
+#include "Editor/Project/Project.h"
+#include "Editor/Project/RecentProjects.h"
 #include "Editor/UI/Dockspace.h"
 #include "Editor/UI/ImGuiLayer.h"
+#include "Editor/UI/WelcomeScreen.h"
 #include "Editor/UI/Workspaces.h"
 #include "Engine/Application/Application.h"
 #include "Engine/Application/ShowcaseScene.h"
 #include "Engine/Scene/SceneRenderer.h"
+
+#include <filesystem>
+#include <functional>
+#include <optional>
+#include <string>
+#include <string_view>
 
 namespace rm::editor
 {
@@ -34,10 +43,25 @@ protected:
     void onUpdate(float deltaSeconds) override;
     void onRender(FrameView& frame) override;
     void onRenderOverlay() override;
+    void onCloseRequested() override;
     void onShutdown() override;
 
 private:
+    void handleWelcomeRequest(const WelcomeRequest& request);
+    void chooseProjectToOpen();
+    // Replaces the open project (if any) with the one in `file` and loads its startup scene. On failure the error is
+    // logged and shown on the welcome screen, and the open project stays.
+    bool openProject(const std::filesystem::path& file);
+    bool saveCurrentScene();
+    void closeProject();
+    void reportProjectError(std::string_view what, std::string_view why);
+    // Runs `action` now, or once the user has chosen to save or discard the scene's unsaved changes.
+    void afterSavingChanges(std::function<void()> action);
+    void drawUnsavedChangesPopup();
+    void updateWindowTitle();
+
     void drawMainMenu();
+    void drawFileMenuItems();
     void drawPlayControls();
     void togglePlay();
     void drawEditMenuItems();
@@ -55,6 +79,13 @@ private:
     WorkspaceManager m_workspaces;
     PanelRegistry m_panels;
     ViewportPanel* m_viewport = nullptr;
+    RecentProjects m_recent;
+    std::optional<WelcomeScreen> m_welcome;
+    std::optional<EditorProject> m_project;
+    // Set by the file dialog, opened at the start of the next UI frame.
+    std::optional<std::filesystem::path> m_chosenProject;
+    std::function<void()> m_afterSaving;
+    std::string m_windowTitle;
 };
 
 } // namespace rm::editor

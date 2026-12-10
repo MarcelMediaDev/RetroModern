@@ -138,8 +138,11 @@ void Application::runFrame()
     const PlatformEvents events = m_platform->pollEvents(m_input.state());
     if (events.quitRequested)
     {
-        requestQuit();
-        return;
+        onCloseRequested();
+        if (m_quitRequested)
+        {
+            return;
+        }
     }
 
     const float deltaSeconds = m_clock.tick();

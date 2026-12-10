@@ -11,6 +11,7 @@
 
 #include "Engine/Assets/BuiltinResources.h"
 #include "Engine/Assets/ResourceRegistry.h"
+#include "Engine/Core/Assert.h"
 #include "Engine/Renderer/Primitives.h"
 #include "Engine/Renderer/Renderer.h"
 #include "Engine/Scene/GameObject.h"
@@ -34,6 +35,14 @@ constexpr Guid kFloorMesh{0x726d'7368'6f77'6300ULL, 1};
 constexpr Guid kCheckerMaterial{0x726d'7368'6f77'6300ULL, 101};
 constexpr Guid kBlueMaterial{0x726d'7368'6f77'6300ULL, 102};
 constexpr Guid kGreenMaterial{0x726d'7368'6f77'6300ULL, 103};
+
+constexpr Guid kFloorObject{0x726d'7368'6f77'6300ULL, 201};
+constexpr Guid kCubeObject{0x726d'7368'6f77'6300ULL, 202};
+constexpr Guid kSphereObject{0x726d'7368'6f77'6300ULL, 203};
+constexpr Guid kCylinderObject{0x726d'7368'6f77'6300ULL, 204};
+constexpr Guid kWarmLightObject{0x726d'7368'6f77'6300ULL, 205};
+constexpr Guid kSpotLightObject{0x726d'7368'6f77'6300ULL, 206};
+constexpr Guid kCameraObject{0x726d'7368'6f77'6300ULL, 207};
 
 constexpr float kFloorSize = 40.0f; // metres
 constexpr float kOrbitRadius = 7.0f;
@@ -74,10 +83,17 @@ TextureData checkerTexture()
     return texture;
 }
 
-GameObject createMeshObject(Scene& scene, std::string_view name, const Guid& mesh, const Guid& material,
+GameObject createShowcaseObject(Scene& scene, const Guid& id, std::string_view name)
+{
+    Result<GameObject> object = scene.createGameObjectWithId(id, name);
+    RM_ASSERT(object.has_value(), "The showcase was created twice in one scene");
+    return object ? *object : scene.createGameObject(name);
+}
+
+GameObject createMeshObject(Scene& scene, const Guid& id, std::string_view name, const Guid& mesh, const Guid& material,
                             const glm::vec3& position, const glm::vec3& scale)
 {
-    GameObject object = scene.createGameObject(name);
+    GameObject object = createShowcaseObject(scene, id, name);
     object.getTransform().position = position;
     object.getTransform().scale = scale;
     object.addComponent<MeshRendererComponent>(MeshRendererComponent{.mesh = mesh, .material = material});
@@ -139,23 +155,21 @@ Result<void> ShowcaseScene::registerResources(Renderer& renderer, ResourceRegist
 
 void ShowcaseScene::create(Scene& scene)
 {
-    createMeshObject(scene, "Floor", kFloorMesh, builtin::kDefaultMaterial, glm::vec3(0.0f), glm::vec3(1.0f));
-    m_cube =
-        createMeshObject(scene, "Cube", builtin::kCubeMesh, kCheckerMaterial, kCubePosition, glm::vec3(1.0f)).guid();
+    createMeshObject(scene, kFloorObject, "Floor", kFloorMesh, builtin::kDefaultMaterial, glm::vec3(0.0f),
+                     glm::vec3(1.0f));
+    createMeshObject(scene, kCubeObject, "Cube", builtin::kCubeMesh, kCheckerMaterial, kCubePosition, glm::vec3(1.0f));
     // The built-in sphere has a 0.5 m radius and the cylinder is 1 m tall; scale them to 0.75 m and 1.5 m.
-    m_sphere = createMeshObject(scene, "Sphere", builtin::kSphereMesh, kBlueMaterial, {0.0f, kSphereHeight, 0.0f},
-                                glm::vec3(1.5f))
-                   .guid();
-    m_cylinder = createMeshObject(scene, "Cylinder", builtin::kCylinderMesh, kGreenMaterial, kCylinderPosition,
-                                  {1.0f, 1.5f, 1.0f})
-                     .guid();
+    createMeshObject(scene, kSphereObject, "Sphere", builtin::kSphereMesh, kBlueMaterial, {0.0f, kSphereHeight, 0.0f},
+                     glm::vec3(1.5f));
+    createMeshObject(scene, kCylinderObject, "Cylinder", builtin::kCylinderMesh, kGreenMaterial, kCylinderPosition,
+                     {1.0f, 1.5f, 1.0f});
 
-    GameObject warmLight = scene.createGameObject("Warm Light");
+    GameObject warmLight = createShowcaseObject(scene, kWarmLightObject, "Warm Light");
     warmLight.getTransform().position = {0.0f, 1.2f, 1.6f};
     warmLight.addComponent<LightComponent>(LightComponent{
         .type = LightType::Point, .color = fromSrgb(1.0f, 0.6f, 0.3f), .intensity = 12.0f, .range = 8.0f});
 
-    GameObject spotLight = scene.createGameObject("Spot Light");
+    GameObject spotLight = createShowcaseObject(scene, kSpotLightObject, "Spot Light");
     // Turn -Z (the light's direction) to point straight down.
     spotLight.getTransform().rotation = glm::angleAxis(glm::radians(-90.0f), glm::vec3(1.0f, 0.0f, 0.0f));
     spotLight.addComponent<LightComponent>(LightComponent{.type = LightType::Spot,
@@ -165,11 +179,9 @@ void ShowcaseScene::create(Scene& scene)
                                                           .innerConeAngle = 0.3f,
                                                           .outerConeAngle = 0.45f,
                                                           .castsShadows = true});
-    m_spotLight = spotLight.guid();
 
-    GameObject camera = scene.createGameObject("Camera");
+    GameObject camera = createShowcaseObject(scene, kCameraObject, "Camera");
     camera.addComponent<CameraComponent>();
-    m_camera = camera.guid();
 
     m_time = 0.0;
     update(scene, 0.0f);
@@ -180,24 +192,24 @@ void ShowcaseScene::update(Scene& scene, float deltaSeconds)
     m_time += deltaSeconds;
     const auto time = static_cast<float>(m_time);
 
-    if (GameObject cube = scene.findByGuid(m_cube); cube.isValid())
+    if (GameObject cube = scene.findByGuid(kCubeObject); cube.isValid())
     {
         cube.getTransform().rotation = glm::angleAxis(time * kSpinSpeed, kUp);
     }
-    if (GameObject sphere = scene.findByGuid(m_sphere); sphere.isValid())
+    if (GameObject sphere = scene.findByGuid(kSphereObject); sphere.isValid())
     {
         sphere.getTransform().position.y = kSphereHeight + 0.15f * std::sin(time * 2.0f);
     }
-    if (GameObject cylinder = scene.findByGuid(m_cylinder); cylinder.isValid())
+    if (GameObject cylinder = scene.findByGuid(kCylinderObject); cylinder.isValid())
     {
         cylinder.getTransform().rotation = glm::angleAxis(-time * kSpinSpeed, kUp);
     }
-    if (GameObject spotLight = scene.findByGuid(m_spotLight); spotLight.isValid())
+    if (GameObject spotLight = scene.findByGuid(kSpotLightObject); spotLight.isValid())
     {
         spotLight.getTransform().position = {kSpotOrbitRadius * std::sin(time * kSpotOrbitSpeed), kSpotHeight,
                                              kSpotOrbitRadius * std::cos(time * kSpotOrbitSpeed)};
     }
-    if (GameObject camera = scene.findByGuid(m_camera); camera.isValid())
+    if (GameObject camera = scene.findByGuid(kCameraObject); camera.isValid())
     {
         const float angle = time * kOrbitSpeed;
         Camera view;

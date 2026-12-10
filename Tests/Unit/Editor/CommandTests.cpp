@@ -155,3 +155,41 @@ TEST_CASE("Removed components come back with their values", "[editor][commands]"
     history.undo();
     CHECK_FALSE(scene.findByGuid(id).hasComponent<rm::CameraComponent>());
 }
+
+TEST_CASE("The history knows whether the scene changed since it was saved", "[editor][commands]")
+{
+    const rm::ComponentRegistry registry = makeRegistry();
+    rm::Scene scene;
+    const rm::Guid id = rm::editor::createObject(scene, rm::editor::ObjectKind::Cube, {}).guid();
+    CommandHistory history;
+    CHECK_FALSE(history.isModified());
+
+    history.execute(setPosition(scene, registry, id, {1.0f, 0.0f, 0.0f}));
+    CHECK(history.isModified());
+    history.undo();
+    CHECK_FALSE(history.isModified());
+    history.redo();
+    CHECK(history.isModified());
+    history.markSaved();
+    CHECK_FALSE(history.isModified());
+
+    // A step merged into the saved one changes the saved state without adding a command.
+    history.execute(setPosition(scene, registry, id, {2.0f, 0.0f, 0.0f}));
+    history.markSaved();
+    history.execute(setPosition(scene, registry, id, {2.5f, 0.0f, 0.0f}));
+    CHECK(history.isModified());
+    history.endEdit();
+    history.execute(setPosition(scene, registry, id, {2.0f, 0.0f, 0.0f}));
+    history.markSaved();
+    history.endEdit();
+
+    // Undoing past the saved state and then doing something else makes it unreachable.
+    history.undo();
+    CHECK(history.isModified());
+    history.execute(setPosition(scene, registry, id, {3.0f, 0.0f, 0.0f}));
+    history.undo();
+    CHECK(history.isModified());
+
+    history.clear();
+    CHECK_FALSE(history.isModified());
+}

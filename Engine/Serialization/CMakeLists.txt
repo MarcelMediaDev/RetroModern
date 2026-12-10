@@ -4,10 +4,15 @@
 #  Author:      Marcel Ratajewski
 #  Date:        2026-12-09
 #  File:        Engine/Serialization/CMakeLists.txt
-#  Description: Adds scene serialization to the rm_engine library. nlohmann/json stays private to this module.
+#  Description: Adds scene and project serialization to the rm_engine library. nlohmann/json stays private to this
+#               module.
 # ======================================================================================================================
 
 target_sources(rm_engine PRIVATE
+    JsonDocument.h
+    JsonDocument.cpp
+    ProjectSerializer.h
+    ProjectSerializer.cpp
     SceneSerializer.h
     SceneSerializer.cpp)
 

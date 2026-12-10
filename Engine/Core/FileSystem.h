@@ -25,4 +25,9 @@ namespace rm
 // Creates missing parent folders. Returns IoError on failure, leaving any existing file at `path` unchanged.
 [[nodiscard]] Result<void> writeTextFileAtomically(const std::filesystem::path& path, std::string_view text);
 
+// A path as UTF-8 text and back, for showing paths in the UI and storing them in text files. Unlike
+// path::string(), these never lose characters outside the system code page.
+[[nodiscard]] std::string pathToUtf8(const std::filesystem::path& path);
+[[nodiscard]] std::filesystem::path pathFromUtf8(std::string_view text);
+
 } // namespace rm

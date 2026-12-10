@@ -36,6 +36,10 @@ target_sources(RetroModernEditor PRIVATE
     Panels/PanelRegistry.cpp
     Panels/ViewportPanel.h
     Panels/ViewportPanel.cpp
+    Project/Project.h
+    Project/Project.cpp
+    Project/RecentProjects.h
+    Project/RecentProjects.cpp
     Scene/ObjectFactory.h
     Scene/ObjectFactory.cpp
     Scene/Selection.h
@@ -51,6 +55,8 @@ target_sources(RetroModernEditor PRIVATE
     UI/ImGuiLayer.cpp
     UI/Theme.h
     UI/Theme.cpp
+    UI/WelcomeScreen.h
+    UI/WelcomeScreen.cpp
     UI/Workspaces.h
     UI/Workspaces.cpp)
 

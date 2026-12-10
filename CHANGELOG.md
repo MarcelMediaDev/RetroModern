@@ -51,6 +51,8 @@ All notable changes to RetroModern are documented here. The format follows [Keep
 - Editor hierarchy panel and selection: click objects in the viewport or hierarchy to select them (outlined in the viewport), F or double-click to frame the selection, and a **Create** menu for empty objects, folders, primitives, lights and cameras.
 - Editor undo and redo (**Edit → Undo**, Ctrl+Z; **Redo**, Ctrl+Y or Ctrl+Shift+Z) for every scene change, with drags and typing undone in one step, and **Edit → Delete** (Del) for the selected object.
 - Editor inspector: the selected object's components with an editor for every property (checkboxes, drag fields, colours, rotations in degrees, text, drop-downs), generated from the component metadata. Changes that break a component's rules are refused with the reason shown. Components can be added and removed.
+- Projects: new file format `rm.project` v1 (`.rmproject`: name and startup scene) and `Engine/Serialization/ProjectSerializer.h`. The editor now starts on a welcome screen with recent projects, **Open Project** (system file dialog) and **Create Project** (name and location; makes the standard folders and a first scene with the sample objects). **File → Save Scene** (Ctrl+S) saves the project's scene; the title shows `*` for unsaved changes, and leaving a project or closing the window asks to save them.
+- `Platform::showOpenFileDialog`, `showOpenFolderDialog` and `documentsDirectory`; `Application::onCloseRequested`; `pathToUtf8`/`pathFromUtf8`.
 - Editor play mode: **Play / Stop** (Ctrl+P) and **Pause** (Ctrl+Shift+P) in the menu bar run the game in the viewport on a copy of the scene, seen through the scene's camera; Stop discards everything that happened while playing. The showcase animation now runs only while playing. The inspector shows the running game's values read-only.
 - Editor render preset switch in the viewport toolbar (Authentic PS1, Enhanced Retro, Modern Low-Poly), and `renderPresets()`, the list of presets with names and descriptions.
 - Editor console panel (log messages with time, category, folded repeats, filters for messages, warnings and errors, text search, copy) and diagnostics panel (frame time graph, renderer statistics per pass, memory, scene object count, graphics card).
@@ -80,6 +82,7 @@ All notable changes to RetroModern are documented here. The format follows [Keep
 - The runtime now starts with the Modern Low-Poly preset, and its other render keys change that preset's values.
 - The editor and runtime now show the showcase as a scene (`ShowcaseScene`); the runtime's Space and F keys switch the scene's sky and fog.
 - The editor no longer animates the showcase scene while editing; animation returns with play mode.
+- The editor no longer opens the showcase directly; it is the starting scene of new projects. Showcase objects now have fixed GUIDs, so saved copies still animate.
 
 ### Removed
 

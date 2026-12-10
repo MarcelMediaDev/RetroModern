@@ -17,8 +17,12 @@
 #include "Editor/Scene/ObjectFactory.h"
 #include "Editor/UI/Theme.h"
 #include "Engine/Assets/BuiltinResources.h"
+#include "Engine/Core/FileSystem.h"
 #include "Engine/Core/Log.h"
+#include "Engine/Platform/Platform.h"
+#include "Engine/Platform/Window.h"
 #include "Engine/Scene/GameObject.h"
+#include "Engine/Serialization/ProjectSerializer.h"
 #include "Engine/Serialization/SceneSerializer.h"
 
 #include <imgui.h>
@@ -27,15 +31,19 @@
 #include <ImGuizmo.h>
 
 #include <algorithm>
+#include <format>
 #include <memory>
 #include <span>
 #include <string>
+#include <system_error>
 
 namespace rm::editor
 {
 
 namespace
 {
+
+constexpr const char* kRecentProjectsFile = "RecentProjects.txt";
 
 ApplicationDesc editorDesc()
 {
@@ -64,14 +72,20 @@ Result<void> EditorApplication::onInit()
     {
         return showcase;
     }
-    m_showcase.create(m_context.scene);
 
     if (Result<void> ui = m_ui.initialize(window()); !ui)
     {
         return ui;
     }
     platform().setEventHook([this](const void* nativeEvent) { m_ui.processEvent(nativeEvent); });
-    m_workspaces.initialize(platform().userDataDirectory("Editor"));
+    const std::filesystem::path userData = platform().userDataDirectory("Editor");
+    m_workspaces.initialize(userData);
+    m_recent.load(userData.empty() ? std::filesystem::path() : userData / kRecentProjectsFile);
+    m_welcome.emplace(platform(), m_recent);
+    if (const std::filesystem::path documents = platform().documentsDirectory(); !documents.empty())
+    {
+        m_welcome->setDefaultLocation(documents / "RetroModern");
+    }
 
     m_panels.emplace<HierarchyPanel>(m_context);
     m_viewport = &m_panels.emplace<ViewportPanel>(renderer(), m_context);
@@ -110,6 +124,11 @@ void EditorApplication::onRender(FrameView& frame)
     frame.output = FrameOutput::Texture;
 }
 
+void EditorApplication::onCloseRequested()
+{
+    afterSavingChanges([this] { requestQuit(); });
+}
+
 void EditorApplication::onRenderOverlay()
 {
     if (const Workspace* switched = m_workspaces.beforeFrame())
@@ -118,12 +137,206 @@ void EditorApplication::onRenderOverlay()
     }
     m_ui.beginFrame();
     ImGuizmo::BeginFrame();
+    if (m_chosenProject)
+    {
+        const std::filesystem::path file = *m_chosenProject;
+        m_chosenProject.reset();
+        afterSavingChanges([this, file] { openProject(file); });
+    }
     handleShortcuts();
     drawMainMenu();
-    m_dockspace.draw(m_workspaces.current());
-    m_panels.draw();
+    drawUnsavedChangesPopup();
+    if (m_project)
+    {
+        m_dockspace.draw(m_workspaces.current());
+        m_panels.draw();
+    }
+    else if (const std::optional<WelcomeRequest> request = m_welcome->draw())
+    {
+        handleWelcomeRequest(*request);
+    }
     m_ui.endFrame();
     m_workspaces.afterFrame();
+    updateWindowTitle();
+}
+
+void EditorApplication::handleWelcomeRequest(const WelcomeRequest& request)
+{
+    switch (request.kind)
+    {
+    case WelcomeRequest::Kind::Open:
+        openProject(request.path);
+        return;
+    case WelcomeRequest::Kind::ChooseToOpen:
+        chooseProjectToOpen();
+        return;
+    case WelcomeRequest::Kind::Create:
+    {
+        // New projects start with the sample objects, so there is something to look at and play.
+        Scene starter;
+        m_showcase.create(starter);
+        const Result<std::filesystem::path> created =
+            createProject(request.path, request.name, starter, m_context.components);
+        if (!created)
+        {
+            reportProjectError("Could not create the project", created.error().message);
+            return;
+        }
+        RM_LOG_INFO("Editor", "Created project {} in {}", request.name, pathToUtf8(created->parent_path()));
+        openProject(*created);
+        return;
+    }
+    }
+}
+
+void EditorApplication::chooseProjectToOpen()
+{
+    platform().showOpenFileDialog("RetroModern project", kProjectFileExtension,
+                                  [this](const std::filesystem::path& file) { m_chosenProject = file; });
+}
+
+bool EditorApplication::openProject(const std::filesystem::path& file)
+{
+    const Result<ProjectDescriptor> descriptor = loadProject(file);
+    if (!descriptor)
+    {
+        reportProjectError("Could not open the project", descriptor.error().message);
+        return false;
+    }
+    std::error_code error;
+    EditorProject project{.file = std::filesystem::absolute(file, error), .descriptor = *descriptor};
+    if (error)
+    {
+        project.file = file;
+    }
+
+    m_context.play.stop();
+    const std::filesystem::path scenePath = project.startupScenePath();
+    if (std::filesystem::exists(scenePath, error))
+    {
+        if (const Result<void> loaded = loadScene(scenePath, m_context.components, m_context.scene); !loaded)
+        {
+            reportProjectError("Could not open the project's startup scene", loaded.error().message);
+            return false;
+        }
+    }
+    else
+    {
+        RM_LOG_WARN("Editor", "The startup scene {} does not exist; the project opens with an empty scene",
+                    pathToUtf8(scenePath));
+        m_context.scene.clear();
+    }
+    m_context.history.clear();
+    m_context.selection.clear();
+    m_project = std::move(project);
+    m_recent.add(m_project->file);
+    m_recent.save();
+    RM_LOG_INFO("Editor", "Opened project {} ({})", m_project->descriptor.name, pathToUtf8(m_project->file));
+    return true;
+}
+
+bool EditorApplication::saveCurrentScene()
+{
+    if (!m_project)
+    {
+        return false;
+    }
+    const std::filesystem::path path = m_project->startupScenePath();
+    if (const Result<void> saved = saveScene(path, m_context.scene, m_context.components); !saved)
+    {
+        reportProjectError("Could not save the scene", saved.error().message);
+        return false;
+    }
+    m_context.history.markSaved();
+    RM_LOG_INFO("Editor", "Saved {}", pathToUtf8(path));
+    return true;
+}
+
+void EditorApplication::closeProject()
+{
+    m_context.play.stop();
+    m_context.scene.clear();
+    m_context.history.clear();
+    m_context.selection.clear();
+    m_project.reset();
+}
+
+void EditorApplication::reportProjectError(std::string_view what, std::string_view why)
+{
+    RM_LOG_ERROR("Editor", "{}: {}", what, why);
+    m_welcome->showError(std::format("{}: {}", what, why));
+}
+
+void EditorApplication::afterSavingChanges(std::function<void()> action)
+{
+    if (m_project && m_context.history.isModified())
+    {
+        m_afterSaving = std::move(action);
+        return;
+    }
+    action();
+}
+
+void EditorApplication::drawUnsavedChangesPopup()
+{
+    constexpr const char* kPopup = "Unsaved Changes";
+    if (m_afterSaving && !ImGui::IsPopupOpen(kPopup))
+    {
+        ImGui::OpenPopup(kPopup);
+    }
+    if (!ImGui::BeginPopupModal(kPopup, nullptr, ImGuiWindowFlags_AlwaysAutoResize))
+    {
+        return;
+    }
+    ImGui::Text("The scene of %s has changes that are not saved.", m_project ? m_project->descriptor.name.c_str() : "");
+    ImGui::TextColored(defaultTheme().colors.textMuted, "Changes that are not saved are lost.");
+    ImGui::Spacing();
+    std::function<void()> action;
+    if (ImGui::Button("Save"))
+    {
+        if (saveCurrentScene())
+        {
+            action = std::move(m_afterSaving);
+        }
+        m_afterSaving = nullptr;
+        ImGui::CloseCurrentPopup();
+    }
+    ImGui::SameLine();
+    if (ImGui::Button("Don't Save"))
+    {
+        action = std::move(m_afterSaving);
+        m_afterSaving = nullptr;
+        ImGui::CloseCurrentPopup();
+    }
+    ImGui::SameLine();
+    if (ImGui::Button("Cancel") || ImGui::IsKeyPressed(ImGuiKey_Escape, false))
+    {
+        m_afterSaving = nullptr;
+        ImGui::CloseCurrentPopup();
+    }
+    ImGui::EndPopup();
+    if (action)
+    {
+        action();
+    }
+}
+
+void EditorApplication::updateWindowTitle()
+{
+    std::string title = "RetroModern Editor";
+    if (m_project)
+    {
+        title += " - " + m_project->descriptor.name;
+        if (m_context.history.isModified())
+        {
+            title += " *";
+        }
+    }
+    if (title != m_windowTitle)
+    {
+        window().setTitle(title);
+        m_windowTitle = std::move(title);
+    }
 }
 
 void EditorApplication::drawMainMenu()
@@ -134,11 +347,13 @@ void EditorApplication::drawMainMenu()
     }
     if (ImGui::BeginMenu("File"))
     {
-        if (ImGui::MenuItem("Exit", "Alt+F4"))
-        {
-            requestQuit();
-        }
+        drawFileMenuItems();
         ImGui::EndMenu();
+    }
+    if (!m_project)
+    {
+        ImGui::EndMainMenuBar();
+        return;
     }
     if (ImGui::BeginMenu("Edit"))
     {
@@ -181,6 +396,35 @@ void EditorApplication::drawMainMenu()
     ImGui::EndMainMenuBar();
 }
 
+void EditorApplication::drawFileMenuItems()
+{
+    if (ImGui::MenuItem("New Project..."))
+    {
+        afterSavingChanges([this] { closeProject(); });
+    }
+    ImGui::SetItemTooltip("Go to the welcome screen to create a project.");
+    if (ImGui::MenuItem("Open Project...", "Ctrl+O"))
+    {
+        chooseProjectToOpen();
+    }
+    ImGui::SetItemTooltip("Choose a .rmproject file to open.");
+    if (ImGui::MenuItem("Close Project", nullptr, false, m_project.has_value()))
+    {
+        afterSavingChanges([this] { closeProject(); });
+    }
+    ImGui::Separator();
+    if (ImGui::MenuItem("Save Scene", "Ctrl+S", false, m_project.has_value()))
+    {
+        saveCurrentScene();
+    }
+    ImGui::SetItemTooltip("Save the scene to the project's startup scene file. Play mode does not change it.");
+    ImGui::Separator();
+    if (ImGui::MenuItem("Exit", "Alt+F4"))
+    {
+        afterSavingChanges([this] { requestQuit(); });
+    }
+}
+
 void EditorApplication::drawPlayControls()
 {
     PlayMode& play = m_context.play;
@@ -219,6 +463,10 @@ void EditorApplication::drawPlayControls()
 void EditorApplication::togglePlay()
 {
     PlayMode& play = m_context.play;
+    if (!m_project)
+    {
+        return;
+    }
     if (play.isPlaying())
     {
         play.stop();
@@ -285,6 +533,18 @@ void EditorApplication::handleShortcuts()
     if (ImGui::GetIO().WantTextInput)
     {
         return;
+    }
+    if (ImGui::Shortcut(ImGuiMod_Ctrl | ImGuiKey_O, ImGuiInputFlags_RouteGlobal))
+    {
+        chooseProjectToOpen();
+    }
+    if (!m_project)
+    {
+        return;
+    }
+    if (ImGui::Shortcut(ImGuiMod_Ctrl | ImGuiKey_S, ImGuiInputFlags_RouteGlobal))
+    {
+        saveCurrentScene();
     }
     if (ImGui::Shortcut(ImGuiMod_Ctrl | ImGuiKey_P, ImGuiInputFlags_RouteGlobal))
     {

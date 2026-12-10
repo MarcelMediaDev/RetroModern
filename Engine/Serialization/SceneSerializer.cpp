@@ -16,8 +16,7 @@
 #include "Engine/Scene/GameObject.h"
 #include "Engine/Scene/PrefabLibrary.h"
 #include "Engine/Scene/Scene.h"
-
-#include <nlohmann/json.hpp>
+#include "Engine/Serialization/JsonDocument.h"
 
 #include <array>
 #include <charconv>
@@ -34,11 +33,11 @@ namespace rm
 namespace
 {
 
-using Json = nlohmann::ordered_json;
-
-// k*Migrations[n] upgrades the "data" of version n + 1 to version n + 2. Never change a migration once it has been
-// released; add a new one and a fixture file for it instead.
-using Migration = void (*)(Json& data);
+using detail::documentToText;
+using detail::FileFormat;
+using detail::Json;
+using detail::Migration;
+using detail::parseDocument;
 
 // Version 2 added the optional "folder" flag on objects; without it an object is not a folder, so version 1 data
 // is already valid version 2 data.
@@ -54,6 +53,9 @@ void migrateSceneVersion2To3(Json& /*data*/)
 constexpr std::array<Migration, kSceneFormatVersion - 1> kSceneMigrations{&migrateSceneVersion1To2,
                                                                           &migrateSceneVersion2To3};
 constexpr std::array<Migration, kPrefabFormatVersion - 1> kPrefabMigrations{};
+
+constexpr FileFormat kSceneFile{kSceneFormat, kSceneFormatVersion, kSceneMigrations};
+constexpr FileFormat kPrefabFile{kPrefabFormat, kPrefabFormatVersion, kPrefabMigrations};
 
 // The object in a loaded prefab that a prefab instance object copies, or an invalid GameObject.
 GameObject findPrefabSource(const PrefabLibrary* prefabs, const Guid& prefabId, const Guid& sourceId)
@@ -237,15 +239,6 @@ Json objectsToJson(const Scene& scene, const ComponentRegistry& registry, const 
         appendObjects(readable.findByGuid(root), registry, prefabs, objects);
     }
     return objects;
-}
-
-std::string documentToText(std::string_view format, uint32_t version, Json data)
-{
-    Json document = Json::object();
-    document["format"] = std::string(format);
-    document["version"] = version;
-    document["data"] = std::move(data);
-    return document.dump(2) + "\n";
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -702,60 +695,6 @@ private:
     Scene* m_outerScene;
 };
 
-struct FileFormat
-{
-    std::string_view name;
-    uint32_t version;
-    std::span<const Migration> migrations;
-};
-
-constexpr FileFormat kSceneFile{kSceneFormat, kSceneFormatVersion, kSceneMigrations};
-constexpr FileFormat kPrefabFile{kPrefabFormat, kPrefabFormatVersion, kPrefabMigrations};
-
-Result<Json> parseDocument(std::string_view text, std::string_view sourceName, const FileFormat& expected)
-{
-    Json document;
-    try
-    {
-        document = Json::parse(text);
-    }
-    catch (const Json::parse_error& error)
-    {
-        return makeError(ErrorCode::ParseError, "{}: invalid JSON at byte {}: {}", sourceName, error.byte,
-                         error.what());
-    }
-    if (!document.is_object())
-    {
-        return makeError(ErrorCode::ParseError, "{}: /: must be an object", sourceName);
-    }
-    const auto format = document.find("format");
-    if (format == document.end() || !format->is_string() || format->get<std::string>() != expected.name)
-    {
-        return makeError(ErrorCode::ParseError, "{}: /format: must be \"{}\"", sourceName, expected.name);
-    }
-    const auto version = document.find("version");
-    if (version == document.end() || !version->is_number_unsigned() || version->get<uint64_t>() < 1)
-    {
-        return makeError(ErrorCode::ParseError, "{}: /version: must be a whole number of at least 1", sourceName);
-    }
-    const uint64_t fileVersion = version->get<uint64_t>();
-    if (fileVersion > expected.version)
-    {
-        return makeError(ErrorCode::Unsupported,
-                         "{}: /version: the file is version {}, but this engine reads up to version {}", sourceName,
-                         fileVersion, expected.version);
-    }
-    if (!document.contains("data"))
-    {
-        return makeError(ErrorCode::ParseError, "{}: /data: is missing", sourceName);
-    }
-    for (uint64_t from = fileVersion; from < expected.version; ++from)
-    {
-        expected.migrations[from - 1](document["data"]);
-    }
-    return document;
-}
-
 Result<void> readDocument(std::string_view text, std::string_view sourceName, const ComponentRegistry& registry,
                           Scene& scene, FileKind kind, const PrefabLibrary* prefabs)
 {
@@ -785,7 +724,7 @@ std::string serializeScene(const Scene& scene, const ComponentRegistry& registry
     Json data = Json::object();
     data["environment"] = environmentToJson(scene.environment(), registry);
     data["objects"] = objectsToJson(scene, registry, prefabs);
-    return documentToText(kSceneFormat, kSceneFormatVersion, std::move(data));
+    return documentToText(kSceneFile, std::move(data));
 }
 
 Result<void> deserializeScene(std::string_view text, std::string_view sourceName, const ComponentRegistry& registry,
@@ -827,7 +766,7 @@ std::string serializeObjects(const Scene& scene, std::span<const Guid> roots, co
     }
     Json data = Json::object();
     data["objects"] = std::move(objects);
-    return documentToText(kSceneFormat, kSceneFormatVersion, std::move(data));
+    return documentToText(kSceneFile, std::move(data));
 }
 
 Result<std::vector<Guid>> deserializeObjects(std::string_view text, std::string_view sourceName,
@@ -875,7 +814,7 @@ std::string serializePrefab(const Scene& content, const ComponentRegistry& regis
     RM_ASSERT(content.rootObjects().size() == 1, "A prefab must have exactly one root object");
     Json data = Json::object();
     data["objects"] = objectsToJson(content, registry, nullptr);
-    return documentToText(kPrefabFormat, kPrefabFormatVersion, std::move(data));
+    return documentToText(kPrefabFile, std::move(data));
 }
 
 Result<void> deserializePrefab(std::string_view text, std::string_view sourceName, const ComponentRegistry& registry,

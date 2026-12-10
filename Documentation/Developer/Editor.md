@@ -1,6 +1,6 @@
 # Editor
 
-This page explains how the editor (`RetroModernEditor`) is built, for contributors. Phase 5 builds it in slices (see `ROADMAP.md`); this page describes what exists so far: the Dear ImGui interface, theme and dock area, the panel registry, the scene viewport with its camera and gizmos, the hierarchy and selection, undo and redo, the inspector, the console and diagnostics panels, workspaces, the render preset switch and play mode.
+This page explains how the editor (`RetroModernEditor`) is built, for contributors. Phase 5 builds it in slices (see `ROADMAP.md`); this page describes what exists so far: the Dear ImGui interface, theme and dock area, the panel registry, the scene viewport with its camera and gizmos, the hierarchy and selection, undo and redo, the inspector, the console and diagnostics panels, workspaces, the render preset switch, play mode, and the welcome screen with projects.
 
 ## Overview
 
@@ -174,9 +174,19 @@ The dock area covers the window below the main menu. A workspace (`Editor/UI/Wor
 
 To add a workspace, add an entry with its panel ids and a layout function to the table in `Editor/UI/Workspaces.cpp`.
 
+## Welcome screen and projects
+
+The editor starts on the welcome screen (`Editor/UI/WelcomeScreen`), drawn instead of the dock area and panels while no project is open. It lists recent projects (click to open, right-click to remove; missing ones are marked "not found"), opens any `.rmproject` file through the system's file dialog (`Platform::showOpenFileDialog`), and creates a project from a name and a location (default `Documents/RetroModern`, **Browse...** uses `Platform::showOpenFolderDialog`). Names are checked with `projectNameProblem()` as they are typed.
+
+A project is a folder with `<Name>.rmproject` (rm.project v1: `name` and `startupScene`, see `Engine/Serialization/ProjectSerializer.h`) and the standard folders of `ENGINE_ARCHITECTURE.md`. `createProject()` (`Editor/Project/Project.h`) makes the folders, saves the starting scene (the showcase objects) as `Scenes/Main.rmscene` and writes the project file; it refuses a folder that exists and is not empty. Opening loads the startup scene (an empty scene, with a warning, if the file is missing), clears the undo history and selection, and puts the project at the top of the recent list (`RecentProjects`, `%APPDATA%/RetroModern/Editor/RecentProjects.txt`, one UTF-8 path per line, at most 10).
+
+Unsaved changes are tracked by `CommandHistory::isModified()`: undoing back to the saved state counts as unchanged. The window title shows the project name and `*` while there are changes. Leaving the project or closing the window with changes shows **Save / Don't Save / Cancel** (`Application::onCloseRequested` lets the editor ask before quitting).
+
 ## Menus
 
-- **File → Exit** closes the editor.
+- **File → New Project...** closes the project and shows the welcome screen; **Open Project...** (Ctrl+O) opens the system's file dialog; **Close Project** goes back to the welcome screen.
+- **File → Save Scene** (Ctrl+S) saves the scene to the project's startup scene file.
+- **File → Exit** closes the editor. New, Open, Close, Exit and closing the window first ask whether to save unsaved changes.
 - **Edit → Undo** (Ctrl+Z) and **Redo** (Ctrl+Y or Ctrl+Shift+Z) step through the history; the entries name the step.
 - **Edit → Delete** (Del) deletes the selected object and its children.
 - **Create → *object*** adds an object (see above).
@@ -187,6 +197,8 @@ To add a workspace, add an entry with its panel ids and a layout function to the
 
 ## Troubleshooting
 
+- **A project does not open**: the error is shown on the welcome screen and in the log, with the file and the JSON location of the problem.
+- **The recent list or layouts are wrong**: delete the files in `%APPDATA%/RetroModern/Editor`.
 - **The text looks pixelated**: Segoe UI was not found and ImGui's small built-in font is used.
 - **Panels are in odd places after an update, or a new panel floats**: use **View → Reset Layout**, or delete the files in `%APPDATA%/RetroModern/Editor/Layouts`.
 - **A panel is missing**: open it from the View menu; switching workspaces closes the panels the new workspace does not use.
@@ -206,7 +218,7 @@ To add a workspace, add an entry with its panel ids and a layout function to the
 - Console commands, filtering the console by category, and the console of a running game (play mode).
 - Selecting several objects; dragging or renaming objects in the hierarchy (rename in the inspector).
 - Choosing meshes and materials in the inspector (Phase 6 asset browser), colours brighter than 1.0 (use the light's intensity), editing the scene environment.
-- Undo history across scene loads, and marking the scene as changed (there is no scene saving in the editor yet).
+- Several scenes per project, Save As, choosing another startup scene, project settings, opening a project from the command line, the asset folders' contents (Phase 6).
 - Opening collapsed hierarchy nodes when an object inside them is clicked in the viewport.
 - Locking the mouse pointer while flying: it is hidden, but turning stops when it reaches the screen edge.
 - Scaling the interface for high-DPI displays: the font size is fixed.

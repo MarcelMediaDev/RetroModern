@@ -34,10 +34,11 @@ alwaysApply: false
 
 ## Implementation (as it is)
 
+- `rm.project` v1 (`Engine/Serialization/ProjectSerializer.h`): `name` (checked by `projectNameProblem`) and `startupScene` (project-relative, '/' separators, checked by `startupScenePathProblem`). The `{format, version, data}` header and migrations are shared through the private `Engine/Serialization/JsonDocument.h` (`detail::parseDocument`, `detail::documentToText`); new formats use it instead of parsing headers themselves.
 - Implemented formats: `rm.scene` v3 (v2 added the optional `"folder": true` object flag, v3 the optional `"prefab": {id, source}` field; older files load through migrations that change nothing) and `rm.prefab` v1 (objects only, one root, no prefab instances), both in `Engine/Serialization/SceneSerializer.h` (`serialize/deserialize/save/load` + `Scene`/`Prefab`). `serializeObjects`/`deserializeObjects` write and add object subtrees as `rm.scene` documents without an environment (used for undo); they keep GUIDs and parents and never replace the scene. The others are planned.
 - Prefab instance objects store only serialized properties that differ from the prefab's source object, and omit components that do not differ. Scene functions take an optional `const PrefabLibrary*`; instances cannot be loaded without it.
 - Serializers are driven by `ComponentRegistry` metadata: a component is saved under its registered name with every property whose `serialized` flag is set. Do not hand-write per-component JSON; register the component and its properties instead.
-- nlohmann/json (`nlohmann::ordered_json`) is linked privately into `rm_engine` and included only in `Engine/Serialization/*.cpp`, never in headers.
+- nlohmann/json (`nlohmann::ordered_json`) is linked privately into `rm_engine` and included only in `Engine/Serialization/*.cpp` and the private `JsonDocument.h`, never in public headers.
 - Floats are written as the shortest text that round-trips (`std::to_chars`); output is `dump(2)` plus a trailing newline.
 - Loading reads into a staging scene; only on success is the target cleared and read again. Errors are `ErrorCode::ParseError` (or `Unsupported` for newer versions) with the message `"<source>: <JSON pointer>: <problem>"`.
 - Unknown components go into `UnknownComponentsComponent` (raw JSON) and are written back after the known ones; unknown fields of known components are warned about and dropped. Missing properties keep their defaults.

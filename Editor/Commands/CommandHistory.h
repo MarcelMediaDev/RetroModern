@@ -40,12 +40,23 @@ public:
     void undo();
     void redo();
 
+    // Forgets every command; the current state counts as saved.
     void clear();
 
+    // Whether the commands changed anything since markSaved() (or clear()). Undoing back to the saved state counts
+    // as unchanged; once the saved state can no longer be reached by undo or redo, it stays changed until saved.
+    [[nodiscard]] bool isModified() const;
+    void markSaved();
+
 private:
+    [[nodiscard]] const ICommand* top() const { return m_done.empty() ? nullptr : m_done.back().get(); }
+
     std::vector<std::unique_ptr<ICommand>> m_done;
     std::vector<std::unique_ptr<ICommand>> m_undone;
     bool m_editOpen = false;
+    // The saved state is the one with this command on top of m_done (nullptr: nothing done).
+    const ICommand* m_savedTop = nullptr;
+    bool m_savedReachable = true;
 };
 
 } // namespace rm::editor

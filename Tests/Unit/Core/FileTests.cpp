@@ -35,6 +35,15 @@ TEST_CASE("readTextFile reports a missing file as NotFound", "[core][filesystem]
     CHECK(text.error().code == rm::ErrorCode::NotFound);
 }
 
+TEST_CASE("Paths convert to UTF-8 text and back without losing characters", "[core][filesystem]")
+{
+    const std::filesystem::path path = std::filesystem::path(u8"C:/Spiele/Größe 東京/Main.rmscene");
+    const std::string text = rm::pathToUtf8(path);
+    CHECK(text == "C:/Spiele/Gr\xC3\xB6\xC3\x9F"
+                  "e \xE6\x9D\xB1\xE4\xBA\xAC/Main.rmscene");
+    CHECK(rm::pathFromUtf8(text) == path);
+}
+
 TEST_CASE("FileLogSink writes messages to the file and stops when destroyed", "[core][log]")
 {
     const rm::test::TemporaryDirectory directory;

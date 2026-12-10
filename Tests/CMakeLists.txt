@@ -26,6 +26,7 @@ target_sources(rm_tests PRIVATE
     Unit/Editor/ObjectFactoryTests.cpp
     Unit/Editor/PickingTests.cpp
     Unit/Editor/PlayModeTests.cpp
+    Unit/Editor/ProjectTests.cpp
     Unit/Input/InputMapTests.cpp
     Unit/Input/InputStateTests.cpp
     Unit/Input/SdlInputTranslationTests.cpp
@@ -42,6 +43,7 @@ target_sources(rm_tests PRIVATE
     Unit/Scene/SceneRendererTests.cpp
     Unit/Scene/SceneTests.cpp
     Unit/Serialization/PrefabSerializerTests.cpp
+    Unit/Serialization/ProjectSerializerTests.cpp
     Unit/Serialization/SceneSerializerTests.cpp
     Renderer/RendererGpuTests.cpp
     Dependencies/ThirdPartyImplementations.cpp
@@ -53,6 +55,8 @@ target_sources(rm_tests PRIVATE
     ${PROJECT_SOURCE_DIR}/Editor/Commands/CommandHistory.cpp
     ${PROJECT_SOURCE_DIR}/Editor/Commands/SceneCommands.cpp
     ${PROJECT_SOURCE_DIR}/Editor/Diagnostics/LogBuffer.cpp
+    ${PROJECT_SOURCE_DIR}/Editor/Project/Project.cpp
+    ${PROJECT_SOURCE_DIR}/Editor/Project/RecentProjects.cpp
     ${PROJECT_SOURCE_DIR}/Editor/Scene/ObjectFactory.cpp
     ${PROJECT_SOURCE_DIR}/Editor/Viewport/EditorCamera.cpp
     ${PROJECT_SOURCE_DIR}/Editor/Viewport/Gizmo.cpp

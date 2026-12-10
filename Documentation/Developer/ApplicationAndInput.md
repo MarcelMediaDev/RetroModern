@@ -31,7 +31,11 @@ Each frame:
 
 Libraries that need SDL's own events and handles (the editor's Dear ImGui backends) get them without including SDL: `platform().setEventHook(function)` is called with every `SDL_Event` (as a `const void*`) before the engine handles it, and `window().nativeWindow()` / `nativeGLContext()` return the `SDL_Window` and its GL context as `void*`. See [Editor.md](Editor.md).
 
-`platform().executableDirectory()` is the folder of the running executable (deployed engine data such as shaders). `platform().userDataDirectory("Editor")` is the current user's settings folder for that application (`%APPDATA%/RetroModern/Editor` on Windows), created when missing; it is empty, with a warning, when the system has none.
+`platform().executableDirectory()` is the folder of the running executable (deployed engine data such as shaders). `platform().userDataDirectory("Editor")` is the current user's settings folder for that application (`%APPDATA%/RetroModern/Editor` on Windows), created when missing; it is empty, with a warning, when the system has none. `platform().documentsDirectory()` is the user's documents folder.
+
+`platform().showOpenFileDialog(filterName, ".ext", callback)` and `showOpenFolderDialog(startFolder, callback)` open the system's dialogs and return at once. The system reports the choice on a thread of its own; the platform queues it and calls `callback(path)` from the next `pollEvents()` on the main thread. Cancelling calls nothing; failures are logged.
+
+Closing the window (or the system asking the program to quit) calls the virtual `Application::onCloseRequested()`, which quits by default; the editor overrides it to ask about unsaved changes and calls `requestQuit()` afterwards.
 
 While the window is minimised, rendering is skipped and the loop sleeps briefly to avoid using CPU and GPU for nothing.
 
