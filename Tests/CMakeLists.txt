@@ -24,6 +24,7 @@ target_sources(rm_tests PRIVATE
     Unit/Input/SdlInputTranslationTests.cpp
     Unit/Renderer/CameraTests.cpp
     Unit/Renderer/PrimitivesTests.cpp
+    Unit/Renderer/RenderPresetsTests.cpp
     Unit/Renderer/RetroColorTests.cpp
     Unit/Renderer/ShaderPreprocessTests.cpp
     Unit/Renderer/ShadowFittingTests.cpp

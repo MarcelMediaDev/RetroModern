@@ -40,6 +40,7 @@ All notable changes to RetroModern are documented here. The format follows [Keep
 - Retro vertex effects (`RenderSettings::affineTextureMapping`, `vertexSnapPixels`, `vertexPrecision`): PS1-style affine texture warping (blendable from 0 to 1), vertices snapped to the internal pixel grid, and vertex positions rounded to a coarse step, which together give the classic jitter and wobble. The runtime switches affine mapping with A, cycles vertex snapping with V and switches vertex precision with P.
 - Colour depth and dithering (`RenderSettings::colorBitsPerChannel`, `dithering`): the image can be reduced to fewer colours per channel (5 bits gives the PS1's 15-bit colour) with the PS1's 4x4 ordered dither pattern. A new frame pass, `RenderPass::Post`, runs while either is on. The runtime cycles the colour depth with C and switches dithering with D.
 - Distance fog (`RenderSettings::fog`: colour, start, end, and how much of the sky it covers) on lit surfaces, the floor grid and the sky, and a depth precision effect (`RenderSettings::depthPrecision`) that lets nearby surfaces poke through each other like on low-precision hardware. Shaders opt in to the depth effect with `Common/RetroDepth.glsl` and `#ifdef RM_RETRO_DEPTH`; frames without it keep full-speed shaders. The runtime switches fog with F and cycles the depth precision with Z.
+- Render presets in `Engine/Renderer/RenderPresets.h`: `authenticPs1Preset()`, `enhancedRetroPreset()` and `modernLowPolyPreset()` return complete `RenderSettings` (fog and debug view left off). The runtime applies them with 1, 2 and 3.
 
 ### Changed
 
@@ -50,6 +51,8 @@ All notable changes to RetroModern are documented here. The format follows [Keep
 - The runtime's Space key (gamepad A/Cross) now switches the sky off and on instead of changing the background colour.
 - Engine shaders are copied beside the executables on every build, so editing only a shader takes effect after rebuilding, and deleted shaders no longer linger.
 - The lighting mode, shadows and debug view moved from `FrameView` into `FrameView::settings` (`frame.settings.lightingMode`, `frame.settings.shadows`, `frame.settings.debugView`).
+
+- The runtime now starts with the Modern Low-Poly preset, and its other render keys change that preset's values.
 
 ### Removed
 

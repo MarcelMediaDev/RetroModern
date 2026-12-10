@@ -1,6 +1,6 @@
 # Renderer: frames, cameras, meshes, materials and shaders
 
-This page explains how to draw 3D objects with the renderer as it exists after the fourth slice of Phase 3 (render settings, resolution, texture filtering, affine texture mapping, vertex snapping, colour depth, dithering, fog and depth precision). Presets are not available yet. Textures cannot be loaded from image files until the asset pipeline (Phase 6). See `ROADMAP.md`.
+This page explains how to draw 3D objects with the renderer as it exists after Phase 3 (render settings, resolution, texture filtering, affine texture mapping, vertex snapping, colour depth, dithering, fog, depth precision and presets). Textures cannot be loaded from image files until the asset pipeline (Phase 6). See `ROADMAP.md`.
 
 ## Overview
 
@@ -254,6 +254,25 @@ With a step set (in metres, 0 = off), the depth of every surface pixel is rounde
 Shaders opt in with `Common/RetroDepth.glsl`: inside `#ifdef RM_RETRO_DEPTH` they write `gl_FragDepth = retroDepth(0.0);`. The renderer builds every shader that mentions `RM_RETRO_DEPTH` twice and uses the second version only while `depthPrecision` is set, because writing the depth makes the graphics card skip its early depth test; frames without the effect keep the faster version. `Lit/Standard`, `Debug/View` and the floor grid opt in; the grid stays just in front of a floor at the same rounded depth.
 
 In the runtime, **Z** cycles the depth precision (full, 5 cm, 25 cm).
+
+## Presets
+
+`Engine/Renderer/RenderPresets.h` has three ready-made starting points. Each returns a plain `RenderSettings` value that you can use as it is or adjust afterwards:
+
+```cpp
+frame.settings = authenticPs1Preset();
+frame.settings.fog = FogSettings{}; // presets leave fog off; add it per scene
+```
+
+| Preset | Look |
+|---|---|
+| `authenticPs1Preset()` | 240 lines at 4:3 with black bars, sharp upscaling and textures, fully affine textures, vertices snapped to whole pixels and to 1 cm, 15-bit colour with dithering, 5 cm depth precision, per-vertex lighting, no shadows. |
+| `enhancedRetroPreset()` | 480 lines at the window's shape, sharp upscaling, bilinear textures, slight affine warping, 18-bit colour with dithering, per-pixel lighting, hard 1024-texel shadows. |
+| `modernLowPolyPreset()` | Window resolution, trilinear textures, no retro effects, per-pixel lighting, soft 2048-texel shadows. |
+
+Presets never set fog or a debug view, because those belong to the scene and to the person debugging it. The renderer itself does not know about presets: it only reads the individual settings, so any mix of values works.
+
+In the runtime, **1**, **2** and **3** apply the three presets (keeping the current fog and debug view); the runtime starts with Modern Low-Poly.
 
 ## Debug views
 

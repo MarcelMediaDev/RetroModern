@@ -16,6 +16,8 @@ target_sources(rm_renderer PRIVATE
     Primitives.h
     Primitives.cpp
     Renderer.h
+    RenderPresets.h
+    RenderPresets.cpp
     RenderTypes.h
     RetroColor.h
     RetroColor.cpp

@@ -11,10 +11,13 @@
 
 #include "Engine/Core/Log.h"
 #include "Engine/Platform/Window.h"
+#include "Engine/Renderer/RenderPresets.h"
 #include "Engine/Renderer/Renderer.h"
 
+#include <algorithm>
 #include <array>
 #include <format>
+#include <iterator>
 #include <string>
 #include <string_view>
 
@@ -54,6 +57,15 @@ constexpr FogSettings kShowcaseFog{.start = 6.0f, .end = 30.0f};
 
 constexpr std::array kTextureFilters{TextureFilter::Trilinear, TextureFilter::Bilinear, TextureFilter::Nearest};
 
+// The value after `current` in `values`; the first one when `current` is the last or not in the list (for example
+// after a preset chose a value of its own).
+template <typename T, std::size_t N>
+T nextValue(const std::array<T, N>& values, const T& current)
+{
+    const auto found = std::ranges::find(values, current);
+    return found == values.end() || std::next(found) == values.end() ? values.front() : *std::next(found);
+}
+
 std::string_view textureFilterName(TextureFilter filter)
 {
     switch (filter)
@@ -90,6 +102,18 @@ std::string_view debugViewName(DebugView view)
     return "unknown";
 }
 
+struct Preset
+{
+    std::string_view action;
+    std::string_view name;
+    RenderSettings (*settings)();
+};
+constexpr std::array kPresets{
+    Preset{.action = "PresetAuthenticPs1", .name = "Authentic PS1", .settings = &authenticPs1Preset},
+    Preset{.action = "PresetEnhancedRetro", .name = "Enhanced Retro", .settings = &enhancedRetroPreset},
+    Preset{.action = "PresetModernLowPoly", .name = "Modern Low-Poly", .settings = &modernLowPolyPreset},
+};
+
 ApplicationDesc runtimeDesc()
 {
     ApplicationDesc desc;
@@ -102,6 +126,7 @@ ApplicationDesc runtimeDesc()
 
 RuntimeApplication::RuntimeApplication()
     : Application(runtimeDesc())
+    , m_settings(modernLowPolyPreset())
 {
 }
 
@@ -129,8 +154,12 @@ Result<void> RuntimeApplication::onInit()
     map.bindAction("ToggleDithering", Key::D);
     map.bindAction("ToggleFog", Key::F);
     map.bindAction("CycleDepthPrecision", Key::Z);
+    map.bindAction("PresetAuthenticPs1", Key::Num1);
+    map.bindAction("PresetEnhancedRetro", Key::Num2);
+    map.bindAction("PresetModernLowPoly", Key::Num3);
 
-    RM_LOG_INFO("Runtime", "Press Space (gamepad A/Cross) to toggle the sky, L (gamepad X/Square) to switch "
+    RM_LOG_INFO("Runtime", "Press 1, 2 and 3 for the Authentic PS1, Enhanced Retro and Modern Low-Poly presets, "
+                           "Space (gamepad A/Cross) to toggle the sky, L (gamepad X/Square) to switch "
                            "per-pixel/per-vertex lighting, K (gamepad Y/Triangle) to toggle shadows, Tab (gamepad "
                            "right shoulder) to cycle debug views, R (gamepad left shoulder) to cycle the internal "
                            "resolution, U to cycle upscaling, T to cycle texture filtering, A to toggle affine "
@@ -143,9 +172,22 @@ Result<void> RuntimeApplication::onInit()
 void RuntimeApplication::onUpdate(float deltaSeconds)
 {
     m_showcase.update(deltaSeconds);
+    RenderSettings& settings = m_settings;
     if (input().wasActionPressed("Quit"))
     {
         requestQuit();
+    }
+    for (const Preset& preset : kPresets)
+    {
+        if (input().wasActionPressed(preset.action))
+        {
+            // Fog and the debug view are not part of a preset; keep the current ones.
+            RenderSettings chosen = preset.settings();
+            chosen.fog = settings.fog;
+            chosen.debugView = settings.debugView;
+            settings = chosen;
+            RM_LOG_INFO("Runtime", "Render preset: {}", preset.name);
+        }
     }
     if (input().wasActionPressed("ToggleSky"))
     {
@@ -154,76 +196,103 @@ void RuntimeApplication::onUpdate(float deltaSeconds)
     }
     if (input().wasActionPressed("ToggleLightingMode"))
     {
-        m_lightingMode = m_lightingMode == LightingMode::PerPixel ? LightingMode::PerVertex : LightingMode::PerPixel;
-        RM_LOG_INFO("Runtime", "Lighting: {}", m_lightingMode == LightingMode::PerPixel ? "per pixel" : "per vertex");
+        settings.lightingMode =
+            settings.lightingMode == LightingMode::PerPixel ? LightingMode::PerVertex : LightingMode::PerPixel;
+        RM_LOG_INFO("Runtime", "Lighting: {}",
+                    settings.lightingMode == LightingMode::PerPixel ? "per pixel" : "per vertex");
     }
     if (input().wasActionPressed("ToggleShadows"))
     {
-        m_showShadows = !m_showShadows;
-        RM_LOG_INFO("Runtime", "Shadows {}", m_showShadows ? "on" : "off");
+        if (settings.shadows)
+        {
+            settings.shadows.reset();
+        }
+        else
+        {
+            settings.shadows = ShadowSettings{};
+        }
+        RM_LOG_INFO("Runtime", "Shadows {}", settings.shadows ? "on" : "off");
     }
     if (input().wasActionPressed("CycleDebugView"))
     {
-        m_debugViewIndex = (m_debugViewIndex + 1) % kDebugViews.size();
-        RM_LOG_INFO("Runtime", "View: {}", debugViewName(kDebugViews[m_debugViewIndex]));
+        settings.debugView = nextValue(kDebugViews, settings.debugView);
+        RM_LOG_INFO("Runtime", "View: {}", debugViewName(settings.debugView));
     }
     if (input().wasActionPressed("CycleResolution"))
     {
-        m_internalHeightIndex = (m_internalHeightIndex + 1) % kInternalHeights.size();
-        const uint32_t height = kInternalHeights[m_internalHeightIndex];
+        settings.internalHeight = nextValue(kInternalHeights, settings.internalHeight);
         RM_LOG_INFO("Runtime", "Internal resolution: {}",
-                    height == 0 ? std::string("window") : std::format("{} pixels tall", height));
+                    settings.internalHeight == 0 ? std::string("window")
+                                                 : std::format("{} pixels tall", settings.internalHeight));
     }
     if (input().wasActionPressed("CycleUpscale"))
     {
-        m_upscaleModeIndex = (m_upscaleModeIndex + 1) % kUpscaleModes.size();
-        RM_LOG_INFO("Runtime", "Upscaling: {}", kUpscaleModes[m_upscaleModeIndex].name);
+        const auto current = std::ranges::find_if(
+            kUpscaleModes, [&settings](const UpscaleMode& mode)
+            { return mode.filter == settings.upscaleFilter && mode.integerScaling == settings.integerScaling; });
+        const UpscaleMode& next = current == kUpscaleModes.end() || std::next(current) == kUpscaleModes.end()
+                                      ? kUpscaleModes.front()
+                                      : *std::next(current);
+        settings.upscaleFilter = next.filter;
+        settings.integerScaling = next.integerScaling;
+        RM_LOG_INFO("Runtime", "Upscaling: {}", next.name);
     }
     if (input().wasActionPressed("CycleTextureFilter"))
     {
-        m_textureFilterIndex = (m_textureFilterIndex + 1) % kTextureFilters.size();
-        RM_LOG_INFO("Runtime", "Texture filtering: {}", textureFilterName(kTextureFilters[m_textureFilterIndex]));
+        settings.textureFilter = nextValue(kTextureFilters, settings.textureFilter);
+        RM_LOG_INFO("Runtime", "Texture filtering: {}", textureFilterName(settings.textureFilter));
     }
     if (input().wasActionPressed("ToggleAffine"))
     {
-        m_affineTextures = !m_affineTextures;
-        RM_LOG_INFO("Runtime", "Texture mapping: {}", m_affineTextures ? "affine" : "perspective-correct");
+        settings.affineTextureMapping = settings.affineTextureMapping > 0.0f ? 0.0f : 1.0f;
+        RM_LOG_INFO("Runtime", "Texture mapping: {}",
+                    settings.affineTextureMapping > 0.0f ? "affine" : "perspective-correct");
     }
     if (input().wasActionPressed("CycleVertexSnap"))
     {
-        m_vertexSnapIndex = (m_vertexSnapIndex + 1) % kVertexSnapSteps.size();
-        const float step = kVertexSnapSteps[m_vertexSnapIndex];
+        settings.vertexSnapPixels = nextValue(kVertexSnapSteps, settings.vertexSnapPixels);
         RM_LOG_INFO("Runtime", "Vertex snapping: {}",
-                    step == 0.0f ? std::string("off") : std::format("{} internal pixels", step));
+                    settings.vertexSnapPixels == 0.0f ? std::string("off")
+                                                      : std::format("{} internal pixels", settings.vertexSnapPixels));
     }
     if (input().wasActionPressed("ToggleVertexPrecision"))
     {
-        m_lowVertexPrecision = !m_lowVertexPrecision;
+        settings.vertexPrecision = settings.vertexPrecision > 0.0f ? 0.0f : kVertexPrecision;
         RM_LOG_INFO("Runtime", "Vertex precision: {}",
-                    m_lowVertexPrecision ? std::format("{} m", kVertexPrecision) : std::string("full"));
+                    settings.vertexPrecision > 0.0f ? std::format("{} m", settings.vertexPrecision)
+                                                    : std::string("full"));
     }
     if (input().wasActionPressed("CycleColorDepth"))
     {
-        m_colorBitsIndex = (m_colorBitsIndex + 1) % kColorBits.size();
-        const uint32_t bits = kColorBits[m_colorBitsIndex];
+        settings.colorBitsPerChannel = nextValue(kColorBits, settings.colorBitsPerChannel);
         RM_LOG_INFO("Runtime", "Colour depth: {}",
-                    bits == 0 ? std::string("full") : std::format("{} bits per channel", bits));
+                    settings.colorBitsPerChannel == 0
+                        ? std::string("full")
+                        : std::format("{} bits per channel", settings.colorBitsPerChannel));
     }
     if (input().wasActionPressed("ToggleDithering"))
     {
-        m_dithering = !m_dithering;
-        RM_LOG_INFO("Runtime", "Dithering {}", m_dithering ? "on" : "off");
+        settings.dithering = !settings.dithering;
+        RM_LOG_INFO("Runtime", "Dithering {}", settings.dithering ? "on" : "off");
     }
     if (input().wasActionPressed("ToggleFog"))
     {
-        m_showFog = !m_showFog;
-        RM_LOG_INFO("Runtime", "Fog {}", m_showFog ? "on" : "off");
+        if (settings.fog)
+        {
+            settings.fog.reset();
+        }
+        else
+        {
+            settings.fog = kShowcaseFog;
+        }
+        RM_LOG_INFO("Runtime", "Fog {}", settings.fog ? "on" : "off");
     }
     if (input().wasActionPressed("CycleDepthPrecision"))
     {
-        m_depthPrecisionIndex = (m_depthPrecisionIndex + 1) % kDepthPrecisions.size();
-        const float step = kDepthPrecisions[m_depthPrecisionIndex];
-        RM_LOG_INFO("Runtime", "Depth precision: {}", step == 0.0f ? std::string("full") : std::format("{} m", step));
+        settings.depthPrecision = nextValue(kDepthPrecisions, settings.depthPrecision);
+        RM_LOG_INFO("Runtime", "Depth precision: {}",
+                    settings.depthPrecision == 0.0f ? std::string("full")
+                                                    : std::format("{} m", settings.depthPrecision));
     }
 
     m_secondsSinceStats += deltaSeconds;
@@ -242,30 +311,10 @@ void RuntimeApplication::onUpdate(float deltaSeconds)
 void RuntimeApplication::onRender(FrameView& frame)
 {
     m_showcase.buildFrame(frame);
-    RenderSettings& settings = frame.settings;
-    settings.lightingMode = m_lightingMode;
-    settings.debugView = kDebugViews[m_debugViewIndex];
-    settings.internalHeight = kInternalHeights[m_internalHeightIndex];
-    settings.upscaleFilter = kUpscaleModes[m_upscaleModeIndex].filter;
-    settings.integerScaling = kUpscaleModes[m_upscaleModeIndex].integerScaling;
-    settings.textureFilter = kTextureFilters[m_textureFilterIndex];
-    settings.affineTextureMapping = m_affineTextures ? 1.0f : 0.0f;
-    settings.vertexSnapPixels = kVertexSnapSteps[m_vertexSnapIndex];
-    settings.vertexPrecision = m_lowVertexPrecision ? kVertexPrecision : 0.0f;
-    settings.colorBitsPerChannel = kColorBits[m_colorBitsIndex];
-    settings.dithering = m_dithering;
-    settings.depthPrecision = kDepthPrecisions[m_depthPrecisionIndex];
-    if (m_showFog)
-    {
-        settings.fog = kShowcaseFog;
-    }
+    frame.settings = m_settings;
     if (!m_showSky)
     {
         frame.sky.reset();
-    }
-    if (!m_showShadows)
-    {
-        settings.shadows.reset();
     }
 }
 

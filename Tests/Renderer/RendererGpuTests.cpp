@@ -16,6 +16,7 @@
 #include "Engine/Platform/Platform.h"
 #include "Engine/Platform/Window.h"
 #include "Engine/Renderer/Primitives.h"
+#include "Engine/Renderer/RenderPresets.h"
 #include "Engine/Renderer/Renderer.h"
 #include "Tests/TestUtilities.h"
 
@@ -724,6 +725,40 @@ TEST_CASE("Depth precision lets a farther surface win within one step", "[gpu][r
     CHECK(centreRed() > 210);
     frame.settings.depthPrecision = 0.0f;
     CHECK(centreRed() < 200);
+}
+
+TEST_CASE("Renderer draws every render preset in every view", "[gpu][renderer]")
+{
+    const rm::test::LogCapture capture;
+    GpuContext context = createContext();
+
+    const auto shader = context.renderer->loadShader("Lit/Standard");
+    const auto cube = context.renderer->createMesh(rm::primitives::cube());
+    const auto floor = context.renderer->createMesh(rm::primitives::plane(20.0f, 4));
+    REQUIRE(shader.has_value());
+    REQUIRE(cube.has_value());
+    REQUIRE(floor.has_value());
+    const rm::MaterialHandle material = makeMaterial(context, {.shader = *shader});
+    const std::array draws{rm::DrawItem{*cube, material, glm::translate(glm::mat4(1.0f), {0.0f, 0.5f, 0.0f})},
+                           rm::DrawItem{*floor, material, glm::mat4(1.0f)}};
+    const std::array<rm::Light, 1> lights{rm::Light{
+        .type = rm::LightType::Spot, .position = {0.0f, 3.0f, 0.0f}, .intensity = 5.0f, .castsShadows = true}};
+
+    for (rm::RenderSettings settings :
+         std::array{rm::authenticPs1Preset(), rm::enhancedRetroPreset(), rm::modernLowPolyPreset()})
+    {
+        settings.fog = rm::FogSettings{};
+        for (const rm::DebugView view :
+             {rm::DebugView::None, rm::DebugView::Wireframe, rm::DebugView::Normals, rm::DebugView::Uvs,
+              rm::DebugView::Depth, rm::DebugView::LightingOnly, rm::DebugView::Shadows})
+        {
+            settings.debugView = view;
+            renderFrame(context, draws,
+                        {.grid = rm::GridSettings{}, .sky = rm::SkySettings{}, .lights = lights, .settings = settings});
+        }
+    }
+    CHECK(capture.countAtLeast(rm::LogLevel::Error) == 0);
+    CHECK(capture.countAtLeast(rm::LogLevel::Warn) == 0);
 }
 
 TEST_CASE("The scene target is sized to the internal resolution", "[gpu][renderer]")

@@ -13,8 +13,6 @@
 #include "Engine/Application/Application.h"
 #include "Engine/Application/PrimitiveShowcase.h"
 
-#include <cstddef>
-
 namespace rm
 {
 
@@ -31,19 +29,8 @@ protected:
 private:
     PrimitiveShowcase m_showcase;
     bool m_showSky = true;
-    LightingMode m_lightingMode = LightingMode::PerPixel;
-    bool m_showShadows = true;
-    std::size_t m_debugViewIndex = 0;
-    std::size_t m_internalHeightIndex = 0;
-    std::size_t m_upscaleModeIndex = 0;
-    std::size_t m_textureFilterIndex = 0;
-    bool m_affineTextures = false;
-    std::size_t m_vertexSnapIndex = 0;
-    bool m_lowVertexPrecision = false;
-    std::size_t m_colorBitsIndex = 0;
-    bool m_dithering = false;
-    bool m_showFog = false;
-    std::size_t m_depthPrecisionIndex = 0;
+    // Starts as the Modern Low-Poly preset; keys change single fields or switch presets.
+    RenderSettings m_settings;
     float m_secondsSinceStats = 0.0f;
 };
 
