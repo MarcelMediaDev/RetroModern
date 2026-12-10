@@ -1,6 +1,6 @@
 # Scenes and GameObjects
 
-This page explains the scene system as it exists after the second slice of Phase 4: scenes, objects, components, the hierarchy, world transforms and drawing a scene. Scenes cannot be saved yet (slice 4). See `ROADMAP.md`.
+This page explains the scene system as it exists after the third slice of Phase 4: scenes, objects, components, the hierarchy, world transforms, drawing a scene and component metadata. Scenes cannot be saved yet (slice 4). See `ROADMAP.md`.
 
 ## Overview
 
@@ -110,6 +110,41 @@ CHECK(sceneRenderer.buildFrame(scene, resources, frame));
 The draw and light lists stay inside the `SceneRenderer` until its next `buildFrame`, so keep it alive while the frame is rendered.
 
 The editor and runtime currently show `ShowcaseScene` (`Engine/Application/ShowcaseScene.h`), a sample scene built this way and animated through `GameObject`s each frame. In the runtime, **Space** switches the scene's sky off and on and **F** its fog.
+
+## Component metadata
+
+The **component registry** (`rm::ComponentRegistry`, `Engine/Scene/ComponentRegistry.h`) describes every component once: its name in files, display name, description, category, documentation link and properties. Each property has a name, display name, tooltip, type (bool, int, float, vec3, colour, quaternion, string, GUID or enum), optional minimum and maximum, enum option names, a default value taken from a default-constructed component, and whether it is saved. Scene files (slice 4) and the inspector (Phase 5) both read this description, so a component's property list is never written twice.
+
+`registerSceneTypes(registry)` registers the built-in components (`Metadata`, `Transform`, `MeshRenderer`, `Camera`, `Light`) and two settings types used by the scene environment (`Sky`, `Fog`). `IdComponent` and `HierarchyComponent` are not registered: they are the scene's structure, not editable data. `WorldTransformComponent` is not registered because it is never saved.
+
+A new component is registered with a builder that points at its members:
+
+```cpp
+registry
+    .addComponent<CameraComponent>({.name = "Camera",
+                                    .displayName = "Camera",
+                                    .description = "A view into the scene along the object's -Z axis.",
+                                    .category = "Rendering",
+                                    .docLink = std::string(kRenderDocs)})
+    .property("verticalFov", "Field of View", &CameraComponent::verticalFov,
+              {.tooltip = "Vertical, in radians.", .minimum = 0.01f, .maximum = glm::pi<float>() - 0.01f})
+    .property("primary", "Primary", &CameraComponent::primary,
+              {.tooltip = "The scene is shown through the first active primary camera."})
+    .validate([](const CameraComponent& camera) -> Result<void> { /* near < far */ });
+```
+
+Enum members use `enumProperty(name, displayName, member, {{"Point", value}, ...})`; colours pass `.color = true`.
+
+With the metadata, code can work with components without knowing their C++ type. From the tests:
+
+```cpp
+const rm::ComponentInfo& light = *registry.findComponent("Light");
+light.add(object);
+const rm::PropertyInfo& intensity = *light.type.findProperty("intensity");
+intensity.set(light.get(object), rm::PropertyValue(4.5f));
+```
+
+`TypeInfo::check(component)` reports the first problem as an error: a value outside its limits, a number that is not finite, an enum value without a name, or a broken rule from `validate` (for example a camera whose far plane is not beyond its near plane).
 
 ## Troubleshooting
 

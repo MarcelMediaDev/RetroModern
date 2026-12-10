@@ -1,6 +1,6 @@
 # RetroModern — Engine Architecture
 
-> Status: **Phase 4 — scene and ECS in progress** (Phase 3 complete; Phase 4 slice 1: scene core; slice 2: rendering from scenes; next: slice 3, component registry). Sections marked *(planned)* describe approved design that is not implemented yet.
+> Status: **Phase 4 — scene and ECS in progress** (Phase 3 complete; Phase 4 slice 1: scene core; slice 2: rendering from scenes; slice 3: component registry; next: slice 4, scene serialization). Sections marked *(planned)* describe approved design that is not implemented yet.
 > This document describes the code as it is or as it has been approved. Update it in the same change as any structural change.
 
 ## 1. Goals
@@ -58,7 +58,7 @@ Dependencies point downward only. The runtime executable never links editor code
 | `rm_core` | **exists** | static | Logging (console + file sink), assertions, `Result`/`Error`, GUID, frame clock, fixed-step accumulator, text file reading. Later: config, events, jobs | — | — |
 | `rm_platform` | **exists** | static | SDL3 window, OpenGL 4.5 context, event pump, input (`Engine/Input`: state, action map, SDL translation), discrete-GPU exports | `rm_core`, GLM | SDL3 |
 | `rm_renderer` | **exists** | static | Renderer API (`FrameView`, `RenderSettings` and upscale layout, camera, primitives, materials, textures, floor grid, sky and CPU sky lighting, lights, shadow settings and shadow map fitting, debug views, renderer stats), OpenGL backend (RAII objects, shader preprocessor with includes, error-shader fallback, shader hot reload, meshes, textures, materials, uniform buffers, sRGB / float-depth scene target, sky and grid passes, lights and the standard lit shader, sun and spot shadow maps, debug views, frame stats and GPU timers, internal-resolution target and upscale blit, texture samplers). Later: retro vertex and post effects | `rm_core`, GLM | glad |
-| `rm_engine` | **exists** (partial) | static | Now: `Application` lifecycle, the temporary `ShowcaseScene`, scenes (`Scene`, `GameObject`, core and render components, `SceneEnvironment`, `SceneRenderer`) and the `ResourceRegistry` with built-in resources. Phase 4+: component registry, serialization, assets/resources, physics, audio, scripting, runtime UI, animation | `rm_core`, `rm_platform`, `rm_renderer`, EnTT | Later: nlohmann/json, stb_image, fastgltf, tinyobjloader, Jolt, miniaudio, Lua + sol2 |
+| `rm_engine` | **exists** (partial) | static | Now: `Application` lifecycle, the temporary `ShowcaseScene`, scenes (`Scene`, `GameObject`, core and render components, `SceneEnvironment`, `SceneRenderer`) and the `ResourceRegistry` with built-in resources, the component registry and metadata. Phase 4+: serialization, assets/resources, physics, audio, scripting, runtime UI, animation | `rm_core`, `rm_platform`, `rm_renderer`, EnTT | Later: nlohmann/json, stb_image, fastgltf, tinyobjloader, Jolt, miniaudio, Lua + sol2 |
 | `rm_gameplay` | Phase 8+ | static | Player controllers, interaction, smartphone, computer, game UI | `rm_engine` | — |
 | `RetroModernRuntime` | **exists** | exe | `Runtime/Application`. Now: showcase scene. Later: loads a packaged project | `rm_engine` (`rm_gameplay` from Phase 8) | — |
 | `RetroModernEditor` | **exists** (window only) | exe | All of `Editor/`. Now: window + showcase scene; UI arrives in Phase 5 | `rm_engine` (`rm_gameplay` from Phase 8) | Later: ImGui (docking), ImGuizmo, SDL3 (ImGui backend) |
@@ -129,6 +129,11 @@ Implemented (Phase 4 slice 2):
 - `SceneEnvironment{optional SkySettings, optional FogSettings}` belongs to the scene.
 - `SceneRenderer::buildFrame(scene, resources, frame)` calls `updateWorldTransforms()`, walks the hierarchy depth-first in order skipping inactive subtrees, and fills `frame.draws`, `frame.lights`, `frame.camera` (first active primary camera; returns false when there is none), `frame.sky` and `frame.settings.fog`. The lists are owned by the `SceneRenderer`. Missing resources skip the object with one warning per object. The renderer still knows nothing about scenes.
 - `ShowcaseScene` (`Engine/Application`) is the temporary sample content of both executables, replacing `PrimitiveShowcase`.
+
+Implemented (Phase 4 slice 3):
+
+- `TypeInfo` (`Engine/Scene/TypeInfo.h`): name (file key), display name, description, category, doc link, `PropertyInfo` list and an optional cross-property `validate`. Properties carry a `PropertyType` (Bool, Int, Float, Vec3, Color, Quat, String, Guid, Enum), limits, enum options, a serialized flag, the default value of a default-constructed struct and type-erased `get`/`set` over `PropertyValue` (a `std::variant`). `check()` validates limits, finiteness, enum values and the rule.
+- `ComponentRegistry` (`Engine/Scene/ComponentRegistry.h`) owns `ComponentInfo`s (a `TypeInfo` plus `has`/`add`/`remove`/`get` on a `GameObject`; scene-managed components cannot be added or removed) and settings `TypeInfo`s, looked up by name or C++ type, in registration order. `TypeBuilder<T>` fills them from member pointers. `registerSceneTypes` (`SceneTypes.cpp`) registers Metadata, Transform, MeshRenderer, Camera, Light, Sky and Fog. The registry is an explicitly owned object, not a singleton.
 
 Planned:
 

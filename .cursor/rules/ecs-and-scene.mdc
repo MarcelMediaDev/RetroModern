@@ -14,7 +14,8 @@ alwaysApply: false
 ## Components
 
 - Components are plain structs: data plus trivial helpers, no virtual functions, no owning pointers to other entities, no references to editor state.
-- Every component is registered in the `ComponentRegistry` with: display name, description, category, documentation link, default value, property metadata (name, type, range, tooltip) and validation. Inspector and serialization both use this metadata; never hand-write a second property list.
+- Every component is registered in the `ComponentRegistry` (built-ins in `Engine/Scene/SceneTypes.cpp` via `registerSceneTypes`) with `addComponent<T>()` and the `TypeBuilder` (`property`, `enumProperty`, `validate`): display name, description, category, documentation link (an existing heading), property metadata (name, type, limits, tooltip, serialized flag; defaults are taken from `T{}`) and validation. Settings structs that are not components (e.g. `SkySettings`) use `addType<T>()`. Inspector and serialization both use this metadata; never hand-write a second property list.
+- Property names are the keys in files: camelCase, and never renamed without a format version bump and migration.
 - Transient runtime data (physics body IDs, audio voice handles, cached matrices, Lua instance refs) is marked non-serialized in metadata or kept in a separate runtime-only component.
 
 ## Systems

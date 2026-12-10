@@ -8,6 +8,8 @@
 # ======================================================================================================================
 
 target_sources(rm_engine PRIVATE
+    ComponentRegistry.h
+    ComponentRegistry.cpp
     Components.h
     Components.cpp
     GameObject.h
@@ -17,4 +19,7 @@ target_sources(rm_engine PRIVATE
     Scene.cpp
     SceneEnvironment.h
     SceneRenderer.h
-    SceneRenderer.cpp)
+    SceneRenderer.cpp
+    SceneTypes.cpp
+    TypeInfo.h
+    TypeInfo.cpp)

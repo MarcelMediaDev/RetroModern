@@ -2,7 +2,7 @@
 
 Checkboxes are ticked only for functionality that is implemented, built and verified.
 
-**Current milestone: Phase 4 — Scene and ECS** (Phases 0, 1, 2 and 3 complete; Phase 4 slices 1–2 done; next: slice 3, component registry).
+**Current milestone: Phase 4 — Scene and ECS** (Phases 0, 1, 2 and 3 complete; Phase 4 slices 1–3 done; next: slice 4, scene serialization).
 
 ## First functional milestone: The Sandbox
 
@@ -107,13 +107,15 @@ Built in six slices, one per task: (1) scene core; (2) rendering from scenes; (3
 
 - [x] EnTT scene, `GameObject` wrapper, GUIDs  *(sandbox)*
 - [x] Transform, Hierarchy, Metadata, MeshRenderer, Camera, Light components  *(sandbox)*
-- [ ] Component registry + metadata  *(sandbox)*
+- [x] Component registry + metadata  *(sandbox)*
 - [ ] Scene serialization (versioned JSON) + round-trip tests  *(sandbox)*
 - [ ] Folders, prefabs, multiple scenes
 
 Slice 1 notes: `Engine/Scene` adds `Scene` (an EnTT registry with a GUID map and ordered root objects) and `GameObject` (a copyable handle: components, name, active flag, parent and children, world matrix, destroy). Every object has `IdComponent`, `MetadataComponent`, `TransformComponent`, `HierarchyComponent` (parent GUID and ordered children) and the runtime-only `WorldTransformComponent`, which `Scene::updateWorldTransforms()` recomputes for every object. Reparenting keeps the world transform by default and refuses cycles and other scenes; destroying an object destroys its children. Unit tests cover creation, GUID lookup and duplicates, components, destruction, child order, cycles, world matrices and world-preserving reparenting. Nothing is drawn from scenes yet (slice 2). 123/123 tests pass in Debug and Release.
 
 Slice 2 notes: `MeshRendererComponent` (mesh and material GUIDs), `CameraComponent` and `LightComponent` (placed and aimed by the object's transform, −Z forward), a `ResourceRegistry` that maps GUIDs to renderer handles, built-in cube, plane, sphere, cylinder and default material under fixed GUIDs (`Engine/Assets/BuiltinResources.h`), and `SceneEnvironment` (optional sky, optional fog) on every scene. `SceneRenderer::buildFrame` fills the frame from the active part of the hierarchy: draws, lights, the first primary camera, sky and fog; unregistered resources skip the object with one warning. `PrimitiveShowcase` is replaced by `ShowcaseScene`, the same picture built as a scene and animated through `GameObject`s; the runtime's sky and fog keys now change the scene's environment. Unit tests cover the registry and every rule of `buildFrame`; a GPU test renders the showcase scene without warnings; the runtime was checked visually against the previous showcase. Not included: per-object shadow flags, an editor camera (Phase 5). 130/130 tests pass in Debug and Release.
+
+Slice 3 notes: `ComponentRegistry` holds `ComponentInfo` (a `TypeInfo` plus has/add/remove/get on a `GameObject`) for components and plain `TypeInfo` for settings structs. `TypeInfo` has the name, display name, description, category, documentation link, a property list (name, display name, tooltip, type, limits, enum options, serialized flag, default value, type-erased get/set through `PropertyValue`) and an optional cross-property rule; `check()` validates limits, finite numbers, enum values and the rule. Registration uses `TypeBuilder` with member pointers. `registerSceneTypes` registers Metadata, Transform, MeshRenderer, Camera, Light and the Sky and Fog settings. Unit tests cover lookups, type-erased access, scene-managed components, enums, defaults and validation. Nothing uses it in the executables yet (the serializer in slice 4, the inspector in Phase 5). 135/135 tests pass in Debug and Release.
 
 ## Phase 5 — Editor foundation
 
