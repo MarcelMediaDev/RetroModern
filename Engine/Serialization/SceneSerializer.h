@@ -10,12 +10,15 @@
 
 #pragma once
 
+#include "Engine/Core/Guid.h"
 #include "Engine/Core/Result.h"
 
 #include <cstdint>
 #include <filesystem>
+#include <span>
 #include <string>
 #include <string_view>
+#include <vector>
 
 namespace rm
 {
@@ -55,6 +58,19 @@ inline constexpr uint32_t kPrefabFormatVersion = 1;
 // deserializeScene() of the file at `path`.
 [[nodiscard]] Result<void> loadScene(const std::filesystem::path& path, const ComponentRegistry& registry, Scene& scene,
                                      const PrefabLibrary* prefabs = nullptr);
+
+// Some objects with all their descendants as rm.scene JSON text without an environment, for copying objects within
+// or between scenes (undo, clipboard). `roots` are GUIDs of objects of `scene`, none inside another; each keeps its
+// parent's GUID, so deserializeObjects() puts it back under the same parent.
+[[nodiscard]] std::string serializeObjects(const Scene& scene, std::span<const Guid> roots,
+                                           const ComponentRegistry& registry, const PrefabLibrary* prefabs = nullptr);
+
+// Adds the objects in `text` (serializeObjects()) to `scene` with their GUIDs and returns the GUIDs of the roots in
+// order; each root is appended to its parent's children (or the root objects). Fails like deserializeScene(), and
+// also when a root's parent is not in `scene` or an object's GUID is already used there, leaving `scene` unchanged.
+[[nodiscard]] Result<std::vector<Guid>> deserializeObjects(std::string_view text, std::string_view sourceName,
+                                                           const ComponentRegistry& registry, Scene& scene,
+                                                           const PrefabLibrary* prefabs = nullptr);
 
 // A prefab's content (a scene with one root object and no prefab instances, see PrefabLibrary) as rm.prefab JSON
 // text: the objects as in a scene file, without an environment.

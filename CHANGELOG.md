@@ -49,6 +49,10 @@ All notable changes to RetroModern are documented here. The format follows [Keep
 - Editor interface (Dear ImGui): a themed main menu (**File → Exit**, **View → Reset Layout**) and a dock area whose layout is saved to `Settings/EditorLayout.ini`.
 - Editor viewport panel showing the scene through an editor camera: right mouse button to look around with WASD/QE to fly, Alt + left mouse button to orbit, middle mouse button to pan, wheel to move closer. Panels can be closed and reopened from the View menu.
 - Editor hierarchy panel and selection: click objects in the viewport or hierarchy to select them (outlined in the viewport), F or double-click to frame the selection, and a **Create** menu for empty objects, folders, primitives, lights and cameras.
+- Editor undo and redo (**Edit → Undo**, Ctrl+Z; **Redo**, Ctrl+Y or Ctrl+Shift+Z) for every scene change, with drags and typing undone in one step, and **Edit → Delete** (Del) for the selected object.
+- Editor inspector: the selected object's components with an editor for every property (checkboxes, drag fields, colours, rotations in degrees, text, drop-downs), generated from the component metadata. Changes that break a component's rules are refused with the reason shown. Components can be added and removed.
+- Copying objects between or within scenes: `serializeObjects` and `deserializeObjects` (rm.scene text without an environment; objects keep their GUIDs and parents).
+- `GameObject::siblingIndex` and `setSiblingIndex` to read and change an object's place among its siblings.
 - `ResourceRegistry::addMesh` now takes the mesh data and keeps its triangles (`findMeshGeometry`) for picking. **Breaking:** callers pass the `MeshData` as a third argument.
 - Rendering into a texture: `FrameView::output = FrameOutput::Texture` and `Renderer::outputTexture()`. The renderer now sets the OpenGL state it relies on at the start of every frame.
 - Engine hooks for native libraries: `Platform::setEventHook`, `Window::nativeWindow`/`nativeGLContext` and `Application::onRenderOverlay`.
@@ -68,6 +72,7 @@ All notable changes to RetroModern are documented here. The format follows [Keep
 
 - The runtime now starts with the Modern Low-Poly preset, and its other render keys change that preset's values.
 - The editor and runtime now show the showcase as a scene (`ShowcaseScene`); the runtime's Space and F keys switch the scene's sky and fog.
+- The editor no longer animates the showcase scene while editing; animation returns with play mode.
 
 ### Removed
 

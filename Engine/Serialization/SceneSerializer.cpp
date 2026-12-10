@@ -252,23 +252,28 @@ std::string documentToText(std::string_view format, uint32_t version, Json data)
 // Reading
 // ---------------------------------------------------------------------------------------------------------------------
 
-// What a file may contain: scenes have an environment and prefab instances, prefabs have neither.
+// What a file may contain: scenes have an environment and prefab instances, prefabs have neither, and object lists
+// (serializeObjects) have prefab instances and roots whose parents are already in the scene they are added to.
 enum class FileKind : uint8_t
 {
     Scene,
     Prefab,
+    Objects,
 };
 
 class Reader
 {
 public:
+    // `outerScene`: for object lists read into a scratch scene, the scene they will be added to, where parents not in
+    // the list are looked up (the objects stay roots in the scratch scene).
     Reader(std::string_view sourceName, const ComponentRegistry& registry, FileKind kind, const PrefabLibrary* prefabs,
-           bool reportWarnings)
+           bool reportWarnings, Scene* outerScene = nullptr)
         : m_sourceName(sourceName)
         , m_registry(registry)
         , m_kind(kind)
         , m_prefabs(prefabs)
         , m_reportWarnings(reportWarnings)
+        , m_outerScene(outerScene)
     {
     }
 
@@ -290,6 +295,12 @@ public:
             if (data.contains("environment"))
             {
                 warn("/data/environment", "prefabs have no environment, ignored");
+            }
+            break;
+        case FileKind::Objects:
+            if (data.contains("environment"))
+            {
+                warn("/data/environment", "object lists have no environment, ignored");
             }
             break;
         }
@@ -398,6 +409,7 @@ private:
         switch (m_kind)
         {
         case FileKind::Scene:
+        case FileKind::Objects:
             break;
         case FileKind::Prefab:
             return fail(prefabPointer, "prefabs cannot contain prefab instances");
@@ -448,6 +460,9 @@ private:
         }
 
         GameObject parent;
+        // The parent the folder rule is checked against; for an object list read into a scratch scene it may be in
+        // the outer scene while `parent` stays invalid.
+        GameObject ruleParent;
         if (const auto parentText = entry.find("parent"); parentText != entry.end() && !parentText->is_null())
         {
             const Result<Guid> parentId =
@@ -457,9 +472,17 @@ private:
                 return fail(pointer + "/parent", "must be null or a GUID string");
             }
             parent = scene.findByGuid(*parentId);
-            if (!parent.isValid())
+            ruleParent = parent;
+            if (!parent.isValid() && m_kind == FileKind::Objects && m_outerScene != nullptr)
             {
-                return fail(pointer + "/parent", "refers to an object that does not come earlier in the file");
+                ruleParent = m_outerScene->findByGuid(*parentId);
+            }
+            if (!ruleParent.isValid())
+            {
+                return fail(pointer + "/parent", m_kind == FileKind::Objects
+                                                     ? "refers to an object that is neither in the scene nor earlier "
+                                                       "in the list"
+                                                     : "refers to an object that does not come earlier in the file");
             }
         }
 
@@ -483,7 +506,7 @@ private:
             }
             folder = folderFlag->get<bool>();
         }
-        if (folder && parent.isValid() && !parent.isFolder())
+        if (folder && ruleParent.isValid() && !ruleParent.isFolder())
         {
             return fail(pointer + "/parent", "a folder can only be inside another folder");
         }
@@ -676,6 +699,7 @@ private:
     FileKind m_kind;
     const PrefabLibrary* m_prefabs;
     bool m_reportWarnings;
+    Scene* m_outerScene;
 };
 
 struct FileFormat
@@ -735,7 +759,7 @@ Result<Json> parseDocument(std::string_view text, std::string_view sourceName, c
 Result<void> readDocument(std::string_view text, std::string_view sourceName, const ComponentRegistry& registry,
                           Scene& scene, FileKind kind, const PrefabLibrary* prefabs)
 {
-    const Result<Json> document = parseDocument(text, sourceName, kind == FileKind::Scene ? kSceneFile : kPrefabFile);
+    const Result<Json> document = parseDocument(text, sourceName, kind == FileKind::Prefab ? kPrefabFile : kSceneFile);
     if (!document)
     {
         return std::unexpected(document.error());
@@ -785,6 +809,65 @@ Result<void> loadScene(const std::filesystem::path& path, const ComponentRegistr
         return std::unexpected(text.error());
     }
     return deserializeScene(*text, path.string(), registry, scene, prefabs);
+}
+
+std::string serializeObjects(const Scene& scene, std::span<const Guid> roots, const ComponentRegistry& registry,
+                             const PrefabLibrary* prefabs)
+{
+    Scene& readable = const_cast<Scene&>(scene);
+    Json objects = Json::array();
+    for (const Guid& root : roots)
+    {
+        const GameObject object = readable.findByGuid(root);
+        RM_ASSERT(object.isValid(), "serializeObjects() needs objects of the scene");
+        if (object.isValid())
+        {
+            appendObjects(object, registry, prefabs, objects);
+        }
+    }
+    Json data = Json::object();
+    data["objects"] = std::move(objects);
+    return documentToText(kSceneFormat, kSceneFormatVersion, std::move(data));
+}
+
+Result<std::vector<Guid>> deserializeObjects(std::string_view text, std::string_view sourceName,
+                                             const ComponentRegistry& registry, Scene& scene,
+                                             const PrefabLibrary* prefabs)
+{
+    const Result<Json> document = parseDocument(text, sourceName, kSceneFile);
+    if (!document)
+    {
+        return std::unexpected(document.error());
+    }
+    const Json& data = (*document)["data"];
+
+    // Check the list in a scratch scene first (parents outside it are looked up in `scene`), and that none of its
+    // GUIDs is taken, so a list that fails leaves `scene` untouched.
+    Scene scratch;
+    if (Result<void> checked =
+            Reader(sourceName, registry, FileKind::Objects, prefabs, false, &scene).read(data, scratch);
+        !checked)
+    {
+        return std::unexpected(checked.error());
+    }
+    const auto ids = scratch.registry().view<IdComponent>();
+    for (const entt::entity entity : ids)
+    {
+        const Guid& id = ids.get<IdComponent>(entity).id;
+        if (scene.findByGuid(id).isValid())
+        {
+            return makeError(ErrorCode::InvalidArgument, "{}: object {} is already in the scene", sourceName,
+                             id.toString());
+        }
+    }
+    const std::vector<Guid> roots(scratch.rootObjects().begin(), scratch.rootObjects().end());
+    const Result<void> added = Reader(sourceName, registry, FileKind::Objects, prefabs, true).read(data, scene);
+    RM_ASSERT(added.has_value(), "An object list that loaded once failed to load again");
+    if (!added)
+    {
+        return std::unexpected(added.error());
+    }
+    return roots;
 }
 
 std::string serializePrefab(const Scene& content, const ComponentRegistry& registry)

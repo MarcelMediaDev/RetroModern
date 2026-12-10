@@ -4,7 +4,8 @@
 //  Author:      Marcel Ratajewski
 //  Date:        2026-12-09
 //  File:        Tests/Unit/Scene/SceneTests.cpp
-//  Description: Tests of Scene and GameObject: creation, GUID lookup, components, hierarchy, world transforms and folders.
+//  Description: Tests of Scene and GameObject: creation, GUID lookup, components, hierarchy, world transforms and
+//  folders.
 // =====================================================================================================================
 
 #include "Engine/Scene/GameObject.h"
@@ -135,6 +136,27 @@ TEST_CASE("Reparenting keeps the order of children and roots", "[scene]")
     CHECK(parent.children() == std::vector<rm::GameObject>{first});
     CHECK(std::vector<rm::Guid>(scene.rootObjects().begin(), scene.rootObjects().end()) ==
           std::vector<rm::Guid>{parent.guid(), second.guid()});
+}
+
+TEST_CASE("Objects can be moved among their siblings", "[scene]")
+{
+    rm::Scene scene;
+    rm::GameObject a = scene.createGameObject("A");
+    rm::GameObject b = scene.createGameObject("B");
+    rm::GameObject c = scene.createGameObject("C");
+    CHECK(c.siblingIndex() == 2);
+    c.setSiblingIndex(0);
+    CHECK(std::vector<rm::Guid>(scene.rootObjects().begin(), scene.rootObjects().end()) ==
+          std::vector<rm::Guid>{c.guid(), a.guid(), b.guid()});
+    CHECK(a.siblingIndex() == 1);
+
+    rm::GameObject child1 = scene.createGameObject("Child 1");
+    rm::GameObject child2 = scene.createGameObject("Child 2");
+    REQUIRE(child1.setParent(a));
+    REQUIRE(child2.setParent(a));
+    child1.setSiblingIndex(99);
+    CHECK(a.children() == std::vector<rm::GameObject>{child2, child1});
+    CHECK(child1.siblingIndex() == 1);
 }
 
 TEST_CASE("Reparenting refuses cycles and other scenes", "[scene]")

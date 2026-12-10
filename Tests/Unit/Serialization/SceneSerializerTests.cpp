@@ -102,6 +102,66 @@ TEST_CASE("A saved scene loads back identically", "[serialization]")
     CHECK(loaded.environment().fog->end == 2.0f);
 }
 
+TEST_CASE("Object lists copy subtrees back under their parents", "[serialization]")
+{
+    const rm::ComponentRegistry registry = makeRegistry();
+    rm::Scene scene;
+    fillScene(scene);
+    rm::GameObject box = scene.findByGuid(scene.rootObjects()[0]);
+    rm::GameObject lamp = box.children()[0];
+    const rm::Guid boxId = box.guid();
+    const rm::Guid lampId = lamp.guid();
+    const std::string before = rm::serializeScene(scene, registry);
+
+    // A child subtree keeps its parent.
+    const std::string lampText = rm::serializeObjects(scene, std::vector{lampId}, registry);
+    lamp.destroy();
+    const auto lampRoots = rm::deserializeObjects(lampText, "lamp", registry, scene);
+    REQUIRE(lampRoots.has_value());
+    CHECK(*lampRoots == std::vector{lampId});
+    CHECK(rm::serializeScene(scene, registry) == before);
+
+    // A root subtree with its children; it comes back as the last root.
+    const std::string boxText = rm::serializeObjects(scene, std::vector{boxId}, registry);
+    scene.findByGuid(boxId).destroy();
+    CHECK(scene.objectCount() == 1);
+    const auto boxRoots = rm::deserializeObjects(boxText, "box", registry, scene);
+    REQUIRE(boxRoots.has_value());
+    CHECK(*boxRoots == std::vector{boxId});
+    CHECK(scene.objectCount() == 3);
+    rm::GameObject restored = scene.findByGuid(boxId);
+    REQUIRE(restored.children().size() == 1);
+    CHECK(restored.children()[0].guid() == lampId);
+    restored.setSiblingIndex(0);
+    CHECK(rm::serializeScene(scene, registry) == before);
+}
+
+TEST_CASE("Object lists fail without changing the scene", "[serialization]")
+{
+    const rm::ComponentRegistry registry = makeRegistry();
+    rm::Scene scene;
+    fillScene(scene);
+    const rm::Guid boxId = scene.rootObjects()[0];
+    const rm::Guid lampId = scene.findByGuid(boxId).children()[0].guid();
+    const std::string lampText = rm::serializeObjects(scene, std::vector{lampId}, registry);
+    const std::string before = rm::serializeScene(scene, registry);
+
+    // The GUIDs are still in use.
+    const auto duplicate = rm::deserializeObjects(lampText, "lamp", registry, scene);
+    REQUIRE_FALSE(duplicate.has_value());
+    CHECK(duplicate.error().message.find("already in the scene") != std::string::npos);
+
+    // The parent is gone.
+    rm::Scene other;
+    const auto orphan = rm::deserializeObjects(lampText, "lamp", registry, other);
+    REQUIRE_FALSE(orphan.has_value());
+    CHECK(orphan.error().message.find("neither in the scene") != std::string::npos);
+    CHECK(other.objectCount() == 0);
+
+    CHECK_FALSE(rm::deserializeObjects("{", "broken", registry, scene).has_value());
+    CHECK(rm::serializeScene(scene, registry) == before);
+}
+
 TEST_CASE("Scene files are readable and deterministic", "[serialization]")
 {
     const rm::ComponentRegistry registry = makeRegistry();

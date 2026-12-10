@@ -120,6 +120,11 @@ public:
     // not.
     bool setParent(GameObject newParent, bool keepWorldTransform = true);
 
+    // Position among the parent's children, or among the scene's root objects for a root.
+    [[nodiscard]] std::size_t siblingIndex() const;
+    // Moves the object to `index` among its siblings (past the end: the last position).
+    void setSiblingIndex(std::size_t index);
+
     // Calculated from the local transforms now, unlike WorldTransformComponent.
     [[nodiscard]] glm::mat4 worldMatrix() const;
 

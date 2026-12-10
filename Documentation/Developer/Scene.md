@@ -64,6 +64,7 @@ Objects can have a parent. A child moves, turns and scales with its parent.
 - `setParent(newParent)` makes the object the last child of `newParent`; pass an invalid `GameObject` (`{}`) to make it a root object again. By default the object stays where it is in the world: its local transform is recalculated. Pass `false` as the second argument to keep the local values instead.
 - `setParent` refuses (returns `false` and changes nothing) when the new parent is in another scene, is the object itself, or is one of its own children.
 - `parent()` and `children()` return the neighbours in order; `scene.rootObjects()` lists the root objects in order.
+- `siblingIndex()` is the object's position among its parent's children (or the root objects); `setSiblingIndex(index)` moves it there, and an index past the end makes it the last.
 - `destroy()` removes the object and everything below it.
 
 ## Folders
@@ -224,6 +225,10 @@ Loading:
 `saveScene` writes to `<file>.tmp` first and then replaces the file, so a crash while saving never leaves half a scene behind. It creates missing folders.
 
 In the runtime, **F5** saves the current scene to `Scenes/Showcase.rmscene` next to the executable and **F9** loads it back.
+
+### Copying objects
+
+`serializeObjects(scene, roots, types)` writes some objects with all their descendants as `rm.scene` text without an environment; `roots` are GUIDs of objects none of which is inside another. `deserializeObjects(text, sourceName, types, scene)` adds them to a scene **without** replacing its contents and returns the roots' GUIDs. Each object keeps its GUID and each root its parent's GUID, so the roots are appended to the same parent's children (or the root objects) again. It fails, leaving the scene unchanged, when a root's parent is not in the scene or one of the GUIDs is already used there, as well as for every error loading a scene reports. The editor keeps deleted and created objects this way for undo (see [Editor.md](Editor.md#undo-and-redo)).
 
 ## Prefabs
 

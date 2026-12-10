@@ -1,6 +1,6 @@
 # Editor
 
-This page explains how the editor (`RetroModernEditor`) is built, for contributors. Phase 5 builds it in slices (see `ROADMAP.md`); this page describes what exists so far: the Dear ImGui interface, theme and dock area, the panel registry, and the scene viewport with its camera.
+This page explains how the editor (`RetroModernEditor`) is built, for contributors. Phase 5 builds it in slices (see `ROADMAP.md`); this page describes what exists so far: the Dear ImGui interface, theme and dock area, the panel registry, the scene viewport with its camera, the hierarchy and selection, undo and redo, and the inspector.
 
 ## Overview
 
@@ -18,7 +18,10 @@ The editor is an `rm::Application` like the runtime (see [ApplicationAndInput.md
 | `HierarchyPanel` | `Editor/Panels/HierarchyPanel.h` | The scene's objects as a tree; selects and frames objects. |
 | `Selection` | `Editor/Scene/Selection.h` | The selected object's GUID. |
 | Object factory | `Editor/Scene/ObjectFactory.h` | The objects of the **Create** menu. |
-| `EditorContext` | `Editor/Application/EditorContext.h` | State the panels share: scene, resources, selection, camera, render settings. |
+| `ICommand`, `CommandHistory` | `Editor/Commands/` | Undoable edits and the undo/redo history. |
+| Scene commands | `Editor/Commands/SceneCommands.h` | Changing properties, creating and deleting objects, adding and removing components. |
+| `InspectorPanel` | `Editor/Panels/InspectorPanel.h` | The selected object's components and properties, generated from the component metadata. |
+| `EditorContext` | `Editor/Application/EditorContext.h` | State the panels share: scene, resources, component registry, undo history, selection, camera, render settings. |
 | `EditorApplication` | `Editor/Application/EditorApplication.h` | Wires these together and draws the main menu. |
 
 ## How a frame is drawn
@@ -42,6 +45,7 @@ A panel derives from `IEditorPanel` and implements `id()` (stable, never shown),
 ```cpp
 m_panels.emplace<HierarchyPanel>(m_context);
 m_viewport = &m_panels.emplace<ViewportPanel>(renderer(), m_context);
+m_panels.emplace<InspectorPanel>(m_context);
 ```
 
 The registry gives every panel a close button and a check-marked entry in the **View** menu to open it again. The open/closed state is not saved yet; every panel is open at startup.
@@ -74,7 +78,44 @@ The hierarchy lists the scene's objects as a tree in their order. Inactive objec
 
 ## Create menu
 
-**Create** adds a new root object at the camera's pivot and selects it: Empty Object, Folder, Cube, Sphere, Cylinder, Plane (10 m), Point Light, Spot Light, Directional Light (both pointing down) or Camera. The primitives use the built-in meshes and the default material. The list, labels and tooltips are in `Editor/Scene/ObjectFactory.cpp`. Creating objects cannot be undone yet.
+**Create** adds a new root object at the camera's pivot and selects it: Empty Object, Folder, Cube, Sphere, Cylinder, Plane (10 m), Point Light, Spot Light, Directional Light (both pointing down) or Camera. The primitives use the built-in meshes and the default material. The list, labels and tooltips are in `Editor/Scene/ObjectFactory.cpp`. Creating an object can be undone.
+
+## Undo and redo
+
+Every change the editor makes to the scene is an `ICommand` run through `EditorContext::history` (`CommandHistory`). A command has a `name()` (shown as "Undo Change Position" in the Edit menu), `execute()` (also used to redo) and `undo()`. Commands refer to objects by GUID, never by pointer or handle, because undoing a deletion recreates the object with the same GUID but a new entity. Running a new command clears what could be redone; the history keeps the last 500 steps.
+
+| Command | Keeps |
+|---|---|
+| `SetPropertiesCommand` | Object GUID, component name, and the before and after value of each changed property |
+| `CreateObjectsCommand` | The new objects as `serializeObjects()` text; undo destroys them |
+| `DeleteObjectCommand` | The object and its children as `serializeObjects()` text and its position among its siblings |
+| `ComponentCommand` | The component name and, for a removal, every property value |
+
+The Create menu builds the new object in a scratch scene, saves it with `serializeObjects()` and runs a `CreateObjectsCommand` with that text, so creating, undoing and redoing always produce the same object with the same GUID.
+
+**One step per interaction.** While an edit is open, `CommandHistory::execute()` lets the previous command absorb the new one through `ICommand::mergeWith()`; `SetPropertiesCommand` merges with a later change of the same properties of the same component. `endEdit()` closes the edit: the inspector calls it when a widget becomes active and when all its widgets are released, so dragging a value across many frames, or typing a name, undoes in one step. Undo and redo close the edit too.
+
+Write a new command when a new kind of edit appears; never change the scene directly from a panel.
+
+## Inspector
+
+The inspector shows the selected object's registered components in registration order (Object, Transform, Mesh Renderer, Camera, Light), each as a collapsible section whose tooltip is the component's description and documentation link. Every property is drawn from its `PropertyInfo`, so a newly registered component appears without inspector code:
+
+| Property type | Widget |
+|---|---|
+| Bool | Checkbox |
+| Int, Float, Vec3 | Drag fields, clamped to the property's minimum and maximum |
+| Color | Colour editor in display (sRGB) values; stored linear |
+| Quat | Three drag fields in degrees (X, Y, Z) |
+| String | Text field (up to 255 characters) |
+| Enum | Drop-down of the enum options |
+| Guid | Read-only text (choosing assets comes with the asset browser) |
+
+Rotations are edited as Euler angles. The angles last typed are kept while they still describe the object's rotation, so the fields show what was entered rather than an equivalent set recomputed from the quaternion; after an undo or another change of the rotation they are recomputed.
+
+Before a change is made, the new value is written into the component, the whole component is checked with `TypeInfo::check()` (limits and rules involving several properties, such as near plane < far plane) and the old value is put back. A refused change is not made; its reason is shown in red under the component until the next accepted change.
+
+**Add Component** at the bottom lists the registered components the object does not have; right-clicking a component's header offers **Remove Component**. Scene-managed components (Object) and Transform cannot be added or removed. Folders have no Add Component button, and prefab instances can neither add nor remove components.
 
 ## Layout
 
@@ -85,6 +126,8 @@ ImGui saves the layout and window positions to `Settings/EditorLayout.ini` next 
 ## Menus
 
 - **File → Exit** closes the editor.
+- **Edit → Undo** (Ctrl+Z) and **Redo** (Ctrl+Y or Ctrl+Shift+Z) step through the history; the entries name the step.
+- **Edit → Delete** (Del) deletes the selected object and its children.
 - **Create → *object*** adds an object (see above).
 - **View → *panel name*** opens or closes that panel.
 - **View → Reset Layout** restores the default layout.
@@ -95,11 +138,15 @@ ImGui saves the layout and window positions to `Settings/EditorLayout.ini` next 
 - **Panels are in odd places after an update, or a new panel floats**: use **View → Reset Layout**, or delete `Settings/EditorLayout.ini`.
 - **The viewport stays dark**: check that it is not closed (View menu) and look for shader errors in `Logs/RetroModernEditor.log`.
 - **The editor closes at startup**: check `Logs/RetroModernEditor.log`; a failed ImGui backend start is logged as an error.
+- **A value snaps back in the inspector**: the change broke a rule of the component; the reason is shown under it.
+- **Ctrl+Z does nothing while typing**: text fields keep their own undo while they are being edited; click elsewhere first.
 
 ## Not yet available
 
-- Inspector, console, gizmos, undo and play mode (later Phase 5 slices).
-- Selecting several objects; dragging, renaming or deleting objects in the hierarchy.
+- Console, gizmos and play mode (later Phase 5 slices). The showcase scene is not animated while editing; animation returns with play mode.
+- Selecting several objects; dragging or renaming objects in the hierarchy (rename in the inspector).
+- Choosing meshes and materials in the inspector (Phase 6 asset browser), colours brighter than 1.0 (use the light's intensity), editing the scene environment.
+- Undo history across scene loads, and marking the scene as changed (there is no scene saving in the editor yet).
 - Opening collapsed hierarchy nodes when an object inside them is clicked in the viewport.
 - Locking the mouse pointer while flying: it is hidden, but turning stops when it reaches the screen edge.
 - Scaling the interface for high-DPI displays: the font size is fixed.

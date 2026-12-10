@@ -9,12 +9,19 @@
 
 #include "Editor/Application/EditorApplication.h"
 
+#include "Editor/Commands/SceneCommands.h"
 #include "Editor/Panels/HierarchyPanel.h"
+#include "Editor/Panels/InspectorPanel.h"
 #include "Editor/Scene/ObjectFactory.h"
 #include "Engine/Assets/BuiltinResources.h"
 #include "Engine/Scene/GameObject.h"
+#include "Engine/Serialization/SceneSerializer.h"
 
 #include <imgui.h>
+
+#include <memory>
+#include <span>
+#include <string>
 
 namespace rm::editor
 {
@@ -59,6 +66,7 @@ Result<void> EditorApplication::onInit()
     platform().setEventHook([this](const void* nativeEvent) { m_ui.processEvent(nativeEvent); });
     m_panels.emplace<HierarchyPanel>(m_context);
     m_viewport = &m_panels.emplace<ViewportPanel>(renderer(), m_context);
+    m_panels.emplace<InspectorPanel>(m_context);
     return {};
 }
 
@@ -66,11 +74,6 @@ void EditorApplication::onShutdown()
 {
     platform().setEventHook({});
     m_ui.shutdown();
-}
-
-void EditorApplication::onUpdate(float deltaSeconds)
-{
-    m_showcase.update(m_context.scene, deltaSeconds);
 }
 
 void EditorApplication::onRender(FrameView& frame)
@@ -88,6 +91,7 @@ void EditorApplication::onRender(FrameView& frame)
 void EditorApplication::onRenderOverlay()
 {
     m_ui.beginFrame();
+    handleShortcuts();
     drawMainMenu();
     m_dockspace.draw();
     m_panels.draw();
@@ -106,6 +110,11 @@ void EditorApplication::drawMainMenu()
         {
             requestQuit();
         }
+        ImGui::EndMenu();
+    }
+    if (ImGui::BeginMenu("Edit"))
+    {
+        drawEditMenuItems();
         ImGui::EndMenu();
     }
     if (ImGui::BeginMenu("Create"))
@@ -127,6 +136,28 @@ void EditorApplication::drawMainMenu()
     ImGui::EndMainMenuBar();
 }
 
+void EditorApplication::drawEditMenuItems()
+{
+    CommandHistory& history = m_context.history;
+    const std::string undo = history.canUndo() ? "Undo " + history.undoName() : std::string("Undo");
+    if (ImGui::MenuItem(undo.c_str(), "Ctrl+Z", false, history.canUndo()))
+    {
+        history.undo();
+    }
+    const std::string redo = history.canRedo() ? "Redo " + history.redoName() : std::string("Redo");
+    if (ImGui::MenuItem(redo.c_str(), "Ctrl+Y", false, history.canRedo()))
+    {
+        history.redo();
+    }
+    ImGui::Separator();
+    const bool selected = m_context.scene.findByGuid(m_context.selection.object()).isValid();
+    if (ImGui::MenuItem("Delete", "Del", false, selected))
+    {
+        deleteSelection();
+    }
+    ImGui::SetItemTooltip("Remove the selected object and everything below it.");
+}
+
 void EditorApplication::drawCreateMenuItems()
 {
     for (const ObjectKindInfo& info : objectKinds())
@@ -137,12 +168,51 @@ void EditorApplication::drawCreateMenuItems()
         }
         if (ImGui::MenuItem(info.label))
         {
+            // Built in a scratch scene and copied in by the command, so undo and redo recreate the same object.
+            Scene scratch;
             // New objects appear at the point the viewport camera orbits around.
-            const GameObject object = createObject(m_context.scene, info.kind, m_context.camera.pivot());
-            m_context.selection.select(object.guid());
+            const Guid id = createObject(scratch, info.kind, m_context.camera.pivot()).guid();
+            m_context.history.execute(std::make_unique<CreateObjectsCommand>(
+                m_context.scene, m_context.components,
+                serializeObjects(scratch, std::span(&id, 1), m_context.components),
+                std::string("Create ") + info.label));
+            m_context.selection.select(id);
         }
         ImGui::SetItemTooltip("%s", info.tooltip);
     }
+}
+
+void EditorApplication::handleShortcuts()
+{
+    // Text fields handle these keys themselves while they are being edited.
+    if (ImGui::GetIO().WantTextInput)
+    {
+        return;
+    }
+    if (ImGui::Shortcut(ImGuiMod_Ctrl | ImGuiKey_Z, ImGuiInputFlags_RouteGlobal))
+    {
+        m_context.history.undo();
+    }
+    if (ImGui::Shortcut(ImGuiMod_Ctrl | ImGuiKey_Y, ImGuiInputFlags_RouteGlobal) ||
+        ImGui::Shortcut(ImGuiMod_Ctrl | ImGuiMod_Shift | ImGuiKey_Z, ImGuiInputFlags_RouteGlobal))
+    {
+        m_context.history.redo();
+    }
+    if (ImGui::Shortcut(ImGuiKey_Delete, ImGuiInputFlags_RouteGlobal))
+    {
+        deleteSelection();
+    }
+}
+
+void EditorApplication::deleteSelection()
+{
+    const Guid id = m_context.selection.object();
+    if (!m_context.scene.findByGuid(id).isValid())
+    {
+        return;
+    }
+    m_context.history.execute(std::make_unique<DeleteObjectCommand>(m_context.scene, m_context.components, id));
+    m_context.selection.clear();
 }
 
 } // namespace rm::editor

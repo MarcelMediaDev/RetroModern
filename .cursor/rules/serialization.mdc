@@ -34,7 +34,7 @@ alwaysApply: false
 
 ## Implementation (as it is)
 
-- Implemented formats: `rm.scene` v3 (v2 added the optional `"folder": true` object flag, v3 the optional `"prefab": {id, source}` field; older files load through migrations that change nothing) and `rm.prefab` v1 (objects only, one root, no prefab instances), both in `Engine/Serialization/SceneSerializer.h` (`serialize/deserialize/save/load` + `Scene`/`Prefab`). The others are planned.
+- Implemented formats: `rm.scene` v3 (v2 added the optional `"folder": true` object flag, v3 the optional `"prefab": {id, source}` field; older files load through migrations that change nothing) and `rm.prefab` v1 (objects only, one root, no prefab instances), both in `Engine/Serialization/SceneSerializer.h` (`serialize/deserialize/save/load` + `Scene`/`Prefab`). `serializeObjects`/`deserializeObjects` write and add object subtrees as `rm.scene` documents without an environment (used for undo); they keep GUIDs and parents and never replace the scene. The others are planned.
 - Prefab instance objects store only serialized properties that differ from the prefab's source object, and omit components that do not differ. Scene functions take an optional `const PrefabLibrary*`; instances cannot be loaded without it.
 - Serializers are driven by `ComponentRegistry` metadata: a component is saved under its registered name with every property whose `serialized` flag is set. Do not hand-write per-component JSON; register the component and its properties instead.
 - nlohmann/json (`nlohmann::ordered_json`) is linked privately into `rm_engine` and included only in `Engine/Serialization/*.cpp`, never in headers.

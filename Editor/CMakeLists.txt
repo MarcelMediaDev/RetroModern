@@ -15,9 +15,16 @@ target_sources(RetroModernEditor PRIVATE
     Application/EditorApplication.h
     Application/EditorApplication.cpp
     Application/EditorContext.h
+    Commands/Command.h
+    Commands/CommandHistory.h
+    Commands/CommandHistory.cpp
+    Commands/SceneCommands.h
+    Commands/SceneCommands.cpp
     Panels/EditorPanel.h
     Panels/HierarchyPanel.h
     Panels/HierarchyPanel.cpp
+    Panels/InspectorPanel.h
+    Panels/InspectorPanel.cpp
     Panels/PanelRegistry.h
     Panels/PanelRegistry.cpp
     Panels/ViewportPanel.h

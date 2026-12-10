@@ -13,6 +13,8 @@
 #include <glm/gtc/quaternion.hpp>
 #include <glm/matrix.hpp>
 
+#include <algorithm>
+#include <cstddef>
 namespace rm
 {
 
@@ -114,6 +116,27 @@ bool GameObject::setParent(GameObject newParent, bool keepWorldTransform)
         }
     }
     return true;
+}
+
+std::size_t GameObject::siblingIndex() const
+{
+    const GameObject parentObject = parent();
+    const std::vector<Guid>& siblings =
+        parentObject.isValid() ? parentObject.getComponent<HierarchyComponent>().children : m_scene->m_roots;
+    const auto found = std::ranges::find(siblings, guid());
+    RM_ASSERT(found != siblings.end(), "An object is missing from its parent's children");
+    return static_cast<std::size_t>(found - siblings.begin());
+}
+
+void GameObject::setSiblingIndex(std::size_t index)
+{
+    GameObject parentObject = parent();
+    std::vector<Guid>& siblings =
+        parentObject.isValid() ? parentObject.getComponent<HierarchyComponent>().children : m_scene->m_roots;
+    const Guid id = guid();
+    std::erase(siblings, id);
+    const std::size_t clamped = std::min(index, siblings.size());
+    siblings.insert(siblings.begin() + static_cast<std::ptrdiff_t>(clamped), id);
 }
 
 glm::mat4 GameObject::worldMatrix() const

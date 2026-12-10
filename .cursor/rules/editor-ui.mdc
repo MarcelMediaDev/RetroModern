@@ -6,16 +6,18 @@ alwaysApply: false
 
 # Editor
 
-## Implemented so far (Phase 5 slices 1–3)
+## Implemented so far (Phase 5 slices 1–4)
 
 - `Editor/UI/ImGuiLayer` owns the ImGui context and the vcpkg-built SDL3/OpenGL3 backends; it receives SDL events through `Platform::setEventHook` and draws in `Application::onRenderOverlay()`. Do not call ImGui outside `beginFrame()`/`endFrame()`.
 - `Editor/UI/Theme` holds `EditorTheme` tokens (`defaultTheme()`, `applyTheme()`); add a token there instead of a literal in a panel.
 - `Editor/UI/Dockspace` draws the main dock area and the default layout; docked windows are identified by the names in `panel_names`. The layout file is `Settings/EditorLayout.ini` beside the executable.
 - `Editor/Panels/EditorPanel.h` (`IEditorPanel`: `id()`, `displayName()`, `fillsWindow()`, `onImGui()`, open state; no icon or `onUpdate()` yet) and `PanelRegistry` (`emplace<Panel>(...)`, `find`, `draw`, `drawMenuItems`). Panels draw only their content; the registry owns `Begin`/`End`.
 - The scene is rendered with `FrameOutput::Texture` at the size `ViewportPanel` reports; the viewport shows `Renderer::outputTexture()` with flipped V. Editor logic without UI code (e.g. `Editor/Viewport/EditorCamera`) is compiled into `rm_tests` and unit tested.
-- Panels receive the `EditorContext` (`Editor/Application/EditorContext.h`: scene, resources, `Selection`, `EditorCamera`, render settings) by reference; editor-only state goes there, not into engine types. The selection is a GUID; always look it up with `Scene::findByGuid` and handle a missing object.
+- Panels receive the `EditorContext` (`Editor/Application/EditorContext.h`: scene, resources, `ComponentRegistry`, `CommandHistory`, `Selection`, `EditorCamera`, render settings) by reference; editor-only state goes there, not into engine types. The selection is a GUID; always look it up with `Scene::findByGuid` and handle a missing object.
 - Picking (`Editor/Viewport/Picking`) tests rays against the CPU triangles kept by `ResourceRegistry`; never read meshes back from the GPU.
-- Not yet existing (described below as the target design): `Editor/UI/Widgets`, `ui::helpTooltip`, workspaces, `InspectorDrawerRegistry`, `CommandHistory`. Until `ui::helpTooltip` exists, use `ImGui::SetItemTooltip` for tooltips.
+- `Editor/Commands`: `ICommand` (`name`, `execute` = redo, `undo`, `mergeWith`), `CommandHistory` (`execute`, `endEdit`, `undo`, `redo`, 500 steps) and `SceneCommands.h` (`SetPropertiesCommand`, `CreateObjectsCommand`, `DeleteObjectCommand`, `ComponentCommand`). Object subtrees are kept as `serializeObjects()` text. Call `history.endEdit()` when a continuous interaction starts and ends.
+- `Editor/Panels/InspectorPanel` draws every registered component of the selection from its `PropertyInfo` (one widget per `PropertyType`, exhaustive switch) and validates with `TypeInfo::check()` before running a `SetPropertiesCommand`.
+- Not yet existing (described below as the target design): `Editor/UI/Widgets`, `ui::helpTooltip`, workspaces, `InspectorDrawerRegistry`, curve/object/script reference properties, the scene dirty flag. Until `ui::helpTooltip` exists, use `ImGui::SetItemTooltip` for tooltips.
 
 ## Design system
 
@@ -38,7 +40,7 @@ alwaysApply: false
 ## Undo / redo
 
 - Every change to scene, asset or project data goes through `CommandHistory::execute(std::unique_ptr<ICommand>)`. Panels never modify components directly.
-- Commands store GUIDs and serialized before/after values, never raw pointers or `entt::entity`.
+- Commands store GUIDs and before/after values (`PropertyValue` or serialized text), never raw pointers, `GameObject` handles or `entt::entity`.
 - Continuous edits (gizmo drags, slider drags, terrain strokes) merge into one command per interaction.
 - Commands mark the scene dirty. Undo history is cleared when the scene is closed and is never applied to the play-mode copy.
 

@@ -4,8 +4,7 @@
 //  Author:      Marcel Ratajewski
 //  Date:        2026-12-09
 //  File:        Editor/Application/EditorApplication.h
-//  Description: The editor application: the editor UI (main menu, dock area and panels) with the showcase scene in
-//               the viewport.
+//  Description: The editor application: the editor UI (main menu, dock area and panels) editing the showcase scene.
 // =====================================================================================================================
 
 #pragma once
@@ -29,14 +28,16 @@ public:
 
 protected:
     Result<void> onInit() override;
-    void onUpdate(float deltaSeconds) override;
     void onRender(FrameView& frame) override;
     void onRenderOverlay() override;
     void onShutdown() override;
 
 private:
     void drawMainMenu();
+    void drawEditMenuItems();
     void drawCreateMenuItems();
+    void handleShortcuts();
+    void deleteSelection();
 
     EditorContext m_context;
     SceneRenderer m_sceneRenderer;
