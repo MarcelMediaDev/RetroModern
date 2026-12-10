@@ -4,7 +4,7 @@
 //  Author:      Marcel Ratajewski
 //  Date:        2026-12-09
 //  File:        Engine/Serialization/SceneSerializer.cpp
-//  Description: rm.scene JSON writing, reading, validation and format migrations.
+//  Description: rm.scene and rm.prefab JSON writing, reading, validation, prefab differences and format migrations.
 // =====================================================================================================================
 
 #include "Engine/Serialization/SceneSerializer.h"
@@ -14,6 +14,7 @@
 #include "Engine/Core/Log.h"
 #include "Engine/Scene/ComponentRegistry.h"
 #include "Engine/Scene/GameObject.h"
+#include "Engine/Scene/PrefabLibrary.h"
 #include "Engine/Scene/Scene.h"
 
 #include <nlohmann/json.hpp>
@@ -24,6 +25,7 @@
 #include <format>
 #include <limits>
 #include <optional>
+#include <span>
 #include <vector>
 
 namespace rm
@@ -34,17 +36,32 @@ namespace
 
 using Json = nlohmann::ordered_json;
 
-// kSceneMigrations[n] upgrades the "data" of version n + 1 to version n + 2. Never change a migration once it has
-// been released; add a new one and a fixture file for it instead.
+// k*Migrations[n] upgrades the "data" of version n + 1 to version n + 2. Never change a migration once it has been
+// released; add a new one and a fixture file for it instead.
 using Migration = void (*)(Json& data);
 
 // Version 2 added the optional "folder" flag on objects; without it an object is not a folder, so version 1 data
 // is already valid version 2 data.
-void migrateVersion1To2(Json& /*data*/)
+void migrateSceneVersion1To2(Json& /*data*/)
 {
 }
 
-constexpr std::array<Migration, kSceneFormatVersion - 1> kSceneMigrations{&migrateVersion1To2};
+// Version 3 added the optional "prefab" field on objects; without it an object is not a prefab instance.
+void migrateSceneVersion2To3(Json& /*data*/)
+{
+}
+
+constexpr std::array<Migration, kSceneFormatVersion - 1> kSceneMigrations{&migrateSceneVersion1To2,
+                                                                          &migrateSceneVersion2To3};
+constexpr std::array<Migration, kPrefabFormatVersion - 1> kPrefabMigrations{};
+
+// The object in a loaded prefab that a prefab instance object copies, or an invalid GameObject.
+GameObject findPrefabSource(const PrefabLibrary* prefabs, const Guid& prefabId, const Guid& sourceId)
+{
+    const Scene* content = prefabs != nullptr ? prefabs->find(prefabId) : nullptr;
+    // GameObject is a mutable handle; the prefab is only read.
+    return content != nullptr ? const_cast<Scene*>(content)->findByGuid(sourceId) : GameObject();
+}
 
 // ---------------------------------------------------------------------------------------------------------------------
 // Writing
@@ -123,25 +140,73 @@ Json environmentToJson(const SceneEnvironment& environment, const ComponentRegis
     return result;
 }
 
-Json objectToJson(const GameObject& object, const ComponentRegistry& registry)
+// The serialized properties whose values differ between the two structs.
+Json differencesToJson(const TypeInfo& type, const void* object, const void* source)
+{
+    Json result = Json::object();
+    for (const PropertyInfo& property : type.properties)
+    {
+        if (property.serialized)
+        {
+            const PropertyValue value = property.get(object);
+            if (value != property.get(source))
+            {
+                result[property.name] = valueToJson(property, value);
+            }
+        }
+    }
+    return result;
+}
+
+Json objectToJson(const GameObject& object, const ComponentRegistry& registry, const PrefabLibrary* prefabs)
 {
     Json result = Json::object();
     result["id"] = object.guid().toString();
     const GameObject parent = object.parent();
     result["parent"] = parent.isValid() ? Json(parent.guid().toString()) : Json();
-    if (object.isFolder())
+
+    GameObject source;
+    if (const auto* instance = object.tryGetComponent<PrefabInstanceComponent>())
+    {
+        result["prefab"] = Json::object({{"id", instance->prefab.toString()}, {"source", instance->source.toString()}});
+        source = findPrefabSource(prefabs, instance->prefab, instance->source);
+        if (!source.isValid())
+        {
+            RM_LOG_WARN("Serialization",
+                        "Object '{}' of prefab {} is saved with all its properties: the prefab is not "
+                        "loaded or has no object {}",
+                        object.name(), instance->prefab.toString(), instance->source.toString());
+        }
+    }
+    else if (object.isFolder())
     {
         result["folder"] = true;
     }
+
     Json components = Json::object();
     for (const ComponentInfo* component : registry.components())
     {
-        if (component->has(object))
+        if (!component->has(object))
+        {
+            continue;
+        }
+        if (source.isValid() && component->has(source))
+        {
+            Json differences =
+                differencesToJson(component->type, component->getConst(object), component->getConst(source));
+            if (!differences.empty())
+            {
+                components[component->type.name] = std::move(differences);
+            }
+        }
+        else
         {
             components[component->type.name] = typeToJson(component->type, component->getConst(object));
         }
     }
-    if (const auto* unknown = object.tryGetComponent<UnknownComponentsComponent>())
+    // A prefab instance gets its unknown components from the prefab.
+    const auto* unknown = object.tryGetComponent<UnknownComponentsComponent>();
+    if (unknown != nullptr && !source.isValid())
     {
         for (const UnknownComponentsComponent::Entry& entry : unknown->components)
         {
@@ -152,25 +217,57 @@ Json objectToJson(const GameObject& object, const ComponentRegistry& registry)
     return result;
 }
 
-void appendObjects(const GameObject& object, const ComponentRegistry& registry, Json& objects)
+void appendObjects(const GameObject& object, const ComponentRegistry& registry, const PrefabLibrary* prefabs,
+                   Json& objects)
 {
-    objects.push_back(objectToJson(object, registry));
+    objects.push_back(objectToJson(object, registry, prefabs));
     for (const GameObject& child : object.children())
     {
-        appendObjects(child, registry, objects);
+        appendObjects(child, registry, prefabs, objects);
     }
+}
+
+Json objectsToJson(const Scene& scene, const ComponentRegistry& registry, const PrefabLibrary* prefabs)
+{
+    // GameObject is a mutable handle; it is only used for reading here.
+    Scene& readable = const_cast<Scene&>(scene);
+    Json objects = Json::array();
+    for (const Guid& root : scene.rootObjects())
+    {
+        appendObjects(readable.findByGuid(root), registry, prefabs, objects);
+    }
+    return objects;
+}
+
+std::string documentToText(std::string_view format, uint32_t version, Json data)
+{
+    Json document = Json::object();
+    document["format"] = std::string(format);
+    document["version"] = version;
+    document["data"] = std::move(data);
+    return document.dump(2) + "\n";
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
 // Reading
 // ---------------------------------------------------------------------------------------------------------------------
 
+// What a file may contain: scenes have an environment and prefab instances, prefabs have neither.
+enum class FileKind : uint8_t
+{
+    Scene,
+    Prefab,
+};
+
 class Reader
 {
 public:
-    Reader(std::string_view sourceName, const ComponentRegistry& registry, bool reportWarnings)
+    Reader(std::string_view sourceName, const ComponentRegistry& registry, FileKind kind, const PrefabLibrary* prefabs,
+           bool reportWarnings)
         : m_sourceName(sourceName)
         , m_registry(registry)
+        , m_kind(kind)
+        , m_prefabs(prefabs)
         , m_reportWarnings(reportWarnings)
     {
     }
@@ -181,9 +278,20 @@ public:
         {
             return fail("/data", "must be an object");
         }
-        if (Result<void> environment = readEnvironment(data, scene); !environment)
+        switch (m_kind)
         {
-            return environment;
+        case FileKind::Scene:
+            if (Result<void> environment = readEnvironment(data, scene); !environment)
+            {
+                return environment;
+            }
+            break;
+        case FileKind::Prefab:
+            if (data.contains("environment"))
+            {
+                warn("/data/environment", "prefabs have no environment, ignored");
+            }
+            break;
         }
         const auto objects = data.find("objects");
         if (objects == data.end() || !objects->is_array())
@@ -197,6 +305,10 @@ public:
             {
                 return object;
             }
+        }
+        if (m_kind == FileKind::Prefab && scene.rootObjects().size() != 1)
+        {
+            return fail("/data/objects", "a prefab must have exactly one root object");
         }
         return {};
     }
@@ -269,6 +381,55 @@ private:
         return {};
     }
 
+    struct PrefabReference
+    {
+        Guid prefabId;
+        GameObject source; // invalid when the object is not a prefab instance
+    };
+
+    Result<PrefabReference> readPrefabReference(const Json& entry, const std::string& pointer) const
+    {
+        const auto found = entry.find("prefab");
+        if (found == entry.end())
+        {
+            return PrefabReference{};
+        }
+        const std::string prefabPointer = pointer + "/prefab";
+        switch (m_kind)
+        {
+        case FileKind::Scene:
+            break;
+        case FileKind::Prefab:
+            return fail(prefabPointer, "prefabs cannot contain prefab instances");
+        }
+        const auto readGuid = [&found](const char* key) -> Result<Guid>
+        {
+            const auto text = found->find(key);
+            if (text == found->end() || !text->is_string())
+            {
+                return makeError(ErrorCode::ParseError, "missing");
+            }
+            return Guid::parse(text->get<std::string>());
+        };
+        const Result<Guid> prefabId = found->is_object() ? readGuid("id") : Result<Guid>(Guid());
+        const Result<Guid> sourceId = found->is_object() ? readGuid("source") : Result<Guid>(Guid());
+        if (!prefabId || !sourceId || !prefabId->isValid() || !sourceId->isValid())
+        {
+            return fail(prefabPointer, "must be an object with \"id\" and \"source\" GUID strings");
+        }
+        if (m_prefabs == nullptr || m_prefabs->find(*prefabId) == nullptr)
+        {
+            return fail(prefabPointer + "/id", std::format("prefab {} is not loaded", prefabId->toString()));
+        }
+        const GameObject source = findPrefabSource(m_prefabs, *prefabId, *sourceId);
+        if (!source.isValid())
+        {
+            return fail(prefabPointer + "/source",
+                        std::format("prefab {} has no object {}", prefabId->toString(), sourceId->toString()));
+        }
+        return PrefabReference{*prefabId, source};
+    }
+
     Result<void> readObject(const Json& entry, const std::string& pointer, Scene& scene) const
     {
         if (!entry.is_object())
@@ -302,9 +463,20 @@ private:
             }
         }
 
-        bool folder = false;
+        const Result<PrefabReference> prefab = readPrefabReference(entry, pointer);
+        if (!prefab)
+        {
+            return std::unexpected(prefab.error());
+        }
+        const bool instance = prefab->source.isValid();
+
+        bool folder = instance && prefab->source.isFolder();
         if (const auto folderFlag = entry.find("folder"); folderFlag != entry.end())
         {
+            if (instance)
+            {
+                return fail(pointer + "/folder", "comes from the prefab and must not be given for a prefab instance");
+            }
             if (!folderFlag->is_boolean())
             {
                 return fail(pointer + "/folder", "must be true or false");
@@ -316,7 +488,10 @@ private:
             return fail(pointer + "/parent", "a folder can only be inside another folder");
         }
 
-        Result<GameObject> object = folder ? scene.createFolderWithId(*id, "") : scene.createGameObjectWithId(*id, "");
+        Result<GameObject> object =
+            instance ? createPrefabInstanceObject(scene, *id, prefab->prefabId, prefab->source, m_registry)
+            : folder ? scene.createFolderWithId(*id, "")
+                     : scene.createGameObjectWithId(*id, "");
         if (!object)
         {
             return fail(pointer + "/id", object.error().message);
@@ -340,7 +515,15 @@ private:
         {
             const std::string componentPointer = pointer + "/components/" + name;
             const ComponentInfo* component = m_registry.findComponent(name);
-            if (folder && component != metadata)
+            if (instance)
+            {
+                if (component == nullptr || !component->has(*object))
+                {
+                    return fail(componentPointer,
+                                "is not on the prefab's object; prefab instances cannot add components");
+                }
+            }
+            else if (folder && component != metadata)
             {
                 return fail(componentPointer, "folders have no components other than Metadata");
             }
@@ -490,10 +673,22 @@ private:
 
     std::string_view m_sourceName;
     const ComponentRegistry& m_registry;
+    FileKind m_kind;
+    const PrefabLibrary* m_prefabs;
     bool m_reportWarnings;
 };
 
-Result<Json> parseDocument(std::string_view text, std::string_view sourceName)
+struct FileFormat
+{
+    std::string_view name;
+    uint32_t version;
+    std::span<const Migration> migrations;
+};
+
+constexpr FileFormat kSceneFile{kSceneFormat, kSceneFormatVersion, kSceneMigrations};
+constexpr FileFormat kPrefabFile{kPrefabFormat, kPrefabFormatVersion, kPrefabMigrations};
+
+Result<Json> parseDocument(std::string_view text, std::string_view sourceName, const FileFormat& expected)
 {
     Json document;
     try
@@ -510,9 +705,9 @@ Result<Json> parseDocument(std::string_view text, std::string_view sourceName)
         return makeError(ErrorCode::ParseError, "{}: /: must be an object", sourceName);
     }
     const auto format = document.find("format");
-    if (format == document.end() || !format->is_string() || format->get<std::string>() != kSceneFormat)
+    if (format == document.end() || !format->is_string() || format->get<std::string>() != expected.name)
     {
-        return makeError(ErrorCode::ParseError, "{}: /format: must be \"{}\"", sourceName, kSceneFormat);
+        return makeError(ErrorCode::ParseError, "{}: /format: must be \"{}\"", sourceName, expected.name);
     }
     const auto version = document.find("version");
     if (version == document.end() || !version->is_number_unsigned() || version->get<uint64_t>() < 1)
@@ -520,50 +715,27 @@ Result<Json> parseDocument(std::string_view text, std::string_view sourceName)
         return makeError(ErrorCode::ParseError, "{}: /version: must be a whole number of at least 1", sourceName);
     }
     const uint64_t fileVersion = version->get<uint64_t>();
-    if (fileVersion > kSceneFormatVersion)
+    if (fileVersion > expected.version)
     {
         return makeError(ErrorCode::Unsupported,
                          "{}: /version: the file is version {}, but this engine reads up to version {}", sourceName,
-                         fileVersion, kSceneFormatVersion);
+                         fileVersion, expected.version);
     }
     if (!document.contains("data"))
     {
         return makeError(ErrorCode::ParseError, "{}: /data: is missing", sourceName);
     }
-    for (uint64_t from = fileVersion; from < kSceneFormatVersion; ++from)
+    for (uint64_t from = fileVersion; from < expected.version; ++from)
     {
-        kSceneMigrations[from - 1](document["data"]);
+        expected.migrations[from - 1](document["data"]);
     }
     return document;
 }
 
-} // namespace
-
-std::string serializeScene(const Scene& scene, const ComponentRegistry& registry)
+Result<void> readDocument(std::string_view text, std::string_view sourceName, const ComponentRegistry& registry,
+                          Scene& scene, FileKind kind, const PrefabLibrary* prefabs)
 {
-    // GameObject is a mutable handle; it is only used for reading here.
-    Scene& readable = const_cast<Scene&>(scene);
-    Json objects = Json::array();
-    for (const Guid& root : scene.rootObjects())
-    {
-        appendObjects(readable.findByGuid(root), registry, objects);
-    }
-
-    Json data = Json::object();
-    data["environment"] = environmentToJson(scene.environment(), registry);
-    data["objects"] = std::move(objects);
-
-    Json document = Json::object();
-    document["format"] = std::string(kSceneFormat);
-    document["version"] = kSceneFormatVersion;
-    document["data"] = std::move(data);
-    return document.dump(2) + "\n";
-}
-
-Result<void> deserializeScene(std::string_view text, std::string_view sourceName, const ComponentRegistry& registry,
-                              Scene& scene)
-{
-    const Result<Json> document = parseDocument(text, sourceName);
+    const Result<Json> document = parseDocument(text, sourceName, kind == FileKind::Scene ? kSceneFile : kPrefabFile);
     if (!document)
     {
         return std::unexpected(document.error());
@@ -572,29 +744,76 @@ Result<void> deserializeScene(std::string_view text, std::string_view sourceName
 
     // Load into a scratch scene first, so a file that fails half-way leaves `scene` untouched.
     Scene scratch;
-    if (Result<void> checked = Reader(sourceName, registry, false).read(data, scratch); !checked)
+    if (Result<void> checked = Reader(sourceName, registry, kind, prefabs, false).read(data, scratch); !checked)
     {
         return checked;
     }
     scene.clear();
-    const Result<void> loaded = Reader(sourceName, registry, true).read(data, scene);
-    RM_ASSERT(loaded.has_value(), "A scene that loaded once failed to load again");
+    const Result<void> loaded = Reader(sourceName, registry, kind, prefabs, true).read(data, scene);
+    RM_ASSERT(loaded.has_value(), "A file that loaded once failed to load again");
     return loaded;
 }
 
-Result<void> saveScene(const std::filesystem::path& path, const Scene& scene, const ComponentRegistry& registry)
+} // namespace
+
+std::string serializeScene(const Scene& scene, const ComponentRegistry& registry, const PrefabLibrary* prefabs)
 {
-    return writeTextFileAtomically(path, serializeScene(scene, registry));
+    Json data = Json::object();
+    data["environment"] = environmentToJson(scene.environment(), registry);
+    data["objects"] = objectsToJson(scene, registry, prefabs);
+    return documentToText(kSceneFormat, kSceneFormatVersion, std::move(data));
 }
 
-Result<void> loadScene(const std::filesystem::path& path, const ComponentRegistry& registry, Scene& scene)
+Result<void> deserializeScene(std::string_view text, std::string_view sourceName, const ComponentRegistry& registry,
+                              Scene& scene, const PrefabLibrary* prefabs)
+{
+    return readDocument(text, sourceName, registry, scene, FileKind::Scene, prefabs);
+}
+
+Result<void> saveScene(const std::filesystem::path& path, const Scene& scene, const ComponentRegistry& registry,
+                       const PrefabLibrary* prefabs)
+{
+    return writeTextFileAtomically(path, serializeScene(scene, registry, prefabs));
+}
+
+Result<void> loadScene(const std::filesystem::path& path, const ComponentRegistry& registry, Scene& scene,
+                       const PrefabLibrary* prefabs)
 {
     const Result<std::string> text = readTextFile(path);
     if (!text)
     {
         return std::unexpected(text.error());
     }
-    return deserializeScene(*text, path.string(), registry, scene);
+    return deserializeScene(*text, path.string(), registry, scene, prefabs);
+}
+
+std::string serializePrefab(const Scene& content, const ComponentRegistry& registry)
+{
+    RM_ASSERT(content.rootObjects().size() == 1, "A prefab must have exactly one root object");
+    Json data = Json::object();
+    data["objects"] = objectsToJson(content, registry, nullptr);
+    return documentToText(kPrefabFormat, kPrefabFormatVersion, std::move(data));
+}
+
+Result<void> deserializePrefab(std::string_view text, std::string_view sourceName, const ComponentRegistry& registry,
+                               Scene& content)
+{
+    return readDocument(text, sourceName, registry, content, FileKind::Prefab, nullptr);
+}
+
+Result<void> savePrefab(const std::filesystem::path& path, const Scene& content, const ComponentRegistry& registry)
+{
+    return writeTextFileAtomically(path, serializePrefab(content, registry));
+}
+
+Result<void> loadPrefab(const std::filesystem::path& path, const ComponentRegistry& registry, Scene& content)
+{
+    const Result<std::string> text = readTextFile(path);
+    if (!text)
+    {
+        return std::unexpected(text.error());
+    }
+    return deserializePrefab(*text, path.string(), registry, content);
 }
 
 } // namespace rm

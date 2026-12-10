@@ -212,6 +212,10 @@ public:
     // In registration order.
     [[nodiscard]] std::vector<const ComponentInfo*> components() const;
 
+    // Gives `target` every registered component of `source` (adding missing ones) with all property values copied,
+    // and the unknown components kept from a file. Components `target` has beyond those are left alone.
+    void copyComponents(const GameObject& source, GameObject& target) const;
+
 private:
     [[nodiscard]] static TypeInfo makeTypeInfo(TypeDescription description);
 

@@ -1,0 +1,37 @@
+{
+  "format": "rm.scene",
+  "version": 3,
+  "data": {
+    "environment": {
+      "sky": null,
+      "fog": null
+    },
+    "objects": [
+      {
+        "id": "0000000000000004000000000000000a",
+        "parent": null,
+        "prefab": { "id": "00000000000000030000000000000064", "source": "0000000000000003000000000000000a" },
+        "components": {
+          "Metadata": { "name": "Lamp A" },
+          "Transform": { "position": [5.0, 0.0, -2.0] }
+        }
+      },
+      {
+        "id": "0000000000000004000000000000000b",
+        "parent": "0000000000000004000000000000000a",
+        "prefab": { "id": "00000000000000030000000000000064", "source": "0000000000000003000000000000000b" },
+        "components": {
+          "Light": { "intensity": 9.0 }
+        }
+      },
+      {
+        "id": "0000000000000004000000000000000c",
+        "parent": null,
+        "folder": true,
+        "components": {
+          "Metadata": { "name": "Empty", "active": true }
+        }
+      }
+    ]
+  }
+}

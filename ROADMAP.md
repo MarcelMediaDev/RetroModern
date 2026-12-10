@@ -2,7 +2,7 @@
 
 Checkboxes are ticked only for functionality that is implemented, built and verified.
 
-**Current milestone: Phase 4 — Scene and ECS** (Phases 0, 1, 2 and 3 complete; Phase 4 slices 1–5 done; next: slice 6, prefabs).
+**Current milestone: Phase 5 — Editor foundation** (Phases 0, 1, 2, 3 and 4 complete).
 
 ## First functional milestone: The Sandbox
 
@@ -109,7 +109,7 @@ Built in six slices, one per task: (1) scene core; (2) rendering from scenes; (3
 - [x] Transform, Hierarchy, Metadata, MeshRenderer, Camera, Light components  *(sandbox)*
 - [x] Component registry + metadata  *(sandbox)*
 - [x] Scene serialization (versioned JSON) + round-trip tests  *(sandbox)*
-- [ ] Folders, prefabs, multiple scenes
+- [x] Folders, prefabs, multiple scenes
 
 Slice 1 notes: `Engine/Scene` adds `Scene` (an EnTT registry with a GUID map and ordered root objects) and `GameObject` (a copyable handle: components, name, active flag, parent and children, world matrix, destroy). Every object has `IdComponent`, `MetadataComponent`, `TransformComponent`, `HierarchyComponent` (parent GUID and ordered children) and the runtime-only `WorldTransformComponent`, which `Scene::updateWorldTransforms()` recomputes for every object. Reparenting keeps the world transform by default and refuses cycles and other scenes; destroying an object destroys its children. Unit tests cover creation, GUID lookup and duplicates, components, destruction, child order, cycles, world matrices and world-preserving reparenting. Nothing is drawn from scenes yet (slice 2). 123/123 tests pass in Debug and Release.
 
@@ -120,6 +120,10 @@ Slice 3 notes: `ComponentRegistry` holds `ComponentInfo` (a `TypeInfo` plus has/
 Slice 4 notes: `Engine/Serialization/SceneSerializer.h` reads and writes `rm.scene` v1 (`.rmscene`): the environment (sky and fog or `null`) and every object in hierarchy order with its GUID, parent GUID and the saved properties of its registered components, all driven by the component registry. Output is deterministic with shortest round-trip floats. Loading checks the whole file in a staging scene before replacing the target, so errors (with file name and JSON pointer) leave the scene unchanged; unknown components are kept in `UnknownComponentsComponent` and written back, unknown fields are ignored, both with warnings; missing properties keep their defaults. Saving goes through the new `writeTextFileAtomically` (temporary file, then rename). The migration list is empty (v1 is the first version); the v1 fixture is `Tests/Data/Serialization/rm.scene/v1.json`. The runtime saves the showcase with F5 and loads it with F9 (`Scenes/Showcase.rmscene` beside the executable); the save-and-load path was checked in the running runtime by calling it from code at startup (the reloaded scene draws and animates as before), the keys themselves were not pressed live. Not included: folders (slice 5), prefab overrides (slice 6), saving from the editor (Phase 5). 141/141 tests pass in Debug and Release.
 
 Slice 5 notes: folders are objects made with `Scene::createFolder()` and tagged with the scene-managed `FolderComponent`; they have no transform and no other components, sit only at the root or in other folders (`setParent` refuses otherwise) and hide their contents when inactive. Scene files are now `rm.scene` v2, which adds `"folder": true` on folder entries; v1 files load through a migration that changes nothing, and loading rejects folders with components, a non-boolean flag or a non-folder parent. `SceneRenderer::buildFrame` also takes several scenes: draws and lights of all, the first primary camera in scene order, the sky and fog of the first scene; missing-resource warnings are tracked per scene. Unit tests cover folder rules, drawing through folders, several scenes, the v2 fixture, folder round trips and the new load errors. The executables do not use folders or several scenes yet (the showcase is one flat scene; the editor's hierarchy panel comes in Phase 5). The "Folders, prefabs, multiple scenes" item stays open until prefabs (slice 6). 146/146 tests pass in Debug and Release.
+
+Slice 6 notes (interim prefabs, as approved): `PrefabLibrary` (`Engine/Scene/PrefabLibrary.h`) holds loaded prefabs by GUID, filled by the application until the Phase 6 asset database; a prefab's content is a scene with exactly one root object and no prefab instances. `instantiatePrefab` copies its objects with new GUIDs (components copied through the registry with the new `ComponentRegistry::copyComponents`) and tags each with the scene-managed `PrefabInstanceComponent{prefab, source}`. `.rmprefab` files are `rm.prefab` v1 (objects only). Scene files are now `rm.scene` v3: instance objects carry `"prefab": {id, source}` and only the properties that differ from the prefab's object; loading rebuilds them from the library and re-applies the differences, so property changes to a prefab reach instances on load. Load errors cover missing prefabs and prefab objects, components added to instances and an explicit folder flag on instances; saving without the prefab writes every property with a warning. Unit tests cover the library rules, instantiation, prefab files and the v1 fixture, saving only differences, propagation, the v3 scene fixture and the load errors. Not supported (documented in `Scene.md`): adding or removing components or objects on instances, structural prefab changes reaching instances, nested prefabs. The executables do not use prefabs yet. 156/156 tests pass in Debug and Release.
+
+Phase 4 is complete. The sandbox items that depend on it ("Save and reload the scene" from the editor) need the Phase 5 editor.
 
 ## Phase 5 — Editor foundation
 

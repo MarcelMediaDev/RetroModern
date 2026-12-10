@@ -1,6 +1,6 @@
 # Scenes and GameObjects
 
-This page explains the scene system as it exists after the fifth slice of Phase 4: scenes, objects, components, the hierarchy, folders, world transforms, drawing one or several scenes, component metadata and scene files. Prefabs follow in slice 6. See `ROADMAP.md`.
+This page explains the scene system as it exists at the end of Phase 4: scenes, objects, components, the hierarchy, folders, world transforms, drawing one or several scenes, component metadata, scene files and prefabs. See `ROADMAP.md`.
 
 ## Overview
 
@@ -31,7 +31,7 @@ child.setParent(parent);
 | `HierarchyComponent` | The parent's GUID and the ordered list of children. The scene manages it; change it with `setParent()`. |
 | `WorldTransformComponent` | Runtime only: the world matrix as of the last `Scene::updateWorldTransforms()`. |
 
-`IdComponent`, `MetadataComponent`, `HierarchyComponent` and the `FolderComponent` tag of folders cannot be added or removed by hand.
+`IdComponent`, `MetadataComponent`, `HierarchyComponent`, the `FolderComponent` tag of folders and the `PrefabInstanceComponent` of prefab instances cannot be added or removed by hand.
 
 ## Components
 
@@ -176,7 +176,7 @@ intensity.set(light.get(object), rm::PropertyValue(4.5f));
 
 ## Saving and loading scenes
 
-Scenes are saved as `.rmscene` files (`Engine/Serialization/SceneSerializer.h`): JSON with the header `{"format": "rm.scene", "version": 2, "data": ...}`. Version 1 files (from before folders existed) still load. The serializer reads the component registry, so every registered component and every property marked as saved is written without extra code.
+Scenes are saved as `.rmscene` files (`Engine/Serialization/SceneSerializer.h`): JSON with the header `{"format": "rm.scene", "version": 3, "data": ...}`. Files of versions 1 (before folders) and 2 (before prefabs) still load. The serializer reads the component registry, so every registered component and every property marked as saved is written without extra code.
 
 ```cpp
 #include "Engine/Serialization/SceneSerializer.h"
@@ -215,6 +215,36 @@ Loading:
 
 In the runtime, **F5** saves the current scene to `Scenes/Showcase.rmscene` next to the executable and **F9** loads it back.
 
+## Prefabs
+
+A **prefab** is a reusable group of objects, for example a street lamp made of a post and a light, that can be placed many times. Every placed copy is an **instance**. When the prefab changes, instances pick up the change the next time their scene is loaded, except for the properties that were changed on the instance itself (its **overrides**).
+
+Until the asset database (Phase 6), the application loads prefabs itself and gives each one a GUID that stays the same every run:
+
+```cpp
+#include "Engine/Scene/PrefabLibrary.h"
+
+auto content = std::make_unique<rm::Scene>();
+if (rm::Result<void> loaded = rm::loadPrefab("Prefabs/StreetLamp.rmprefab", types, *content); !loaded) { /* ... */ }
+rm::PrefabLibrary prefabs;
+prefabs.add(kStreetLampPrefab, std::move(content)); // kStreetLampPrefab: a fixed rm::Guid
+
+rm::Result<rm::GameObject> lamp = rm::instantiatePrefab(prefabs, kStreetLampPrefab, types, scene);
+lamp->getTransform().position = {5.0f, 0.0f, -2.0f}; // an override
+```
+
+- A prefab's content is a scene with **exactly one root object** (it may be a folder); its environment is ignored. `PrefabLibrary::add` refuses anything else, and prefabs inside prefabs.
+- `instantiatePrefab(prefabs, id, types, scene, parent)` copies every object of the prefab with new GUIDs, in the same order, as the last child of `parent` (or as a root object). Each copy has a `PrefabInstanceComponent` with the prefab's GUID and the GUID of the object it copies. Instances are independent: changing one changes nothing else.
+- Prefab files (`.rmprefab`) have the header `{"format": "rm.prefab", "version": 1, ...}` and list the objects like a scene file, without an environment (`savePrefab`, `loadPrefab`, `serializePrefab`, `deserializePrefab`). Example: `Tests/Data/Serialization/rm.prefab/v1.json`.
+
+To save and load scenes with instances, pass the library: `saveScene(path, scene, types, &prefabs)` and `loadScene(path, types, scene, &prefabs)`. In the scene file each object of an instance has `"prefab": {"id": ..., "source": ...}` and only the properties that differ from the prefab's object; a component that is the same is left out entirely. Loading copies the prefab's object again and applies the stored differences. Example: `Tests/Data/Serialization/rm.scene/v3.json`.
+
+Not supported yet (interim prefabs, until Phase 6):
+
+- Adding or removing components on an instance. A component removed from an instance comes back when the scene is loaded; a file that adds a component to an instance does not load.
+- Changing the objects of an instance or of a prefab: an object destroyed in an instance is simply not saved, and objects added to a prefab later do not appear in existing instances. Property changes in the prefab do reach every instance.
+- Prefabs inside prefabs.
+
 ## Troubleshooting
 
 - **An object is not drawn**: check the log for "is not drawn: its mesh/material is not registered", check that it and all its parents are active, and that it has a `MeshRendererComponent`.
@@ -222,5 +252,7 @@ In the runtime, **F5** saves the current scene to `Scenes/Showcase.rmscene` next
 
 - **An assert says "Using an invalid GameObject"**: the object was destroyed, the scene was loaded (which replaces every object), or the handle was never set. Look the object up again by GUID.
 - **A scene file does not load**: the error names the file and the JSON location of the first problem; the scene is left as it was.
+- **"prefab ... is not loaded"**: the scene has prefab instances; add the prefab to a `PrefabLibrary` and pass it to `loadScene`.
+- **A warning says an object "is saved with all its properties"**: the scene was saved without the instance's prefab in the library; pass the library to `saveScene` so only the overrides are stored.
 - **The world position is wrong after `setParent(parent, false)`**: with `false` the local values are kept, so the object moves with its new parent. Use the default to keep it in place.
 - **Scale looks skewed after reparenting**: an object under a parent that is scaled differently along different axes and also rotated cannot be represented exactly; the shear is dropped.

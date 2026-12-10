@@ -39,11 +39,11 @@ alwaysApply: false
 ## Hierarchy
 
 - `HierarchyComponent { Guid parent; std::vector<Guid> children; }` defines real transform parenting and child order; only `Scene`/`GameObject` modify it. World transforms are derived from local transforms: `Scene::updateWorldTransforms()` recomputes every object's runtime-only `WorldTransformComponent` once per frame (no dirty tracking, because components are edited by reference); `GameObject::worldMatrix()` computes one on demand.
-- `IdComponent`, `MetadataComponent` and `HierarchyComponent` are scene-managed: every object has them and `addComponent`/`removeComponent` reject them at compile time. So is the `FolderComponent` tag.
+- `IdComponent`, `MetadataComponent` and `HierarchyComponent` are scene-managed: every object has them and `addComponent`/`removeComponent` reject them at compile time. So are the `FolderComponent` tag and `PrefabInstanceComponent`.
 - Folders are objects created with `Scene::createFolder()`, tagged with `FolderComponent`: no `TransformComponent` and no other components (`addComponent` asserts), so they never change any child's world transform. A folder sits at the root or inside another folder (`setParent` refuses anything else); any object can sit inside a folder. Check `GameObject::isFolder()` before `getTransform()` when walking unknown objects.
 
 ## Multiple scenes
 
 - Several `Scene` objects can be loaded and drawn together with `SceneRenderer::buildFrame(std::span<Scene* const>, ...)`. Scenes never refer to each other: `setParent` refuses other scenes, and the same GUID may exist in two scenes.
 - Reparenting preserves world transform by default.
-- Prefab instances store the prefab asset GUID plus property overrides; unmodified properties come from the prefab.
+- Prefab instances store the prefab asset GUID plus property overrides; unmodified properties come from the prefab. Interim implementation (until the Phase 6 asset database): `PrefabLibrary` (`Engine/Scene/PrefabLibrary.h`) holds loaded prefab content (a `Scene` with exactly one root, no nested instances) under a caller-chosen GUID; `instantiatePrefab` creates the copies and every copied object carries the scene-managed `PrefabInstanceComponent{prefab, source}`. Copy components between objects with `ComponentRegistry::copyComponents`, never by hand. Adding/removing components or objects on instances is not supported yet.

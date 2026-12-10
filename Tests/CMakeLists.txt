@@ -31,8 +31,10 @@ target_sources(rm_tests PRIVATE
     Unit/Renderer/SkyTests.cpp
     Unit/Renderer/UpscaleLayoutTests.cpp
     Unit/Scene/ComponentRegistryTests.cpp
+    Unit/Scene/PrefabTests.cpp
     Unit/Scene/SceneRendererTests.cpp
     Unit/Scene/SceneTests.cpp
+    Unit/Serialization/PrefabSerializerTests.cpp
     Unit/Serialization/SceneSerializerTests.cpp
     Renderer/RendererGpuTests.cpp
     Dependencies/ThirdPartyImplementations.cpp

@@ -109,7 +109,7 @@ TEST_CASE("Scene files are readable and deterministic", "[serialization]")
     fillScene(scene);
     const std::string text = rm::serializeScene(scene, registry);
     CHECK(text == rm::serializeScene(scene, registry));
-    CHECK(text.starts_with("{\n  \"format\": \"rm.scene\",\n  \"version\": 2,"));
+    CHECK(text.starts_with("{\n  \"format\": \"rm.scene\",\n  \"version\": 3,"));
     CHECK(text.find("\"folder\"") == std::string::npos);
     CHECK(text.find("\"type\": \"Spot\"") != std::string::npos);
     CHECK(text.find("0.1,") != std::string::npos);

@@ -27,8 +27,9 @@ namespace rm
 
 // Components managed by the scene itself: every object has them and they cannot be added or removed by hand.
 template <typename T>
-concept SceneManagedComponent = std::is_same_v<T, IdComponent> || std::is_same_v<T, MetadataComponent> ||
-                                std::is_same_v<T, HierarchyComponent> || std::is_same_v<T, FolderComponent>;
+concept SceneManagedComponent =
+    std::is_same_v<T, IdComponent> || std::is_same_v<T, MetadataComponent> || std::is_same_v<T, HierarchyComponent> ||
+    std::is_same_v<T, FolderComponent> || std::is_same_v<T, PrefabInstanceComponent>;
 
 // A copyable handle (scene + entity) that owns nothing. It becomes invalid when the object is destroyed; store
 // GUIDs, not GameObjects, across frames.

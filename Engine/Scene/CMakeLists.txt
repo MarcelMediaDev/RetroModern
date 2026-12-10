@@ -14,6 +14,8 @@ target_sources(rm_engine PRIVATE
     Components.cpp
     GameObject.h
     GameObject.cpp
+    PrefabLibrary.h
+    PrefabLibrary.cpp
     RenderComponents.h
     Scene.h
     Scene.cpp

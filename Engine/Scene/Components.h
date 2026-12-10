@@ -58,6 +58,14 @@ struct FolderComponent
 {
 };
 
+// Marks an object created from a prefab (instantiatePrefab()): the prefab's GUID and the GUID of the object in the
+// prefab that this one copies. Scene files store only the properties that differ from that object. Scene-managed.
+struct PrefabInstanceComponent
+{
+    Guid prefab;
+    Guid source;
+};
+
 // Runtime only, never serialized: the world matrix as of the last Scene::updateWorldTransforms().
 struct WorldTransformComponent
 {
