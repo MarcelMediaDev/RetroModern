@@ -109,7 +109,8 @@ TEST_CASE("Scene files are readable and deterministic", "[serialization]")
     fillScene(scene);
     const std::string text = rm::serializeScene(scene, registry);
     CHECK(text == rm::serializeScene(scene, registry));
-    CHECK(text.starts_with("{\n  \"format\": \"rm.scene\",\n  \"version\": 1,"));
+    CHECK(text.starts_with("{\n  \"format\": \"rm.scene\",\n  \"version\": 2,"));
+    CHECK(text.find("\"folder\"") == std::string::npos);
     CHECK(text.find("\"type\": \"Spot\"") != std::string::npos);
     CHECK(text.find("0.1,") != std::string::npos);
     CHECK(text.find("\"sky\": null") != std::string::npos);
@@ -139,6 +140,55 @@ TEST_CASE("Version 1 scene files load", "[serialization]")
     CHECK(scene.environment().sky->haze == 2.5f);
     REQUIRE(scene.environment().fog.has_value());
     CHECK(scene.environment().fog->skyAmount == 0.75f);
+}
+
+TEST_CASE("Version 2 scene files with folders load", "[serialization]")
+{
+    const rm::ComponentRegistry registry = makeRegistry();
+    rm::Scene scene;
+    REQUIRE(rm::loadScene(fixture(2), registry, scene).has_value());
+
+    REQUIRE(scene.objectCount() == 4);
+    REQUIRE(scene.rootObjects().size() == 1);
+    rm::GameObject lighting = scene.findByGuid(scene.rootObjects()[0]);
+    CHECK(lighting.isFolder());
+    CHECK(lighting.name() == "Lighting");
+    CHECK_FALSE(lighting.hasComponent<rm::TransformComponent>());
+    REQUIRE(lighting.children().size() == 2);
+    const rm::GameObject night = lighting.children()[0];
+    CHECK(night.isFolder());
+    CHECK_FALSE(night.isActive());
+    REQUIRE(night.children().size() == 1);
+    CHECK(night.children()[0].getComponent<rm::LightComponent>().type == rm::LightType::Directional);
+    const rm::GameObject torch = lighting.children()[1];
+    CHECK_FALSE(torch.isFolder());
+    CHECK(glm::vec3(torch.worldMatrix()[3]) == glm::vec3(1.0f, 2.0f, 3.0f));
+}
+
+TEST_CASE("Folders are saved and loaded", "[serialization]")
+{
+    const rm::ComponentRegistry registry = makeRegistry();
+    rm::Scene original;
+    rm::GameObject folder = original.createFolder("Props");
+    rm::GameObject inner = original.createFolder("Inner");
+    REQUIRE(inner.setParent(folder));
+    inner.setActive(false);
+    rm::GameObject crate = original.createGameObject("Crate");
+    crate.getTransform().position = {4.0f, 0.0f, 0.0f};
+    REQUIRE(crate.setParent(inner));
+    const std::string text = rm::serializeScene(original, registry);
+    CHECK(text.find("\"folder\": true") != std::string::npos);
+
+    rm::Scene loaded;
+    REQUIRE(rm::deserializeScene(text, "memory", registry, loaded).has_value());
+    CHECK(rm::serializeScene(loaded, registry) == text);
+    const rm::GameObject loadedInner = loaded.findByGuid(inner.guid());
+    CHECK(loadedInner.isFolder());
+    CHECK_FALSE(loadedInner.isActive());
+    CHECK(loadedInner.parent().guid() == folder.guid());
+    const rm::GameObject loadedCrate = loaded.findByGuid(crate.guid());
+    CHECK_FALSE(loadedCrate.isFolder());
+    CHECK(loadedCrate.getTransform().position == glm::vec3(4.0f, 0.0f, 0.0f));
 }
 
 TEST_CASE("Unknown components are kept and unknown fields are reported", "[serialization]")
@@ -191,6 +241,17 @@ TEST_CASE("Broken scene files report where the problem is and leave the scene un
          "/data/objects/0/parent"},
         {R"({"format": "rm.scene", "version": 1, "data": {"environment": {"fog": {"start": 9, "end": 3}}, "objects": []}})",
          "/data/environment/fog"},
+        {R"({"format": "rm.scene", "version": 2, "data": {"objects": [{)" + object + R"(, "folder": 1}]}})",
+         "/data/objects/0/folder: must be true or false"},
+        {R"({"format": "rm.scene", "version": 2, "data": {"objects": [{)" + object +
+             R"(, "folder": true, "components": {"Transform": {}}}]}})",
+         "/data/objects/0/components/Transform: folders have no components other than Metadata"},
+        {R"({"format": "rm.scene", "version": 2, "data": {"objects": [{)" + object +
+             R"(, "folder": true, "components": {"Wobbler": {}}}]}})",
+         "/data/objects/0/components/Wobbler: folders have no components"},
+        {R"({"format": "rm.scene", "version": 2, "data": {"objects": [{)" + object +
+             R"(}, {"id": "0000000000000001000000000000000b", "parent": "0000000000000001000000000000000a", "folder": true}]}})",
+         "/data/objects/1/parent: a folder can only be inside another folder"},
     };
     for (const Case& testCase : cases)
     {

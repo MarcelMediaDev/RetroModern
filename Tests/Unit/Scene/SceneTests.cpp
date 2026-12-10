@@ -4,7 +4,7 @@
 //  Author:      Marcel Ratajewski
 //  Date:        2026-12-09
 //  File:        Tests/Unit/Scene/SceneTests.cpp
-//  Description: Tests of Scene and GameObject: creation, GUID lookup, components, hierarchy and world transforms.
+//  Description: Tests of Scene and GameObject: creation, GUID lookup, components, hierarchy, world transforms and folders.
 // =====================================================================================================================
 
 #include "Engine/Scene/GameObject.h"
@@ -203,4 +203,37 @@ TEST_CASE("An object is active in the hierarchy only if all parents are", "[scen
     parent.setActive(false);
     CHECK(child.isActive());
     CHECK_FALSE(child.isActiveInHierarchy());
+}
+
+TEST_CASE("Folders have no transform and only sit at the root or in other folders", "[scene]")
+{
+    rm::Scene scene;
+    rm::GameObject folder = scene.createFolder("Props");
+    CHECK(folder.isFolder());
+    CHECK(folder.name() == "Props");
+    CHECK_FALSE(folder.hasComponent<rm::TransformComponent>());
+    CHECK(folder.worldMatrix() == glm::mat4(1.0f));
+
+    rm::GameObject crate = scene.createGameObject("Crate");
+    CHECK_FALSE(crate.isFolder());
+    crate.getTransform().position = {1.0f, 2.0f, 3.0f};
+    REQUIRE(crate.setParent(folder));
+    CHECK(crate.getTransform().position == glm::vec3(1.0f, 2.0f, 3.0f));
+    CHECK(worldPosition(crate) == glm::vec3(1.0f, 2.0f, 3.0f));
+
+    rm::GameObject inner = scene.createFolder("Inner");
+    REQUIRE(inner.setParent(folder));
+    CHECK_FALSE(inner.setParent(crate));
+    CHECK(inner.parent() == folder);
+
+    rm::GameObject lamp = scene.createGameObject("Lamp");
+    REQUIRE(lamp.setParent(inner));
+    REQUIRE(folder.children().size() == 2);
+    CHECK(scene.rootObjects().size() == 1);
+
+    scene.updateWorldTransforms();
+    CHECK(crate.getComponent<rm::WorldTransformComponent>().matrix[3] == glm::vec4(1.0f, 2.0f, 3.0f, 1.0f));
+
+    folder.destroy();
+    CHECK(scene.objectCount() == 0);
 }

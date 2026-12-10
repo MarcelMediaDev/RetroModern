@@ -24,7 +24,8 @@ class Scene;
 
 inline constexpr std::string_view kSceneFormat = "rm.scene";
 // Increment when the shape or meaning of scene files changes, and add a migration from the previous version.
-inline constexpr uint32_t kSceneFormatVersion = 1;
+// Version 2 added folders.
+inline constexpr uint32_t kSceneFormatVersion = 2;
 
 // The scene as rm.scene JSON text: the environment and every object in hierarchy order, with its registered
 // components (serialized properties only) and any unknown components it was loaded with. The same scene always gives

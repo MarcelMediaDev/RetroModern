@@ -27,8 +27,8 @@ namespace rm
 
 // Components managed by the scene itself: every object has them and they cannot be added or removed by hand.
 template <typename T>
-concept SceneManagedComponent =
-    std::is_same_v<T, IdComponent> || std::is_same_v<T, MetadataComponent> || std::is_same_v<T, HierarchyComponent>;
+concept SceneManagedComponent = std::is_same_v<T, IdComponent> || std::is_same_v<T, MetadataComponent> ||
+                                std::is_same_v<T, HierarchyComponent> || std::is_same_v<T, FolderComponent>;
 
 // A copyable handle (scene + entity) that owns nothing. It becomes invalid when the object is destroyed; store
 // GUIDs, not GameObjects, across frames.
@@ -54,11 +54,14 @@ public:
     void setActive(bool active) { getComponent<MetadataComponent>().active = active; }
     // True when this object and all its parents are active.
     [[nodiscard]] bool isActiveInHierarchy() const;
+    // Folders (Scene::createFolder()) have no transform and no components of their own.
+    [[nodiscard]] bool isFolder() const { return hasComponent<FolderComponent>(); }
 
     template <typename T, typename... Args>
         requires(!SceneManagedComponent<T>)
     T& addComponent(Args&&... args)
     {
+        RM_ASSERT(!isFolder(), "Folders cannot have components");
         RM_ASSERT(!hasComponent<T>(), "The object already has this component");
         return registry().template emplace_or_replace<T>(m_entity, std::forward<Args>(args)...);
     }
@@ -112,7 +115,8 @@ public:
     // Moves the object under `newParent` (an invalid GameObject makes it a root), as its last child. With
     // keepWorldTransform the local transform is recalculated so the object stays where it is in the world (shear
     // from non-uniformly scaled parents cannot be kept). Returns false, changing nothing, if the new parent is in
-    // another scene, is the object itself or one of its descendants.
+    // another scene, is the object itself or one of its descendants, or when this is a folder and the new parent is
+    // not.
     bool setParent(GameObject newParent, bool keepWorldTransform = true);
 
     // Calculated from the local transforms now, unlike WorldTransformComponent.

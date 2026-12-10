@@ -37,7 +37,14 @@ using Json = nlohmann::ordered_json;
 // kSceneMigrations[n] upgrades the "data" of version n + 1 to version n + 2. Never change a migration once it has
 // been released; add a new one and a fixture file for it instead.
 using Migration = void (*)(Json& data);
-constexpr std::array<Migration, kSceneFormatVersion - 1> kSceneMigrations{};
+
+// Version 2 added the optional "folder" flag on objects; without it an object is not a folder, so version 1 data
+// is already valid version 2 data.
+void migrateVersion1To2(Json& /*data*/)
+{
+}
+
+constexpr std::array<Migration, kSceneFormatVersion - 1> kSceneMigrations{&migrateVersion1To2};
 
 // ---------------------------------------------------------------------------------------------------------------------
 // Writing
@@ -122,6 +129,10 @@ Json objectToJson(const GameObject& object, const ComponentRegistry& registry)
     result["id"] = object.guid().toString();
     const GameObject parent = object.parent();
     result["parent"] = parent.isValid() ? Json(parent.guid().toString()) : Json();
+    if (object.isFolder())
+    {
+        result["folder"] = true;
+    }
     Json components = Json::object();
     for (const ComponentInfo* component : registry.components())
     {
@@ -291,7 +302,21 @@ private:
             }
         }
 
-        Result<GameObject> object = scene.createGameObjectWithId(*id, "");
+        bool folder = false;
+        if (const auto folderFlag = entry.find("folder"); folderFlag != entry.end())
+        {
+            if (!folderFlag->is_boolean())
+            {
+                return fail(pointer + "/folder", "must be true or false");
+            }
+            folder = folderFlag->get<bool>();
+        }
+        if (folder && parent.isValid() && !parent.isFolder())
+        {
+            return fail(pointer + "/parent", "a folder can only be inside another folder");
+        }
+
+        Result<GameObject> object = folder ? scene.createFolderWithId(*id, "") : scene.createGameObjectWithId(*id, "");
         if (!object)
         {
             return fail(pointer + "/id", object.error().message);
@@ -310,10 +335,15 @@ private:
         {
             return fail(pointer + "/components", "must be an object");
         }
+        const ComponentInfo* metadata = m_registry.findComponent<MetadataComponent>();
         for (const auto& [name, value] : components->items())
         {
             const std::string componentPointer = pointer + "/components/" + name;
             const ComponentInfo* component = m_registry.findComponent(name);
+            if (folder && component != metadata)
+            {
+                return fail(componentPointer, "folders have no components other than Metadata");
+            }
             if (component == nullptr)
             {
                 warn(componentPointer, "unknown component, kept unchanged for saving");

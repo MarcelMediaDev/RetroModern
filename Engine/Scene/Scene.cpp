@@ -4,7 +4,7 @@
 //  Author:      Marcel Ratajewski
 //  Date:        2026-12-09
 //  File:        Engine/Scene/Scene.cpp
-//  Description: Object creation and destruction, GUID lookup and the world transform update.
+//  Description: Object and folder creation and destruction, GUID lookup and the world transform update.
 // =====================================================================================================================
 
 #include "Engine/Scene/Scene.h"
@@ -19,15 +19,35 @@ namespace rm
 
 GameObject Scene::createGameObject(std::string_view name)
 {
+    return *createObject(unusedGuid(), name, false);
+}
+
+Result<GameObject> Scene::createGameObjectWithId(const Guid& id, std::string_view name)
+{
+    return createObject(id, name, false);
+}
+
+GameObject Scene::createFolder(std::string_view name)
+{
+    return *createObject(unusedGuid(), name, true);
+}
+
+Result<GameObject> Scene::createFolderWithId(const Guid& id, std::string_view name)
+{
+    return createObject(id, name, true);
+}
+
+Guid Scene::unusedGuid() const
+{
     Guid id = Guid::generate();
     while (m_entities.contains(id))
     {
         id = Guid::generate();
     }
-    return *createGameObjectWithId(id, name);
+    return id;
 }
 
-Result<GameObject> Scene::createGameObjectWithId(const Guid& id, std::string_view name)
+Result<GameObject> Scene::createObject(const Guid& id, std::string_view name, bool folder)
 {
     if (!id.isValid())
     {
@@ -42,7 +62,14 @@ Result<GameObject> Scene::createGameObjectWithId(const Guid& id, std::string_vie
     m_registry.emplace<IdComponent>(entity, id);
     m_registry.emplace<MetadataComponent>(entity, std::string(name), true);
     m_registry.emplace<HierarchyComponent>(entity);
-    m_registry.emplace<TransformComponent>(entity);
+    if (folder)
+    {
+        m_registry.emplace<FolderComponent>(entity);
+    }
+    else
+    {
+        m_registry.emplace<TransformComponent>(entity);
+    }
     m_registry.emplace<WorldTransformComponent>(entity);
     m_entities.emplace(id, entity);
     m_roots.push_back(id);

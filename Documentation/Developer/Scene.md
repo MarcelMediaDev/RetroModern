@@ -1,6 +1,6 @@
 # Scenes and GameObjects
 
-This page explains the scene system as it exists after the fourth slice of Phase 4: scenes, objects, components, the hierarchy, world transforms, drawing a scene, component metadata and scene files. Folders, multiple scenes and prefabs follow in slices 5 and 6. See `ROADMAP.md`.
+This page explains the scene system as it exists after the fifth slice of Phase 4: scenes, objects, components, the hierarchy, folders, world transforms, drawing one or several scenes, component metadata and scene files. Prefabs follow in slice 6. See `ROADMAP.md`.
 
 ## Overview
 
@@ -27,11 +27,11 @@ child.setParent(parent);
 |---|---|
 | `IdComponent` | The object's GUID, a 128-bit identifier that never changes and is unique in the scene. |
 | `MetadataComponent` | `name` and `active`. Inactive objects, and everything below them, are skipped by scene systems. `isActiveInHierarchy()` tells whether the object and all its parents are active. |
-| `TransformComponent` | `position`, `rotation` (a quaternion) and `scale`, relative to the parent. |
+| `TransformComponent` | `position`, `rotation` (a quaternion) and `scale`, relative to the parent. Folders do not have one. |
 | `HierarchyComponent` | The parent's GUID and the ordered list of children. The scene manages it; change it with `setParent()`. |
 | `WorldTransformComponent` | Runtime only: the world matrix as of the last `Scene::updateWorldTransforms()`. |
 
-`IdComponent`, `MetadataComponent` and `HierarchyComponent` cannot be added or removed by hand.
+`IdComponent`, `MetadataComponent`, `HierarchyComponent` and the `FolderComponent` tag of folders cannot be added or removed by hand.
 
 ## Components
 
@@ -65,6 +65,20 @@ Objects can have a parent. A child moves, turns and scales with its parent.
 - `setParent` refuses (returns `false` and changes nothing) when the new parent is in another scene, is the object itself, or is one of its own children.
 - `parent()` and `children()` return the neighbours in order; `scene.rootObjects()` lists the root objects in order.
 - `destroy()` removes the object and everything below it.
+
+## Folders
+
+A **folder** groups objects, for example all the lights of a level, without moving them. Create one with `scene.createFolder("Lights")` (or `createFolderWithId(id, name)` when loading); `isFolder()` tells folders from other objects.
+
+```cpp
+rm::GameObject lights = scene.createFolder("Lights");
+rm::GameObject lamp = scene.createGameObject("Lamp");
+lamp.setParent(lights);
+```
+
+- A folder has a GUID, a name, an active flag and children, but **no transform and no other components**: `getTransform()` and `addComponent()` assert on a folder. Objects inside a folder are placed exactly as if they were root objects.
+- A folder sits at the root or inside another folder. `setParent` refuses to move a folder under an object that is not a folder; any object can be moved into a folder.
+- Switching a folder off hides everything in it, and destroying it destroys its contents, like any other parent.
 
 ## World transforms
 
@@ -109,6 +123,20 @@ CHECK(sceneRenderer.buildFrame(scene, resources, frame));
 
 The draw and light lists stay inside the `SceneRenderer` until its next `buildFrame`, so keep it alive while the frame is rendered.
 
+### Several scenes
+
+Several scenes can be shown together, for example a level and a separately saved set of props or lighting. Each is its own `Scene` (loaded with `loadScene`); pass them all to `buildFrame`:
+
+```cpp
+rm::Scene* const scenes[] = {&level, &props};
+sceneRenderer.buildFrame(scenes, resources, frame);
+```
+
+- The draws and lights of every scene are combined, in the order of the list.
+- The camera is the first active primary camera, looking through the scenes in order.
+- The sky and fog come from the **first** scene only; the environments of the others are ignored.
+- Scenes never refer to each other: an object cannot be parented to an object in another scene, and the same GUID may be used in two scenes.
+
 The editor and runtime currently show `ShowcaseScene` (`Engine/Application/ShowcaseScene.h`), a sample scene built this way and animated through `GameObject`s each frame. In the runtime, **Space** switches the scene's sky off and on and **F** its fog.
 
 ## Component metadata
@@ -148,7 +176,7 @@ intensity.set(light.get(object), rm::PropertyValue(4.5f));
 
 ## Saving and loading scenes
 
-Scenes are saved as `.rmscene` files (`Engine/Serialization/SceneSerializer.h`): JSON with the header `{"format": "rm.scene", "version": 1, "data": ...}`. The serializer reads the component registry, so every registered component and every property marked as saved is written without extra code.
+Scenes are saved as `.rmscene` files (`Engine/Serialization/SceneSerializer.h`): JSON with the header `{"format": "rm.scene", "version": 2, "data": ...}`. Version 1 files (from before folders existed) still load. The serializer reads the component registry, so every registered component and every property marked as saved is written without extra code.
 
 ```cpp
 #include "Engine/Serialization/SceneSerializer.h"
@@ -168,10 +196,10 @@ if (rm::Result<void> loaded = rm::loadScene("Scenes/Level.rmscene", types, scene
 
 `serializeScene(scene, types)` and `deserializeScene(text, sourceName, types, scene)` do the same with a string.
 
-What is in the file (see `Tests/Data/Serialization/rm.scene/v1.json` for a complete example):
+What is in the file (see `Tests/Data/Serialization/rm.scene/v2.json` for a complete example with folders):
 
 - `data.environment`: `sky` and `fog` with all their settings, or `null` when switched off.
-- `data.objects`: every object in hierarchy order (parents before children, children in order), each with its `id`, its `parent` GUID (or `null` for root objects) and `components`, keyed by registered name, with one field per saved property. Vectors are `[x, y, z]`, rotations `[x, y, z, w]`, enums their names (`"Spot"`) and GUIDs 32 hex digits.
+- `data.objects`: every object in hierarchy order (parents before children, children in order), each with its `id`, its `parent` GUID (or `null` for root objects), `"folder": true` for folders (which only have `Metadata`) and `components`, keyed by registered name, with one field per saved property. Vectors are `[x, y, z]`, rotations `[x, y, z, w]`, enums their names (`"Spot"`) and GUIDs 32 hex digits.
 - Not saved: `WorldTransformComponent` (recalculated), components that are not registered, and renderer handles.
 
 The output is the same for the same scene every time, with floats written as the shortest text that reads back to the same value, so scene files diff cleanly in version control.

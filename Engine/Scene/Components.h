@@ -52,6 +52,12 @@ struct HierarchyComponent
     std::vector<Guid> children;
 };
 
+// Marks a folder: an object that only groups other objects. Folders have no transform and no other components, and
+// sit at the root or inside other folders. Created with Scene::createFolder(); cannot be added or removed.
+struct FolderComponent
+{
+};
+
 // Runtime only, never serialized: the world matrix as of the last Scene::updateWorldTransforms().
 struct WorldTransformComponent
 {

@@ -34,7 +34,7 @@ alwaysApply: false
 
 ## Implementation (as it is)
 
-- Implemented formats: `rm.scene` v1 only (`Engine/Serialization/SceneSerializer.h`: `serializeScene`, `deserializeScene`, `saveScene`, `loadScene`). The others are planned.
+- Implemented formats: `rm.scene` v2 only (v1 files load through a no-op migration; v2 added the optional `"folder": true` object flag) (`Engine/Serialization/SceneSerializer.h`: `serializeScene`, `deserializeScene`, `saveScene`, `loadScene`). The others are planned.
 - Serializers are driven by `ComponentRegistry` metadata: a component is saved under its registered name with every property whose `serialized` flag is set. Do not hand-write per-component JSON; register the component and its properties instead.
 - nlohmann/json (`nlohmann::ordered_json`) is linked privately into `rm_engine` and included only in `Engine/Serialization/*.cpp`, never in headers.
 - Floats are written as the shortest text that round-trips (`std::to_chars`); output is `dump(2)` plus a trailing newline.

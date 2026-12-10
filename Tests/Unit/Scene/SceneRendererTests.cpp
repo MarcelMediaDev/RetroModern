@@ -5,7 +5,7 @@
 //  Date:        2026-12-09
 //  File:        Tests/Unit/Scene/SceneRendererTests.cpp
 //  Description: Tests of the resource registry and of building a frame from a scene: draws, inactive objects,
-//               missing resources, lights, the primary camera and the environment.
+//               missing resources, lights, the primary camera, the environment, folders and several scenes.
 // =====================================================================================================================
 
 #include "Engine/Assets/ResourceRegistry.h"
@@ -166,4 +166,63 @@ TEST_CASE("The frame takes the sky and fog from the scene environment", "[scene]
     CHECK_FALSE(frame.sky.has_value());
     REQUIRE(frame.settings.fog.has_value());
     CHECK(frame.settings.fog->start == 2.0f);
+}
+
+TEST_CASE("Objects in folders are drawn, and an inactive folder hides its contents", "[scene]")
+{
+    const rm::ResourceRegistry resources = makeResources();
+    rm::Scene scene;
+    rm::GameObject shown = scene.createFolder("Shown");
+    REQUIRE(addMeshObject(scene, {1.0f, 0.0f, 0.0f}).setParent(shown));
+    rm::GameObject hidden = scene.createFolder("Hidden");
+    REQUIRE(addMeshObject(scene, {2.0f, 0.0f, 0.0f}).setParent(hidden));
+    hidden.setActive(false);
+
+    rm::SceneRenderer sceneRenderer;
+    rm::FrameView frame;
+    sceneRenderer.buildFrame(scene, resources, frame);
+    REQUIRE(frame.draws.size() == 1);
+    CHECK(near(glm::vec3(frame.draws[0].transform[3]), {1.0f, 0.0f, 0.0f}));
+}
+
+TEST_CASE("Several scenes are drawn together", "[scene]")
+{
+    const rm::test::LogCapture capture;
+    const rm::ResourceRegistry resources = makeResources();
+    rm::Scene level;
+    level.environment().fog = rm::FogSettings{.start = 3.0f};
+    addMeshObject(level, {1.0f, 0.0f, 0.0f});
+    rm::GameObject levelCamera = level.createGameObject("Level Camera");
+    levelCamera.addComponent<rm::CameraComponent>(rm::CameraComponent{.primary = false});
+
+    rm::Scene overlay;
+    overlay.environment().sky.reset();
+    addMeshObject(overlay, {2.0f, 0.0f, 0.0f});
+    rm::GameObject overlayCamera = overlay.createGameObject("Overlay Camera");
+    overlayCamera.getTransform().position = {0.0f, 5.0f, 0.0f};
+    overlayCamera.addComponent<rm::CameraComponent>();
+    overlay.createGameObject("Light").addComponent<rm::LightComponent>();
+
+    // The same GUID in two scenes is allowed: scenes never refer to each other.
+    rm::Scene broken;
+    REQUIRE(broken.createGameObjectWithId(level.rootObjects()[0], "Broken").has_value());
+    broken.findByGuid(level.rootObjects()[0])
+        .addComponent<rm::MeshRendererComponent>(rm::MeshRendererComponent{.mesh = rm::Guid(77, 77)});
+
+    rm::SceneRenderer sceneRenderer;
+    rm::FrameView frame;
+    rm::Scene* const scenes[] = {&level, &overlay, &broken};
+    CHECK(sceneRenderer.buildFrame(scenes, resources, frame));
+    REQUIRE(frame.draws.size() == 2);
+    CHECK(near(glm::vec3(frame.draws[0].transform[3]), {1.0f, 0.0f, 0.0f}));
+    CHECK(near(glm::vec3(frame.draws[1].transform[3]), {2.0f, 0.0f, 0.0f}));
+    CHECK(frame.lights.size() == 1);
+    CHECK(near(frame.camera.position, {0.0f, 5.0f, 0.0f}));
+    CHECK(frame.sky.has_value());
+    REQUIRE(frame.settings.fog.has_value());
+    CHECK(frame.settings.fog->start == 3.0f);
+    CHECK(capture.countAtLeast(rm::LogLevel::Warn) == 1);
+
+    sceneRenderer.buildFrame(level, resources, frame);
+    CHECK(frame.draws.size() == 1);
 }

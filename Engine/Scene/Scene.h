@@ -42,6 +42,9 @@ public:
     GameObject createGameObject(std::string_view name = "GameObject");
     // Same with a given GUID (used when loading). Fails if the GUID is nil or already used in this scene.
     [[nodiscard]] Result<GameObject> createGameObjectWithId(const Guid& id, std::string_view name);
+    // Creates a root folder: no transform, no components, only children.
+    GameObject createFolder(std::string_view name = "Folder");
+    [[nodiscard]] Result<GameObject> createFolderWithId(const Guid& id, std::string_view name);
 
     // Destroys every object (all GameObjects become invalid) and resets the environment.
     void clear();
@@ -66,6 +69,8 @@ public:
 private:
     friend class GameObject;
 
+    [[nodiscard]] Guid unusedGuid() const;
+    [[nodiscard]] Result<GameObject> createObject(const Guid& id, std::string_view name, bool folder);
     [[nodiscard]] entt::entity entityOf(const Guid& id) const;
     void destroyObject(entt::entity entity);
     void detach(entt::entity entity);

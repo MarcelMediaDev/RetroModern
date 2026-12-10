@@ -46,10 +46,34 @@ glm::quat worldRotation(const glm::mat4& world)
 
 bool SceneRenderer::buildFrame(Scene& scene, const ResourceRegistry& resources, FrameView& frame)
 {
-    scene.updateWorldTransforms();
+    Scene* const scenes[] = {&scene};
+    return buildFrame(scenes, resources, frame);
+}
+
+bool SceneRenderer::buildFrame(std::span<Scene* const> scenes, const ResourceRegistry& resources, FrameView& frame)
+{
+    RM_ASSERT(!scenes.empty(), "buildFrame needs at least one scene");
     m_draws.clear();
     m_lights.clear();
     bool foundCamera = false;
+    for (Scene* scene : scenes)
+    {
+        collect(*scene, resources, frame, foundCamera);
+    }
+    frame.draws = m_draws;
+    frame.lights = m_lights;
+    if (!scenes.empty())
+    {
+        frame.sky = scenes.front()->environment().sky;
+        frame.settings.fog = scenes.front()->environment().fog;
+    }
+    return foundCamera;
+}
+
+void SceneRenderer::collect(Scene& scene, const ResourceRegistry& resources, FrameView& frame, bool& foundCamera)
+{
+    scene.updateWorldTransforms();
+    std::unordered_set<Guid>& reportedMissing = m_reportedMissing[&scene];
     const entt::registry& registry = scene.registry();
 
     // Depth-first in hierarchy order, skipping inactive objects and everything below them.
@@ -76,7 +100,7 @@ bool SceneRenderer::buildFrame(Scene& scene, const ResourceRegistry& resources, 
             {
                 m_draws.push_back(DrawItem{mesh, material, world});
             }
-            else if (m_reportedMissing.insert(id).second)
+            else if (reportedMissing.insert(id).second)
             {
                 RM_LOG_WARN("Scene", "Object '{}' is not drawn: its {} is not registered",
                             registry.get<MetadataComponent>(entity).name, mesh.isValid() ? "material" : "mesh");
@@ -104,12 +128,6 @@ bool SceneRenderer::buildFrame(Scene& scene, const ResourceRegistry& resources, 
                                   .farPlane = camera->farPlane};
         }
     }
-
-    frame.draws = m_draws;
-    frame.lights = m_lights;
-    frame.sky = scene.environment().sky;
-    frame.settings.fog = scene.environment().fog;
-    return foundCamera;
 }
 
 } // namespace rm

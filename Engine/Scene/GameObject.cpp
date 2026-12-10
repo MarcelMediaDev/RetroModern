@@ -75,7 +75,7 @@ bool GameObject::setParent(GameObject newParent, bool keepWorldTransform)
     RM_ASSERT(isValid(), "Using an invalid GameObject");
     if (newParent.isValid())
     {
-        if (newParent.m_scene != m_scene)
+        if (newParent.m_scene != m_scene || (isFolder() && !newParent.isFolder()))
         {
             return false;
         }

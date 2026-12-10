@@ -1,0 +1,62 @@
+{
+  "format": "rm.scene",
+  "version": 2,
+  "data": {
+    "environment": {
+      "sky": null,
+      "fog": null
+    },
+    "objects": [
+      {
+        "id": "0000000000000002000000000000000a",
+        "parent": null,
+        "folder": true,
+        "components": {
+          "Metadata": { "name": "Lighting", "active": true }
+        }
+      },
+      {
+        "id": "0000000000000002000000000000000b",
+        "parent": "0000000000000002000000000000000a",
+        "folder": true,
+        "components": {
+          "Metadata": { "name": "Night", "active": false }
+        }
+      },
+      {
+        "id": "0000000000000002000000000000000c",
+        "parent": "0000000000000002000000000000000b",
+        "components": {
+          "Metadata": { "name": "Moon", "active": true },
+          "Transform": { "position": [0.0, 10.0, 0.0], "rotation": [-0.70710677, 0.0, 0.0, 0.70710677], "scale": [1.0, 1.0, 1.0] },
+          "Light": {
+            "type": "Directional",
+            "color": [0.6, 0.7, 1.0],
+            "intensity": 0.5,
+            "range": 10.0,
+            "innerConeAngle": 0.35,
+            "outerConeAngle": 0.5,
+            "castsShadows": false
+          }
+        }
+      },
+      {
+        "id": "0000000000000002000000000000000d",
+        "parent": "0000000000000002000000000000000a",
+        "components": {
+          "Metadata": { "name": "Torch", "active": true },
+          "Transform": { "position": [1.0, 2.0, 3.0], "rotation": [0.0, 0.0, 0.0, 1.0], "scale": [1.0, 1.0, 1.0] },
+          "Light": {
+            "type": "Point",
+            "color": [1.0, 0.6, 0.3],
+            "intensity": 4.0,
+            "range": 6.0,
+            "innerConeAngle": 0.35,
+            "outerConeAngle": 0.5,
+            "castsShadows": false
+          }
+        }
+      }
+    ]
+  }
+}
