@@ -43,12 +43,13 @@ Result<void> registerBuiltinResources(Renderer& renderer, ResourceRegistry& reso
 {
     for (const BuiltinMesh& builtinMesh : kBuiltinMeshes)
     {
-        const Result<MeshHandle> mesh = renderer.createMesh(builtinMesh.create());
+        const MeshData data = builtinMesh.create();
+        const Result<MeshHandle> mesh = renderer.createMesh(data);
         if (!mesh)
         {
             return std::unexpected(mesh.error());
         }
-        if (Result<void> added = resources.addMesh(builtinMesh.id, *mesh); !added)
+        if (Result<void> added = resources.addMesh(builtinMesh.id, *mesh, data); !added)
         {
             return added;
         }

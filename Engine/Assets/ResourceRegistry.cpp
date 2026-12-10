@@ -4,10 +4,12 @@
 //  Author:      Marcel Ratajewski
 //  Date:        2026-12-09
 //  File:        Engine/Assets/ResourceRegistry.cpp
-//  Description: GUID to renderer handle lookup for meshes and materials.
+//  Description: GUID to renderer handle lookup for meshes and materials, and the CPU copies of mesh triangles.
 // =====================================================================================================================
 
 #include "Engine/Assets/ResourceRegistry.h"
+
+#include <glm/common.hpp>
 
 #include <string_view>
 
@@ -17,52 +19,83 @@ namespace rm
 namespace
 {
 
-template <typename Handle>
-Result<void> addResource(std::unordered_map<Guid, Handle>& resources, const Guid& id, Handle handle,
-                         std::string_view kind)
+Result<void> checkRegistration(bool alreadyRegistered, const Guid& id, bool validHandle, std::string_view kind)
 {
     if (!id.isValid())
     {
         return makeError(ErrorCode::InvalidArgument, "A {} cannot be registered under the nil GUID", kind);
     }
-    if (!handle.isValid())
+    if (!validHandle)
     {
         return makeError(ErrorCode::InvalidArgument, "Invalid {} handle for GUID {}", kind, id.toString());
     }
-    if (!resources.emplace(id, handle).second)
+    if (alreadyRegistered)
     {
         return makeError(ErrorCode::InvalidArgument, "A {} is already registered under GUID {}", kind, id.toString());
     }
     return {};
 }
 
-template <typename Handle>
-Handle findResource(const std::unordered_map<Guid, Handle>& resources, const Guid& id)
+MeshGeometry geometryOf(const MeshData& data)
 {
-    const auto found = resources.find(id);
-    return found == resources.end() ? Handle{} : found->second;
+    MeshGeometry geometry;
+    geometry.positions.reserve(data.vertices.size());
+    for (const Vertex& vertex : data.vertices)
+    {
+        geometry.positions.push_back(vertex.position);
+    }
+    geometry.indices = data.indices;
+    if (!geometry.positions.empty())
+    {
+        geometry.boundsMin = geometry.positions.front();
+        geometry.boundsMax = geometry.positions.front();
+        for (const glm::vec3& position : geometry.positions)
+        {
+            geometry.boundsMin = glm::min(geometry.boundsMin, position);
+            geometry.boundsMax = glm::max(geometry.boundsMax, position);
+        }
+    }
+    return geometry;
 }
 
 } // namespace
 
-Result<void> ResourceRegistry::addMesh(const Guid& id, MeshHandle mesh)
+Result<void> ResourceRegistry::addMesh(const Guid& id, MeshHandle mesh, const MeshData& data)
 {
-    return addResource(m_meshes, id, mesh, "mesh");
+    if (Result<void> valid = checkRegistration(m_meshes.contains(id), id, mesh.isValid(), "mesh"); !valid)
+    {
+        return valid;
+    }
+    m_meshes.emplace(id, MeshEntry{.handle = mesh, .geometry = geometryOf(data)});
+    return {};
 }
 
 Result<void> ResourceRegistry::addMaterial(const Guid& id, MaterialHandle material)
 {
-    return addResource(m_materials, id, material, "material");
+    if (Result<void> valid = checkRegistration(m_materials.contains(id), id, material.isValid(), "material"); !valid)
+    {
+        return valid;
+    }
+    m_materials.emplace(id, material);
+    return {};
 }
 
 MeshHandle ResourceRegistry::findMesh(const Guid& id) const
 {
-    return findResource(m_meshes, id);
+    const auto found = m_meshes.find(id);
+    return found == m_meshes.end() ? MeshHandle{} : found->second.handle;
 }
 
 MaterialHandle ResourceRegistry::findMaterial(const Guid& id) const
 {
-    return findResource(m_materials, id);
+    const auto found = m_materials.find(id);
+    return found == m_materials.end() ? MaterialHandle{} : found->second;
+}
+
+const MeshGeometry* ResourceRegistry::findMeshGeometry(const Guid& id) const
+{
+    const auto found = m_meshes.find(id);
+    return found == m_meshes.end() ? nullptr : &found->second.geometry;
 }
 
 } // namespace rm

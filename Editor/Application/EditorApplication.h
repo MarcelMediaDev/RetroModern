@@ -10,14 +10,13 @@
 
 #pragma once
 
+#include "Editor/Application/EditorContext.h"
 #include "Editor/Panels/PanelRegistry.h"
 #include "Editor/Panels/ViewportPanel.h"
 #include "Editor/UI/Dockspace.h"
 #include "Editor/UI/ImGuiLayer.h"
 #include "Engine/Application/Application.h"
 #include "Engine/Application/ShowcaseScene.h"
-#include "Engine/Assets/ResourceRegistry.h"
-#include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneRenderer.h"
 
 namespace rm::editor
@@ -37,9 +36,9 @@ protected:
 
 private:
     void drawMainMenu();
+    void drawCreateMenuItems();
 
-    ResourceRegistry m_resources;
-    Scene m_scene;
+    EditorContext m_context;
     SceneRenderer m_sceneRenderer;
     ShowcaseScene m_showcase;
     ImGuiLayer m_ui;

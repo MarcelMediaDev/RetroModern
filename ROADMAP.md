@@ -2,7 +2,7 @@
 
 Checkboxes are ticked only for functionality that is implemented, built and verified.
 
-**Current milestone: Phase 5 — Editor foundation** (Phases 0, 1, 2, 3 and 4 complete; Phase 5 slices 1–2 done; next: slice 3, hierarchy and selection).
+**Current milestone: Phase 5 — Editor foundation** (Phases 0, 1, 2, 3 and 4 complete; Phase 5 slices 1–3 done; next: slice 4, undo/redo and inspector).
 
 ## First functional milestone: The Sandbox
 
@@ -131,9 +131,9 @@ Built in eight slices, one per task: (1) ImGui integration, theme, dockspace, de
 
 - [x] ImGui integration, custom theme, docking, default layout  *(sandbox)*
 - [ ] Panel registry, workspaces with saved layouts
-- [ ] Scene viewport, fly/orbit camera, selection (viewport + hierarchy)  *(sandbox)*
+- [x] Scene viewport, fly/orbit camera, selection (viewport + hierarchy)  *(sandbox)*
 - [ ] Gizmos (move/rotate/scale, world/local, snapping)  *(sandbox)*
-- [ ] Hierarchy panel  *(sandbox: basic)*
+- [x] Hierarchy panel  *(sandbox: basic)*
 - [ ] Inspector generated from metadata  *(sandbox: basic)*
 - [ ] Command system with undo/redo  *(sandbox)*
 - [ ] Console and diagnostics panels
@@ -143,6 +143,8 @@ Built in eight slices, one per task: (1) ImGui integration, theme, dockspace, de
 Slice 1 notes: `Editor/UI` adds `ImGuiLayer` (ImGui context, vcpkg-built SDL3 and OpenGL3 backends), `EditorTheme` tokens with `applyTheme` (dark, teal accent, Segoe UI 17 px with fallback to the built-in font), and `Dockspace` (dock area over the window with a see-through centre, default layout of Hierarchy, Inspector, Console and Viewport built when no layout is saved, **View → Reset Layout**). The layout is saved to `Settings/EditorLayout.ini` beside the executable. Engine hooks: `Platform::setEventHook`, `Window::nativeWindow`/`nativeGLContext` and `Application::onRenderOverlay`. Checked in the running editor: the themed main menu draws over the scene, the layout file is written, no warnings. Not verified: docking itself (there are no panels to dock until slice 2), menu clicks (input cannot be sent to the window from the tools). The ImGui item stays open until the viewport panel shows the layout working. Not included: high-DPI scaling, per-user layout files. 156/156 tests pass in Debug and Release (no editor unit tests yet; the editor has no test target).
 
 Slice 2 notes: `FrameView::output` (`FrameOutput::Window` or `Texture`) sends the present pass into an offscreen RGBA8 texture of the frame size instead of the window, `Renderer::outputTexture()` returns its OpenGL name, and `render()` resets scissor, stencil, blending, colour/depth masks, polygon mode, winding, clip control and sRGB writes at the start of each frame (texture uploads also reset the unpack state). `Editor/Panels` adds `IEditorPanel` (id, display name, fills-window flag, `onImGui`, open state) and `PanelRegistry` (draws open panels, View-menu toggles); `ViewportPanel` draws the output texture and an input button over it, and reports its size for the next frame (0 while hidden, so nothing renders). `Editor/Viewport/EditorCamera` flies, orbits, pans and dollies around a pivot; its tests compile the editor source into `rm_tests` directly. A GPU test renders into the texture with stale scissor, blend and colour-mask state and checks the texture is fully drawn and the window untouched. Checked in the running editor: the viewport fills the dock area and shows the showcase through the editor camera; with docking now visible, the ImGui item is ticked. Not verified live: the camera controls (input cannot be sent to the window); they are covered by unit tests only. Not included: focusing on a selection (slice 3), pointer locking while flying, saving panel open state. 162/162 tests pass in Debug and Release.
+
+Slice 3 notes: `ResourceRegistry::addMesh` now takes the `MeshData` and keeps `MeshGeometry` (positions, indices, bounds) for picking (approved). `Editor/Viewport/Picking` maps viewport points into the image (respecting black bars of a fixed aspect ratio), builds camera rays, tests rays against triangles (both sides) inside each object's bounding box, and picks the nearest active drawn object; it also projects world points into the viewport and gives object bounds for framing. `EditorContext` (scene, resources, `Selection`, editor camera, render settings) is shared by the panels. `HierarchyPanel` shows the tree in scene order (inactive objects muted, folders in the accent colour, open state keyed by GUID); click selects, double-click or F frames the selection (`EditorCamera::focus`), clicking empty space clears it. The viewport selects on left click, clears on a miss and outlines the selection's mesh box. The **Create** menu (`Editor/Scene/ObjectFactory`) adds an empty object, folder, cube, sphere, cylinder, plane, point/spot/directional light or camera at the camera's pivot and selects it. Unit tests cover the image mapping, rays, triangle tests, nearest-hit picking through hierarchies and inactive or unregistered objects, projection, bounds, the factory and focusing. Checked in the running editor with a temporary startup pick (removed again): the sphere was picked, highlighted in the hierarchy and outlined in the viewport. Not verified live: mouse clicks, the Create menu and double-click framing (input cannot be sent to the window). Creating objects is not undoable yet (slice 4). Not included: multi-selection, picking lights, cameras and empty objects in the viewport (they have nothing to hit; select them in the hierarchy), revealing a viewport selection inside collapsed hierarchy nodes, drag and drop in the hierarchy. 173/173 tests pass in Debug and Release.
 
 ## Phase 6 — Asset pipeline
 

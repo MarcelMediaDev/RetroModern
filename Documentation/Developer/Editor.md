@@ -13,7 +13,12 @@ The editor is an `rm::Application` like the runtime (see [ApplicationAndInput.md
 | `Dockspace` | `Editor/UI/Dockspace.h` | The dock area that fills the window below the main menu, and the default layout. |
 | `IEditorPanel`, `PanelRegistry` | `Editor/Panels/` | One dockable window per panel; the registry draws the open ones and lists them in the View menu. |
 | `ViewportPanel` | `Editor/Panels/ViewportPanel.h` | Shows the rendered scene and steers the editor camera. |
-| `EditorCamera` | `Editor/Viewport/EditorCamera.h` | Fly, orbit, pan and dolly maths; no UI code, unit tested. |
+| `EditorCamera` | `Editor/Viewport/EditorCamera.h` | Fly, orbit, pan, dolly and focus maths; no UI code, unit tested. |
+| Picking | `Editor/Viewport/Picking.h` | Rays through the viewport image, ray–triangle tests, nearest object under the mouse, projection of world points. |
+| `HierarchyPanel` | `Editor/Panels/HierarchyPanel.h` | The scene's objects as a tree; selects and frames objects. |
+| `Selection` | `Editor/Scene/Selection.h` | The selected object's GUID. |
+| Object factory | `Editor/Scene/ObjectFactory.h` | The objects of the **Create** menu. |
+| `EditorContext` | `Editor/Application/EditorContext.h` | State the panels share: scene, resources, selection, camera, render settings. |
 | `EditorApplication` | `Editor/Application/EditorApplication.h` | Wires these together and draws the main menu. |
 
 ## How a frame is drawn
@@ -32,10 +37,11 @@ Panels take every colour and size from the tokens of `defaultTheme()` (for examp
 
 ## Panels
 
-A panel derives from `IEditorPanel` and implements `id()` (stable, never shown), `displayName()` (window title, which ImGui also uses to remember the docking, so it must not change) and `onImGui()` (the content, called only while the window is visible). `fillsWindow()` returning true removes the window padding and scroll bars. Panels are added once at startup:
+A panel derives from `IEditorPanel` and implements `id()` (stable, never shown), `displayName()` (window title, which ImGui also uses to remember the docking, so it must not change) and `onImGui()` (the content, called only while the window is visible). `fillsWindow()` returning true removes the window padding and scroll bars. Panels get the `EditorContext` (and whatever engine service they need) and are added once at startup (from `Editor/Application/EditorApplication.cpp`):
 
 ```cpp
-m_viewport = &m_panels.emplace<ViewportPanel>(renderer());
+m_panels.emplace<HierarchyPanel>(m_context);
+m_viewport = &m_panels.emplace<ViewportPanel>(renderer(), m_context);
 ```
 
 The registry gives every panel a close button and a check-marked entry in the **View** menu to open it again. The open/closed state is not saved yet; every panel is open at startup.
@@ -51,8 +57,24 @@ The viewport shows the scene through the editor camera, which is independent of 
 | Alt + left mouse button + move | Orbit around the point in front of the camera |
 | Middle mouse button + move | Pan |
 | Mouse wheel | Move towards or away from that point |
+| Left click | Select the object under the pointer; clicking empty space or the sky clears the selection |
+| F | Frame the selected object (also double-click it in the hierarchy) |
 
-The camera keeps a pivot point a set distance in front of it: orbiting circles the pivot, panning moves the pivot with the mouse, and the wheel changes the distance (0.1 m to 10 km). Flying moves the pivot along with the camera. Looking up or down stops just short of vertical. Once a drag has started in the viewport it continues when the pointer leaves it, until the button is released.
+The camera keeps a pivot point a set distance in front of it: orbiting circles the pivot, panning moves the pivot with the mouse, and the wheel changes the distance (0.1 m to 10 km). Flying moves the pivot along with the camera. Looking up or down stops just short of vertical. Once a drag has started in the viewport it continues when the pointer leaves it, until the button is released. Framing keeps the view direction and moves the camera so the object's bounding sphere fills the view's height.
+
+## Selection and picking
+
+One object can be selected at a time (`EditorContext::selection`, stored as a GUID). The hierarchy highlights it and the viewport outlines the bounding box of its mesh in the accent colour.
+
+Clicking in the viewport casts a ray from the editor camera through the pointer (`viewportToImage` then `cameraRay`; points on the black bars of a fixed aspect ratio hit nothing) and tests it against the triangles of every active object whose mesh and material are registered, which are the objects the scene renderer draws. `ResourceRegistry` keeps a copy of every mesh's positions and indices for this. Each object's box is tested first, so only objects the ray passes near cost a triangle test. Triangles count from both sides. Objects without a mesh (lights, cameras, empty objects, folders) cannot be clicked in the viewport; select them in the hierarchy.
+
+## Hierarchy
+
+The hierarchy lists the scene's objects as a tree in their order. Inactive objects (or objects under an inactive parent) are shown muted, and folders in the accent colour and open at first. Clicking a name selects it, clicking the arrow opens or closes it, double-clicking frames it in the viewport, and clicking the empty space below clears the selection. Objects cannot be moved or renamed here yet.
+
+## Create menu
+
+**Create** adds a new root object at the camera's pivot and selects it: Empty Object, Folder, Cube, Sphere, Cylinder, Plane (10 m), Point Light, Spot Light, Directional Light (both pointing down) or Camera. The primitives use the built-in meshes and the default material. The list, labels and tooltips are in `Editor/Scene/ObjectFactory.cpp`. Creating objects cannot be undone yet.
 
 ## Layout
 
@@ -63,6 +85,7 @@ ImGui saves the layout and window positions to `Settings/EditorLayout.ini` next 
 ## Menus
 
 - **File → Exit** closes the editor.
+- **Create → *object*** adds an object (see above).
 - **View → *panel name*** opens or closes that panel.
 - **View → Reset Layout** restores the default layout.
 
@@ -75,8 +98,9 @@ ImGui saves the layout and window positions to `Settings/EditorLayout.ini` next 
 
 ## Not yet available
 
-- Hierarchy, inspector, console, selection, gizmos, undo and play mode (later Phase 5 slices).
-- Focusing the camera on a selected object (needs selection).
+- Inspector, console, gizmos, undo and play mode (later Phase 5 slices).
+- Selecting several objects; dragging, renaming or deleting objects in the hierarchy.
+- Opening collapsed hierarchy nodes when an object inside them is clicked in the viewport.
 - Locking the mouse pointer while flying: it is hidden, but turning stops when it reaches the screen edge.
 - Scaling the interface for high-DPI displays: the font size is fixed.
 - Saving the layout per user (it is saved beside the executable); workspaces with their own layouts come in slice 6.

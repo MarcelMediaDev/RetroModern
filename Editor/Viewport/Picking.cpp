@@ -1,0 +1,229 @@
+// =====================================================================================================================
+//  RetroModern Engine
+// ---------------------------------------------------------------------------------------------------------------------
+//  Author:      Marcel Ratajewski
+//  Date:        2026-12-09
+//  File:        Editor/Viewport/Picking.cpp
+//  Description: Implementation of viewport picking.
+// =====================================================================================================================
+
+#include "Editor/Viewport/Picking.h"
+
+#include "Engine/Assets/ResourceRegistry.h"
+#include "Engine/Renderer/UpscaleLayout.h"
+#include "Engine/Scene/GameObject.h"
+#include "Engine/Scene/RenderComponents.h"
+#include "Engine/Scene/Scene.h"
+
+#include <glm/common.hpp>
+#include <glm/geometric.hpp>
+#include <glm/mat4x4.hpp>
+#include <glm/matrix.hpp>
+
+#include <algorithm>
+#include <cmath>
+#include <limits>
+#include <utility>
+
+namespace rm::editor
+{
+
+namespace
+{
+
+// Whether the ray passes through the box, ignoring hits further than `maxDistance`.
+bool hitsBox(const Ray& ray, const glm::vec3& boxMin, const glm::vec3& boxMax, float maxDistance)
+{
+    float nearest = 0.0f;
+    float farthest = maxDistance;
+    for (int axis = 0; axis < 3; ++axis)
+    {
+        if (std::abs(ray.direction[axis]) < 1e-12f)
+        {
+            if (ray.origin[axis] < boxMin[axis] || ray.origin[axis] > boxMax[axis])
+            {
+                return false;
+            }
+            continue;
+        }
+        float entry = (boxMin[axis] - ray.origin[axis]) / ray.direction[axis];
+        float exit = (boxMax[axis] - ray.origin[axis]) / ray.direction[axis];
+        if (entry > exit)
+        {
+            std::swap(entry, exit);
+        }
+        nearest = std::max(nearest, entry);
+        farthest = std::min(farthest, exit);
+        if (nearest > farthest)
+        {
+            return false;
+        }
+    }
+    return true;
+}
+
+} // namespace
+
+std::optional<ImagePoint> viewportToImage(const RenderSettings& settings, uint32_t width, uint32_t height,
+                                          const glm::vec2& point)
+{
+    if (width == 0 || height == 0)
+    {
+        return std::nullopt;
+    }
+    const UpscaleLayout layout = computeUpscaleLayout(settings, width, height);
+    const PixelRect& image = layout.output;
+    // The layout's rectangle starts at the bottom-left.
+    const float x = point.x - static_cast<float>(image.x);
+    const float y = static_cast<float>(height) - point.y - static_cast<float>(image.y);
+    const auto imageWidth = static_cast<float>(image.width);
+    const auto imageHeight = static_cast<float>(image.height);
+    if (image.width == 0 || image.height == 0 || x < 0.0f || y < 0.0f || x > imageWidth || y > imageHeight)
+    {
+        return std::nullopt;
+    }
+    return ImagePoint{
+        .ndc = {x / imageWidth * 2.0f - 1.0f, y / imageHeight * 2.0f - 1.0f},
+        .aspectRatio = static_cast<float>(layout.internalWidth) / static_cast<float>(layout.internalHeight),
+    };
+}
+
+Ray cameraRay(const Camera& camera, const ImagePoint& point)
+{
+    const float halfHeight = std::tan(camera.verticalFov * 0.5f);
+    const glm::vec3 viewDirection(point.ndc.x * halfHeight * point.aspectRatio, point.ndc.y * halfHeight, -1.0f);
+    return Ray{.origin = camera.position, .direction = glm::normalize(camera.rotation * viewDirection)};
+}
+
+std::optional<float> intersectTriangle(const Ray& ray, const glm::vec3& a, const glm::vec3& b, const glm::vec3& c)
+{
+    // Moller-Trumbore.
+    const glm::vec3 edge1 = b - a;
+    const glm::vec3 edge2 = c - a;
+    const glm::vec3 p = glm::cross(ray.direction, edge2);
+    const float determinant = glm::dot(edge1, p);
+    if (std::abs(determinant) < 1e-12f)
+    {
+        return std::nullopt; // parallel to the triangle
+    }
+    const float inverse = 1.0f / determinant;
+    const glm::vec3 toOrigin = ray.origin - a;
+    const float u = glm::dot(toOrigin, p) * inverse;
+    if (u < 0.0f || u > 1.0f)
+    {
+        return std::nullopt;
+    }
+    const glm::vec3 q = glm::cross(toOrigin, edge1);
+    const float v = glm::dot(ray.direction, q) * inverse;
+    if (v < 0.0f || u + v > 1.0f)
+    {
+        return std::nullopt;
+    }
+    const float distance = glm::dot(edge2, q) * inverse;
+    if (distance < 0.0f)
+    {
+        return std::nullopt;
+    }
+    return distance;
+}
+
+const MeshGeometry* drawnGeometry(const GameObject& object, const ResourceRegistry& resources)
+{
+    const auto* renderer = object.tryGetComponent<MeshRendererComponent>();
+    if (renderer == nullptr || !resources.findMaterial(renderer->material).isValid())
+    {
+        return nullptr;
+    }
+    return resources.findMeshGeometry(renderer->mesh);
+}
+
+std::optional<glm::vec2> projectToViewport(const Camera& camera, const RenderSettings& settings, uint32_t width,
+                                           uint32_t height, const glm::vec3& point)
+{
+    if (width == 0 || height == 0)
+    {
+        return std::nullopt;
+    }
+    const UpscaleLayout layout = computeUpscaleLayout(settings, width, height);
+    const float aspectRatio = static_cast<float>(layout.internalWidth) / static_cast<float>(layout.internalHeight);
+    const glm::vec4 clip = camera.projectionMatrix(aspectRatio) * camera.viewMatrix() * glm::vec4(point, 1.0f);
+    if (clip.w <= camera.nearPlane * 0.5f)
+    {
+        return std::nullopt;
+    }
+    const glm::vec2 ndc = glm::vec2(clip) / clip.w;
+    const PixelRect& image = layout.output;
+    const float x = static_cast<float>(image.x) + (ndc.x * 0.5f + 0.5f) * static_cast<float>(image.width);
+    const float yFromBottom = static_cast<float>(image.y) + (ndc.y * 0.5f + 0.5f) * static_cast<float>(image.height);
+    return glm::vec2(x, static_cast<float>(height) - yFromBottom);
+}
+
+std::optional<BoundingSphere> objectBounds(const GameObject& object, const ResourceRegistry& resources)
+{
+    if (object.isFolder())
+    {
+        return std::nullopt;
+    }
+    const glm::mat4 world = object.worldMatrix();
+    const MeshGeometry* geometry = drawnGeometry(object, resources);
+    if (geometry == nullptr)
+    {
+        constexpr float kMarkerRadius = 0.5f;
+        return BoundingSphere{.center = glm::vec3(world[3]), .radius = kMarkerRadius};
+    }
+    glm::vec3 worldMin(std::numeric_limits<float>::max());
+    glm::vec3 worldMax(std::numeric_limits<float>::lowest());
+    for (int corner = 0; corner < 8; ++corner)
+    {
+        const glm::vec3 local((corner & 1) != 0 ? geometry->boundsMax.x : geometry->boundsMin.x,
+                              (corner & 2) != 0 ? geometry->boundsMax.y : geometry->boundsMin.y,
+                              (corner & 4) != 0 ? geometry->boundsMax.z : geometry->boundsMin.z);
+        const glm::vec3 point(world * glm::vec4(local, 1.0f));
+        worldMin = glm::min(worldMin, point);
+        worldMax = glm::max(worldMax, point);
+    }
+    return BoundingSphere{.center = (worldMin + worldMax) * 0.5f, .radius = glm::length(worldMax - worldMin) * 0.5f};
+}
+
+std::optional<PickHit> pickObject(Scene& scene, const ResourceRegistry& resources, const Ray& ray)
+{
+    std::optional<PickHit> nearest;
+    float nearestDistance = std::numeric_limits<float>::max();
+    const auto view = scene.registry().view<MeshRendererComponent, WorldTransformComponent>();
+    for (const entt::entity entity : view)
+    {
+        const WorldTransformComponent& world = view.get<WorldTransformComponent>(entity);
+        const GameObject object(&scene, entity);
+        const MeshGeometry* geometry = drawnGeometry(object, resources);
+        if (geometry == nullptr || !object.isActiveInHierarchy())
+        {
+            continue;
+        }
+        // In the object's space the direction keeps its length relative to the world ray, so distances along it
+        // stay world distances.
+        const glm::mat4 toLocal = glm::inverse(world.matrix);
+        const Ray local{
+            .origin = glm::vec3(toLocal * glm::vec4(ray.origin, 1.0f)),
+            .direction = glm::vec3(toLocal * glm::vec4(ray.direction, 0.0f)),
+        };
+        if (!hitsBox(local, geometry->boundsMin, geometry->boundsMax, nearestDistance))
+        {
+            continue;
+        }
+        const std::vector<glm::vec3>& positions = geometry->positions;
+        const std::vector<uint32_t>& indices = geometry->indices;
+        for (std::size_t index = 0; index + 2 < indices.size(); index += 3)
+        {
+            const std::optional<float> distance = intersectTriangle(
+                local, positions[indices[index]], positions[indices[index + 1]], positions[indices[index + 2]]);
+            if (distance && *distance < nearestDistance)
+            {
+                nearestDistance = *distance;
+                nearest = PickHit{.object = object.guid(), .distance = *distance};
+            }
+        }
+    }
+    return nearest;
+}
+
+} // namespace rm::editor

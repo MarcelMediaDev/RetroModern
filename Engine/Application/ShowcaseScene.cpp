@@ -89,13 +89,13 @@ GameObject createMeshObject(Scene& scene, std::string_view name, const Guid& mes
 Result<void> ShowcaseScene::registerResources(Renderer& renderer, ResourceRegistry& resources)
 {
     // One vertex per metre, so per-vertex lighting can show the light pools.
-    const Result<MeshHandle> floor =
-        renderer.createMesh(primitives::plane(kFloorSize, static_cast<uint32_t>(kFloorSize)));
+    const MeshData floorData = primitives::plane(kFloorSize, static_cast<uint32_t>(kFloorSize));
+    const Result<MeshHandle> floor = renderer.createMesh(floorData);
     if (!floor)
     {
         return std::unexpected(floor.error());
     }
-    if (Result<void> added = resources.addMesh(kFloorMesh, *floor); !added)
+    if (Result<void> added = resources.addMesh(kFloorMesh, *floor, floorData); !added)
     {
         return added;
     }

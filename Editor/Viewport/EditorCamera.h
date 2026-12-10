@@ -50,6 +50,10 @@ public:
     // Moves towards the pivot (positive steps) or away from it (negative), by kDollyStep per step.
     void dolly(float steps);
 
+    // Keeps the view direction and moves so that a sphere at `center` with `radius` fills the view's height, with
+    // `center` as the new pivot.
+    void focus(const glm::vec3& center, float radius);
+
     [[nodiscard]] const Camera& camera() const { return m_camera; }
     [[nodiscard]] glm::vec3 pivot() const;
     [[nodiscard]] float distance() const { return m_distance; }

@@ -4,7 +4,8 @@
 //  Author:      Marcel Ratajewski
 //  Date:        2026-12-09
 //  File:        Engine/Assets/ResourceRegistry.h
-//  Description: Maps the GUIDs that scenes refer to onto the renderer's mesh and material handles.
+//  Description: Maps the GUIDs that scenes refer to onto the renderer's mesh and material handles, and keeps a CPU
+//               copy of each mesh's triangles for picking.
 // =====================================================================================================================
 
 #pragma once
@@ -13,26 +14,49 @@
 #include "Engine/Core/Result.h"
 #include "Engine/Renderer/RenderTypes.h"
 
+#include <glm/vec3.hpp>
+
+#include <cstdint>
 #include <unordered_map>
+#include <vector>
 
 namespace rm
 {
+
+// The triangles of a registered mesh in its own space, without normals, UVs or colours.
+struct MeshGeometry
+{
+    std::vector<glm::vec3> positions;
+    std::vector<uint32_t> indices; // triangle list
+    // Bounding box of the positions; both zero for an empty mesh.
+    glm::vec3 boundsMin{0.0f};
+    glm::vec3 boundsMax{0.0f};
+};
 
 // Scenes refer to meshes and materials by GUID; this turns them into renderer handles. Built-in resources are added
 // by registerBuiltinResources(); until the asset pipeline (Phase 6) the application adds the rest.
 class ResourceRegistry
 {
 public:
-    // Fail if the GUID is nil or already registered, or the handle is invalid.
-    [[nodiscard]] Result<void> addMesh(const Guid& id, MeshHandle mesh);
+    // Fail if the GUID is nil or already registered, or the handle is invalid. `data` is the mesh the handle was
+    // created from; its positions and indices are kept (see findMeshGeometry).
+    [[nodiscard]] Result<void> addMesh(const Guid& id, MeshHandle mesh, const MeshData& data);
     [[nodiscard]] Result<void> addMaterial(const Guid& id, MaterialHandle material);
 
     // Invalid handles when nothing is registered under the GUID.
     [[nodiscard]] MeshHandle findMesh(const Guid& id) const;
     [[nodiscard]] MaterialHandle findMaterial(const Guid& id) const;
+    // Null when no mesh is registered under the GUID.
+    [[nodiscard]] const MeshGeometry* findMeshGeometry(const Guid& id) const;
 
 private:
-    std::unordered_map<Guid, MeshHandle> m_meshes;
+    struct MeshEntry
+    {
+        MeshHandle handle;
+        MeshGeometry geometry;
+    };
+
+    std::unordered_map<Guid, MeshEntry> m_meshes;
     std::unordered_map<Guid, MaterialHandle> m_materials;
 };
 

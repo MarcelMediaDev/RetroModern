@@ -81,6 +81,13 @@ void EditorCamera::dolly(float steps)
     m_camera.position = center - m_camera.forward() * m_distance;
 }
 
+void EditorCamera::focus(const glm::vec3& center, float radius)
+{
+    const float sine = std::sin(m_camera.verticalFov * 0.5f);
+    m_distance = std::clamp(sine > 0.0f ? radius / sine : radius, kMinDistance, kMaxDistance);
+    m_camera.position = center - m_camera.forward() * m_distance;
+}
+
 glm::vec3 EditorCamera::pivot() const
 {
     return m_camera.position + m_camera.forward() * m_distance;

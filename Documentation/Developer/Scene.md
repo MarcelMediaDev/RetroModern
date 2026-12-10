@@ -104,7 +104,17 @@ Meshes and materials are referred to by GUID so that saved scenes keep working w
 | `builtin::kCylinderMesh` | cylinder with a 0.5 m radius, 1 m tall |
 | `builtin::kDefaultMaterial` | white `Lit/Standard` material |
 
-Until the asset pipeline (Phase 6), anything else is created with the renderer and added with `resources.addMesh(id, handle)` or `resources.addMaterial(id, handle)`, using a GUID that stays the same every run.
+Until the asset pipeline (Phase 6), anything else is created with the renderer and added with `resources.addMesh(id, handle, data)` (with the `MeshData` the handle was made from) or `resources.addMaterial(id, handle)`, using a GUID that stays the same every run. The registry keeps a copy of each mesh's positions, indices and bounding box (`findMeshGeometry(id)`), which the editor uses to pick objects with the mouse. Code from `Engine/Application/ShowcaseScene.cpp`:
+
+```cpp
+const MeshData floorData = primitives::plane(kFloorSize, static_cast<uint32_t>(kFloorSize));
+const Result<MeshHandle> floor = renderer.createMesh(floorData);
+if (!floor)
+{
+    return std::unexpected(floor.error());
+}
+if (Result<void> added = resources.addMesh(kFloorMesh, *floor, floorData); !added)
+```
 
 The scene's **environment** (`scene.environment()`, `SceneEnvironment`) holds the sky (on by default) and the fog (off by default), both optional.
 

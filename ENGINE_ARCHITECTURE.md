@@ -1,6 +1,6 @@
 # RetroModern — Engine Architecture
 
-> Status: **Phase 5 — editor foundation in progress** (Phase 4 complete; Phase 5 slices 1–2: ImGui integration, theme, dockspace, panel registry, viewport rendered into a texture, editor camera; next: slice 3, hierarchy and selection). Sections marked *(planned)* describe approved design that is not implemented yet.
+> Status: **Phase 5 — editor foundation in progress** (Phase 4 complete; Phase 5 slices 1–3: ImGui integration, theme, dockspace, panel registry, viewport rendered into a texture, editor camera, hierarchy, picking and selection, Create menu; next: slice 4, undo/redo and inspector). Sections marked *(planned)* describe approved design that is not implemented yet.
 > This document describes the code as it is or as it has been approved. Update it in the same change as any structural change.
 
 ## 1. Goals

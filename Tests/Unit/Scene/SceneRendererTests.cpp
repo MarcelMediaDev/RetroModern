@@ -9,6 +9,7 @@
 // =====================================================================================================================
 
 #include "Engine/Assets/ResourceRegistry.h"
+#include "Engine/Renderer/Primitives.h"
 #include "Engine/Scene/GameObject.h"
 #include "Engine/Scene/RenderComponents.h"
 #include "Engine/Scene/Scene.h"
@@ -30,7 +31,7 @@ constexpr rm::MaterialHandle kMaterialHandle{.index = 5};
 rm::ResourceRegistry makeResources()
 {
     rm::ResourceRegistry resources;
-    REQUIRE(resources.addMesh(kMesh, kMeshHandle).has_value());
+    REQUIRE(resources.addMesh(kMesh, kMeshHandle, rm::primitives::cube()).has_value());
     REQUIRE(resources.addMaterial(kMaterial, kMaterialHandle).has_value());
     return resources;
 }
@@ -58,10 +59,24 @@ TEST_CASE("The resource registry finds registered handles and rejects bad regist
     CHECK_FALSE(resources.findMesh(kMaterial).isValid());
     CHECK_FALSE(resources.findMaterial(rm::Guid(99, 99)).isValid());
 
-    CHECK_FALSE(resources.addMesh(kMesh, rm::MeshHandle{.index = 4}).has_value());
-    CHECK_FALSE(resources.addMesh(rm::Guid(), kMeshHandle).has_value());
+    CHECK_FALSE(resources.addMesh(kMesh, rm::MeshHandle{.index = 4}, {}).has_value());
+    CHECK_FALSE(resources.addMesh(rm::Guid(), kMeshHandle, {}).has_value());
+    CHECK_FALSE(resources.addMesh(rm::Guid(10, 4), rm::MeshHandle{}, {}).has_value());
     CHECK_FALSE(resources.addMaterial(rm::Guid(10, 3), rm::MaterialHandle{}).has_value());
     CHECK(resources.findMesh(kMesh) == kMeshHandle);
+}
+
+TEST_CASE("The resource registry keeps each mesh's triangles and bounds", "[scene][assets]")
+{
+    const rm::ResourceRegistry resources = makeResources();
+    const rm::MeshGeometry* geometry = resources.findMeshGeometry(kMesh);
+    REQUIRE(geometry != nullptr);
+    const rm::MeshData cube = rm::primitives::cube();
+    CHECK(geometry->positions.size() == cube.vertices.size());
+    CHECK(geometry->indices == cube.indices);
+    CHECK(near(geometry->boundsMin, glm::vec3(-0.5f)));
+    CHECK(near(geometry->boundsMax, glm::vec3(0.5f)));
+    CHECK(resources.findMeshGeometry(kMaterial) == nullptr);
 }
 
 TEST_CASE("A scene frame draws active objects at their world transform", "[scene]")

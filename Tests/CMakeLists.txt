@@ -20,6 +20,8 @@ target_sources(rm_tests PRIVATE
     Unit/Core/LogTests.cpp
     Unit/Core/ResultTests.cpp
     Unit/Editor/EditorCameraTests.cpp
+    Unit/Editor/ObjectFactoryTests.cpp
+    Unit/Editor/PickingTests.cpp
     Unit/Input/InputMapTests.cpp
     Unit/Input/InputStateTests.cpp
     Unit/Input/SdlInputTranslationTests.cpp
@@ -43,7 +45,9 @@ target_sources(rm_tests PRIVATE
 
 # Editor logic that does not draw UI is compiled into the tests directly (the editor itself is an executable).
 target_sources(rm_tests PRIVATE
-    ${PROJECT_SOURCE_DIR}/Editor/Viewport/EditorCamera.cpp)
+    ${PROJECT_SOURCE_DIR}/Editor/Scene/ObjectFactory.cpp
+    ${PROJECT_SOURCE_DIR}/Editor/Viewport/EditorCamera.cpp
+    ${PROJECT_SOURCE_DIR}/Editor/Viewport/Picking.cpp)
 
 rm_set_target_defaults(rm_tests)
 

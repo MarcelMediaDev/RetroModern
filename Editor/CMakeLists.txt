@@ -14,13 +14,21 @@ target_sources(RetroModernEditor PRIVATE
     Application/Main.cpp
     Application/EditorApplication.h
     Application/EditorApplication.cpp
+    Application/EditorContext.h
     Panels/EditorPanel.h
+    Panels/HierarchyPanel.h
+    Panels/HierarchyPanel.cpp
     Panels/PanelRegistry.h
     Panels/PanelRegistry.cpp
     Panels/ViewportPanel.h
     Panels/ViewportPanel.cpp
+    Scene/ObjectFactory.h
+    Scene/ObjectFactory.cpp
+    Scene/Selection.h
     Viewport/EditorCamera.h
     Viewport/EditorCamera.cpp
+    Viewport/Picking.h
+    Viewport/Picking.cpp
     UI/Dockspace.h
     UI/Dockspace.cpp
     UI/ImGuiLayer.h

@@ -99,6 +99,17 @@ TEST_CASE("Panning moves the pivot sideways with the mouse", "[editor][camera]")
     checkNear(camera.pivot(), {-100.0f * metresPerPixel, 50.0f * metresPerPixel, 0.0f});
 }
 
+TEST_CASE("Focusing frames a sphere without turning", "[editor][camera]")
+{
+    EditorCamera camera;
+    camera.lookAt({0.0f, 0.0f, 10.0f}, {0.0f, 0.0f, 0.0f});
+    camera.focus({5.0f, 1.0f, 0.0f}, 2.0f);
+    checkNear(camera.pivot(), {5.0f, 1.0f, 0.0f});
+    checkNear(camera.camera().forward(), {0.0f, 0.0f, -1.0f});
+    // The sphere touches the top and bottom of a 60 degree view at 2 / sin(30 degrees) = 4 m.
+    CHECK(camera.distance() == Approx(4.0f));
+}
+
 TEST_CASE("Dollying moves towards the pivot within limits", "[editor][camera]")
 {
     EditorCamera camera;
