@@ -1,6 +1,6 @@
 # RetroModern — Engine Architecture
 
-> Status: **Phase 4 — scene and ECS in progress** (Phase 3 complete; Phase 4 slice 1: scene core; next: slice 2, rendering from scenes). Sections marked *(planned)* describe approved design that is not implemented yet.
+> Status: **Phase 4 — scene and ECS in progress** (Phase 3 complete; Phase 4 slice 1: scene core; slice 2: rendering from scenes; next: slice 3, component registry). Sections marked *(planned)* describe approved design that is not implemented yet.
 > This document describes the code as it is or as it has been approved. Update it in the same change as any structural change.
 
 ## 1. Goals
@@ -58,10 +58,10 @@ Dependencies point downward only. The runtime executable never links editor code
 | `rm_core` | **exists** | static | Logging (console + file sink), assertions, `Result`/`Error`, GUID, frame clock, fixed-step accumulator, text file reading. Later: config, events, jobs | — | — |
 | `rm_platform` | **exists** | static | SDL3 window, OpenGL 4.5 context, event pump, input (`Engine/Input`: state, action map, SDL translation), discrete-GPU exports | `rm_core`, GLM | SDL3 |
 | `rm_renderer` | **exists** | static | Renderer API (`FrameView`, `RenderSettings` and upscale layout, camera, primitives, materials, textures, floor grid, sky and CPU sky lighting, lights, shadow settings and shadow map fitting, debug views, renderer stats), OpenGL backend (RAII objects, shader preprocessor with includes, error-shader fallback, shader hot reload, meshes, textures, materials, uniform buffers, sRGB / float-depth scene target, sky and grid passes, lights and the standard lit shader, sun and spot shadow maps, debug views, frame stats and GPU timers, internal-resolution target and upscale blit, texture samplers). Later: retro vertex and post effects | `rm_core`, GLM | glad |
-| `rm_engine` | **exists** (partial) | static | Now: `Application` lifecycle, the temporary `PrimitiveShowcase`, and scenes (`Scene`, `GameObject`, core components). Phase 4+: rendering from scenes, component registry, serialization, assets/resources, physics, audio, scripting, runtime UI, animation | `rm_core`, `rm_platform`, `rm_renderer`, EnTT | Later: nlohmann/json, stb_image, fastgltf, tinyobjloader, Jolt, miniaudio, Lua + sol2 |
+| `rm_engine` | **exists** (partial) | static | Now: `Application` lifecycle, the temporary `ShowcaseScene`, scenes (`Scene`, `GameObject`, core and render components, `SceneEnvironment`, `SceneRenderer`) and the `ResourceRegistry` with built-in resources. Phase 4+: component registry, serialization, assets/resources, physics, audio, scripting, runtime UI, animation | `rm_core`, `rm_platform`, `rm_renderer`, EnTT | Later: nlohmann/json, stb_image, fastgltf, tinyobjloader, Jolt, miniaudio, Lua + sol2 |
 | `rm_gameplay` | Phase 8+ | static | Player controllers, interaction, smartphone, computer, game UI | `rm_engine` | — |
-| `RetroModernRuntime` | **exists** | exe | `Runtime/Application`. Now: primitive showcase. Later: loads a packaged project | `rm_engine` (`rm_gameplay` from Phase 8) | — |
-| `RetroModernEditor` | **exists** (window only) | exe | All of `Editor/`. Now: window + primitive showcase; UI arrives in Phase 5 | `rm_engine` (`rm_gameplay` from Phase 8) | Later: ImGui (docking), ImGuizmo, SDL3 (ImGui backend) |
+| `RetroModernRuntime` | **exists** | exe | `Runtime/Application`. Now: showcase scene. Later: loads a packaged project | `rm_engine` (`rm_gameplay` from Phase 8) | — |
+| `RetroModernEditor` | **exists** (window only) | exe | All of `Editor/`. Now: window + showcase scene; UI arrives in Phase 5 | `rm_engine` (`rm_gameplay` from Phase 8) | Later: ImGui (docking), ImGuizmo, SDL3 (ImGui backend) |
 | `rm_tests` | **exists** | exe | `Tests/` (unit, dependency smoke tests; integration later) | — | Catch2, every engine lib |
 
 Targets are created in the phase that gives them real content, so no empty placeholder libraries exist. Splitting `rm_engine` further is deferred until a module needs to be built or tested independently; directory boundaries and include rules are still enforced inside it.
@@ -106,7 +106,6 @@ Implemented (Phases 2 and 3):
 
 Planned:
 
-- Scene systems (Phase 4) build the `FrameView` from the ECS instead of the application.
 - Frame: shadows → scene pass at internal resolution → retro post (dither, quantise) → upscale/present (all implemented) → UI at output resolution.
 - Per-material overrides of the retro vertex effects, if a real use case needs them (today every surface uses the frame's settings). Post-processing stays separate from the vertex effects.
 - Sky extensions: clouds, time of day, night sky, multiple scattering.
@@ -122,6 +121,14 @@ Implemented (Phase 4 slice 1):
 - Every object is created with `IdComponent`, `MetadataComponent{name, active}`, `TransformComponent{position, rotation, scale}` (local), `HierarchyComponent{parent GUID, ordered children}` and the runtime-only `WorldTransformComponent`. Hierarchy links are GUIDs, resolved through the scene's map.
 - `setParent` appends the object as the last child (or root), refuses other scenes and cycles, and by default recomputes the local transform from the world matrix (translation, rotation and scale only; shear is dropped). `destroy` removes the subtree depth-first.
 - `Scene::updateWorldTransforms()` walks the hierarchy from the roots and writes every object's world matrix; it does no dirty tracking (approved). `GameObject::worldMatrix()` computes one object's matrix on demand.
+
+Implemented (Phase 4 slice 2):
+
+- Render components (`Engine/Scene/RenderComponents.h`): `MeshRendererComponent{mesh GUID, material GUID}`, `CameraComponent{fov, near, far, primary}`, `LightComponent` (the `rm::Light` fields without position and direction, which come from the world matrix; −Z is forward).
+- `ResourceRegistry` (`Engine/Assets`, part of `rm_engine`) maps GUIDs to `MeshHandle`/`MaterialHandle`; registration fails on nil or duplicate GUIDs and invalid handles. `registerBuiltinResources` creates the built-in primitives and the default material under fixed GUIDs (`rm::builtin::k*`). Until Phase 6 the application registers its own resources under fixed GUIDs; Phase 6 fills the same registry from asset files.
+- `SceneEnvironment{optional SkySettings, optional FogSettings}` belongs to the scene.
+- `SceneRenderer::buildFrame(scene, resources, frame)` calls `updateWorldTransforms()`, walks the hierarchy depth-first in order skipping inactive subtrees, and fills `frame.draws`, `frame.lights`, `frame.camera` (first active primary camera; returns false when there is none), `frame.sky` and `frame.settings.fog`. The lists are owned by the `SceneRenderer`. Missing resources skip the object with one warning per object. The renderer still knows nothing about scenes.
+- `ShowcaseScene` (`Engine/Application`) is the temporary sample content of both executables, replacing `PrimitiveShowcase`.
 
 Planned:
 

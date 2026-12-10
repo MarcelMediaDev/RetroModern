@@ -9,6 +9,9 @@
 
 #include "Editor/Application/EditorApplication.h"
 
+#include "Engine/Assets/BuiltinResources.h"
+#include "Engine/Renderer/RenderPresets.h"
+
 namespace rm::editor
 {
 
@@ -34,17 +37,28 @@ EditorApplication::EditorApplication()
 
 Result<void> EditorApplication::onInit()
 {
-    return m_showcase.create(renderer());
+    if (Result<void> builtins = registerBuiltinResources(renderer(), m_resources); !builtins)
+    {
+        return builtins;
+    }
+    if (Result<void> showcase = ShowcaseScene::registerResources(renderer(), m_resources); !showcase)
+    {
+        return showcase;
+    }
+    m_showcase.create(m_scene);
+    return {};
 }
 
 void EditorApplication::onUpdate(float deltaSeconds)
 {
-    m_showcase.update(deltaSeconds);
+    m_showcase.update(m_scene, deltaSeconds);
 }
 
 void EditorApplication::onRender(FrameView& frame)
 {
-    m_showcase.buildFrame(frame);
+    frame.settings = modernLowPolyPreset();
+    m_sceneRenderer.buildFrame(m_scene, m_resources, frame);
+    frame.grid = GridSettings{};
 }
 
 } // namespace rm::editor

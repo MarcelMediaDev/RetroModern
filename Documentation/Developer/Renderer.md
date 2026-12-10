@@ -17,45 +17,36 @@ The renderer draws the list, sorted by shader, material and mesh, with depth tes
 
 ## Example
 
-From `Engine/Application/PrimitiveShowcase.cpp`, which is what the editor and runtime currently show. First the shader:
+Games and the editor normally do not fill the frame by hand: they put objects in a scene and let `SceneRenderer` build the draws, lights, camera, sky and fog from it (see [Scenes and GameObjects](Scene.md#drawing-a-scene)). Underneath, this is what the renderer receives. From the GPU tests: first a shader, meshes and a material,
 
 ```cpp
-const Result<ShaderHandle> shader = renderer.loadShader("Lit/Standard");
+const auto shader = context.renderer->loadShader("Lit/Standard");
+const auto cube = context.renderer->createMesh(rm::primitives::cube());
+const auto floor = context.renderer->createMesh(rm::primitives::plane(20.0f, 4));
+const rm::MaterialHandle material = makeMaterial(context, {.shader = *shader});
 ```
 
-Then one material per object, here a white floor and coloured shapes:
+then the draw list and lights, which the frame refers to:
 
 ```cpp
-MaterialDesc{.shader = *shader, .baseColor = glm::vec4(1.0f)},
-MaterialDesc{.shader = *shader, .baseColor = fromSrgb(0.92f, 0.55f, 0.25f)},
-```
-
-```cpp
-const Result<MaterialHandle> material = renderer.createMaterial(materials[index]);
-if (!material)
-{
-    return std::unexpected(material.error());
-}
-m_draws[index] = DrawItem{*mesh, *material, glm::mat4(1.0f)};
-```
-
-Each frame the transforms and camera are updated and handed to the frame:
-
-```cpp
-m_camera.position = {kOrbitRadius * std::sin(angle), kOrbitHeight, kOrbitRadius * std::cos(angle)};
-m_camera.lookAt({0.0f, 0.5f, 0.0f});
+const std::array draws{rm::DrawItem{*cube, material, glm::translate(glm::mat4(1.0f), {0.0f, 0.5f, 0.0f})},
+                       rm::DrawItem{*floor, material, glm::mat4(1.0f)}};
+const std::array<rm::Light, 1> lights{rm::Light{
+    .type = rm::LightType::Spot, .position = {0.0f, 3.0f, 0.0f}, .intensity = 5.0f, .castsShadows = true}};
 ```
 
 ```cpp
-void PrimitiveShowcase::buildFrame(FrameView& frame) const
-{
-    frame.camera = m_camera;
-    frame.draws = m_draws;
-    frame.grid = GridSettings{};
-    frame.sky = SkySettings{};
-    frame.lights = m_lights;
-    frame.settings.shadows = ShadowSettings{};
-}
+rm::FrameView frame{.width = options.width,
+                    .height = options.height,
+                    .clearColor = {0.1f, 0.1f, 0.1f, 1.0f},
+                    .draws = draws,
+                    .grid = options.grid,
+                    .sky = options.sky,
+                    .lights = options.lights,
+                    .settings = options.settings};
+frame.camera.position = {0.0f, 2.0f, 5.0f};
+frame.camera.lookAt({0.0f, 0.0f, 0.0f});
+context.renderer->render(frame);
 ```
 
 `frame.settings` (`RenderSettings`) controls how the frame looks rather than what is in it: resolution and upscaling, texture filtering, retro vertex effects, colour depth and dithering, fog, depth precision, lighting mode, shadows and debug views. Each setting is described below and works on its own.
@@ -117,7 +108,7 @@ Lighting is diffuse only: surfaces are lit by how directly they face each light,
 `frame.settings.lightingMode` chooses where lighting is calculated:
 
 - `LightingMode::PerPixel` (default): for every pixel, giving smooth light pools.
-- `LightingMode::PerVertex`: only at the corners of each triangle, blended across it, the way PlayStation-era games lit scenes. Light pools become blocky and can vanish on large triangles, so meshes need enough vertices where lights fall. The showcase floor has one vertex per metre for this reason.
+- `LightingMode::PerVertex`: only at the corners of each triangle, blended across it, the way PlayStation-era games lit scenes. Light pools become blocky and can vanish on large triangles, so meshes need enough vertices where lights fall. The showcase floor and the built-in plane have one vertex per metre for this reason.
 
 In the runtime, press **L** to switch between the two.
 

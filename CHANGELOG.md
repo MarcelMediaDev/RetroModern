@@ -41,6 +41,7 @@ All notable changes to RetroModern are documented here. The format follows [Keep
 - Colour depth and dithering (`RenderSettings::colorBitsPerChannel`, `dithering`): the image can be reduced to fewer colours per channel (5 bits gives the PS1's 15-bit colour) with the PS1's 4x4 ordered dither pattern. A new frame pass, `RenderPass::Post`, runs while either is on. The runtime cycles the colour depth with C and switches dithering with D.
 - Distance fog (`RenderSettings::fog`: colour, start, end, and how much of the sky it covers) on lit surfaces, the floor grid and the sky, and a depth precision effect (`RenderSettings::depthPrecision`) that lets nearby surfaces poke through each other like on low-precision hardware. Shaders opt in to the depth effect with `Common/RetroDepth.glsl` and `#ifdef RM_RETRO_DEPTH`; frames without it keep full-speed shaders. The runtime switches fog with F and cycles the depth precision with Z.
 - Scenes (`Engine/Scene`): `rm::Scene` holds objects in an EnTT registry with GUID lookup; `rm::GameObject` adds, reads and removes components, renames, activates, reparents (keeping the world position) and destroys objects. Every object has an ID, name and active flag, a transform and a place in the hierarchy.
+- Scenes are drawn: mesh renderer, camera and light components, a scene environment (sky and fog), `SceneRenderer` to build the frame from a scene, and a `ResourceRegistry` with built-in cube, plane, sphere, cylinder and default material under fixed GUIDs.
 - Render presets in `Engine/Renderer/RenderPresets.h`: `authenticPs1Preset()`, `enhancedRetroPreset()` and `modernLowPolyPreset()` return complete `RenderSettings` (fog and debug view left off). The runtime applies them with 1, 2 and 3.
 
 ### Changed
@@ -54,8 +55,10 @@ All notable changes to RetroModern are documented here. The format follows [Keep
 - The lighting mode, shadows and debug view moved from `FrameView` into `FrameView::settings` (`frame.settings.lightingMode`, `frame.settings.shadows`, `frame.settings.debugView`).
 
 - The runtime now starts with the Modern Low-Poly preset, and its other render keys change that preset's values.
+- The editor and runtime now show the showcase as a scene (`ShowcaseScene`); the runtime's Space and F keys switch the scene's sky and fog.
 
 ### Removed
 
 - The Phase 1 test triangle and its `Debug/VertexColor` shader, replaced by the primitive showcase.
 - The `Debug/NormalShaded` shader, replaced by `Lit/Standard`.
+- `PrimitiveShowcase`, replaced by `ShowcaseScene`.

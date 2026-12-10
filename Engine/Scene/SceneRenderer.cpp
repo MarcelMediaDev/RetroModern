@@ -1,0 +1,115 @@
+// =====================================================================================================================
+//  RetroModern Engine
+// ---------------------------------------------------------------------------------------------------------------------
+//  Author:      Marcel Ratajewski
+//  Date:        2026-12-09
+//  File:        Engine/Scene/SceneRenderer.cpp
+//  Description: Walks the active part of a scene's hierarchy and collects draws, lights and the camera.
+// =====================================================================================================================
+
+#include "Engine/Scene/SceneRenderer.h"
+
+#include "Engine/Assets/ResourceRegistry.h"
+#include "Engine/Core/Log.h"
+#include "Engine/Scene/Components.h"
+#include "Engine/Scene/GameObject.h"
+#include "Engine/Scene/RenderComponents.h"
+#include "Engine/Scene/Scene.h"
+
+#include <glm/geometric.hpp>
+#include <glm/gtc/quaternion.hpp>
+
+namespace rm
+{
+
+namespace
+{
+
+glm::vec3 worldPosition(const glm::mat4& world)
+{
+    return glm::vec3(world[3]);
+}
+
+glm::vec3 worldForward(const glm::mat4& world)
+{
+    return glm::normalize(-glm::vec3(world[2]));
+}
+
+glm::quat worldRotation(const glm::mat4& world)
+{
+    return glm::normalize(
+        glm::quat_cast(glm::mat3(glm::normalize(glm::vec3(world[0])), glm::normalize(glm::vec3(world[1])),
+                                 glm::normalize(glm::vec3(world[2])))));
+}
+
+} // namespace
+
+bool SceneRenderer::buildFrame(Scene& scene, const ResourceRegistry& resources, FrameView& frame)
+{
+    scene.updateWorldTransforms();
+    m_draws.clear();
+    m_lights.clear();
+    bool foundCamera = false;
+    const entt::registry& registry = scene.registry();
+
+    // Depth-first in hierarchy order, skipping inactive objects and everything below them.
+    std::vector<Guid> pending(scene.rootObjects().rbegin(), scene.rootObjects().rend());
+    while (!pending.empty())
+    {
+        const Guid id = pending.back();
+        pending.pop_back();
+        const GameObject object = scene.findByGuid(id);
+        const entt::entity entity = object.entity();
+        if (!registry.get<MetadataComponent>(entity).active)
+        {
+            continue;
+        }
+        const auto& children = registry.get<HierarchyComponent>(entity).children;
+        pending.insert(pending.end(), children.rbegin(), children.rend());
+        const glm::mat4& world = registry.get<WorldTransformComponent>(entity).matrix;
+
+        if (const auto* meshRenderer = registry.try_get<MeshRendererComponent>(entity))
+        {
+            const MeshHandle mesh = resources.findMesh(meshRenderer->mesh);
+            const MaterialHandle material = resources.findMaterial(meshRenderer->material);
+            if (mesh.isValid() && material.isValid())
+            {
+                m_draws.push_back(DrawItem{mesh, material, world});
+            }
+            else if (m_reportedMissing.insert(id).second)
+            {
+                RM_LOG_WARN("Scene", "Object '{}' is not drawn: its {} is not registered",
+                            registry.get<MetadataComponent>(entity).name, mesh.isValid() ? "material" : "mesh");
+            }
+        }
+        if (const auto* light = registry.try_get<LightComponent>(entity))
+        {
+            m_lights.push_back(Light{.type = light->type,
+                                     .position = worldPosition(world),
+                                     .direction = worldForward(world),
+                                     .color = light->color,
+                                     .intensity = light->intensity,
+                                     .range = light->range,
+                                     .innerConeAngle = light->innerConeAngle,
+                                     .outerConeAngle = light->outerConeAngle,
+                                     .castsShadows = light->castsShadows});
+        }
+        if (const auto* camera = registry.try_get<CameraComponent>(entity); camera && camera->primary && !foundCamera)
+        {
+            foundCamera = true;
+            frame.camera = Camera{.position = worldPosition(world),
+                                  .rotation = worldRotation(world),
+                                  .verticalFov = camera->verticalFov,
+                                  .nearPlane = camera->nearPlane,
+                                  .farPlane = camera->farPlane};
+        }
+    }
+
+    frame.draws = m_draws;
+    frame.lights = m_lights;
+    frame.sky = scene.environment().sky;
+    frame.settings.fog = scene.environment().fog;
+    return foundCamera;
+}
+
+} // namespace rm

@@ -12,5 +12,9 @@ target_sources(rm_engine PRIVATE
     Components.cpp
     GameObject.h
     GameObject.cpp
+    RenderComponents.h
     Scene.h
-    Scene.cpp)
+    Scene.cpp
+    SceneEnvironment.h
+    SceneRenderer.h
+    SceneRenderer.cpp)

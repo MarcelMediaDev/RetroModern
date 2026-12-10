@@ -1,6 +1,6 @@
 # Scenes and GameObjects
 
-This page explains the scene system as it exists after the first slice of Phase 4: scenes, objects, components, the hierarchy and world transforms. Nothing in a scene is drawn yet (slice 2), and scenes cannot be saved yet (slice 4). See `ROADMAP.md`.
+This page explains the scene system as it exists after the second slice of Phase 4: scenes, objects, components, the hierarchy, world transforms and drawing a scene. Scenes cannot be saved yet (slice 4). See `ROADMAP.md`.
 
 ## Overview
 
@@ -70,7 +70,51 @@ Objects can have a parent. A child moves, turns and scales with its parent.
 
 `worldMatrix()` calculates an object's world matrix from its transform and its parents' transforms whenever you call it. Systems that need every object's world matrix call `scene.updateWorldTransforms()` once per frame, which stores it in each object's `WorldTransformComponent`, parents before children. Every object is recalculated each time, because components are edited through plain references and the scene cannot know which ones changed.
 
+## Drawing a scene
+
+Three components make objects show up or change how the scene looks (`Engine/Scene/RenderComponents.h`):
+
+| Component | Contents |
+|---|---|
+| `MeshRendererComponent` | `mesh` and `material`: GUIDs of resources registered in a `ResourceRegistry`. |
+| `CameraComponent` | `verticalFov` (radians), `nearPlane`, `farPlane` (metres) and `primary`. The camera looks along the object's −Z axis; the object's scale is ignored. |
+| `LightComponent` | `type` (directional, point, spot), linear `color`, `intensity`, `range`, the spot cone angles and `castsShadows`. The light sits at the object's position and shines along its −Z axis. |
+
+Meshes and materials are referred to by GUID so that saved scenes keep working when the program restarts. A `ResourceRegistry` (`Engine/Assets/ResourceRegistry.h`) turns those GUIDs into the renderer's handles. `registerBuiltinResources(renderer, resources)` adds the built-in meshes and material under fixed GUIDs (`Engine/Assets/BuiltinResources.h`):
+
+| GUID | Resource |
+|---|---|
+| `builtin::kCubeMesh` | 1 m cube |
+| `builtin::kPlaneMesh` | 10 m square on Y = 0 with one vertex per metre |
+| `builtin::kSphereMesh` | sphere with a 0.5 m radius |
+| `builtin::kCylinderMesh` | cylinder with a 0.5 m radius, 1 m tall |
+| `builtin::kDefaultMaterial` | white `Lit/Standard` material |
+
+Until the asset pipeline (Phase 6), anything else is created with the renderer and added with `resources.addMesh(id, handle)` or `resources.addMaterial(id, handle)`, using a GUID that stays the same every run.
+
+The scene's **environment** (`scene.environment()`, `SceneEnvironment`) holds the sky (on by default) and the fog (off by default), both optional.
+
+Each frame, `SceneRenderer::buildFrame(scene, resources, frame)` updates the world transforms and fills the frame. From the showcase GPU test:
+
+```cpp
+rm::SceneRenderer sceneRenderer;
+rm::FrameView frame{.width = 320, .height = 240, .settings = rm::modernLowPolyPreset()};
+CHECK(sceneRenderer.buildFrame(scene, resources, frame));
+```
+
+- Every active object (see `isActiveInHierarchy()`) with a mesh renderer becomes a draw at its world transform. An object whose mesh or material is not registered is skipped, and a warning is logged once for it.
+- Every active light becomes a frame light.
+- The first active camera with `primary` set, in hierarchy order, becomes the frame's camera. Without one, `buildFrame` returns `false` and leaves `frame.camera` as it was, so the caller can supply its own camera.
+- The sky and fog come from the environment (`frame.sky`, `frame.settings.fog`). Set the rest of `frame.settings` (for example a preset) before calling `buildFrame`, and the grid after it if you want one.
+
+The draw and light lists stay inside the `SceneRenderer` until its next `buildFrame`, so keep it alive while the frame is rendered.
+
+The editor and runtime currently show `ShowcaseScene` (`Engine/Application/ShowcaseScene.h`), a sample scene built this way and animated through `GameObject`s each frame. In the runtime, **Space** switches the scene's sky off and on and **F** its fog.
+
 ## Troubleshooting
+
+- **An object is not drawn**: check the log for "is not drawn: its mesh/material is not registered", check that it and all its parents are active, and that it has a `MeshRendererComponent`.
+- **The view does not come from my camera**: only the first active camera with `primary` set is used; check the order of objects and the `primary` flag on the others.
 
 - **An assert says "Using an invalid GameObject"**: the object was destroyed, or the handle was never set. Look the object up again by GUID.
 - **The world position is wrong after `setParent(parent, false)`**: with `false` the local values are kept, so the object moves with its new parent. Use the default to keep it in place.

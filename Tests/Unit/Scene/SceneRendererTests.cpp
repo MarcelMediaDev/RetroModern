@@ -1,0 +1,169 @@
+// =====================================================================================================================
+//  RetroModern Engine
+// ---------------------------------------------------------------------------------------------------------------------
+//  Author:      Marcel Ratajewski
+//  Date:        2026-12-09
+//  File:        Tests/Unit/Scene/SceneRendererTests.cpp
+//  Description: Tests of the resource registry and of building a frame from a scene: draws, inactive objects,
+//               missing resources, lights, the primary camera and the environment.
+// =====================================================================================================================
+
+#include "Engine/Assets/ResourceRegistry.h"
+#include "Engine/Scene/GameObject.h"
+#include "Engine/Scene/RenderComponents.h"
+#include "Engine/Scene/Scene.h"
+#include "Engine/Scene/SceneRenderer.h"
+#include "Tests/TestUtilities.h"
+
+#include <catch2/catch_test_macros.hpp>
+#include <glm/geometric.hpp>
+#include <glm/gtc/quaternion.hpp>
+
+namespace
+{
+
+const rm::Guid kMesh(10, 1);
+const rm::Guid kMaterial(10, 2);
+constexpr rm::MeshHandle kMeshHandle{.index = 3};
+constexpr rm::MaterialHandle kMaterialHandle{.index = 5};
+
+rm::ResourceRegistry makeResources()
+{
+    rm::ResourceRegistry resources;
+    REQUIRE(resources.addMesh(kMesh, kMeshHandle).has_value());
+    REQUIRE(resources.addMaterial(kMaterial, kMaterialHandle).has_value());
+    return resources;
+}
+
+rm::GameObject addMeshObject(rm::Scene& scene, const glm::vec3& position)
+{
+    rm::GameObject object = scene.createGameObject("Mesh");
+    object.getTransform().position = position;
+    object.addComponent<rm::MeshRendererComponent>(rm::MeshRendererComponent{.mesh = kMesh, .material = kMaterial});
+    return object;
+}
+
+bool near(const glm::vec3& a, const glm::vec3& b)
+{
+    return glm::length(a - b) < 1e-5f;
+}
+
+} // namespace
+
+TEST_CASE("The resource registry finds registered handles and rejects bad registrations", "[scene][assets]")
+{
+    rm::ResourceRegistry resources = makeResources();
+    CHECK(resources.findMesh(kMesh) == kMeshHandle);
+    CHECK(resources.findMaterial(kMaterial) == kMaterialHandle);
+    CHECK_FALSE(resources.findMesh(kMaterial).isValid());
+    CHECK_FALSE(resources.findMaterial(rm::Guid(99, 99)).isValid());
+
+    CHECK_FALSE(resources.addMesh(kMesh, rm::MeshHandle{.index = 4}).has_value());
+    CHECK_FALSE(resources.addMesh(rm::Guid(), kMeshHandle).has_value());
+    CHECK_FALSE(resources.addMaterial(rm::Guid(10, 3), rm::MaterialHandle{}).has_value());
+    CHECK(resources.findMesh(kMesh) == kMeshHandle);
+}
+
+TEST_CASE("A scene frame draws active objects at their world transform", "[scene]")
+{
+    const rm::ResourceRegistry resources = makeResources();
+    rm::Scene scene;
+    rm::GameObject parent = addMeshObject(scene, {1.0f, 0.0f, 0.0f});
+    rm::GameObject child = addMeshObject(scene, {0.0f, 2.0f, 0.0f});
+    REQUIRE(child.setParent(parent, false));
+    rm::GameObject hidden = addMeshObject(scene, {5.0f, 0.0f, 0.0f});
+    rm::GameObject hiddenChild = addMeshObject(scene, {0.0f, 0.0f, 0.0f});
+    REQUIRE(hiddenChild.setParent(hidden));
+    hidden.setActive(false);
+
+    rm::SceneRenderer sceneRenderer;
+    rm::FrameView frame;
+    sceneRenderer.buildFrame(scene, resources, frame);
+    REQUIRE(frame.draws.size() == 2);
+    CHECK(frame.draws[0].mesh == kMeshHandle);
+    CHECK(frame.draws[0].material == kMaterialHandle);
+    CHECK(near(glm::vec3(frame.draws[0].transform[3]), {1.0f, 0.0f, 0.0f}));
+    CHECK(near(glm::vec3(frame.draws[1].transform[3]), {1.0f, 2.0f, 0.0f}));
+}
+
+TEST_CASE("Objects with unregistered resources are skipped with one warning", "[scene]")
+{
+    const rm::test::LogCapture capture;
+    const rm::ResourceRegistry resources = makeResources();
+    rm::Scene scene;
+    rm::GameObject object = scene.createGameObject("Broken");
+    object.addComponent<rm::MeshRendererComponent>(
+        rm::MeshRendererComponent{.mesh = rm::Guid(77, 77), .material = kMaterial});
+
+    rm::SceneRenderer sceneRenderer;
+    rm::FrameView frame;
+    sceneRenderer.buildFrame(scene, resources, frame);
+    sceneRenderer.buildFrame(scene, resources, frame);
+    CHECK(frame.draws.empty());
+    CHECK(capture.countAtLeast(rm::LogLevel::Warn) == 1);
+}
+
+TEST_CASE("Lights take their position and direction from the object", "[scene]")
+{
+    rm::Scene scene;
+    rm::GameObject spot = scene.createGameObject("Spot");
+    spot.getTransform().position = {1.0f, 4.0f, -2.0f};
+    spot.getTransform().rotation = glm::angleAxis(glm::radians(-90.0f), glm::vec3(1.0f, 0.0f, 0.0f));
+    spot.addComponent<rm::LightComponent>(
+        rm::LightComponent{.type = rm::LightType::Spot, .intensity = 3.0f, .castsShadows = true});
+
+    rm::SceneRenderer sceneRenderer;
+    rm::FrameView frame;
+    sceneRenderer.buildFrame(scene, rm::ResourceRegistry{}, frame);
+    REQUIRE(frame.lights.size() == 1);
+    CHECK(frame.lights[0].type == rm::LightType::Spot);
+    CHECK(near(frame.lights[0].position, {1.0f, 4.0f, -2.0f}));
+    CHECK(near(frame.lights[0].direction, {0.0f, -1.0f, 0.0f}));
+    CHECK(frame.lights[0].intensity == 3.0f);
+    CHECK(frame.lights[0].castsShadows);
+}
+
+TEST_CASE("The frame uses the first active primary camera", "[scene]")
+{
+    rm::Scene scene;
+    rm::SceneRenderer sceneRenderer;
+    rm::FrameView frame;
+    frame.camera.position = {9.0f, 9.0f, 9.0f};
+    CHECK_FALSE(sceneRenderer.buildFrame(scene, rm::ResourceRegistry{}, frame));
+    CHECK(frame.camera.position == glm::vec3(9.0f));
+
+    rm::GameObject inactive = scene.createGameObject("Inactive");
+    inactive.addComponent<rm::CameraComponent>();
+    inactive.setActive(false);
+    rm::GameObject secondary = scene.createGameObject("Secondary");
+    secondary.addComponent<rm::CameraComponent>(rm::CameraComponent{.primary = false});
+    rm::GameObject primary = scene.createGameObject("Primary");
+    primary.getTransform().position = {0.0f, 1.0f, 3.0f};
+    primary.getTransform().rotation = glm::angleAxis(glm::radians(90.0f), glm::vec3(0.0f, 1.0f, 0.0f));
+    primary.getTransform().scale = glm::vec3(2.0f);
+    primary.addComponent<rm::CameraComponent>(rm::CameraComponent{.verticalFov = 1.0f, .farPlane = 50.0f});
+    scene.createGameObject("Later").addComponent<rm::CameraComponent>();
+
+    CHECK(sceneRenderer.buildFrame(scene, rm::ResourceRegistry{}, frame));
+    CHECK(near(frame.camera.position, {0.0f, 1.0f, 3.0f}));
+    CHECK(near(frame.camera.forward(), {-1.0f, 0.0f, 0.0f}));
+    CHECK(frame.camera.verticalFov == 1.0f);
+    CHECK(frame.camera.farPlane == 50.0f);
+}
+
+TEST_CASE("The frame takes the sky and fog from the scene environment", "[scene]")
+{
+    rm::Scene scene;
+    rm::SceneRenderer sceneRenderer;
+    rm::FrameView frame;
+    sceneRenderer.buildFrame(scene, rm::ResourceRegistry{}, frame);
+    CHECK(frame.sky.has_value());
+    CHECK_FALSE(frame.settings.fog.has_value());
+
+    scene.environment().sky.reset();
+    scene.environment().fog = rm::FogSettings{.start = 2.0f};
+    sceneRenderer.buildFrame(scene, rm::ResourceRegistry{}, frame);
+    CHECK_FALSE(frame.sky.has_value());
+    REQUIRE(frame.settings.fog.has_value());
+    CHECK(frame.settings.fog->start == 2.0f);
+}

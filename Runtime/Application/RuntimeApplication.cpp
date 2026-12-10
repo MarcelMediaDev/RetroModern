@@ -9,6 +9,7 @@
 
 #include "Runtime/Application/RuntimeApplication.h"
 
+#include "Engine/Assets/BuiltinResources.h"
 #include "Engine/Core/Log.h"
 #include "Engine/Platform/Window.h"
 #include "Engine/Renderer/RenderPresets.h"
@@ -166,13 +167,23 @@ Result<void> RuntimeApplication::onInit()
                            "texture mapping, V to cycle vertex snapping, P to toggle vertex precision, C to cycle "
                            "the colour depth, D to toggle dithering, F to toggle fog, Z to cycle depth precision, "
                            "Escape to quit");
-    return m_showcase.create(renderer());
+    if (Result<void> builtins = registerBuiltinResources(renderer(), m_resources); !builtins)
+    {
+        return builtins;
+    }
+    if (Result<void> showcase = ShowcaseScene::registerResources(renderer(), m_resources); !showcase)
+    {
+        return showcase;
+    }
+    m_showcase.create(m_scene);
+    return {};
 }
 
 void RuntimeApplication::onUpdate(float deltaSeconds)
 {
-    m_showcase.update(deltaSeconds);
+    m_showcase.update(m_scene, deltaSeconds);
     RenderSettings& settings = m_settings;
+    SceneEnvironment& environment = m_scene.environment();
     if (input().wasActionPressed("Quit"))
     {
         requestQuit();
@@ -181,9 +192,8 @@ void RuntimeApplication::onUpdate(float deltaSeconds)
     {
         if (input().wasActionPressed(preset.action))
         {
-            // Fog and the debug view are not part of a preset; keep the current ones.
+            // The debug view is not part of a preset; keep the current one.
             RenderSettings chosen = preset.settings();
-            chosen.fog = settings.fog;
             chosen.debugView = settings.debugView;
             settings = chosen;
             RM_LOG_INFO("Runtime", "Render preset: {}", preset.name);
@@ -191,8 +201,15 @@ void RuntimeApplication::onUpdate(float deltaSeconds)
     }
     if (input().wasActionPressed("ToggleSky"))
     {
-        m_showSky = !m_showSky;
-        RM_LOG_INFO("Runtime", "Sky {}", m_showSky ? "shown" : "hidden (plain background, neutral light)");
+        if (environment.sky)
+        {
+            environment.sky.reset();
+        }
+        else
+        {
+            environment.sky = SkySettings{};
+        }
+        RM_LOG_INFO("Runtime", "Sky {}", environment.sky ? "shown" : "hidden (plain background, neutral light)");
     }
     if (input().wasActionPressed("ToggleLightingMode"))
     {
@@ -277,15 +294,15 @@ void RuntimeApplication::onUpdate(float deltaSeconds)
     }
     if (input().wasActionPressed("ToggleFog"))
     {
-        if (settings.fog)
+        if (environment.fog)
         {
-            settings.fog.reset();
+            environment.fog.reset();
         }
         else
         {
-            settings.fog = kShowcaseFog;
+            environment.fog = kShowcaseFog;
         }
-        RM_LOG_INFO("Runtime", "Fog {}", settings.fog ? "on" : "off");
+        RM_LOG_INFO("Runtime", "Fog {}", environment.fog ? "on" : "off");
     }
     if (input().wasActionPressed("CycleDepthPrecision"))
     {
@@ -310,12 +327,9 @@ void RuntimeApplication::onUpdate(float deltaSeconds)
 
 void RuntimeApplication::onRender(FrameView& frame)
 {
-    m_showcase.buildFrame(frame);
     frame.settings = m_settings;
-    if (!m_showSky)
-    {
-        frame.sky.reset();
-    }
+    m_sceneRenderer.buildFrame(m_scene, m_resources, frame);
+    frame.grid = GridSettings{};
 }
 
 } // namespace rm

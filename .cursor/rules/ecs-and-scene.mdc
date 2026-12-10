@@ -23,6 +23,12 @@ alwaysApply: false
 - Update order is explicit in one place (the scene update pipeline), not implied by registration order.
 - Fixed-step systems (physics, character movement) run in `fixedUpdate` at the configured rate; rendering-related systems run once per frame.
 
+## Rendering from scenes
+
+- `SceneRenderer::buildFrame()` is the only place that turns scene components into `FrameView` draws, lights, camera, sky and fog. Do not build draw lists from components elsewhere.
+- Components refer to meshes and materials by GUID; `ResourceRegistry` (`Engine/Assets`) resolves them to renderer handles. Never store renderer handles in components. Built-in resources have fixed GUIDs in `Engine/Assets/BuiltinResources.h`; never change an existing one.
+- Cameras and lights take position and direction from the object's world matrix (−Z forward); their components hold no position or direction.
+
 ## Identity and references
 
 - Every persistent object has `IdComponent { Guid id; }`. Assets are referenced by asset GUID.

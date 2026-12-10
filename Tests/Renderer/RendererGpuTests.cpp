@@ -11,6 +11,9 @@
 //               shaders.
 // =====================================================================================================================
 
+#include "Engine/Application/ShowcaseScene.h"
+#include "Engine/Assets/BuiltinResources.h"
+#include "Engine/Assets/ResourceRegistry.h"
 #include "Engine/Core/FileSystem.h"
 #include "Engine/Input/InputState.h"
 #include "Engine/Platform/Platform.h"
@@ -18,6 +21,8 @@
 #include "Engine/Renderer/Primitives.h"
 #include "Engine/Renderer/RenderPresets.h"
 #include "Engine/Renderer/Renderer.h"
+#include "Engine/Scene/Scene.h"
+#include "Engine/Scene/SceneRenderer.h"
 #include "Tests/TestUtilities.h"
 
 #include <catch2/catch_approx.hpp>
@@ -978,6 +983,34 @@ TEST_CASE("Renderer reports missing shader files and invalid meshes as errors", 
     const auto mesh = context.renderer->createMesh(outOfRange);
     REQUIRE_FALSE(mesh.has_value());
     CHECK(mesh.error().code == rm::ErrorCode::InvalidArgument);
+}
+
+TEST_CASE("The showcase scene renders through the scene renderer", "[gpu][scene]")
+{
+    const rm::test::LogCapture capture;
+    GpuContext context = createContext();
+    rm::ResourceRegistry resources;
+    REQUIRE(rm::registerBuiltinResources(*context.renderer, resources).has_value());
+    REQUIRE(rm::ShowcaseScene::registerResources(*context.renderer, resources).has_value());
+    rm::Scene scene;
+    rm::ShowcaseScene showcase;
+    showcase.create(scene);
+    showcase.update(scene, 1.0f);
+
+    rm::SceneRenderer sceneRenderer;
+    rm::FrameView frame{.width = 320, .height = 240, .settings = rm::modernLowPolyPreset()};
+    CHECK(sceneRenderer.buildFrame(scene, resources, frame));
+    CHECK(frame.draws.size() == 4);
+    CHECK(frame.lights.size() == 2);
+    frame.grid = rm::GridSettings{};
+    for (int index = 0; index < 3; ++index)
+    {
+        rm::InputState input;
+        context.platform->pollEvents(input);
+        context.renderer->render(frame);
+        context.window->swapBuffers();
+    }
+    CHECK(capture.countAtLeast(rm::LogLevel::Warn) == 0);
 }
 
 TEST_CASE("Only one Platform can exist at a time", "[gpu][platform]")

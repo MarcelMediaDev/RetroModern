@@ -23,4 +23,5 @@ target_link_libraries(rm_engine PUBLIC
     EnTT::EnTT)
 
 add_subdirectory(Application)
+add_subdirectory(Assets)
 add_subdirectory(Scene)

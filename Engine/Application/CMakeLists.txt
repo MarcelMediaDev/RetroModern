@@ -10,8 +10,8 @@
 target_sources(rm_engine PRIVATE
     Application.h
     Application.cpp
-    PrimitiveShowcase.h
-    PrimitiveShowcase.cpp)
+    ShowcaseScene.h
+    ShowcaseScene.cpp)
 
 # Debug/Dev builds read shaders from the source tree so edits hot reload without a build.
 target_compile_definitions(rm_engine PRIVATE

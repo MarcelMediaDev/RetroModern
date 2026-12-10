@@ -11,6 +11,7 @@
 
 #include "Engine/Core/Guid.h"
 #include "Engine/Core/Result.h"
+#include "Engine/Scene/SceneEnvironment.h"
 
 #include <entt/entity/registry.hpp>
 
@@ -49,6 +50,9 @@ public:
     [[nodiscard]] std::span<const Guid> rootObjects() const { return m_roots; }
     [[nodiscard]] std::size_t objectCount() const { return m_entities.size(); }
 
+    [[nodiscard]] SceneEnvironment& environment() { return m_environment; }
+    [[nodiscard]] const SceneEnvironment& environment() const { return m_environment; }
+
     // Recomputes WorldTransformComponent for every object from the local transforms, parents first.
     void updateWorldTransforms();
 
@@ -66,6 +70,7 @@ private:
     entt::registry m_registry;
     std::unordered_map<Guid, entt::entity> m_entities;
     std::vector<Guid> m_roots;
+    SceneEnvironment m_environment;
 };
 
 } // namespace rm
