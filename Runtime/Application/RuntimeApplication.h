@@ -40,6 +40,8 @@ private:
     bool m_affineTextures = false;
     std::size_t m_vertexSnapIndex = 0;
     bool m_lowVertexPrecision = false;
+    std::size_t m_colorBitsIndex = 0;
+    bool m_dithering = false;
     float m_secondsSinceStats = 0.0f;
 };
 

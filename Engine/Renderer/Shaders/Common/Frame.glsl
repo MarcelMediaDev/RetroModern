@@ -5,7 +5,7 @@
 //  Date:        2026-12-09
 //  File:        Engine/Renderer/Shaders/Common/Frame.glsl
 //  Description: Per-frame uniform block (camera matrices and position, sun and ambient light, retro vertex
-//               settings and the internal resolution). Must match
+//               settings, the internal resolution and retro colour settings). Must match
 //               FrameUniforms in Backend/OpenGL/GLRenderer.cpp.
 // =====================================================================================================================
 
@@ -23,4 +23,6 @@ layout(std140, binding = RM_UBO_FRAME) uniform FrameData
     // z = affine texture mapping amount (0 = perspective-correct, 1 = affine). Used by Common/RetroVertex.glsl.
     vec4 uRetroVertex;
     vec4 uInternalSize; // xy = internal resolution in pixels
+    // x = colour steps per channel (0 = retro colour pass off), y = 1 with dithering. Used by Post/RetroColor.
+    vec4 uRetroColor;
 };

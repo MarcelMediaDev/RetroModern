@@ -17,6 +17,8 @@ target_sources(rm_renderer PRIVATE
     Primitives.cpp
     Renderer.h
     RenderTypes.h
+    RetroColor.h
+    RetroColor.cpp
     ShaderBindings.h
     ShadowFitting.h
     ShadowFitting.cpp

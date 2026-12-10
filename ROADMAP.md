@@ -2,7 +2,7 @@
 
 Checkboxes are ticked only for functionality that is implemented, built and verified.
 
-**Current milestone: Phase 3 — Retro renderer** (Phases 0, 1 and 2 complete; Phase 3 slices 1 and 2 done; next: slice 3, dithering and colour quantisation).
+**Current milestone: Phase 3 — Retro renderer** (Phases 0, 1 and 2 complete; Phase 3 slices 1–3 done; next: slice 4, depth precision effects and distance fog).
 
 ## First functional milestone: The Sandbox
 
@@ -87,13 +87,15 @@ Built in five slices, one per task: (1) `RenderSettings`, internal resolution, u
 - [x] Internal resolution target + nearest/bilinear/integer upscale, letterboxing  *(sandbox)*
 - [x] Affine UV interpolation (`noperspective`)  *(sandbox)*
 - [x] Vertex snapping, precision and wobble  *(sandbox)*
-- [ ] Dithering and colour quantisation  *(sandbox)*
+- [x] Dithering and colour quantisation  *(sandbox)*
 - [ ] Depth precision effects, distance fog
 - [ ] `RenderSettings` presets: Authentic PS1, Enhanced Retro, Modern Low-Poly  *(sandbox: PS1 + Modern)*
 
 Slice 1 notes: `FrameView::settings` (`RenderSettings`) now holds the lighting mode, shadows and debug view (moved out of `FrameView`) plus the internal height (0 = window resolution; the width follows the aspect ratio), an optional fixed aspect ratio with black bars, the upscale filter (nearest or bilinear), integer scaling and the texture filter (nearest, bilinear, trilinear). Everything in the scene pass, including shadows' view fitting, the sky and the grid, is drawn at the internal resolution; the present pass scales it into the window with a framebuffer blit. Layout maths (`computeUpscaleLayout`) is unit tested. The runtime cycles the settings with R, U and T; every combination was checked visually by setting the defaults in code (sending key presses to the window did not reach it, so the keys themselves were not pressed live). Not included: retro effects (later slices), presets (slice 5), UI at output resolution (no UI yet, Phase 5), mapping window positions to internal pixels for picking (Phase 5). Bilinear upscaling blends in display (sRGB) space. 99/99 tests pass in Debug and Release.
 
 Slice 2 notes: `RenderSettings` gained `affineTextureMapping` (0–1 blend between perspective-correct and `noperspective` UVs), `vertexSnapPixels` (snap grid in internal pixels) and `vertexPrecision` (view-space rounding step in metres); wobble is the combined result, with no separate setting. All three live in `Common/RetroVertex.glsl`, used by `Lit/Standard` and the debug views; the sky, grid and shadow maps are unaffected. The runtime toggles them with A, V and P. A GPU test draws every combination (including geometry behind the camera) in the lit and debug views without errors; affine warping and snapping at 240p were checked visually by setting the defaults in code (the keys were not pressed live, as before). Not included: per-material overrides (all surfaces share the frame's settings), snapping in the shadow maps, and automatic subdivision to limit affine distortion. 100/100 tests pass in Debug and Release.
+
+Slice 3 notes: `RenderSettings::colorBitsPerChannel` (1–8, 0 = full colour) and `dithering` (ordered 4×4 Bayer) run in a new retro colour pass (`RenderPass::Post`, shader `Post/RetroColor`) between the grid and present: it reads the scene image per pixel, encodes it to sRGB, quantises with or without the dither threshold and writes a display-encoded RGBA8 target that the present pass then scales. The pass and its target exist only while one of the settings is on. The maths lives in `Engine/Renderer/RetroColor.h` (unit tested) and is mirrored in `Common/RetroColor.glsl`. A GPU test reads back the window and checks exact quantised values and the dither ratio; another renders every combination, including debug views, without errors. The runtime cycles the colour depth with C and toggles dithering with D; 5-bit dithered and 3-bit banded output at 240p was checked visually (keys not pressed live). Not included: per-pixel noise or temporal dithering, a separate dither strength, quantising before the sky and grid are drawn. 106/106 tests pass in Debug and Release.
 
 ## Phase 4 — Scene and ECS
 

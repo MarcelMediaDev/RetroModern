@@ -1,6 +1,6 @@
 # Renderer: frames, cameras, meshes, materials and shaders
 
-This page explains how to draw 3D objects with the renderer as it exists after the second slice of Phase 3 (render settings, resolution, texture filtering, affine texture mapping and vertex snapping). The other retro effects (dithering, fog, presets) are not available yet. Textures cannot be loaded from image files until the asset pipeline (Phase 6). See `ROADMAP.md`.
+This page explains how to draw 3D objects with the renderer as it exists after the third slice of Phase 3 (render settings, resolution, texture filtering, affine texture mapping, vertex snapping, colour depth and dithering). The other retro effects (depth precision, fog, presets) are not available yet. Textures cannot be loaded from image files until the asset pipeline (Phase 6). See `ROADMAP.md`.
 
 ## Overview
 
@@ -58,7 +58,7 @@ void PrimitiveShowcase::buildFrame(FrameView& frame) const
 }
 ```
 
-`frame.settings` (`RenderSettings`) controls how the frame looks rather than what is in it: resolution and upscaling, texture filtering, retro vertex effects, lighting mode, shadows and debug views. Each setting is described below and works on its own.
+`frame.settings` (`RenderSettings`) controls how the frame looks rather than what is in it: resolution and upscaling, texture filtering, retro vertex effects, colour depth and dithering, lighting mode, shadows and debug views. Each setting is described below and works on its own.
 
 The draw list is a view (`std::span`) of memory owned by the caller, which must stay alive until `render()` returns.
 
@@ -202,6 +202,24 @@ Affine warping is strongest on large triangles close to the camera, and triangle
 
 In the runtime, **A** switches affine texture mapping on and off, **V** cycles vertex snapping (off, 1, 2 internal pixels) and **P** switches 1 cm vertex precision on and off.
 
+## Colour depth and dithering
+
+The PlayStation drew with 15-bit colour (5 bits per channel), so smooth gradients such as the sky showed visible bands, softened by a fine dither pattern:
+
+```cpp
+frame.settings.colorBitsPerChannel = 5; // 32 shades per channel, like the PS1
+frame.settings.dithering = true;        // 4x4 ordered dither pattern hides the bands
+```
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `colorBitsPerChannel` | 0 | Bits per red, green and blue channel, 1 to 8 (0 = full colour). Fewer bits give stronger bands; 1 leaves only 8 colours. |
+| `dithering` | false | Mixes the two nearest shades in a repeating 4x4 pattern (the PS1's), so on average the colour is right and bands turn into fine texture. On its own it dithers to the image's 8 bits, which removes faint banding in dark gradients. |
+
+Both apply to the finished image at the internal resolution, after the sky and grid and before upscaling, so each dither dot becomes a block of window pixels at low resolutions. Shades are spaced evenly in display (sRGB) brightness, like the hardware's. The debug views are reduced too. They run in an extra pass (`RenderPass::Post`) that only exists while one of them is on; it uses the built-in `Post/RetroColor` shader, and if that is missing an error is logged once and the image is shown unreduced.
+
+In the runtime, **C** cycles the colour depth (full, 5 bits, 3 bits) and **D** switches dithering on and off.
+
 ## Debug views
 
 Set `frame.settings.debugView` to see what the renderer is working with. In the runtime, **Tab** cycles through them.
@@ -232,8 +250,8 @@ RM_LOG_INFO("Game", "{} draws, {:.2f} ms GPU", stats.drawCalls, stats.gpuMillise
 | `drawCalls`, `triangles` | Everything drawn in the frame, including shadow maps, the sky and the grid. Each object costs one draw call per shadow map plus one for the scene (two in the wireframe view). |
 | `shadowMapPasses` | How many shadow maps were drawn (sun plus shadowed spot lights). |
 | `cpuMilliseconds` | Time spent inside `render()` on the CPU. |
-| `gpuMilliseconds`, `passGpuMilliseconds` | Time the graphics card spent on the frame, in total and per `RenderPass` (shadows, opaque, sky, grid, present). Measured without making the CPU wait, so they describe a frame from a few frames ago and are 0 for the first frames. |
-| `textureBytes`, `bufferBytes` | GPU memory the renderer allocated: textures with their mip levels, the scene target and shadow maps; meshes and uniform buffers. |
+| `gpuMilliseconds`, `passGpuMilliseconds` | Time the graphics card spent on the frame, in total and per `RenderPass` (shadows, opaque, sky, grid, post, present). Measured without making the CPU wait, so they describe a frame from a few frames ago and are 0 for the first frames. |
+| `textureBytes`, `bufferBytes` | GPU memory the renderer allocated: textures with their mip levels, the scene and retro colour targets and shadow maps; meshes and uniform buffers. |
 
 The runtime shows these in its window title. The editor will show them in its diagnostics panel (Phase 5).
 

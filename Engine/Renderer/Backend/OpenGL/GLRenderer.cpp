@@ -7,7 +7,7 @@
 //  Description: OpenGL 4.5 implementation of rm::Renderer: function loading, device checks, debug output,
 //               mesh, shader (with the error-shader fallback and hot reload), texture and material resources, uniform
 //               buffers, the sRGB / float-depth scene target, the light list, frame rendering (shadow maps, opaque
-//               draws, debug views, sky, floor grid) and frame statistics.
+//               draws, debug views, sky, floor grid, retro colour pass, present) and frame statistics.
 // =====================================================================================================================
 
 #include "Engine/Renderer/Renderer.h"
@@ -19,6 +19,7 @@
 #include "Engine/Renderer/Backend/OpenGL/GLObjects.h"
 #include "Engine/Renderer/Backend/OpenGL/GLShaderCompiler.h"
 #include "Engine/Renderer/Backend/OpenGL/GLShadowMaps.h"
+#include "Engine/Renderer/RetroColor.h"
 #include "Engine/Renderer/ShaderBindings.h"
 #include "Engine/Renderer/Sky.h"
 #include "Engine/Renderer/UpscaleLayout.h"
@@ -68,8 +69,9 @@ struct FrameUniforms
     glm::vec4 ambientColor;
     glm::vec4 retroVertex; // x = snap grid in internal pixels, y = precision in metres, z = affine amount
     glm::vec4 internalSize;
+    glm::vec4 retroColor; // x = colour steps per channel (0 = pass off), y = dithering
 };
-static_assert(sizeof(FrameUniforms) == 288);
+static_assert(sizeof(FrameUniforms) == 304);
 
 struct ObjectUniforms
 {
@@ -147,6 +149,7 @@ constexpr std::string_view kGridShaderName = "Environment/Grid";
 constexpr std::string_view kSkyShaderName = "Environment/Sky";
 constexpr std::string_view kShadowShaderName = "Shadow/Depth";
 constexpr std::string_view kDebugShaderName = "Debug/View";
+constexpr std::string_view kRetroColorShaderName = "Post/RetroColor";
 
 // Background of the data debug views (linear).
 constexpr glm::vec4 kDebugBackground{0.02f, 0.02f, 0.02f, 1.0f};
@@ -259,6 +262,15 @@ struct SceneTarget
     gl::GLFramebuffer framebuffer;
     gl::GLTexture color;
     gl::GLTexture depth;
+    uint32_t width = 0;
+    uint32_t height = 0;
+};
+
+// Display-encoded RGBA8 image written by the retro colour pass, sized like the scene target. Created on first use.
+struct PostTarget
+{
+    gl::GLFramebuffer framebuffer;
+    gl::GLTexture color;
     uint32_t width = 0;
     uint32_t height = 0;
 };
@@ -539,6 +551,7 @@ struct Renderer::Impl
     GLint maxTextureSize = 0;
     std::vector<GLMaterial> materials;
     SceneTarget sceneTarget;
+    PostTarget postTarget;
 
     gl::GLBuffer frameUniforms;
     gl::GLBuffer objectUniforms;
@@ -550,6 +563,9 @@ struct Renderer::Impl
     LazyShader skyShader;
     LazyShader shadowShader;
     LazyShader debugShader;
+    LazyShader retroColorShader;
+    // Colour steps per channel of the current frame's retro colour pass; 0 when it is off.
+    uint32_t colorLevels = 0;
     gl::GLBuffer gridUniforms;
     gl::GLBuffer skyUniforms;
     gl::GLBuffer lightUniforms;
@@ -639,6 +655,35 @@ struct Renderer::Impl
         sceneTarget.width = width;
         sceneTarget.height = height;
     }
+
+    void resizePostTarget(uint32_t width, uint32_t height)
+    {
+        if (postTarget.framebuffer && postTarget.width == width && postTarget.height == height)
+        {
+            return;
+        }
+        constexpr uint64_t kPostBytesPerPixel = 4;
+        textureBytes -= uint64_t{postTarget.width} * postTarget.height * kPostBytesPerPixel;
+        textureBytes += uint64_t{width} * height * kPostBytesPerPixel;
+        postTarget.color = gl::createTexture2D(width, height, 1, GL_RGBA8, "Retro colour");
+        GLuint framebuffer = 0;
+        glCreateFramebuffers(1, &framebuffer);
+        postTarget.framebuffer = gl::GLFramebuffer(framebuffer);
+        gl::setObjectLabel(GL_FRAMEBUFFER, framebuffer, "Retro colour target");
+        glNamedFramebufferTexture(framebuffer, GL_COLOR_ATTACHMENT0, postTarget.color.id(), 0);
+        const GLenum status = glCheckNamedFramebufferStatus(framebuffer, GL_FRAMEBUFFER);
+        RM_ASSERT(status == GL_FRAMEBUFFER_COMPLETE, "Retro colour target is incomplete");
+        if (status != GL_FRAMEBUFFER_COMPLETE)
+        {
+            RM_LOG_ERROR("Renderer", "Retro colour target {}x{} is incomplete (status 0x{:X})", width, height, status);
+        }
+        postTarget.width = width;
+        postTarget.height = height;
+    }
+
+    // Reduces the scene image to the frame's colour depth into the post target. Returns its framebuffer, or the
+    // scene's when the shader failed to build.
+    [[nodiscard]] GLuint drawRetroColor(GLuint sceneFramebuffer);
 
     // `sky` is null when the frame has no (valid) sky. With `shadows`, also selects the shadowed spot lights.
     [[nodiscard]] SunLight uploadFrameUniforms(const FrameView& frame, const UpscaleLayout& layout,
@@ -826,7 +871,8 @@ uint32_t Renderer::reloadChangedShaders()
         ++rebuilt;
         RM_LOG_INFO("Renderer", "Reloaded shader '{}'", slot.name);
     }
-    for (LazyShader* shader : {&impl.gridShader, &impl.skyShader, &impl.shadowShader, &impl.debugShader})
+    for (LazyShader* shader :
+         {&impl.gridShader, &impl.skyShader, &impl.shadowShader, &impl.debugShader, &impl.retroColorShader})
     {
         if (shader->unavailable && anyChanged(shader->missingFiles))
         {
@@ -1074,14 +1120,23 @@ void Renderer::render(const FrameView& frame)
     }
     impl.frameTimer.endPass(RenderPass::Grid);
 
-    // Scale the already-encoded sRGB values into the window's back buffer without converting them (bilinear
-    // upscaling therefore blends in display space), on black where the image does not cover the window.
+    // Both targets hold display-encoded values from here on; nothing below converts them.
     glDisable(GL_FRAMEBUFFER_SRGB);
+    GLuint imageFramebuffer = sceneFramebuffer;
+    if (impl.colorLevels > 0 && ensureShader(impl.retroColorShader, kRetroColorShaderName, "retro colour pass"))
+    {
+        impl.resizePostTarget(layout.internalWidth, layout.internalHeight);
+        imageFramebuffer = impl.drawRetroColor(sceneFramebuffer);
+    }
+    impl.frameTimer.endPass(RenderPass::Post);
+
+    // Scale the image into the window's back buffer (bilinear upscaling therefore blends in display space), on
+    // black where the image does not cover the window.
     constexpr glm::vec4 kBarColor{0.0f, 0.0f, 0.0f, 1.0f};
     glClearNamedFramebufferfv(0, GL_COLOR, 0, &kBarColor.r);
     const PixelRect& output = layout.output;
     glBlitNamedFramebuffer(
-        sceneFramebuffer, 0, 0, 0, static_cast<GLint>(layout.internalWidth), static_cast<GLint>(layout.internalHeight),
+        imageFramebuffer, 0, 0, 0, static_cast<GLint>(layout.internalWidth), static_cast<GLint>(layout.internalHeight),
         static_cast<GLint>(output.x), static_cast<GLint>(output.y), static_cast<GLint>(output.x + output.width),
         static_cast<GLint>(output.y + output.height), GL_COLOR_BUFFER_BIT, blitFilter(settings.upscaleFilter));
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
@@ -1112,6 +1167,10 @@ SunLight Renderer::Impl::uploadFrameUniforms(const FrameView& frame, const Upsca
     const float aspectRatio = static_cast<float>(layout.internalWidth) / static_cast<float>(layout.internalHeight);
     const glm::mat4 view = frame.camera.viewMatrix();
     const glm::mat4 projection = frame.camera.projectionMatrix(aspectRatio);
+    const bool validColorBits = frame.settings.colorBitsPerChannel <= kMaxColorBitsPerChannel;
+    RM_ASSERT(validColorBits, "colorBitsPerChannel must be at most kMaxColorBitsPerChannel");
+    colorLevels =
+        rm::retroColorLevels(validColorBits ? frame.settings.colorBitsPerChannel : 0, frame.settings.dithering);
     FrameUniforms frameData{
         .view = view,
         .projection = projection,
@@ -1123,6 +1182,7 @@ SunLight Renderer::Impl::uploadFrameUniforms(const FrameView& frame, const Upsca
         .retroVertex = retroVertexUniform(frame.settings),
         .internalSize =
             glm::vec4(static_cast<float>(layout.internalWidth), static_cast<float>(layout.internalHeight), 0.0f, 0.0f),
+        .retroColor = glm::vec4(static_cast<float>(colorLevels), frame.settings.dithering ? 1.0f : 0.0f, 0.0f, 0.0f),
     };
     if (sky != nullptr)
     {
@@ -1328,6 +1388,26 @@ void Renderer::Impl::drawGrid(const GridSettings& grid)
     glDisable(GL_BLEND);
     glDisable(GL_POLYGON_OFFSET_FILL);
     glDepthMask(GL_TRUE);
+}
+
+GLuint Renderer::Impl::drawRetroColor(GLuint sceneFramebuffer)
+{
+    const gl::GLProgram& program = shaders[retroColorShader.handle.index].program;
+    if (!program)
+    {
+        return sceneFramebuffer; // The build error was logged when the shader loaded.
+    }
+
+    glBindFramebuffer(GL_FRAMEBUFFER, postTarget.framebuffer.id());
+    glDisable(GL_DEPTH_TEST);
+    glDisable(GL_CULL_FACE);
+    glDisable(GL_BLEND);
+    glBindTextureUnit(shader_bindings::kTextureSceneColor, sceneTarget.color.id());
+    glUseProgram(program.id());
+    glBindVertexArray(emptyVertexArray.id());
+    glDrawArrays(GL_TRIANGLES, 0, 3);
+    countDraw(3);
+    return postTarget.framebuffer.id();
 }
 
 void Renderer::Impl::drawSky(const SkySettings& sky, const Camera& camera, float aspectRatio)

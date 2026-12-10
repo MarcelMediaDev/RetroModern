@@ -48,6 +48,7 @@ constexpr std::array kUpscaleModes{
 
 constexpr std::array<float, 3> kVertexSnapSteps{0.0f, 1.0f, 2.0f}; // internal pixels; 0 = off
 constexpr float kVertexPrecision = 0.01f;                          // metres
+constexpr std::array<uint32_t, 3> kColorBits{0, 5, 3};             // per channel; 0 = full colour
 
 constexpr std::array kTextureFilters{TextureFilter::Trilinear, TextureFilter::Bilinear, TextureFilter::Nearest};
 
@@ -122,12 +123,15 @@ Result<void> RuntimeApplication::onInit()
     map.bindAction("ToggleAffine", Key::A);
     map.bindAction("CycleVertexSnap", Key::V);
     map.bindAction("ToggleVertexPrecision", Key::P);
+    map.bindAction("CycleColorDepth", Key::C);
+    map.bindAction("ToggleDithering", Key::D);
 
     RM_LOG_INFO("Runtime", "Press Space (gamepad A/Cross) to toggle the sky, L (gamepad X/Square) to switch "
                            "per-pixel/per-vertex lighting, K (gamepad Y/Triangle) to toggle shadows, Tab (gamepad "
                            "right shoulder) to cycle debug views, R (gamepad left shoulder) to cycle the internal "
                            "resolution, U to cycle upscaling, T to cycle texture filtering, A to toggle affine "
-                           "texture mapping, V to cycle vertex snapping, P to toggle vertex precision, Escape to quit");
+                           "texture mapping, V to cycle vertex snapping, P to toggle vertex precision, C to cycle "
+                           "the colour depth, D to toggle dithering, Escape to quit");
     return m_showcase.create(renderer());
 }
 
@@ -193,6 +197,18 @@ void RuntimeApplication::onUpdate(float deltaSeconds)
         RM_LOG_INFO("Runtime", "Vertex precision: {}",
                     m_lowVertexPrecision ? std::format("{} m", kVertexPrecision) : std::string("full"));
     }
+    if (input().wasActionPressed("CycleColorDepth"))
+    {
+        m_colorBitsIndex = (m_colorBitsIndex + 1) % kColorBits.size();
+        const uint32_t bits = kColorBits[m_colorBitsIndex];
+        RM_LOG_INFO("Runtime", "Colour depth: {}",
+                    bits == 0 ? std::string("full") : std::format("{} bits per channel", bits));
+    }
+    if (input().wasActionPressed("ToggleDithering"))
+    {
+        m_dithering = !m_dithering;
+        RM_LOG_INFO("Runtime", "Dithering {}", m_dithering ? "on" : "off");
+    }
 
     m_secondsSinceStats += deltaSeconds;
     if (m_secondsSinceStats >= kStatsRefreshSeconds)
@@ -220,6 +236,8 @@ void RuntimeApplication::onRender(FrameView& frame)
     settings.affineTextureMapping = m_affineTextures ? 1.0f : 0.0f;
     settings.vertexSnapPixels = kVertexSnapSteps[m_vertexSnapIndex];
     settings.vertexPrecision = m_lowVertexPrecision ? kVertexPrecision : 0.0f;
+    settings.colorBitsPerChannel = kColorBits[m_colorBitsIndex];
+    settings.dithering = m_dithering;
     if (!m_showSky)
     {
         frame.sky.reset();

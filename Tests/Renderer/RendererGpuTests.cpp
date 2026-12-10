@@ -6,8 +6,9 @@
 //  File:        Tests/Renderer/RendererGpuTests.cpp
 //  Description: GPU tests ([gpu]): create a hidden window with an OpenGL 4.5 debug context, start the renderer,
 //               load shaders (including the error-shader fallback), create meshes, textures and materials, and
-//               render frames (with and without the floor grid, sky, lights, shadows and debug views) without any
-//               driver errors, check the frame statistics and reload edited shaders.
+//               render frames (with and without the floor grid, sky, lights, shadows, debug views and retro effects)
+//               without any driver errors, check the frame statistics and retro colour output, and reload edited
+//               shaders.
 // =====================================================================================================================
 
 #include "Engine/Core/FileSystem.h"
@@ -20,6 +21,7 @@
 
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
+#include <glad/glad.h>
 #include <glm/gtc/matrix_transform.hpp>
 
 #include <algorithm>
@@ -531,6 +533,77 @@ TEST_CASE("Renderer draws with affine textures, vertex snapping and precision in
     CHECK(capture.countAtLeast(rm::LogLevel::Warn) == 0);
 }
 
+TEST_CASE("Renderer draws with every colour depth and dithering", "[gpu][renderer]")
+{
+    const rm::test::LogCapture capture;
+    GpuContext context = createContext();
+    const rm::RendererStats& stats = context.renderer->stats();
+
+    const auto shader = context.renderer->loadShader("Lit/Standard");
+    const auto cube = context.renderer->createMesh(rm::primitives::cube());
+    REQUIRE(shader.has_value());
+    REQUIRE(cube.has_value());
+    const std::array draws{rm::DrawItem{*cube, makeMaterial(context, {.shader = *shader}), glm::mat4(1.0f)}};
+
+    renderFrame(context, draws, {.settings = {.internalHeight = 120}});
+    const uint64_t withoutPost = stats.textureBytes;
+    for (const uint32_t bits : {0u, 1u, 5u, 8u})
+    {
+        for (const bool dithering : {false, true})
+        {
+            for (const rm::DebugView view : {rm::DebugView::None, rm::DebugView::Depth})
+            {
+                renderFrame(context, draws,
+                            {.sky = rm::SkySettings{},
+                             .settings = {.internalHeight = 120,
+                                          .colorBitsPerChannel = bits,
+                                          .dithering = dithering,
+                                          .debugView = view}});
+            }
+        }
+    }
+    CHECK(stats.textureBytes == withoutPost + 160 * 120 * 4); // the retro colour target
+    CHECK(capture.countAtLeast(rm::LogLevel::Error) == 0);
+    CHECK(capture.countAtLeast(rm::LogLevel::Warn) == 0);
+}
+
+TEST_CASE("The retro colour pass quantises and dithers the image", "[gpu][renderer]")
+{
+    GpuContext context = createContext();
+    // The test frame's clear colour, linear 0.1, is 0.349 when display-encoded.
+    const auto renderAndRead = [&context](const rm::RenderSettings& settings)
+    {
+        rm::InputState input;
+        context.platform->pollEvents(input);
+        rm::FrameView frame{.width = 320, .height = 240, .clearColor = {0.1f, 0.1f, 0.1f, 1.0f}, .settings = settings};
+        context.renderer->render(frame);
+        std::vector<uint8_t> pixels(320 * 240 * 4);
+        glReadBuffer(GL_BACK);
+        glReadPixels(0, 0, 320, 240, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data());
+        context.window->swapBuffers();
+        return pixels;
+    };
+
+    // 2 bits: steps of 1/3; 0.349 rounds to 1/3 (85).
+    const std::vector<uint8_t> quantized = renderAndRead({.colorBitsPerChannel = 2});
+    CHECK(std::ranges::all_of(std::span(quantized).first(320 * 4 * 8),
+                              [](uint8_t value) { return value == 85 || value == 255; })); // alpha is 1
+
+    // 1 bit dithered: black and white pixels, about 35 % white in every 4x4 block.
+    const std::vector<uint8_t> dithered = renderAndRead({.colorBitsPerChannel = 1, .dithering = true});
+    int white = 0;
+    for (uint32_t y = 0; y < 4; ++y)
+    {
+        for (uint32_t x = 0; x < 4; ++x)
+        {
+            const uint8_t red = dithered[(y * 320 + x) * 4];
+            CHECK((red == 0 || red == 255));
+            white += red == 255 ? 1 : 0;
+        }
+    }
+    CHECK((white == 5 || white == 6));
+}
+
 TEST_CASE("The scene target is sized to the internal resolution", "[gpu][renderer]")
 {
     GpuContext context = createContext();
@@ -547,7 +620,8 @@ TEST_CASE("The scene target is sized to the internal resolution", "[gpu][rendere
     CHECK(stats.textureBytes == windowSized);
 }
 
-TEST_CASE("Missing grid, sky, shadow and debug shaders disable those passes with one error each", "[gpu][renderer]")
+TEST_CASE("Missing grid, sky, shadow, debug and retro colour shaders disable those passes with one error each",
+          "[gpu][renderer]")
 {
     const rm::test::TemporaryDirectory emptyShaders;
     const rm::test::LogCapture capture;
@@ -558,9 +632,11 @@ TEST_CASE("Missing grid, sky, shadow and debug shaders disable those passes with
         renderFrame(context, {},
                     {.grid = rm::GridSettings{},
                      .sky = rm::SkySettings{},
-                     .settings = {.shadows = rm::ShadowSettings{}, .debugView = rm::DebugView::Normals}});
+                     .settings = {.colorBitsPerChannel = 5,
+                                  .shadows = rm::ShadowSettings{},
+                                  .debugView = rm::DebugView::Normals}});
     }
-    CHECK(countErrors(capture, "Renderer") == 4);
+    CHECK(countErrors(capture, "Renderer") == 5);
     CHECK(countErrors(capture, "GL") == 0);
 }
 

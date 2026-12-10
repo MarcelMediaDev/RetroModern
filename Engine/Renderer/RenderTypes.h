@@ -6,7 +6,8 @@
 //  File:        Engine/Renderer/RenderTypes.h
 //  Description: Backend-neutral renderer vocabulary: resource handles, vertex and mesh data, the per-frame view
 //               (camera, draw list, optional grid and sky, lights) with its render settings (internal resolution,
-//               upscaling, texture filtering, lighting mode, shadows, debug view), frame statistics and device
+//               upscaling, texture filtering, retro vertex and colour effects, lighting mode, shadows, debug view),
+//               frame statistics and device
 //               information.
 // =====================================================================================================================
 
@@ -225,6 +226,12 @@ struct RenderSettings
     // 0: off. Otherwise vertex positions are rounded to this step in metres relative to the camera (PS1-style
     // fixed-point maths), so geometry shimmers as the camera turns. >= 0.
     float vertexPrecision = 0.0f;
+    // 0: full colour. Otherwise every colour channel of the image is reduced to this many bits
+    // (1..kMaxColorBitsPerChannel; 5 is the PS1's 15-bit colour), so smooth gradients show bands.
+    uint32_t colorBitsPerChannel = 0;
+    // Ordered 4x4 dithering (the PS1's pattern): a fine pixel pattern that hides the bands of a reduced colour
+    // depth. On its own it dithers to the image's 8 bits per channel.
+    bool dithering = false;
     LightingMode lightingMode = LightingMode::PerPixel;
     // No shadows when empty.
     std::optional<ShadowSettings> shadows;
@@ -232,6 +239,7 @@ struct RenderSettings
 };
 
 inline constexpr uint32_t kMaxInternalHeight = 4320;
+inline constexpr uint32_t kMaxColorBitsPerChannel = 8;
 
 // Everything the renderer needs for one frame. Built by the application (later by scene systems); the renderer
 // keeps no reference to it after render() returns.
@@ -253,16 +261,17 @@ struct FrameView
 };
 
 // Parts of a frame, in drawing order. Shadows covers every shadow map; Opaque includes the wireframe overlay;
-// Present is the scaling of the image into the window.
+// Post is the retro colour pass (colour depth, dithering); Present is the scaling of the image into the window.
 enum class RenderPass : uint8_t
 {
     Shadows,
     Opaque,
     Sky,
     Grid,
+    Post,
     Present,
 };
-inline constexpr std::size_t kRenderPassCount = 5;
+inline constexpr std::size_t kRenderPassCount = 6;
 
 // Measurements of the most recent Renderer::render() call.
 struct RendererStats
