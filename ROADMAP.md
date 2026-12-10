@@ -2,7 +2,7 @@
 
 Checkboxes are ticked only for functionality that is implemented, built and verified.
 
-**Current milestone: Phase 3 — Retro renderer** (Phases 0, 1 and 2 complete; Phase 3 not started).
+**Current milestone: Phase 3 — Retro renderer** (Phases 0, 1 and 2 complete; Phase 3 slice 1 done; next: slice 2, affine texture mapping and vertex snapping/wobble).
 
 ## First functional milestone: The Sandbox
 
@@ -82,12 +82,16 @@ Hot reload notes (added after the slice plan): `Renderer::reloadChangedShaders()
 
 ## Phase 3 — Retro renderer
 
-- [ ] Internal resolution target + nearest/bilinear/integer upscale, letterboxing  *(sandbox)*
+Built in five slices, one per task: (1) `RenderSettings`, internal resolution, upscaling and texture filtering; (2) affine texture mapping, vertex snapping, precision and wobble; (3) dithering and colour quantisation; (4) depth precision effects and distance fog; (5) presets.
+
+- [x] Internal resolution target + nearest/bilinear/integer upscale, letterboxing  *(sandbox)*
 - [ ] Affine UV interpolation (`noperspective`)  *(sandbox)*
 - [ ] Vertex snapping, precision and wobble  *(sandbox)*
 - [ ] Dithering and colour quantisation  *(sandbox)*
 - [ ] Depth precision effects, distance fog
 - [ ] `RenderSettings` presets: Authentic PS1, Enhanced Retro, Modern Low-Poly  *(sandbox: PS1 + Modern)*
+
+Slice 1 notes: `FrameView::settings` (`RenderSettings`) now holds the lighting mode, shadows and debug view (moved out of `FrameView`) plus the internal height (0 = window resolution; the width follows the aspect ratio), an optional fixed aspect ratio with black bars, the upscale filter (nearest or bilinear), integer scaling and the texture filter (nearest, bilinear, trilinear). Everything in the scene pass, including shadows' view fitting, the sky and the grid, is drawn at the internal resolution; the present pass scales it into the window with a framebuffer blit. Layout maths (`computeUpscaleLayout`) is unit tested. The runtime cycles the settings with R, U and T; every combination was checked visually by setting the defaults in code (sending key presses to the window did not reach it, so the keys themselves were not pressed live). Not included: retro effects (later slices), presets (slice 5), UI at output resolution (no UI yet, Phase 5), mapping window positions to internal pixels for picking (Phase 5). Bilinear upscaling blends in display (sRGB) space. 99/99 tests pass in Debug and Release.
 
 ## Phase 4 — Scene and ECS
 

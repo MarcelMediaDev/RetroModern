@@ -5,8 +5,9 @@
 //  Date:        2026-12-09
 //  File:        Engine/Renderer/RenderTypes.h
 //  Description: Backend-neutral renderer vocabulary: resource handles, vertex and mesh data, the per-frame view
-//               (camera, draw list, optional grid and sky, lights, shadows, debug view), frame statistics and
-//               device information.
+//               (camera, draw list, optional grid and sky, lights) with its render settings (internal resolution,
+//               upscaling, texture filtering, lighting mode, shadows, debug view), frame statistics and device
+//               information.
 // =====================================================================================================================
 
 #pragma once
@@ -186,6 +187,43 @@ enum class DebugView : uint8_t
     Shadows,      // White where the sun and shadow-casting spot lights reach, dark where they are blocked.
 };
 
+// How the low-resolution image is scaled up to the window.
+enum class UpscaleFilter : uint8_t
+{
+    Nearest,  // Sharp, square pixels.
+    Bilinear, // Smoothed pixels.
+};
+
+// How textures are sampled.
+enum class TextureFilter : uint8_t
+{
+    Nearest,   // Sharp texels, no mipmaps (PS1-era look; distant textures shimmer).
+    Bilinear,  // Smoothed texels, no mipmaps.
+    Trilinear, // Smoothed texels blended between mipmaps (modern look).
+};
+
+// The renderer's look, independent of the scene content. Every field works on its own.
+struct RenderSettings
+{
+    // 0: the scene is drawn at the window's resolution. Otherwise it is drawn this many pixels tall (at most
+    // kMaxInternalHeight) and scaled up to the window; the width follows the aspect ratio.
+    uint32_t internalHeight = 0;
+    // Width / height of the image (> 0). Empty: the window's shape. Otherwise the image keeps this shape and the
+    // rest of the window is black (letterbox or pillarbox).
+    std::optional<float> aspectRatio;
+    UpscaleFilter upscaleFilter = UpscaleFilter::Nearest;
+    // Scale only by whole multiples so every pixel is the same size; the rest of the window is black. Ignored when
+    // the image does not fit into the window even once.
+    bool integerScaling = false;
+    TextureFilter textureFilter = TextureFilter::Trilinear;
+    LightingMode lightingMode = LightingMode::PerPixel;
+    // No shadows when empty.
+    std::optional<ShadowSettings> shadows;
+    DebugView debugView = DebugView::None;
+};
+
+inline constexpr uint32_t kMaxInternalHeight = 4320;
+
 // Everything the renderer needs for one frame. Built by the application (later by scene systems); the renderer
 // keeps no reference to it after render() returns.
 struct FrameView
@@ -202,16 +240,11 @@ struct FrameView
     std::optional<SkySettings> sky;
     // Added to the sun and sky light. Their brightness is scaled by the sky's exposure, like the sun's.
     std::span<const Light> lights;
-    // Temporary: moves into the Phase 3 render settings.
-    LightingMode lightingMode = LightingMode::PerPixel;
-    // No shadows when empty. Temporary: moves into the Phase 3 render settings.
-    std::optional<ShadowSettings> shadows;
-    // Temporary: moves into the Phase 3 render settings.
-    DebugView debugView = DebugView::None;
+    RenderSettings settings;
 };
 
 // Parts of a frame, in drawing order. Shadows covers every shadow map; Opaque includes the wireframe overlay;
-// Present is the copy to the window.
+// Present is the scaling of the image into the window.
 enum class RenderPass : uint8_t
 {
     Shadows,

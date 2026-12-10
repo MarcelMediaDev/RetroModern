@@ -46,6 +46,26 @@ glm::vec4 fromSrgb(float red, float green, float blue)
     return glm::convertSRGBToLinear(glm::vec4(red, green, blue, 1.0f));
 }
 
+// A light/dark checker with kCheckerCells texels per side, so texture filtering is visible on the cube.
+constexpr uint32_t kCheckerCells = 8;
+
+TextureData checkerTexture()
+{
+    constexpr uint8_t kLight = 255;
+    constexpr uint8_t kDark = 150;
+    TextureData texture{.width = kCheckerCells, .height = kCheckerCells, .pixels = {}};
+    texture.pixels.reserve(std::size_t{kCheckerCells} * kCheckerCells * 4);
+    for (uint32_t y = 0; y < kCheckerCells; ++y)
+    {
+        for (uint32_t x = 0; x < kCheckerCells; ++x)
+        {
+            const uint8_t value = (x + y) % 2 == 0 ? kLight : kDark;
+            texture.pixels.insert(texture.pixels.end(), {value, value, value, 255});
+        }
+    }
+    return texture;
+}
+
 } // namespace
 
 Result<void> PrimitiveShowcase::create(Renderer& renderer)
@@ -54,6 +74,11 @@ Result<void> PrimitiveShowcase::create(Renderer& renderer)
     if (!shader)
     {
         return std::unexpected(shader.error());
+    }
+    const Result<TextureHandle> checker = renderer.createTexture(checkerTexture());
+    if (!checker)
+    {
+        return std::unexpected(checker.error());
     }
 
     const std::array<MeshData, 4> meshes = {
@@ -65,7 +90,7 @@ Result<void> PrimitiveShowcase::create(Renderer& renderer)
     };
     const std::array<MaterialDesc, 4> materials = {
         MaterialDesc{.shader = *shader, .baseColor = glm::vec4(1.0f)},
-        MaterialDesc{.shader = *shader, .baseColor = fromSrgb(0.92f, 0.55f, 0.25f)},
+        MaterialDesc{.shader = *shader, .baseColor = fromSrgb(0.92f, 0.55f, 0.25f), .baseColorTexture = *checker},
         MaterialDesc{.shader = *shader, .baseColor = fromSrgb(0.35f, 0.55f, 0.95f)},
         MaterialDesc{.shader = *shader, .baseColor = fromSrgb(0.4f, 0.8f, 0.45f)},
     };
@@ -128,7 +153,7 @@ void PrimitiveShowcase::buildFrame(FrameView& frame) const
     frame.grid = GridSettings{};
     frame.sky = SkySettings{};
     frame.lights = m_lights;
-    frame.shadows = ShadowSettings{};
+    frame.settings.shadows = ShadowSettings{};
 }
 
 } // namespace rm

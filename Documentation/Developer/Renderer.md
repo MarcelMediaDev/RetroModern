@@ -1,6 +1,6 @@
 # Renderer: frames, cameras, meshes, materials and shaders
 
-This page explains how to draw 3D objects with the renderer as it exists at the end of Phase 2 (renderer foundation). Textures cannot be loaded from image files until the asset pipeline (Phase 6). See `ROADMAP.md`.
+This page explains how to draw 3D objects with the renderer as it exists after the first slice of Phase 3 (render settings, resolution and texture filtering). The other retro effects (vertex wobble, dithering, fog, presets) are not available yet. Textures cannot be loaded from image files until the asset pipeline (Phase 6). See `ROADMAP.md`.
 
 ## Overview
 
@@ -54,9 +54,11 @@ void PrimitiveShowcase::buildFrame(FrameView& frame) const
     frame.grid = GridSettings{};
     frame.sky = SkySettings{};
     frame.lights = m_lights;
-    frame.shadows = ShadowSettings{};
+    frame.settings.shadows = ShadowSettings{};
 }
 ```
+
+`frame.settings` (`RenderSettings`) controls how the frame looks rather than what is in it: resolution and upscaling, texture filtering, lighting mode, shadows and debug views. Each setting is described below and works on its own.
 
 The draw list is a view (`std::span`) of memory owned by the caller, which must stay alive until `render()` returns.
 
@@ -112,21 +114,21 @@ m_lights[kWarmLight] = Light{.type = LightType::Point,
 
 Lighting is diffuse only: surfaces are lit by how directly they face each light, with no shiny highlights. Every light affects every object. Only the sun and spot lights can cast shadows (see "Shadows" below).
 
-`frame.lightingMode` chooses where lighting is calculated:
+`frame.settings.lightingMode` chooses where lighting is calculated:
 
 - `LightingMode::PerPixel` (default): for every pixel, giving smooth light pools.
 - `LightingMode::PerVertex`: only at the corners of each triangle, blended across it, the way PlayStation-era games lit scenes. Light pools become blocky and can vanish on large triangles, so meshes need enough vertices where lights fall. The showcase floor has one vertex per metre for this reason.
 
-In the runtime, press **L** to switch between the two. This setting moves into the retro render settings in Phase 3.
+In the runtime, press **L** to switch between the two.
 
 ## Shadows
 
-Set `frame.shadows` to let objects block light:
+Set `frame.settings.shadows` to let objects block light:
 
 ```cpp
-frame.shadows = ShadowSettings{};                                 // soft shadows, 2048-texel map, 40 m
-frame.shadows = ShadowSettings{.resolution = 512, .soft = false}; // blocky, pixelated retro shadows
-m_lights[kSpotLight].castsShadows = true;                         // this spot light casts shadows too
+frame.settings.shadows = ShadowSettings{};                                 // soft shadows, 2048-texel map, 40 m
+frame.settings.shadows = ShadowSettings{.resolution = 512, .soft = false}; // blocky, pixelated retro shadows
+m_lights[kSpotLight].castsShadows = true;                                  // this spot light casts shadows too
 ```
 
 | Setting | Meaning |
@@ -144,11 +146,43 @@ Every object casts and receives shadows; there is no per-object switch yet. Shad
 
 In per-vertex lighting mode the light is still calculated at the vertices, but shadows are looked up for every pixel, so shadow shapes stay crisp.
 
-The sun has one shadow map that covers the area around the camera, so shadows far away are coarser than shadows close by. In the runtime, press **K** to switch shadows off and on. Like the lighting mode, this setting moves into the retro render settings in Phase 3.
+The sun has one shadow map that covers the area around the camera, so shadows far away are coarser than shadows close by. In the runtime, press **K** to switch shadows off and on.
+
+## Resolution and upscaling
+
+Retro games ran at around 320×240 pixels. `frame.settings` can draw the scene at such a low **internal resolution** and scale it up to the window:
+
+```cpp
+frame.settings.internalHeight = 240;                       // 240 pixels tall; the width follows the window's shape
+frame.settings.aspectRatio = 4.0f / 3.0f;                  // optional: keep a 4:3 image, black bars at the sides
+frame.settings.upscaleFilter = UpscaleFilter::Nearest;     // sharp square pixels (Bilinear: smoothed)
+frame.settings.integerScaling = true;                      // every pixel exactly 2×, 3×, … the same size
+```
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `internalHeight` | 0 | Height of the image in pixels (up to 4320). 0 draws at the window's resolution. |
+| `aspectRatio` | empty | Width / height of the image. Empty: the window's shape, no bars. Otherwise the image keeps this shape and the rest of the window is black. |
+| `upscaleFilter` | `Nearest` | `Nearest` shows each pixel as a sharp square; `Bilinear` blends neighbouring pixels. |
+| `integerScaling` | false | Scale only by whole multiples so all pixels are the same size, with black around the image. Ignored if the image is larger than the window. |
+
+Everything in the scene, including the sky, grid and shadows, is drawn at the internal resolution, so lines and edges become blocky too. In a 16:9 window, 240 pixels tall gives a 427×240 image.
+
+## Texture filtering
+
+`frame.settings.textureFilter` chooses how textures are read:
+
+| Filter | Look |
+|---|---|
+| `Trilinear` (default) | Smooth texels, blended between smaller copies of the texture (mipmaps) in the distance, so far textures do not shimmer. Modern look. |
+| `Bilinear` | Smooth texels, no mipmaps: distant textures shimmer and sparkle. |
+| `Nearest` | Every texel a sharp square, no mipmaps. PlayStation-era look. |
+
+In the runtime, **R** cycles the internal resolution (window, 480, 240), **U** the upscaling (nearest, bilinear, integer) and **T** the texture filtering; the showcase cube has a checker texture to show the difference.
 
 ## Debug views
 
-Set `frame.debugView` to see what the renderer is working with. In the runtime, **Tab** cycles through them.
+Set `frame.settings.debugView` to see what the renderer is working with. In the runtime, **Tab** cycles through them.
 
 | View | Shows |
 |---|---|
@@ -160,7 +194,7 @@ Set `frame.debugView` to see what the renderer is working with. In the runtime, 
 | `LightingOnly` | Every surface painted white, so you see only the light and shadows reaching it (in the current lighting mode). |
 | `Shadows` | White where the sun and shadow-casting spot lights reach, black where something blocks them. |
 
-All views except `None` and `Wireframe` draw every object with the built-in `Debug/View` shader instead of its material's shader, and hide the sky and grid in front of a dark background. If `Debug/View` is missing, an error is logged once and frames render normally. Like the lighting mode, this setting moves into the retro render settings in Phase 3.
+All views except `None` and `Wireframe` draw every object with the built-in `Debug/View` shader instead of its material's shader, and hide the sky and grid in front of a dark background. If `Debug/View` is missing, an error is logged once and frames render normally.
 
 ## Renderer statistics
 
@@ -213,7 +247,7 @@ A material (`MaterialDesc`) is plain data:
 | `baseColorTexture` | Optional image; when not set, plain white is used, so only `baseColor` shows |
 | `cullMode` | `CullMode::Back` (default) hides the back of closed objects; `CullMode::None` draws both sides |
 
-A texture (`TextureData`) is a width, a height and `width * height * 4` bytes of RGBA pixels, starting with the **bottom** row. `createTexture` fails with a clear message if the sizes do not match. Textures are filtered smoothly and repeat outside the 0–1 UV range; pixel-sharp retro filtering arrives with the Phase 3 render settings.
+A texture (`TextureData`) is a width, a height and `width * height * 4` bytes of RGBA pixels, starting with the **bottom** row. `createTexture` fails with a clear message if the sizes do not match. Textures repeat outside the 0–1 UV range and are filtered as `frame.settings.textureFilter` says (see "Texture filtering").
 
 For example, a 2x2 grey texture on a material:
 
@@ -237,7 +271,7 @@ glm::vec4 fromSrgb(float red, float green, float blue)
 
 This applies to material colours, vertex colours and the clear colour (`Application::setClearColor`). Colour images are sRGB and are converted automatically when sampled; textures that hold other data (masks, later normal maps) set `srgb = false`.
 
-The scene is drawn into an offscreen image with an sRGB colour buffer and a 32-bit floating-point depth buffer, then copied to the window.
+The scene is drawn into an offscreen image with an sRGB colour buffer and a 32-bit floating-point depth buffer at the internal resolution, then scaled into the window.
 
 ## Shaders
 
@@ -266,7 +300,7 @@ Release builds read the copy of the shaders beside the executable and do not wat
 - **Colours look washed out or too bright.** A display colour was passed without `glm::convertSRGBToLinear`, or a colour image was created with `srgb = false`.
 - **The sky is missing or the scene is very dark.** If the background is the plain clear colour, the log says the `Environment/Sky` shader files are missing (objects are still lit by the sky's light). If everything is dark, the sun is below or near the horizon; raise `exposure`.
 - **A light has no visible effect.** It is beyond the 16th light, its `range` does not reach the surface, the surface faces away, or the sun outshines it (try a higher `intensity` or switch the sky off). In per-vertex mode, the light may fall between the vertices of a large triangle.
-- **No shadows.** `frame.shadows` is not set, the sun is below the horizon, the spot light lacks `castsShadows` or is beyond the 4th shadow-casting spot, or the object is farther than `distance` from the camera. If `Shadow/Depth` is missing from the shader folder, an error is logged once and shadows stay off.
+- **No shadows.** `frame.settings.shadows` is not set, the sun is below the horizon, the spot light lacks `castsShadows` or is beyond the 4th shadow-casting spot, or the object is farther than `distance` from the camera. If `Shadow/Depth` is missing from the shader folder, an error is logged once and shadows stay off.
 - **Blocky or jagged shadow edges.** Raise `resolution`, lower `distance`, or set `soft = true`.
 - **The grid does not appear.** The frame's `grid` is not set, or the log says the `Environment/Grid` shader files are missing from the shader folder (the grid stays off until the files appear, or until restart in Release). A floor placed above Y = 0 hides the grid.
 - **`createMaterial` fails.** The shader or texture handle came from another renderer or was never created; check the error message.

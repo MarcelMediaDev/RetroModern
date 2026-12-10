@@ -31,6 +31,37 @@ constexpr float kStatsRefreshSeconds = 0.5f;
 constexpr std::array kDebugViews{DebugView::None,  DebugView::Wireframe,    DebugView::Normals, DebugView::Uvs,
                                  DebugView::Depth, DebugView::LightingOnly, DebugView::Shadows};
 
+// 0 = the window's resolution.
+constexpr std::array<uint32_t, 3> kInternalHeights{0, 480, 240};
+
+struct UpscaleMode
+{
+    UpscaleFilter filter = UpscaleFilter::Nearest;
+    bool integerScaling = false;
+    std::string_view name;
+};
+constexpr std::array kUpscaleModes{
+    UpscaleMode{.filter = UpscaleFilter::Nearest, .integerScaling = false, .name = "nearest"},
+    UpscaleMode{.filter = UpscaleFilter::Bilinear, .integerScaling = false, .name = "bilinear"},
+    UpscaleMode{.filter = UpscaleFilter::Nearest, .integerScaling = true, .name = "integer (nearest)"},
+};
+
+constexpr std::array kTextureFilters{TextureFilter::Trilinear, TextureFilter::Bilinear, TextureFilter::Nearest};
+
+std::string_view textureFilterName(TextureFilter filter)
+{
+    switch (filter)
+    {
+    case TextureFilter::Nearest:
+        return "nearest";
+    case TextureFilter::Bilinear:
+        return "bilinear";
+    case TextureFilter::Trilinear:
+        return "trilinear";
+    }
+    return "unknown";
+}
+
 std::string_view debugViewName(DebugView view)
 {
     switch (view)
@@ -81,10 +112,15 @@ Result<void> RuntimeApplication::onInit()
     map.bindAction("ToggleShadows", GamepadButton::North);
     map.bindAction("CycleDebugView", Key::Tab);
     map.bindAction("CycleDebugView", GamepadButton::RightShoulder);
+    map.bindAction("CycleResolution", Key::R);
+    map.bindAction("CycleResolution", GamepadButton::LeftShoulder);
+    map.bindAction("CycleUpscale", Key::U);
+    map.bindAction("CycleTextureFilter", Key::T);
 
     RM_LOG_INFO("Runtime", "Press Space (gamepad A/Cross) to toggle the sky, L (gamepad X/Square) to switch "
                            "per-pixel/per-vertex lighting, K (gamepad Y/Triangle) to toggle shadows, Tab (gamepad "
-                           "right shoulder) to cycle debug views, Escape to quit");
+                           "right shoulder) to cycle debug views, R (gamepad left shoulder) to cycle the internal "
+                           "resolution, U to cycle upscaling, T to cycle texture filtering, Escape to quit");
     return m_showcase.create(renderer());
 }
 
@@ -115,6 +151,23 @@ void RuntimeApplication::onUpdate(float deltaSeconds)
         m_debugViewIndex = (m_debugViewIndex + 1) % kDebugViews.size();
         RM_LOG_INFO("Runtime", "View: {}", debugViewName(kDebugViews[m_debugViewIndex]));
     }
+    if (input().wasActionPressed("CycleResolution"))
+    {
+        m_internalHeightIndex = (m_internalHeightIndex + 1) % kInternalHeights.size();
+        const uint32_t height = kInternalHeights[m_internalHeightIndex];
+        RM_LOG_INFO("Runtime", "Internal resolution: {}",
+                    height == 0 ? std::string("window") : std::format("{} pixels tall", height));
+    }
+    if (input().wasActionPressed("CycleUpscale"))
+    {
+        m_upscaleModeIndex = (m_upscaleModeIndex + 1) % kUpscaleModes.size();
+        RM_LOG_INFO("Runtime", "Upscaling: {}", kUpscaleModes[m_upscaleModeIndex].name);
+    }
+    if (input().wasActionPressed("CycleTextureFilter"))
+    {
+        m_textureFilterIndex = (m_textureFilterIndex + 1) % kTextureFilters.size();
+        RM_LOG_INFO("Runtime", "Texture filtering: {}", textureFilterName(kTextureFilters[m_textureFilterIndex]));
+    }
 
     m_secondsSinceStats += deltaSeconds;
     if (m_secondsSinceStats >= kStatsRefreshSeconds)
@@ -132,15 +185,20 @@ void RuntimeApplication::onUpdate(float deltaSeconds)
 void RuntimeApplication::onRender(FrameView& frame)
 {
     m_showcase.buildFrame(frame);
-    frame.lightingMode = m_lightingMode;
-    frame.debugView = kDebugViews[m_debugViewIndex];
+    RenderSettings& settings = frame.settings;
+    settings.lightingMode = m_lightingMode;
+    settings.debugView = kDebugViews[m_debugViewIndex];
+    settings.internalHeight = kInternalHeights[m_internalHeightIndex];
+    settings.upscaleFilter = kUpscaleModes[m_upscaleModeIndex].filter;
+    settings.integerScaling = kUpscaleModes[m_upscaleModeIndex].integerScaling;
+    settings.textureFilter = kTextureFilters[m_textureFilterIndex];
     if (!m_showSky)
     {
         frame.sky.reset();
     }
     if (!m_showShadows)
     {
-        frame.shadows.reset();
+        settings.shadows.reset();
     }
 }
 

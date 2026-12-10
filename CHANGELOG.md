@@ -36,6 +36,7 @@ All notable changes to RetroModern are documented here. The format follows [Keep
 - Debug views (`FrameView::debugView`): wireframe, normals, texture coordinates, depth, lighting only and shadows. The runtime cycles through them with Tab (gamepad right shoulder).
 - Shader hot reload in Debug and Dev builds: the editor and runtime read shaders from `Engine/Renderer/Shaders` and rebuild any shader within half a second of one of its files being saved (`Renderer::reloadChangedShaders()`). A shader whose edit does not compile logs the error and keeps its previous version.
 - Renderer statistics (`Renderer::stats()`): draw calls, triangles, shadow-map passes, CPU and per-pass GPU time, and texture and buffer memory. The runtime shows them in its window title.
+- Render settings (`FrameView::settings`, `RenderSettings`): the scene can be drawn at a low internal resolution (for example 240 pixels tall) and scaled up to the window with sharp (nearest) or smooth (bilinear) pixels, optionally only by whole multiples (integer scaling), and kept at a fixed aspect ratio such as 4:3 with black bars. Textures can be sampled pixel-sharp (nearest), bilinear or trilinear. The runtime cycles the internal resolution with R (gamepad left shoulder), the upscaling with U and texture filtering with T. The showcase cube has a checker texture so the filtering is visible.
 
 ### Changed
 
@@ -45,6 +46,7 @@ All notable changes to RetroModern are documented here. The format follows [Keep
 - Colours passed to the renderer (clear colour, material and vertex colours) are linear; convert display colours with `glm::convertSRGBToLinear`.
 - The runtime's Space key (gamepad A/Cross) now switches the sky off and on instead of changing the background colour.
 - Engine shaders are copied beside the executables on every build, so editing only a shader takes effect after rebuilding, and deleted shaders no longer linger.
+- The lighting mode, shadows and debug view moved from `FrameView` into `FrameView::settings` (`frame.settings.lightingMode`, `frame.settings.shadows`, `frame.settings.debugView`).
 
 ### Removed
 

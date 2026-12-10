@@ -75,9 +75,7 @@ struct FrameOptions
     std::optional<rm::GridSettings> grid;
     std::optional<rm::SkySettings> sky;
     std::span<const rm::Light> lights;
-    rm::LightingMode lightingMode = rm::LightingMode::PerPixel;
-    std::optional<rm::ShadowSettings> shadows;
-    rm::DebugView debugView = rm::DebugView::None;
+    rm::RenderSettings settings;
 };
 
 void renderFrame(GpuContext& context, std::span<const rm::DrawItem> draws, const FrameOptions& options = {})
@@ -91,9 +89,7 @@ void renderFrame(GpuContext& context, std::span<const rm::DrawItem> draws, const
                         .grid = options.grid,
                         .sky = options.sky,
                         .lights = options.lights,
-                        .lightingMode = options.lightingMode,
-                        .shadows = options.shadows,
-                        .debugView = options.debugView};
+                        .settings = options.settings};
     frame.camera.position = {0.0f, 2.0f, 5.0f};
     frame.camera.lookAt({0.0f, 0.0f, 0.0f});
     context.renderer->render(frame);
@@ -252,8 +248,8 @@ TEST_CASE("Renderer lights objects with every light type in both lighting modes"
 
     for (const rm::LightingMode mode : {rm::LightingMode::PerPixel, rm::LightingMode::PerVertex})
     {
-        renderFrame(context, draws, {.lights = lights, .lightingMode = mode});
-        renderFrame(context, draws, {.sky = rm::SkySettings{}, .lights = lights, .lightingMode = mode});
+        renderFrame(context, draws, {.lights = lights, .settings = {.lightingMode = mode}});
+        renderFrame(context, draws, {.sky = rm::SkySettings{}, .lights = lights, .settings = {.lightingMode = mode}});
     }
     CHECK(capture.countAtLeast(rm::LogLevel::Error) == 0);
     CHECK(capture.countAtLeast(rm::LogLevel::Warn) == 0);
@@ -306,19 +302,19 @@ TEST_CASE("Renderer draws sun and spot shadows in both lighting modes", "[gpu][r
         for (const bool soft : {true, false})
         {
             const rm::ShadowSettings shadows{.soft = soft};
-            renderFrame(context, draws, {.lights = lights, .lightingMode = mode, .shadows = shadows});
-            renderFrame(context, draws,
-                        {.sky = rm::SkySettings{}, .lights = lights, .lightingMode = mode, .shadows = shadows});
+            const rm::RenderSettings settings{.lightingMode = mode, .shadows = shadows};
+            renderFrame(context, draws, {.lights = lights, .settings = settings});
+            renderFrame(context, draws, {.sky = rm::SkySettings{}, .lights = lights, .settings = settings});
         }
     }
     // Night (no sun shadow pass), changed resolutions, no draws, and shadows switched off again.
     renderFrame(context, draws,
                 {.sky = rm::SkySettings{.sunDirection = {0.0f, -0.3f, 1.0f}},
                  .lights = lights,
-                 .shadows = rm::ShadowSettings{}});
-    renderFrame(context, draws, {.shadows = rm::ShadowSettings{.resolution = 256, .distance = 5.0f}});
-    renderFrame(context, draws, {.shadows = rm::ShadowSettings{.resolution = 4096}});
-    renderFrame(context, {}, {.lights = lights, .shadows = rm::ShadowSettings{}});
+                 .settings = {.shadows = rm::ShadowSettings{}}});
+    renderFrame(context, draws, {.settings = {.shadows = rm::ShadowSettings{.resolution = 256, .distance = 5.0f}}});
+    renderFrame(context, draws, {.settings = {.shadows = rm::ShadowSettings{.resolution = 4096}}});
+    renderFrame(context, {}, {.lights = lights, .settings = {.shadows = rm::ShadowSettings{}}});
     renderFrame(context, draws, {.lights = lights});
 
     CHECK(capture.countAtLeast(rm::LogLevel::Error) == 0);
@@ -333,8 +329,8 @@ TEST_CASE("Shadow-casting spot lights beyond the limit light without shadows, wi
         rm::kMaxShadowedSpotLights + 2,
         rm::Light{.type = rm::LightType::Spot, .position = {0.0f, 3.0f, 0.0f}, .castsShadows = true});
 
-    renderFrame(context, {}, {.lights = lights, .shadows = rm::ShadowSettings{}});
-    renderFrame(context, {}, {.lights = lights, .shadows = rm::ShadowSettings{}});
+    renderFrame(context, {}, {.lights = lights, .settings = {.shadows = rm::ShadowSettings{}}});
+    renderFrame(context, {}, {.lights = lights, .settings = {.shadows = rm::ShadowSettings{}}});
     renderFrame(context, {}, {.lights = lights}); // No warning without shadows.
     CHECK(capture.countAtLeast(rm::LogLevel::Warn) == 1);
     CHECK(capture.countAtLeast(rm::LogLevel::Error) == 0);
@@ -367,10 +363,9 @@ TEST_CASE("Renderer draws every debug view in both lighting modes", "[gpu][rende
                         {.grid = rm::GridSettings{},
                          .sky = rm::SkySettings{},
                          .lights = lights,
-                         .lightingMode = mode,
-                         .shadows = rm::ShadowSettings{},
-                         .debugView = view});
-            renderFrame(context, draws, {.lightingMode = mode, .debugView = view}); // no shadows, sky or lights
+                         .settings = {.lightingMode = mode, .shadows = rm::ShadowSettings{}, .debugView = view}});
+            // No shadows, sky or lights.
+            renderFrame(context, draws, {.settings = {.lightingMode = mode, .debugView = view}});
         }
     }
     CHECK(capture.countAtLeast(rm::LogLevel::Error) == 0);
@@ -406,15 +401,16 @@ TEST_CASE("Renderer stats count draws, triangles, shadow passes and memory", "[g
     CHECK(stats.drawCalls == 4);
     CHECK(stats.triangles == drawTriangles + 2 + 1); // grid quad and sky triangle
 
-    renderFrame(context, draws, {.shadows = rm::ShadowSettings{}}); // the neutral sun casts shadows
+    renderFrame(context, draws, {.settings = {.shadows = rm::ShadowSettings{}}}); // the neutral sun casts shadows
     CHECK(stats.shadowMapPasses == 1);
     CHECK(stats.drawCalls == 4);
     CHECK(stats.triangles == drawTriangles * 2);
 
-    renderFrame(context, draws, {.debugView = rm::DebugView::Wireframe});
+    renderFrame(context, draws, {.settings = {.debugView = rm::DebugView::Wireframe}});
     CHECK(stats.drawCalls == 4);
-    renderFrame(context, draws,
-                {.grid = rm::GridSettings{}, .sky = rm::SkySettings{}, .debugView = rm::DebugView::Normals});
+    renderFrame(
+        context, draws,
+        {.grid = rm::GridSettings{}, .sky = rm::SkySettings{}, .settings = {.debugView = rm::DebugView::Normals}});
     CHECK(stats.drawCalls == 2); // data views hide the sky and grid
 
     const uint64_t texturesBefore = stats.textureBytes;
@@ -449,6 +445,67 @@ TEST_CASE("Renderer stats report GPU time per pass a few frames later", "[gpu][r
     CHECK(passTotal == Catch::Approx(stats.gpuMilliseconds).epsilon(1e-3));
 }
 
+TEST_CASE("Renderer draws at internal resolutions with every upscale and texture filter", "[gpu][renderer]")
+{
+    const rm::test::LogCapture capture;
+    GpuContext context = createContext();
+
+    const auto shader = context.renderer->loadShader("Lit/Standard");
+    const auto cube = context.renderer->createMesh(rm::primitives::cube());
+    const auto texture = context.renderer->createTexture(
+        rm::TextureData{.width = 4, .height = 4, .pixels = std::vector<uint8_t>(4 * 4 * 4, 200)});
+    REQUIRE(shader.has_value());
+    REQUIRE(cube.has_value());
+    REQUIRE(texture.has_value());
+    const std::array draws{
+        rm::DrawItem{*cube, makeMaterial(context, {.shader = *shader, .baseColorTexture = *texture}), glm::mat4(1.0f)}};
+
+    for (const uint32_t height : {0u, 120u, 240u, 480u}) // 480 is taller than the 240-pixel window
+    {
+        for (const std::optional<float> aspect : {std::optional<float>{}, std::optional<float>{4.0f / 3.0f},
+                                                  std::optional<float>{2.0f}, std::optional<float>{0.5f}})
+        {
+            for (const rm::UpscaleFilter upscale : {rm::UpscaleFilter::Nearest, rm::UpscaleFilter::Bilinear})
+            {
+                for (const rm::TextureFilter filter :
+                     {rm::TextureFilter::Nearest, rm::TextureFilter::Bilinear, rm::TextureFilter::Trilinear})
+                {
+                    for (const bool integer : {false, true})
+                    {
+                        renderFrame(context, draws,
+                                    {.grid = rm::GridSettings{},
+                                     .sky = rm::SkySettings{},
+                                     .settings = {.internalHeight = height,
+                                                  .aspectRatio = aspect,
+                                                  .upscaleFilter = upscale,
+                                                  .integerScaling = integer,
+                                                  .textureFilter = filter,
+                                                  .shadows = rm::ShadowSettings{}}});
+                    }
+                }
+            }
+        }
+    }
+    CHECK(capture.countAtLeast(rm::LogLevel::Error) == 0);
+    CHECK(capture.countAtLeast(rm::LogLevel::Warn) == 0);
+}
+
+TEST_CASE("The scene target is sized to the internal resolution", "[gpu][renderer]")
+{
+    GpuContext context = createContext();
+    const rm::RendererStats& stats = context.renderer->stats();
+    constexpr uint64_t kSceneBytesPerPixel = 8; // sRGB colour + float depth
+
+    renderFrame(context, {});
+    const uint64_t windowSized = stats.textureBytes;
+    renderFrame(context, {}, {.settings = {.internalHeight = 120}});
+    CHECK(windowSized - stats.textureBytes == (320 * 240 - 160 * 120) * kSceneBytesPerPixel);
+    renderFrame(context, {}, {.settings = {.internalHeight = 120, .aspectRatio = 2.0f}});
+    CHECK(windowSized - stats.textureBytes == (320 * 240 - 240 * 120) * kSceneBytesPerPixel);
+    renderFrame(context, {});
+    CHECK(stats.textureBytes == windowSized);
+}
+
 TEST_CASE("Missing grid, sky, shadow and debug shaders disable those passes with one error each", "[gpu][renderer]")
 {
     const rm::test::TemporaryDirectory emptyShaders;
@@ -460,8 +517,7 @@ TEST_CASE("Missing grid, sky, shadow and debug shaders disable those passes with
         renderFrame(context, {},
                     {.grid = rm::GridSettings{},
                      .sky = rm::SkySettings{},
-                     .shadows = rm::ShadowSettings{},
-                     .debugView = rm::DebugView::Normals});
+                     .settings = {.shadows = rm::ShadowSettings{}, .debugView = rm::DebugView::Normals}});
     }
     CHECK(countErrors(capture, "Renderer") == 4);
     CHECK(countErrors(capture, "GL") == 0);

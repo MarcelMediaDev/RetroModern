@@ -21,6 +21,7 @@
 #include "Engine/Renderer/Backend/OpenGL/GLShadowMaps.h"
 #include "Engine/Renderer/ShaderBindings.h"
 #include "Engine/Renderer/Sky.h"
+#include "Engine/Renderer/UpscaleLayout.h"
 
 #include <glad/glad.h>
 #include <glm/geometric.hpp>
@@ -413,6 +414,49 @@ bool isDataView(DebugView view)
     return false;
 }
 
+constexpr std::size_t kTextureFilterCount = 3;
+static_assert(static_cast<std::size_t>(TextureFilter::Trilinear) + 1 == kTextureFilterCount);
+
+struct TextureFilterModes
+{
+    GLint minFilter = GL_NEAREST;
+    GLint magFilter = GL_NEAREST;
+    std::string_view label;
+};
+
+TextureFilterModes textureFilterModes(TextureFilter filter)
+{
+    switch (filter)
+    {
+    case TextureFilter::Nearest:
+        return {.minFilter = GL_NEAREST, .magFilter = GL_NEAREST, .label = "Nearest"};
+    case TextureFilter::Bilinear:
+        return {.minFilter = GL_LINEAR, .magFilter = GL_LINEAR, .label = "Bilinear"};
+    case TextureFilter::Trilinear:
+        return {.minFilter = GL_LINEAR_MIPMAP_LINEAR, .magFilter = GL_LINEAR, .label = "Trilinear"};
+    }
+    return {};
+}
+
+GLenum blitFilter(UpscaleFilter filter)
+{
+    switch (filter)
+    {
+    case UpscaleFilter::Nearest:
+        return GL_NEAREST;
+    case UpscaleFilter::Bilinear:
+        return GL_LINEAR;
+    }
+    return GL_NEAREST;
+}
+
+bool isValidResolution(const RenderSettings& settings)
+{
+    const bool validAspect =
+        !settings.aspectRatio || (std::isfinite(*settings.aspectRatio) && *settings.aspectRatio > 0.0f);
+    return settings.internalHeight <= kMaxInternalHeight && validAspect;
+}
+
 bool isValid(const ShadowSettings& shadows)
 {
     return std::has_single_bit(shadows.resolution) && shadows.resolution >= kMinShadowResolution &&
@@ -473,7 +517,8 @@ struct Renderer::Impl
     gl::GLProgram errorProgram;
     std::vector<gl::GLTexture> textures;
     gl::GLTexture whiteTexture;
-    gl::GLSampler sampler;
+    // Indexed by TextureFilter.
+    std::array<gl::GLSampler, kTextureFilterCount> textureSamplers;
     GLint maxTextureSize = 0;
     std::vector<GLMaterial> materials;
     SceneTarget sceneTarget;
@@ -578,8 +623,10 @@ struct Renderer::Impl
         sceneTarget.height = height;
     }
 
-    // `sky` is null when the frame has no (valid) sky. With `shadows`, also selects the shadowed spot lights.
-    [[nodiscard]] SunLight uploadFrameUniforms(const FrameView& frame, const SkySettings* sky, bool shadows);
+    // `aspectRatio` is the internal image's; `sky` is null when the frame has no (valid) sky. With `shadows`, also
+    // selects the shadowed spot lights.
+    [[nodiscard]] SunLight uploadFrameUniforms(const FrameView& frame, float aspectRatio, const SkySettings* sky,
+                                               bool shadows);
     // Validates and sorts the draws and uploads their object uniforms, for the shadow and scene passes.
     void prepareDraws(const FrameView& frame);
     // Draws every prepared item with `program` and its material's cull mode (shadow maps, wireframe).
@@ -676,14 +723,18 @@ Result<std::unique_ptr<Renderer>> Renderer::create(const RendererDesc& desc)
     impl->whiteTexture = uploadTexture(white, "Built-in white");
     impl->textureBytes += uploadedTextureBytes(white);
 
-    GLuint sampler = 0;
-    glCreateSamplers(1, &sampler);
-    impl->sampler = gl::GLSampler(sampler);
-    glSamplerParameteri(sampler, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
-    glSamplerParameteri(sampler, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-    glSamplerParameteri(sampler, GL_TEXTURE_WRAP_S, GL_REPEAT);
-    glSamplerParameteri(sampler, GL_TEXTURE_WRAP_T, GL_REPEAT);
-    gl::setObjectLabel(GL_SAMPLER, sampler, "Default sampler");
+    for (const TextureFilter filter : {TextureFilter::Nearest, TextureFilter::Bilinear, TextureFilter::Trilinear})
+    {
+        GLuint sampler = 0;
+        glCreateSamplers(1, &sampler);
+        impl->textureSamplers[static_cast<std::size_t>(filter)] = gl::GLSampler(sampler);
+        const TextureFilterModes modes = textureFilterModes(filter);
+        glSamplerParameteri(sampler, GL_TEXTURE_MIN_FILTER, modes.minFilter);
+        glSamplerParameteri(sampler, GL_TEXTURE_MAG_FILTER, modes.magFilter);
+        glSamplerParameteri(sampler, GL_TEXTURE_WRAP_S, GL_REPEAT);
+        glSamplerParameteri(sampler, GL_TEXTURE_WRAP_T, GL_REPEAT);
+        gl::setObjectLabel(GL_SAMPLER, sampler, std::format("{} texture sampler", modes.label));
+    }
 
     RM_LOG_INFO("Renderer", "OpenGL {} on {} ({})", impl->info.version, impl->info.device, impl->info.vendor);
     return std::make_unique<Renderer>(PrivateTag{}, std::move(impl));
@@ -901,20 +952,30 @@ void Renderer::render(const FrameView& frame)
         RM_ASSERT(validSky, "Sky settings need a non-zero sun direction, intensity and haze >= 0 and exposure > 0");
         sky = validSky ? &*frame.sky : nullptr;
     }
+    const RenderSettings& settings = frame.settings;
+    const bool validResolution = isValidResolution(settings);
+    RM_ASSERT(validResolution, "Render settings need an internal height <= kMaxInternalHeight and an aspect ratio > 0");
+    UpscaleLayout layout =
+        computeUpscaleLayout(validResolution ? settings : RenderSettings{}, frame.width, frame.height);
+    const auto maxTextureSize = static_cast<uint32_t>(impl.maxTextureSize);
+    layout.internalWidth = std::min(layout.internalWidth, maxTextureSize);
+    layout.internalHeight = std::min(layout.internalHeight, maxTextureSize);
+    const float aspectRatio = static_cast<float>(layout.internalWidth) / static_cast<float>(layout.internalHeight);
+
     const ShadowSettings* shadows = nullptr;
-    if (frame.shadows)
+    if (settings.shadows)
     {
-        const bool validShadows = isValid(*frame.shadows);
+        const bool validShadows = isValid(*settings.shadows);
         RM_ASSERT(validShadows, "Shadow resolution must be a power of two from 256 to 8192 and the distance > 0");
         // A shadow shader that failed to build already logged its error; there is nothing to draw the maps with.
         if (validShadows && ensureShader(impl.shadowShader, kShadowShaderName, "shadow pass") &&
             impl.shaders[impl.shadowShader.handle.index].program)
         {
-            shadows = &*frame.shadows;
+            shadows = &*settings.shadows;
         }
     }
     // Falls back to normal rendering when the debug shader is missing or failed to build (logged once).
-    DebugView debugView = frame.debugView;
+    DebugView debugView = settings.debugView;
     GLuint debugProgram = 0;
     if (debugView != DebugView::None)
     {
@@ -932,9 +993,8 @@ void Renderer::render(const FrameView& frame)
     const DebugUniforms debugData{.view = static_cast<int32_t>(debugView), .padding = {}};
     glNamedBufferSubData(impl.debugUniforms.id(), 0, sizeof(DebugUniforms), &debugData);
     glBindBufferBase(GL_UNIFORM_BUFFER, shader_bindings::kUniformBlockDebug, impl.debugUniforms.id());
-    const float aspectRatio = static_cast<float>(frame.width) / static_cast<float>(frame.height);
 
-    const SunLight sun = impl.uploadFrameUniforms(frame, sky, shadows != nullptr);
+    const SunLight sun = impl.uploadFrameUniforms(frame, aspectRatio, sky, shadows != nullptr);
     impl.prepareDraws(frame);
     if (shadows != nullptr)
     {
@@ -962,10 +1022,10 @@ void Renderer::render(const FrameView& frame)
     impl.shadowMaps.bind();
     impl.frameTimer.endPass(RenderPass::Shadows);
 
-    impl.resizeSceneTarget(frame.width, frame.height);
+    impl.resizeSceneTarget(layout.internalWidth, layout.internalHeight);
     const GLuint sceneFramebuffer = impl.sceneTarget.framebuffer.id();
     glBindFramebuffer(GL_FRAMEBUFFER, sceneFramebuffer);
-    glViewport(0, 0, static_cast<GLsizei>(frame.width), static_cast<GLsizei>(frame.height));
+    glViewport(0, 0, static_cast<GLsizei>(layout.internalWidth), static_cast<GLsizei>(layout.internalHeight));
     // Shaders output linear colour; the sRGB target encodes it on write (including the clear colour).
     glEnable(GL_FRAMEBUFFER_SRGB);
     glDepthMask(GL_TRUE);
@@ -998,12 +1058,16 @@ void Renderer::render(const FrameView& frame)
     }
     impl.frameTimer.endPass(RenderPass::Grid);
 
-    // Copy the already-encoded sRGB values unchanged into the window's back buffer.
+    // Scale the already-encoded sRGB values into the window's back buffer without converting them (bilinear
+    // upscaling therefore blends in display space), on black where the image does not cover the window.
     glDisable(GL_FRAMEBUFFER_SRGB);
-    const auto width = static_cast<GLint>(frame.width);
-    const auto height = static_cast<GLint>(frame.height);
-    glBlitNamedFramebuffer(sceneFramebuffer, 0, 0, 0, width, height, 0, 0, width, height, GL_COLOR_BUFFER_BIT,
-                           GL_NEAREST);
+    constexpr glm::vec4 kBarColor{0.0f, 0.0f, 0.0f, 1.0f};
+    glClearNamedFramebufferfv(0, GL_COLOR, 0, &kBarColor.r);
+    const PixelRect& output = layout.output;
+    glBlitNamedFramebuffer(
+        sceneFramebuffer, 0, 0, 0, static_cast<GLint>(layout.internalWidth), static_cast<GLint>(layout.internalHeight),
+        static_cast<GLint>(output.x), static_cast<GLint>(output.y), static_cast<GLint>(output.x + output.width),
+        static_cast<GLint>(output.y + output.height), GL_COLOR_BUFFER_BIT, blitFilter(settings.upscaleFilter));
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
     impl.frameTimer.endPass(RenderPass::Present);
 
@@ -1026,9 +1090,9 @@ const SkyLighting& Renderer::Impl::skyLighting(const SkySettings& sky)
     return cachedSkyLighting;
 }
 
-SunLight Renderer::Impl::uploadFrameUniforms(const FrameView& frame, const SkySettings* sky, bool shadows)
+SunLight Renderer::Impl::uploadFrameUniforms(const FrameView& frame, float aspectRatio, const SkySettings* sky,
+                                             bool shadows)
 {
-    const float aspectRatio = static_cast<float>(frame.width) / static_cast<float>(frame.height);
     const glm::mat4 view = frame.camera.viewMatrix();
     const glm::mat4 projection = frame.camera.projectionMatrix(aspectRatio);
     FrameUniforms frameData{
@@ -1055,7 +1119,7 @@ SunLight Renderer::Impl::uploadFrameUniforms(const FrameView& frame, const SkySe
     }
     const float exposure = sky != nullptr ? sky->exposure : 1.0f;
     LightsUniforms lightData{};
-    lightData.lightingMode = static_cast<int32_t>(frame.lightingMode);
+    lightData.lightingMode = static_cast<int32_t>(frame.settings.lightingMode);
     shadowedSpotCount = 0;
     for (const Light& light : frame.lights.first(std::min(frame.lights.size(), kMaxLights)))
     {
@@ -1176,7 +1240,8 @@ void Renderer::Impl::drawItems(const FrameView& frame, GLuint overrideProgram)
     glDepthFunc(GL_GREATER);
     glFrontFace(GL_CCW);
 
-    glBindSampler(shader_bindings::kTextureBaseColor, sampler.id());
+    glBindSampler(shader_bindings::kTextureBaseColor,
+                  textureSamplers[static_cast<std::size_t>(frame.settings.textureFilter)].id());
     GLuint currentProgram = 0;
     uint32_t currentMaterial = MaterialHandle::kInvalidIndex;
     for (std::size_t slot = 0; slot < drawOrder.size(); ++slot)

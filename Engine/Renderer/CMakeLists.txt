@@ -22,6 +22,8 @@ target_sources(rm_renderer PRIVATE
     ShadowFitting.cpp
     Sky.h
     Sky.cpp
+    UpscaleLayout.h
+    UpscaleLayout.cpp
     Backend/OpenGL/GLFrameTimer.h
     Backend/OpenGL/GLFrameTimer.cpp
     Backend/OpenGL/GLObjects.h

@@ -34,6 +34,9 @@ private:
     LightingMode m_lightingMode = LightingMode::PerPixel;
     bool m_showShadows = true;
     std::size_t m_debugViewIndex = 0;
+    std::size_t m_internalHeightIndex = 0;
+    std::size_t m_upscaleModeIndex = 0;
+    std::size_t m_textureFilterIndex = 0;
     float m_secondsSinceStats = 0.0f;
 };
 

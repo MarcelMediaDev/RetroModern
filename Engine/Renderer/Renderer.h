@@ -82,13 +82,14 @@ public:
 
     // When the frame requests shadows, first draws the shadow maps of the sun and the shadow-casting spot lights
     // ("Shadow/Depth" shader, loaded on first use; if it is missing, the error is logged once and shadows are off).
-    // Renders the frame into the scene target (sRGB colour, 32-bit float reverse-Z depth), then copies it to the
-    // window's back buffer. Draws use depth testing and their material's cull mode, reordered by shader, material
-    // and mesh to reduce state changes. Then, when requested by the frame, the sky ("Environment/Sky") fills the
-    // background and the grid ("Environment/Grid") is drawn. Both shaders load on first use; if their files are
-    // missing, the error is logged once and that pass is skipped. The frame's sky also sets the sun and ambient
-    // light shaders receive in Common/Frame.glsl. Debug views use "Debug/View" (loaded on first use; if missing,
-    // the error is logged once and the frame renders normally).
+    // Renders the frame into the scene target (sRGB colour, 32-bit float reverse-Z depth) at the internal resolution
+    // of `frame.settings`, then scales it into the window's back buffer (black where the image does not reach). Draws
+    // use depth testing and their material's cull mode, reordered by shader, material and mesh to reduce state changes.
+    // Then, when requested by the frame, the sky ("Environment/Sky") fills the background and the grid
+    // ("Environment/Grid") is drawn. Both shaders load on first use; if their files are missing, the error is logged
+    // once and that pass is skipped. The frame's sky also sets the sun and ambient light shaders receive in
+    // Common/Frame.glsl. Debug views use "Debug/View" (loaded on first use; if missing, the error is logged once and
+    // the frame renders normally).
     void render(const FrameView& frame);
 
 private:
