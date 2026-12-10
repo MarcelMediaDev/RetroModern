@@ -25,3 +25,4 @@ target_link_libraries(rm_engine PUBLIC
 add_subdirectory(Application)
 add_subdirectory(Assets)
 add_subdirectory(Scene)
+add_subdirectory(Serialization)

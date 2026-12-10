@@ -58,4 +58,16 @@ struct WorldTransformComponent
     glm::mat4 matrix{1.0f};
 };
 
+// Components found in a scene file that no registered component matches (for example from a newer engine version
+// or a removed plugin), kept as JSON text so saving the scene writes them back unchanged.
+struct UnknownComponentsComponent
+{
+    struct Entry
+    {
+        std::string name;
+        std::string json;
+    };
+    std::vector<Entry> components;
+};
+
 } // namespace rm

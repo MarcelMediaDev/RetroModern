@@ -33,13 +33,16 @@ target_sources(rm_tests PRIVATE
     Unit/Scene/ComponentRegistryTests.cpp
     Unit/Scene/SceneRendererTests.cpp
     Unit/Scene/SceneTests.cpp
+    Unit/Serialization/SceneSerializerTests.cpp
     Renderer/RendererGpuTests.cpp
     Dependencies/ThirdPartyImplementations.cpp
     Dependencies/ThirdPartySmokeTests.cpp)
 
 rm_set_target_defaults(rm_tests)
 
-target_compile_definitions(rm_tests PRIVATE RM_TEST_SHADER_DIR="${RM_ENGINE_SHADER_DIR}")
+target_compile_definitions(rm_tests PRIVATE
+    RM_TEST_SHADER_DIR="${RM_ENGINE_SHADER_DIR}"
+    RM_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/Data")
 
 target_link_libraries(rm_tests PRIVATE
     RetroModern::Engine

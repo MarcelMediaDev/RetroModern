@@ -38,4 +38,45 @@ Result<std::string> readTextFile(const std::filesystem::path& path)
     return text;
 }
 
+Result<void> writeTextFileAtomically(const std::filesystem::path& path, std::string_view text)
+{
+    std::error_code error;
+    if (path.has_parent_path())
+    {
+        std::filesystem::create_directories(path.parent_path(), error);
+        if (error)
+        {
+            return makeError(ErrorCode::IoError, "Could not create the folder {}: {}", path.parent_path().string(),
+                             error.message());
+        }
+    }
+
+    std::filesystem::path temporary = path;
+    temporary += ".tmp";
+    {
+        std::ofstream stream(temporary, std::ios::binary | std::ios::trunc);
+        if (!stream)
+        {
+            return makeError(ErrorCode::IoError, "Could not create file: {}", temporary.string());
+        }
+        stream.write(text.data(), static_cast<std::streamsize>(text.size()));
+        stream.flush();
+        if (!stream)
+        {
+            stream.close();
+            std::filesystem::remove(temporary, error);
+            return makeError(ErrorCode::IoError, "Failed while writing file: {}", temporary.string());
+        }
+    }
+
+    std::filesystem::rename(temporary, path, error);
+    if (error)
+    {
+        const std::string reason = error.message();
+        std::filesystem::remove(temporary, error);
+        return makeError(ErrorCode::IoError, "Could not replace {}: {}", path.string(), reason);
+    }
+    return {};
+}
+
 } // namespace rm

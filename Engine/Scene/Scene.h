@@ -43,6 +43,9 @@ public:
     // Same with a given GUID (used when loading). Fails if the GUID is nil or already used in this scene.
     [[nodiscard]] Result<GameObject> createGameObjectWithId(const Guid& id, std::string_view name);
 
+    // Destroys every object (all GameObjects become invalid) and resets the environment.
+    void clear();
+
     // Returns an invalid GameObject if no object has this GUID.
     [[nodiscard]] GameObject findByGuid(const Guid& id);
 

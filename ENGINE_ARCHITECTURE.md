@@ -1,6 +1,6 @@
 # RetroModern — Engine Architecture
 
-> Status: **Phase 4 — scene and ECS in progress** (Phase 3 complete; Phase 4 slice 1: scene core; slice 2: rendering from scenes; slice 3: component registry; next: slice 4, scene serialization). Sections marked *(planned)* describe approved design that is not implemented yet.
+> Status: **Phase 4 — scene and ECS in progress** (Phase 3 complete; Phase 4 slice 1: scene core; slice 2: rendering from scenes; slice 3: component registry; slice 4: scene serialization; next: slice 5, folders and multiple scenes). Sections marked *(planned)* describe approved design that is not implemented yet.
 > This document describes the code as it is or as it has been approved. Update it in the same change as any structural change.
 
 ## 1. Goals
@@ -58,7 +58,7 @@ Dependencies point downward only. The runtime executable never links editor code
 | `rm_core` | **exists** | static | Logging (console + file sink), assertions, `Result`/`Error`, GUID, frame clock, fixed-step accumulator, text file reading. Later: config, events, jobs | — | — |
 | `rm_platform` | **exists** | static | SDL3 window, OpenGL 4.5 context, event pump, input (`Engine/Input`: state, action map, SDL translation), discrete-GPU exports | `rm_core`, GLM | SDL3 |
 | `rm_renderer` | **exists** | static | Renderer API (`FrameView`, `RenderSettings` and upscale layout, camera, primitives, materials, textures, floor grid, sky and CPU sky lighting, lights, shadow settings and shadow map fitting, debug views, renderer stats), OpenGL backend (RAII objects, shader preprocessor with includes, error-shader fallback, shader hot reload, meshes, textures, materials, uniform buffers, sRGB / float-depth scene target, sky and grid passes, lights and the standard lit shader, sun and spot shadow maps, debug views, frame stats and GPU timers, internal-resolution target and upscale blit, texture samplers). Later: retro vertex and post effects | `rm_core`, GLM | glad |
-| `rm_engine` | **exists** (partial) | static | Now: `Application` lifecycle, the temporary `ShowcaseScene`, scenes (`Scene`, `GameObject`, core and render components, `SceneEnvironment`, `SceneRenderer`) and the `ResourceRegistry` with built-in resources, the component registry and metadata. Phase 4+: serialization, assets/resources, physics, audio, scripting, runtime UI, animation | `rm_core`, `rm_platform`, `rm_renderer`, EnTT | Later: nlohmann/json, stb_image, fastgltf, tinyobjloader, Jolt, miniaudio, Lua + sol2 |
+| `rm_engine` | **exists** (partial) | static | Now: `Application` lifecycle, the temporary `ShowcaseScene`, scenes (`Scene`, `GameObject`, core and render components, `SceneEnvironment`, `SceneRenderer`) and the `ResourceRegistry` with built-in resources, the component registry and metadata, and scene serialization (`SceneSerializer`). Phase 4+: prefabs, assets/resources, physics, audio, scripting, runtime UI, animation | `rm_core`, `rm_platform`, `rm_renderer`, EnTT | nlohmann/json; later: stb_image, fastgltf, tinyobjloader, Jolt, miniaudio, Lua + sol2 |
 | `rm_gameplay` | Phase 8+ | static | Player controllers, interaction, smartphone, computer, game UI | `rm_engine` | — |
 | `RetroModernRuntime` | **exists** | exe | `Runtime/Application`. Now: showcase scene. Later: loads a packaged project | `rm_engine` (`rm_gameplay` from Phase 8) | — |
 | `RetroModernEditor` | **exists** (window only) | exe | All of `Editor/`. Now: window + showcase scene; UI arrives in Phase 5 | `rm_engine` (`rm_gameplay` from Phase 8) | Later: ImGui (docking), ImGuizmo, SDL3 (ImGui backend) |
@@ -142,9 +142,11 @@ Planned:
 - Persistent identity: `IdComponent` (128-bit GUID). Hierarchy by GUID; folders have no transform.
 - Play-in-editor clones the edit scene by serialize → deserialize and runs it with the same systems as the standalone runtime.
 
-## 8. Data formats *(planned)*
+## 8. Data formats *(partially implemented)*
 
 Versioned JSON with a `{ "format", "version", "data" }` header: `.rmproject`, `.rmscene`, `.rmprefab`, `.rmmat`, `.rmgraph`, and `.meta` asset sidecars containing the asset GUID and import settings. Processed assets are cached in `<Project>/Cache/` (regenerable, gitignored).
+
+Implemented: `rm.scene` v1 (`Engine/Serialization/SceneSerializer.h`). The serializer is generic over the component registry: it writes the environment and every object in hierarchy order (`id`, `parent`, `components` keyed by registered name, one field per saved property). nlohmann/json is a private dependency of `rm_engine`, included only in `Engine/Serialization/*.cpp`. Loading parses into a staging scene and only replaces the target on success; migrations are a per-format list of JSON-to-JSON functions applied before reading (empty for v1). Saving uses `writeTextFileAtomically` from `rm_core`. The other formats are planned.
 
 Project layout:
 

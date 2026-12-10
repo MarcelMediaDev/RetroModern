@@ -1,0 +1,225 @@
+// =====================================================================================================================
+//  RetroModern Engine
+// ---------------------------------------------------------------------------------------------------------------------
+//  Author:      Marcel Ratajewski
+//  Date:        2026-12-09
+//  File:        Tests/Unit/Serialization/SceneSerializerTests.cpp
+//  Description: Tests of rm.scene files: round trips, deterministic output, fixtures of every format version,
+//               unknown data, error reporting that leaves the scene unchanged, and atomic saving.
+// =====================================================================================================================
+
+#include "Engine/Assets/BuiltinResources.h"
+#include "Engine/Core/FileSystem.h"
+#include "Engine/Scene/ComponentRegistry.h"
+#include "Engine/Scene/GameObject.h"
+#include "Engine/Scene/RenderComponents.h"
+#include "Engine/Scene/Scene.h"
+#include "Engine/Serialization/SceneSerializer.h"
+#include "Tests/TestUtilities.h"
+
+#include <catch2/catch_test_macros.hpp>
+#include <glm/geometric.hpp>
+#include <glm/gtc/quaternion.hpp>
+
+#include <filesystem>
+#include <format>
+#include <string>
+#include <vector>
+
+namespace
+{
+
+rm::ComponentRegistry makeRegistry()
+{
+    rm::ComponentRegistry registry;
+    rm::registerSceneTypes(registry);
+    return registry;
+}
+
+// A scene using every property type: a hierarchy, an inactive object, all render components and a custom
+// environment.
+void fillScene(rm::Scene& scene)
+{
+    rm::GameObject box = scene.createGameObject("Box");
+    box.getTransform().position = {0.1f, -2.5f, 3.0f};
+    box.getTransform().rotation = glm::angleAxis(0.7f, glm::normalize(glm::vec3(1.0f, 2.0f, 3.0f)));
+    box.getTransform().scale = {1.0f, 2.0f, 0.5f};
+    box.addComponent<rm::MeshRendererComponent>(
+        rm::MeshRendererComponent{.mesh = rm::builtin::kCubeMesh, .material = rm::builtin::kDefaultMaterial});
+
+    rm::GameObject lamp = scene.createGameObject("Lamp \"quoted\"");
+    lamp.addComponent<rm::LightComponent>(rm::LightComponent{.type = rm::LightType::Spot,
+                                                             .color = {1.0f, 0.25f, 0.125f},
+                                                             .intensity = 33.3f,
+                                                             .range = 7.0f,
+                                                             .innerConeAngle = 0.2f,
+                                                             .outerConeAngle = 0.4f,
+                                                             .castsShadows = true});
+    REQUIRE(lamp.setParent(box));
+    lamp.setActive(false);
+
+    rm::GameObject camera = scene.createGameObject("Camera");
+    camera.addComponent<rm::CameraComponent>(rm::CameraComponent{.verticalFov = 0.9f, .primary = false});
+
+    scene.environment().sky.reset();
+    scene.environment().fog = rm::FogSettings{.color = {0.3f, 0.3f, 0.35f}, .start = 1.0f, .end = 2.0f};
+}
+
+std::filesystem::path fixture(int version)
+{
+    return std::filesystem::path(RM_TEST_DATA_DIR) / "Serialization" / "rm.scene" / std::format("v{}.json", version);
+}
+
+} // namespace
+
+TEST_CASE("A saved scene loads back identically", "[serialization]")
+{
+    const rm::ComponentRegistry registry = makeRegistry();
+    rm::Scene original;
+    fillScene(original);
+    const std::string text = rm::serializeScene(original, registry);
+
+    rm::Scene loaded;
+    REQUIRE(rm::deserializeScene(text, "memory", registry, loaded).has_value());
+    CHECK(rm::serializeScene(loaded, registry) == text);
+
+    REQUIRE(loaded.objectCount() == 3);
+    rm::GameObject box = loaded.findByGuid(original.rootObjects()[0]);
+    REQUIRE(box.isValid());
+    CHECK(box.name() == "Box");
+    CHECK(box.getTransform().position == glm::vec3(0.1f, -2.5f, 3.0f));
+    CHECK(box.getTransform().rotation == original.findByGuid(box.guid()).getTransform().rotation);
+    CHECK(box.getComponent<rm::MeshRendererComponent>().mesh == rm::builtin::kCubeMesh);
+    REQUIRE(box.children().size() == 1);
+    const rm::GameObject lamp = box.children()[0];
+    CHECK(lamp.name() == "Lamp \"quoted\"");
+    CHECK_FALSE(lamp.isActive());
+    CHECK(lamp.getComponent<rm::LightComponent>().type == rm::LightType::Spot);
+    CHECK(lamp.getComponent<rm::LightComponent>().intensity == 33.3f);
+    CHECK_FALSE(loaded.findByGuid(original.rootObjects()[1]).getComponent<rm::CameraComponent>().primary);
+    CHECK_FALSE(loaded.environment().sky.has_value());
+    REQUIRE(loaded.environment().fog.has_value());
+    CHECK(loaded.environment().fog->end == 2.0f);
+}
+
+TEST_CASE("Scene files are readable and deterministic", "[serialization]")
+{
+    const rm::ComponentRegistry registry = makeRegistry();
+    rm::Scene scene;
+    fillScene(scene);
+    const std::string text = rm::serializeScene(scene, registry);
+    CHECK(text == rm::serializeScene(scene, registry));
+    CHECK(text.starts_with("{\n  \"format\": \"rm.scene\",\n  \"version\": 1,"));
+    CHECK(text.find("\"type\": \"Spot\"") != std::string::npos);
+    CHECK(text.find("0.1,") != std::string::npos);
+    CHECK(text.find("\"sky\": null") != std::string::npos);
+    CHECK(text.find(rm::builtin::kCubeMesh.toString()) != std::string::npos);
+    CHECK(text.find("WorldTransform") == std::string::npos);
+}
+
+TEST_CASE("Version 1 scene files load", "[serialization]")
+{
+    const rm::ComponentRegistry registry = makeRegistry();
+    rm::Scene scene;
+    REQUIRE(rm::loadScene(fixture(1), registry, scene).has_value());
+
+    REQUIRE(scene.objectCount() == 3);
+    REQUIRE(scene.rootObjects().size() == 2);
+    rm::GameObject post = scene.findByGuid(scene.rootObjects()[0]);
+    CHECK(post.name() == "Lamp Post");
+    CHECK(post.getComponent<rm::MeshRendererComponent>().mesh == rm::builtin::kCylinderMesh);
+    CHECK(post.getComponent<rm::MeshRendererComponent>().material == rm::builtin::kDefaultMaterial);
+    REQUIRE(post.children().size() == 1);
+    const rm::GameObject lamp = post.children()[0];
+    CHECK_FALSE(lamp.isActive());
+    CHECK(lamp.getComponent<rm::LightComponent>().castsShadows);
+    CHECK(glm::length(glm::vec3(lamp.worldMatrix()[3]) - glm::vec3(2.0f, 3.0f, -3.0f)) < 1e-5f);
+    CHECK(scene.findByGuid(scene.rootObjects()[1]).getComponent<rm::CameraComponent>().farPlane == 500.0f);
+    REQUIRE(scene.environment().sky.has_value());
+    CHECK(scene.environment().sky->haze == 2.5f);
+    REQUIRE(scene.environment().fog.has_value());
+    CHECK(scene.environment().fog->skyAmount == 0.75f);
+}
+
+TEST_CASE("Unknown components are kept and unknown fields are reported", "[serialization]")
+{
+    const rm::test::LogCapture capture;
+    const rm::ComponentRegistry registry = makeRegistry();
+    const std::string text = R"({"format": "rm.scene", "version": 1, "data": {"objects": [
+        {"id": "0000000000000001000000000000000a", "parent": null, "components": {
+            "Metadata": {"name": "Thing", "active": true, "colour": "red"},
+            "Wobbler": {"speed": 3, "axis": [0, 1, 0]}}}]}})";
+    rm::Scene scene;
+    REQUIRE(rm::deserializeScene(text, "memory", registry, scene).has_value());
+    CHECK(capture.countAtLeast(rm::LogLevel::Warn) == 2);
+    CHECK(scene.environment().sky.has_value());
+
+    const std::string saved = rm::serializeScene(scene, registry);
+    CHECK(saved.find("\"Wobbler\": {\n") != std::string::npos);
+    CHECK(saved.find("\"speed\": 3") != std::string::npos);
+    CHECK(saved.find("colour") == std::string::npos);
+}
+
+TEST_CASE("Broken scene files report where the problem is and leave the scene unchanged", "[serialization]")
+{
+    const rm::ComponentRegistry registry = makeRegistry();
+    rm::Scene scene;
+    fillScene(scene);
+    const std::string before = rm::serializeScene(scene, registry);
+    const std::string object = R"("id": "0000000000000001000000000000000a", "parent": null)";
+
+    struct Case
+    {
+        std::string text;
+        std::string expected;
+    };
+    const std::vector<Case> cases{
+        {"{ not json", "invalid JSON"},
+        {R"({"format": "rm.prefab", "version": 1, "data": {}})", "/format"},
+        {R"({"format": "rm.scene", "version": 99, "data": {}})", "version 99"},
+        {R"({"format": "rm.scene", "version": 1, "data": {"objects": 3}})", "/data/objects"},
+        {R"({"format": "rm.scene", "version": 1, "data": {"objects": [{)" + object +
+             R"(, "components": {"Light": {"range": 0}}}]}})",
+         "/data/objects/0/components/Light"},
+        {R"({"format": "rm.scene", "version": 1, "data": {"objects": [{)" + object +
+             R"(, "components": {"Light": {"type": "Laser"}}}]}})",
+         "/data/objects/0/components/Light/type: must be one of: Directional, Point, Spot"},
+        {R"({"format": "rm.scene", "version": 1, "data": {"objects": [{)" + object + R"(}, {)" + object + R"(}]}})",
+         "/data/objects/1/id"},
+        {R"({"format": "rm.scene", "version": 1, "data": {"objects": [{"id": "0000000000000001000000000000000b",
+             "parent": "0000000000000001000000000000000a"}]}})",
+         "/data/objects/0/parent"},
+        {R"({"format": "rm.scene", "version": 1, "data": {"environment": {"fog": {"start": 9, "end": 3}}, "objects": []}})",
+         "/data/environment/fog"},
+    };
+    for (const Case& testCase : cases)
+    {
+        CAPTURE(testCase.text);
+        const auto result = rm::deserializeScene(testCase.text, "broken.rmscene", registry, scene);
+        REQUIRE_FALSE(result.has_value());
+        CHECK(result.error().message.starts_with("broken.rmscene: "));
+        CHECK(result.error().message.find(testCase.expected) != std::string::npos);
+        CHECK(rm::serializeScene(scene, registry) == before);
+    }
+}
+
+TEST_CASE("Scenes are saved atomically and loaded from files", "[serialization]")
+{
+    const rm::ComponentRegistry registry = makeRegistry();
+    const rm::test::TemporaryDirectory directory;
+    const std::filesystem::path path = directory.path() / "Scenes" / "Test.rmscene";
+    rm::Scene scene;
+    fillScene(scene);
+
+    REQUIRE(rm::saveScene(path, scene, registry).has_value());
+    CHECK(std::filesystem::exists(path));
+    CHECK_FALSE(std::filesystem::exists(path.string() + ".tmp"));
+    scene.findByGuid(scene.rootObjects()[0]).setName("Renamed");
+    REQUIRE(rm::saveScene(path, scene, registry).has_value());
+
+    rm::Scene loaded;
+    REQUIRE(rm::loadScene(path, registry, loaded).has_value());
+    CHECK(rm::serializeScene(loaded, registry) == rm::serializeScene(scene, registry));
+    CHECK(rm::loadScene(directory.path() / "Missing.rmscene", registry, loaded).error().code ==
+          rm::ErrorCode::NotFound);
+}

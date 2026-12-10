@@ -14,6 +14,7 @@
 #include "Engine/Platform/Window.h"
 #include "Engine/Renderer/RenderPresets.h"
 #include "Engine/Renderer/Renderer.h"
+#include "Engine/Serialization/SceneSerializer.h"
 
 #include <algorithm>
 #include <array>
@@ -158,6 +159,8 @@ Result<void> RuntimeApplication::onInit()
     map.bindAction("PresetAuthenticPs1", Key::Num1);
     map.bindAction("PresetEnhancedRetro", Key::Num2);
     map.bindAction("PresetModernLowPoly", Key::Num3);
+    map.bindAction("SaveScene", Key::F5);
+    map.bindAction("LoadScene", Key::F9);
 
     RM_LOG_INFO("Runtime", "Press 1, 2 and 3 for the Authentic PS1, Enhanced Retro and Modern Low-Poly presets, "
                            "Space (gamepad A/Cross) to toggle the sky, L (gamepad X/Square) to switch "
@@ -166,7 +169,9 @@ Result<void> RuntimeApplication::onInit()
                            "resolution, U to cycle upscaling, T to cycle texture filtering, A to toggle affine "
                            "texture mapping, V to cycle vertex snapping, P to toggle vertex precision, C to cycle "
                            "the colour depth, D to toggle dithering, F to toggle fog, Z to cycle depth precision, "
-                           "Escape to quit");
+                           "F5 to save the scene, F9 to load it again, Escape to quit");
+    registerSceneTypes(m_types);
+    m_scenePath = platform().executableDirectory() / "Scenes" / "Showcase.rmscene";
     if (Result<void> builtins = registerBuiltinResources(renderer(), m_resources); !builtins)
     {
         return builtins;
@@ -197,6 +202,28 @@ void RuntimeApplication::onUpdate(float deltaSeconds)
             chosen.debugView = settings.debugView;
             settings = chosen;
             RM_LOG_INFO("Runtime", "Render preset: {}", preset.name);
+        }
+    }
+    if (input().wasActionPressed("SaveScene"))
+    {
+        if (Result<void> saved = saveScene(m_scenePath, m_scene, m_types); saved)
+        {
+            RM_LOG_INFO("Runtime", "Saved the scene to {}", m_scenePath.string());
+        }
+        else
+        {
+            RM_LOG_ERROR("Runtime", "Could not save the scene: {}", saved.error().message);
+        }
+    }
+    if (input().wasActionPressed("LoadScene"))
+    {
+        if (Result<void> loaded = loadScene(m_scenePath, m_types, m_scene); loaded)
+        {
+            RM_LOG_INFO("Runtime", "Loaded the scene from {}", m_scenePath.string());
+        }
+        else
+        {
+            RM_LOG_ERROR("Runtime", "Could not load the scene: {}", loaded.error().message);
         }
     }
     if (input().wasActionPressed("ToggleSky"))

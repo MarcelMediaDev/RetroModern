@@ -49,6 +49,15 @@ Result<GameObject> Scene::createGameObjectWithId(const Guid& id, std::string_vie
     return GameObject(this, entity);
 }
 
+void Scene::clear()
+{
+    while (!m_roots.empty())
+    {
+        destroyObject(entityOf(m_roots.back()));
+    }
+    m_environment = SceneEnvironment{};
+}
+
 GameObject Scene::findByGuid(const Guid& id)
 {
     const entt::entity entity = entityOf(id);

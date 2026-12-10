@@ -1,0 +1,57 @@
+{
+  "format": "rm.scene",
+  "version": 1,
+  "data": {
+    "environment": {
+      "sky": {
+        "sunDirection": [0.0, 0.2, -1.0],
+        "sunIntensity": 8.0,
+        "haze": 2.5,
+        "exposure": 1.5
+      },
+      "fog": {
+        "color": [0.5, 0.5, 0.6],
+        "start": 5.0,
+        "end": 25.0,
+        "skyAmount": 0.75
+      }
+    },
+    "objects": [
+      {
+        "id": "0000000000000001000000000000000a",
+        "parent": null,
+        "components": {
+          "Metadata": { "name": "Lamp Post", "active": true },
+          "Transform": { "position": [2.0, 0.0, -3.0], "rotation": [0.0, 0.0, 0.0, 1.0], "scale": [1.0, 1.0, 1.0] },
+          "MeshRenderer": { "mesh": "726d6275696c74000000000000000004", "material": "726d6275696c74000000000000000065" }
+        }
+      },
+      {
+        "id": "0000000000000001000000000000000b",
+        "parent": "0000000000000001000000000000000a",
+        "components": {
+          "Metadata": { "name": "Lamp", "active": false },
+          "Transform": { "position": [0.0, 3.0, 0.0], "rotation": [-0.70710677, 0.0, 0.0, 0.70710677], "scale": [1.0, 1.0, 1.0] },
+          "Light": {
+            "type": "Spot",
+            "color": [1.0, 0.8, 0.6],
+            "intensity": 20.0,
+            "range": 12.0,
+            "innerConeAngle": 0.3,
+            "outerConeAngle": 0.5,
+            "castsShadows": true
+          }
+        }
+      },
+      {
+        "id": "0000000000000001000000000000000c",
+        "parent": null,
+        "components": {
+          "Metadata": { "name": "Camera", "active": true },
+          "Transform": { "position": [0.0, 2.0, 8.0], "rotation": [0.0, 0.0, 0.0, 1.0], "scale": [1.0, 1.0, 1.0] },
+          "Camera": { "verticalFov": 1.0, "nearPlane": 0.1, "farPlane": 500.0, "primary": true }
+        }
+      }
+    ]
+  }
+}

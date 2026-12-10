@@ -1,6 +1,6 @@
 # Scenes and GameObjects
 
-This page explains the scene system as it exists after the third slice of Phase 4: scenes, objects, components, the hierarchy, world transforms, drawing a scene and component metadata. Scenes cannot be saved yet (slice 4). See `ROADMAP.md`.
+This page explains the scene system as it exists after the fourth slice of Phase 4: scenes, objects, components, the hierarchy, world transforms, drawing a scene, component metadata and scene files. Folders, multiple scenes and prefabs follow in slices 5 and 6. See `ROADMAP.md`.
 
 ## Overview
 
@@ -146,11 +146,53 @@ intensity.set(light.get(object), rm::PropertyValue(4.5f));
 
 `TypeInfo::check(component)` reports the first problem as an error: a value outside its limits, a number that is not finite, an enum value without a name, or a broken rule from `validate` (for example a camera whose far plane is not beyond its near plane).
 
+## Saving and loading scenes
+
+Scenes are saved as `.rmscene` files (`Engine/Serialization/SceneSerializer.h`): JSON with the header `{"format": "rm.scene", "version": 1, "data": ...}`. The serializer reads the component registry, so every registered component and every property marked as saved is written without extra code.
+
+```cpp
+#include "Engine/Serialization/SceneSerializer.h"
+
+rm::ComponentRegistry types;
+rm::registerSceneTypes(types);
+
+if (rm::Result<void> saved = rm::saveScene("Scenes/Level.rmscene", scene, types); !saved)
+{
+    RM_LOG_ERROR("Game", "{}", saved.error().message);
+}
+if (rm::Result<void> loaded = rm::loadScene("Scenes/Level.rmscene", types, scene); !loaded)
+{
+    RM_LOG_ERROR("Game", "{}", loaded.error().message);
+}
+```
+
+`serializeScene(scene, types)` and `deserializeScene(text, sourceName, types, scene)` do the same with a string.
+
+What is in the file (see `Tests/Data/Serialization/rm.scene/v1.json` for a complete example):
+
+- `data.environment`: `sky` and `fog` with all their settings, or `null` when switched off.
+- `data.objects`: every object in hierarchy order (parents before children, children in order), each with its `id`, its `parent` GUID (or `null` for root objects) and `components`, keyed by registered name, with one field per saved property. Vectors are `[x, y, z]`, rotations `[x, y, z, w]`, enums their names (`"Spot"`) and GUIDs 32 hex digits.
+- Not saved: `WorldTransformComponent` (recalculated), components that are not registered, and renderer handles.
+
+The output is the same for the same scene every time, with floats written as the shortest text that reads back to the same value, so scene files diff cleanly in version control.
+
+Loading:
+
+- **Replaces** the scene's contents. Every `GameObject` handle into the scene becomes invalid; look objects up again by GUID.
+- Checks the whole file first. A malformed file, an unsupported version, a duplicate or missing GUID, a parent listed after its child, a wrong value type or a value that fails the component's validation returns an error naming the file and the JSON location (for example `Level.rmscene: /data/objects/2/components/Camera: Camera.farPlane must be larger than nearPlane`) and leaves the scene unchanged.
+- Keeps components it does not know (from a newer build or a component that was removed) in `UnknownComponentsComponent` and writes them back when saving, with a warning. Unknown fields of known components are ignored with a warning.
+- Fills missing properties with their defaults, so files written before a property existed still load.
+
+`saveScene` writes to `<file>.tmp` first and then replaces the file, so a crash while saving never leaves half a scene behind. It creates missing folders.
+
+In the runtime, **F5** saves the current scene to `Scenes/Showcase.rmscene` next to the executable and **F9** loads it back.
+
 ## Troubleshooting
 
 - **An object is not drawn**: check the log for "is not drawn: its mesh/material is not registered", check that it and all its parents are active, and that it has a `MeshRendererComponent`.
 - **The view does not come from my camera**: only the first active camera with `primary` set is used; check the order of objects and the `primary` flag on the others.
 
-- **An assert says "Using an invalid GameObject"**: the object was destroyed, or the handle was never set. Look the object up again by GUID.
+- **An assert says "Using an invalid GameObject"**: the object was destroyed, the scene was loaded (which replaces every object), or the handle was never set. Look the object up again by GUID.
+- **A scene file does not load**: the error names the file and the JSON location of the first problem; the scene is left as it was.
 - **The world position is wrong after `setParent(parent, false)`**: with `false` the local values are kept, so the object moves with its new parent. Use the default to keep it in place.
 - **Scale looks skewed after reparenting**: an object under a parent that is scaled differently along different axes and also rotated cannot be represented exactly; the shear is dropped.

@@ -31,3 +31,14 @@ alwaysApply: false
 - Unknown components or fields in a file are preserved where practical and reported as warnings, not dropped silently.
 - Loading is validated: a malformed file returns `rm::Error` with path and JSON location and leaves the current scene untouched.
 - Saving writes to a temporary file and atomically replaces the target to avoid corrupt scenes on crash.
+
+## Implementation (as it is)
+
+- Implemented formats: `rm.scene` v1 only (`Engine/Serialization/SceneSerializer.h`: `serializeScene`, `deserializeScene`, `saveScene`, `loadScene`). The others are planned.
+- Serializers are driven by `ComponentRegistry` metadata: a component is saved under its registered name with every property whose `serialized` flag is set. Do not hand-write per-component JSON; register the component and its properties instead.
+- nlohmann/json (`nlohmann::ordered_json`) is linked privately into `rm_engine` and included only in `Engine/Serialization/*.cpp`, never in headers.
+- Floats are written as the shortest text that round-trips (`std::to_chars`); output is `dump(2)` plus a trailing newline.
+- Loading reads into a staging scene; only on success is the target cleared and read again. Errors are `ErrorCode::ParseError` (or `Unsupported` for newer versions) with the message `"<source>: <JSON pointer>: <problem>"`.
+- Unknown components go into `UnknownComponentsComponent` (raw JSON) and are written back after the known ones; unknown fields of known components are warned about and dropped. Missing properties keep their defaults.
+- Migrations: `kSceneMigrations[n]` upgrades version `n + 1` to `n + 2`. Bump `kSceneFormatVersion`, append a migration and commit a new fixture `Tests/Data/Serialization/rm.scene/vN.json`; keep all older fixtures and their tests.
+- Atomic saving uses `rm::writeTextFileAtomically` (`Engine/Core/FileSystem.h`).

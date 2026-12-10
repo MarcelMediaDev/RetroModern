@@ -13,8 +13,11 @@
 #include "Engine/Application/Application.h"
 #include "Engine/Application/ShowcaseScene.h"
 #include "Engine/Assets/ResourceRegistry.h"
+#include "Engine/Scene/ComponentRegistry.h"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneRenderer.h"
+
+#include <filesystem>
 
 namespace rm
 {
@@ -31,7 +34,10 @@ protected:
 
 private:
     ResourceRegistry m_resources;
+    ComponentRegistry m_types;
     Scene m_scene;
+    // F5 saves the scene here and F9 loads it (Scenes/Showcase.rmscene beside the executable).
+    std::filesystem::path m_scenePath;
     SceneRenderer m_sceneRenderer;
     ShowcaseScene m_showcase;
     // Starts as the Modern Low-Poly preset; keys change single fields or switch presets. Fog comes from the scene.
