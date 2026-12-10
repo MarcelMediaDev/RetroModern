@@ -94,9 +94,18 @@ Problems are kept in `problems()` and logged as warnings in the **Assets** categ
 
 Settings the importer does not have, or with the wrong type, are warned about and ignored (the default is used).
 
-`importAll(importers, renderer, resources)` imports every asset and registers what it produced; `unload(resources)` removes those registrations. A texture asset is registered under its own GUID. A model's meshes, materials and textures are registered under the GUIDs in its `.meta` file's `subAssets`: a part seen for the first time gets a new GUID, and the `.meta` file is saved with it, so references to a part survive reopening the project (if saving fails, a `MetaNotSaved` problem says so). An asset is registered completely or not at all: everything is uploaded first, and a part whose GUID is already registered fails the import. Model materials use the `Lit/Standard` shader. `findModel(id)` returns a model's objects (`ModelDescription`: name, parent, position, rotation, scale and the GUIDs of its mesh and material; a nil material means the default one), which the Asset Browser turns into scene objects (slice 4).
+`importAll(importers, renderer, resources)` imports every asset and registers what it produced; `unload(resources)` removes those registrations. A texture asset is registered under its own GUID. A model's meshes, materials and textures are registered under the GUIDs in its `.meta` file's `subAssets`: a part seen for the first time gets a new GUID, and the `.meta` file is saved with it, so references to a part survive reopening the project (if saving fails, a `MetaNotSaved` problem says so). An asset is registered completely or not at all: everything is uploaded first, and a part whose GUID is already registered fails the import. Model materials use the `Lit/Standard` shader. `findModel(id)` returns a model's objects (`ModelDescription`: name, parent, position, rotation, scale and the GUIDs of its mesh and material; a nil material means the default one), which the Asset Browser turns into scene objects.
 
 The renderer cannot free resources yet, so an unloaded project's meshes, materials and textures stay in GPU memory until the editor closes.
+
+## Asset Browser
+
+The editor's **Asset Browser** panel (`Editor/Panels/AssetBrowserPanel`, World Building workspace, a tab beside the Console) shows the open project's assets: folders on the left ("All assets" or one folder's own files), tiles on the right, a warning line with every problem (hover it for the list), and below the tiles the selected asset's path, type, GUID, sound format, problems and, for models, their meshes, materials and textures. Assets that failed to import have a red outline.
+
+- **Thumbnails**: an image tile shows the texture itself (`Renderer::previewTexture`, which shows sRGB textures' stored colours). A model tile shows a 128 × 128 render of the model (`ThumbnailCache`: each model gets its own renderer target from 2 up, one thumbnail is rendered per frame from `EditorApplication::onRender` with the Modern Low-Poly preset and no shadows, `thumbnailCamera` frames the model's registered meshes). A sound tile shows its encoding and length. Thumbnails are forgotten when a project opens or closes, and not updated while it is open.
+- **Drag and drop** (payloads in `Editor/Assets/AssetCatalog.h`, each one `Guid`): drag a model tile (`RM_MODEL`) into the Scene View to add it, or a mesh or material part (`RM_MESH`, `RM_MATERIAL`) onto the Mesh or Material field of a Mesh Renderer in the inspector. Textures and sounds cannot be dragged, because nothing takes them yet.
+- **Adding a model** (`Editor/Scene/ModelObjects`): `createModelObjects` builds a root object named after the file with one object per model node below it (names, hierarchy and transforms from the model; a Mesh Renderer with the node's mesh and material, or the default material). The objects do not refer back to the model, so they keep working, and keep their GUIDs, if the model changes. `dropPoint` puts the root where the pointer looks: on the surface it hits, otherwise on the ground (Y = 0) when looking down at it, otherwise at the camera pivot. The objects are created by one `CreateObjectsCommand` ("Add <name>") and selected.
+- **Choosing meshes and materials**: the Mesh Renderer drawer uses `PropertyEditor::drawChoice`, a list of `resourceChoices` (registered built-ins first, then every asset's parts named "box.obj: Lid", sorted) that also takes dropped parts. Each choice is validated and undone like any other property edit. A reference that is registered but comes from neither (for example a material created by code) shows as "Unlisted (…)", one that is not registered as "Missing (…)".
 
 ## Importers
 
@@ -132,6 +141,6 @@ Model importers return keyed parts (`ImportedAsset`: textures, materials, meshes
 
 - Playing sounds (Phase 8); other sound formats (MP3, FLAC, Opus).
 - Skinning, animation, cameras, lights, morph targets and PBR properties other than the base colour in models.
-- The Asset Browser and choosing assets in the inspector — slice 4.
+- Texture and sound fields to drop textures and sounds on (no component has one yet); editing materials.
 - Reimporting when a file or its settings change, dependencies between assets, fallbacks for missing assets, hot reload — slice 5.
 - Renaming and moving assets from the editor, editing import settings in the editor, the processed-asset cache (Phase 10).

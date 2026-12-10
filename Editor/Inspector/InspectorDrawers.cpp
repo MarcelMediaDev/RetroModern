@@ -90,6 +90,25 @@ void drawCamera(const ComponentDrawContext& context)
                           "Fly the Scene View to the shot you want, then press this.");
 }
 
+void drawMeshRenderer(const ComponentDrawContext& context)
+{
+    for (const PropertyInfo& property : context.component.type.properties)
+    {
+        if (property.name == "mesh")
+        {
+            context.drawResourceProperty(property, ResourceKind::Mesh);
+        }
+        else if (property.name == "material")
+        {
+            context.drawResourceProperty(property, ResourceKind::Material);
+        }
+        else
+        {
+            context.drawProperty(property);
+        }
+    }
+}
+
 } // namespace
 
 void InspectorDrawers::add(std::string component, ComponentDrawer drawer)
@@ -108,6 +127,7 @@ void addBuiltinDrawers(InspectorDrawers& drawers)
 {
     drawers.add("Light", drawLight);
     drawers.add("Camera", drawCamera);
+    drawers.add("MeshRenderer", drawMeshRenderer);
 }
 
 } // namespace rm::editor

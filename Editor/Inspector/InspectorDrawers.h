@@ -10,6 +10,8 @@
 
 #pragma once
 
+#include "Editor/Assets/AssetCatalog.h"
+
 #include <functional>
 #include <span>
 #include <string>
@@ -36,6 +38,8 @@ struct ComponentDrawContext
     const ComponentInfo& component;
     std::span<const GameObject> objects; // every inspected object has the component; the active one is last
     std::function<void(const PropertyInfo&)> drawProperty; // the generated row of one property, for all objects
+    // A row picking a GUID property's value among the resources of a kind (PropertyEditor::drawChoice).
+    std::function<void(const PropertyInfo&, ResourceKind)> drawResourceProperty;
 };
 
 using ComponentDrawer = std::function<void(const ComponentDrawContext&)>;
@@ -52,7 +56,8 @@ private:
     std::vector<std::pair<std::string, ComponentDrawer>> m_drawers;
 };
 
-// The editor's drawers: Light shows only the properties of its light type; Camera adds Align with Scene View.
+// The editor's drawers: Light shows only the properties of its light type; Camera adds Align with Scene View; Mesh
+// Renderer picks its mesh and material from the registered ones.
 void addBuiltinDrawers(InspectorDrawers& drawers);
 
 } // namespace rm::editor

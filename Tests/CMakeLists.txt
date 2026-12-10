@@ -22,11 +22,13 @@ target_sources(rm_tests PRIVATE
     Unit/Core/GuidTests.cpp
     Unit/Core/LogTests.cpp
     Unit/Core/ResultTests.cpp
+    Unit/Editor/AssetCatalogTests.cpp
     Unit/Editor/CommandTests.cpp
     Unit/Editor/EditorCameraTests.cpp
     Unit/Editor/GizmoTests.cpp
     Unit/Editor/InspectorTests.cpp
     Unit/Editor/LogBufferTests.cpp
+    Unit/Editor/ModelObjectsTests.cpp
     Unit/Editor/ObjectFactoryTests.cpp
     Unit/Editor/PickingTests.cpp
     Unit/Editor/PlayModeTests.cpp
@@ -58,6 +60,8 @@ target_sources(rm_tests PRIVATE
 # Editor logic that does not draw UI is compiled into the tests directly (the editor itself is an executable).
 target_sources(rm_tests PRIVATE
     ${PROJECT_SOURCE_DIR}/Editor/Application/PlayMode.cpp
+    ${PROJECT_SOURCE_DIR}/Editor/Assets/AssetCatalog.cpp
+    ${PROJECT_SOURCE_DIR}/Editor/Assets/Thumbnails.cpp
     ${PROJECT_SOURCE_DIR}/Editor/Commands/CommandGroup.cpp
     ${PROJECT_SOURCE_DIR}/Editor/Commands/CommandHistory.cpp
     ${PROJECT_SOURCE_DIR}/Editor/Commands/SceneCommands.cpp
@@ -66,6 +70,7 @@ target_sources(rm_tests PRIVATE
     ${PROJECT_SOURCE_DIR}/Editor/Project/Project.cpp
     ${PROJECT_SOURCE_DIR}/Editor/Project/RecentProjects.cpp
     ${PROJECT_SOURCE_DIR}/Editor/Scene/Duplicate.cpp
+    ${PROJECT_SOURCE_DIR}/Editor/Scene/ModelObjects.cpp
     ${PROJECT_SOURCE_DIR}/Editor/Scene/ObjectFactory.cpp
     ${PROJECT_SOURCE_DIR}/Editor/Scene/Selection.cpp
     ${PROJECT_SOURCE_DIR}/Editor/Viewport/EditorCamera.cpp

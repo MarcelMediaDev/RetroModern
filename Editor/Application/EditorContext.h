@@ -6,12 +6,13 @@
 //  File:        Editor/Application/EditorContext.h
 //  Description: The editor's shared state that panels work on: the edited scene, its resources, the project's
 //               assets and component metadata, the undo history, play mode, the selection, the viewport camera, the
-//               gizmo settings and the render settings.
+//               gizmo settings, the render settings and the Asset Browser's thumbnails.
 // =====================================================================================================================
 
 #pragma once
 
 #include "Editor/Application/PlayMode.h"
+#include "Editor/Assets/Thumbnails.h"
 #include "Editor/Commands/CommandHistory.h"
 #include "Editor/Scene/Selection.h"
 #include "Editor/Viewport/EditorCamera.h"
@@ -53,6 +54,8 @@ struct EditorContext
     EditorCamera camera;
     GizmoSettings gizmo;
     RenderSettings renderSettings = modernLowPolyPreset();
+    // The Asset Browser's model thumbnails; EditorApplication renders those asked for.
+    ThumbnailCache thumbnails;
 
     // The scene the panels show: the running copy while playing, otherwise the edited scene.
     [[nodiscard]] Scene& activeScene() { return play.isPlaying() ? play.scene() : scene; }

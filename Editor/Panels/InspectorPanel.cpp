@@ -10,6 +10,7 @@
 #include "Editor/Panels/InspectorPanel.h"
 
 #include "Editor/Application/EditorContext.h"
+#include "Editor/Assets/AssetCatalog.h"
 #include "Editor/Commands/CommandGroup.h"
 #include "Editor/Commands/SceneCommands.h"
 #include "Editor/Inspector/InspectorRules.h"
@@ -188,12 +189,22 @@ void InspectorPanel::drawComponent(std::span<GameObject> objects, const Componen
         };
         const auto drawProperty = [&](const PropertyInfo& property)
         { m_properties.draw(type, property, targets, makeCommand, type.name + "." + property.name); };
+        const auto drawResourceProperty = [&](const PropertyInfo& property, ResourceKind kind)
+        {
+            const std::vector<ResourceChoice> choices = resourceChoices(kind, m_context.assets, m_context.resources);
+            m_properties.drawChoice(
+                type, property, targets, makeCommand, choices, [&](const Guid& id)
+                { return resourceName(id, kind, choices, m_context.resources); }, payloadType(kind));
+        };
         if (PropertyEditor::beginRows("properties"))
         {
             if (const ComponentDrawer* drawer = m_drawers.find(type.name))
             {
-                (*drawer)(ComponentDrawContext{
-                    .editor = m_context, .component = component, .objects = objects, .drawProperty = drawProperty});
+                (*drawer)(ComponentDrawContext{.editor = m_context,
+                                               .component = component,
+                                               .objects = objects,
+                                               .drawProperty = drawProperty,
+                                               .drawResourceProperty = drawResourceProperty});
             }
             else
             {

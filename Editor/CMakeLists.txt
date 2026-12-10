@@ -16,6 +16,10 @@ target_sources(RetroModernEditor PRIVATE
     Application/EditorContext.h
     Application/PlayMode.h
     Application/PlayMode.cpp
+    Assets/AssetCatalog.h
+    Assets/AssetCatalog.cpp
+    Assets/Thumbnails.h
+    Assets/Thumbnails.cpp
     Commands/Command.h
     Commands/CommandGroup.h
     Commands/CommandGroup.cpp
@@ -31,6 +35,8 @@ target_sources(RetroModernEditor PRIVATE
     Inspector/InspectorRules.cpp
     Inspector/PropertyEditor.h
     Inspector/PropertyEditor.cpp
+    Panels/AssetBrowserPanel.h
+    Panels/AssetBrowserPanel.cpp
     Panels/ConsolePanel.h
     Panels/ConsolePanel.cpp
     Panels/DiagnosticsPanel.h
@@ -56,6 +62,8 @@ target_sources(RetroModernEditor PRIVATE
     Scene/ObjectFactory.cpp
     Scene/Duplicate.h
     Scene/Duplicate.cpp
+    Scene/ModelObjects.h
+    Scene/ModelObjects.cpp
     Scene/Selection.h
     Scene/Selection.cpp
     Viewport/EditorCamera.h

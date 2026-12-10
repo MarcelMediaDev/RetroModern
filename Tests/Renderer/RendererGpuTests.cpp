@@ -11,6 +11,7 @@
 //               shaders.
 // =====================================================================================================================
 
+#include "Editor/Assets/Thumbnails.h"
 #include "Engine/Application/ShowcaseScene.h"
 #include "Engine/Assets/AssetDatabase.h"
 #include "Engine/Assets/BuiltinResources.h"
@@ -825,6 +826,73 @@ TEST_CASE("Imported models register their parts under GUIDs that the .meta file 
     REQUIRE(database.findModel(reopened->id) != nullptr);
     CHECK(database.findModel(reopened->id)->nodes.front().mesh == node.mesh);
     CHECK(resources.findMesh(node.mesh).isValid());
+}
+
+TEST_CASE("Texture previews show the stored bytes and model thumbnails render into their own target", "[gpu][assets]")
+{
+    const rm::test::LogCapture capture;
+    GpuContext context = createContext();
+
+    // An sRGB texture's preview is read without decoding, so it shows the bytes as stored.
+    const std::vector<uint8_t> pixels{200, 50, 25, 255, 200, 50, 25, 255, 200, 50, 25, 255, 200, 50, 25, 255};
+    const auto colour = context.renderer->createTexture(rm::TextureData{.width = 2, .height = 2, .pixels = pixels});
+    REQUIRE(colour.has_value());
+    const auto preview = static_cast<GLuint>(context.renderer->previewTexture(*colour));
+    REQUIRE(preview != 0);
+    std::vector<uint8_t> read(pixels.size());
+    glGetTextureImage(preview, 0, GL_RGBA, GL_UNSIGNED_BYTE, static_cast<GLsizei>(read.size()), read.data());
+    CHECK(read == pixels);
+    const auto data =
+        context.renderer->createTexture(rm::TextureData{.width = 2, .height = 2, .pixels = pixels, .srgb = false});
+    REQUIRE(data.has_value());
+    CHECK(context.renderer->previewTexture(*data) != 0);
+    CHECK(context.renderer->previewTexture(rm::TextureHandle{}) == 0);
+
+    const rm::test::TemporaryDirectory project;
+    const std::filesystem::path models = project.path() / "Assets" / "Models";
+    std::filesystem::create_directories(models);
+    std::ofstream(models / "tri.obj") << "o Tri\nv 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n";
+    rm::ImporterRegistry importers;
+    rm::registerBuiltinImporters(importers);
+    rm::ResourceRegistry resources;
+    REQUIRE(rm::registerBuiltinResources(*context.renderer, resources).has_value());
+    rm::AssetDatabase database;
+    database.refresh(project.path(), importers);
+    REQUIRE(database.importAll(importers, *context.renderer, resources) == 1);
+    const rm::Guid tri = database.assets().front().id;
+
+    rm::editor::ThumbnailCache thumbnails;
+    CHECK(thumbnails.modelThumbnail(tri, *context.renderer) == 0);
+    thumbnails.renderNext(*context.renderer, database, resources);
+    const auto thumbnail = static_cast<GLuint>(thumbnails.modelThumbnail(tri, *context.renderer));
+    REQUIRE(thumbnail != 0);
+    CHECK(thumbnail == context.renderer->outputTexture(rm::editor::ThumbnailCache::kFirstTarget));
+    GLint width = 0;
+    glGetTextureLevelParameteriv(thumbnail, 0, GL_TEXTURE_WIDTH, &width);
+    CHECK(width == static_cast<GLint>(rm::editor::ThumbnailCache::kSize));
+
+    // The background fills the corners; the triangle, seen at an angle, covers some of the rest.
+    constexpr std::size_t kSize = rm::editor::ThumbnailCache::kSize;
+    std::vector<uint8_t> image(kSize * kSize * 4);
+    glGetTextureImage(thumbnail, 0, GL_RGBA, GL_UNSIGNED_BYTE, static_cast<GLsizei>(image.size()), image.data());
+    const auto pixelAt = [&](std::size_t index) { return std::span(image).subspan(index * 4, 3); };
+    CHECK(std::ranges::equal(pixelAt(0), pixelAt(kSize * kSize - 1)));
+    std::size_t covered = 0;
+    for (std::size_t index = 0; index < kSize * kSize; ++index)
+    {
+        covered += std::ranges::equal(pixelAt(index), pixelAt(0)) ? 0 : 1;
+    }
+    CHECK(covered > kSize * kSize / 20);
+
+    // Unknown models and models with nothing drawn keep the placeholder.
+    const rm::Guid unknown = rm::Guid::generate();
+    CHECK(thumbnails.modelThumbnail(unknown, *context.renderer) == 0);
+    thumbnails.renderNext(*context.renderer, database, resources);
+    CHECK(thumbnails.modelThumbnail(unknown, *context.renderer) == 0);
+
+    thumbnails.clear();
+    CHECK(thumbnails.modelThumbnail(tri, *context.renderer) == 0);
+    CHECK(capture.countAtLeast(rm::LogLevel::Warn) == 0);
 }
 
 TEST_CASE("Renderer draws with fog and depth precision in every view", "[gpu][renderer]")

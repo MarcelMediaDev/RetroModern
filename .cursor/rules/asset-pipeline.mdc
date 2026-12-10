@@ -1,6 +1,6 @@
 ---
 description: Asset importer architecture, asset GUIDs and .meta files, dependency tracking, cache, import settings, resource manager and project layout
-globs: Engine/Assets/**,Editor/AssetBrowser/**,Tools/**
+globs: Engine/Assets/**,Editor/Assets/**,Editor/Panels/AssetBrowserPanel.*,Tools/**
 alwaysApply: false
 ---
 
@@ -33,7 +33,7 @@ alwaysApply: false
 - `ResourceManager` returns typed handles (`ResourceHandle<Texture>`) with reference counting; resources load once per GUID and are shared.
 - Hot reload (Dev/editor) swaps resource contents behind the same handle.
 
-## Implementation (as it is, Phase 6 slice 3)
+## Implementation (as it is, Phase 6 slice 4)
 
 - `Engine/Assets` (part of `rm_engine`): `AssetMeta`, `IAssetImporter` (`id`, `version`, `type`, `extensions`, `settings`, `import(source, meta) -> Result<ImportedAsset>`), `ImporterRegistry` + `registerBuiltinImporters`, `TextureImporter` ("texture": `.png`/`.jpg`/`.jpeg`, setting `srgb`), `ObjImporter` ("obj": `.obj`, setting `scale`), `GltfImporter` ("gltf": `.gltf`/`.glb`, setting `scale`), `AudioImporter` ("audio": `.wav`/`.ogg`, no settings; checks the file through `Engine/Audio`'s `readAudioInfo` and returns `ImportedAsset::audio`), `AssetDatabase` (`refresh`, `importAll`, `unload`, `problems()`, `findModel`, `findAudio`), `ResourceRegistry` (meshes, materials, textures, `remove`). Use `asciiLowercase` for extensions.
 - Importers return CPU data and never call the renderer or the registry; only `AssetDatabase::importAll` uploads and registers. Read settings with `importSetting(meta.settings, name, fallback)`.
@@ -42,6 +42,7 @@ alwaysApply: false
 - The database uploads every part before registering any, so an asset is registered completely or not at all. Model materials use the `Lit/Standard` shader.
 - The database never overwrites an existing `.meta` file it cannot read, and reports problems as `AssetProblem`s (logged as warnings in the "Assets" category) instead of failing.
 - There is no `Cache/` and no `ResourceManager` with reference counting yet: the editor imports from sources into memory when a project opens (approved until Phase 10 packaging). The runtime does not load project assets.
+- The editor shows assets through `AssetBrowserPanel` and `Editor/Assets` (`AssetCatalog` for listing and naming resources, `Thumbnails`); dropped models become plain objects with no link back to the model (approved). Name parts for users with `resourceChoices`/`assetParts`, never by showing keys or GUIDs alone.
 - stb_image's implementation is compiled only in `Engine/Assets/TextureImporter.cpp`. tinyobjloader and fastgltf are private to `rm_engine` and included only in `Engine/Assets/`.
 
 ## Project layout

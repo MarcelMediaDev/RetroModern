@@ -63,6 +63,8 @@ The **Scene View** (`ViewportPanel`, window title "Scene View") is where the sce
 
 The Game View is updated while editing too, so moving an object in the Scene View shows in the Game View at once. Each view has its own render targets in the renderer, so they can have different sizes. A hidden view costs no rendering, but its textures stay allocated.
 
+A model dragged from the **Asset Browser** and dropped anywhere on the Scene View is added as plain objects where the pointer looks (see "Asset Browser" in `Documentation/Developer/Assets.md`); dropping does nothing while playing.
+
 ## Viewport and camera
 
 The Scene View shows the scene through the editor camera, which is independent of the scene's cameras. Controls while the pointer is over the Scene View:
@@ -154,7 +156,7 @@ The inspector shows the selected object's registered components in registration 
 | Quat | Three drag fields in degrees (X, Y, Z) |
 | String | Text field (up to 255 characters) |
 | Enum | Drop-down of the enum options |
-| Guid | Read-only text (choosing assets comes with the asset browser) |
+| Guid | Read-only text; drawers can offer a list instead (`PropertyEditor::drawChoice`, see the Mesh Renderer drawer) |
 
 Rotations are edited as Euler angles. The angles last typed are kept while they still describe the object's rotation, so the fields show what was entered rather than an equivalent set recomputed from the quaternion; after an undo or another change of the rotation they are recomputed.
 
@@ -170,6 +172,7 @@ Before a change is made, the new value is written into the component, the whole 
 |---|---|
 | Light | Shows only the properties the light type uses (`lightPropertyApplies`): Range for point and spot lights, the cone angles and Casts Shadows for spot lights. With several lights selected a property shows when it applies to at least one. |
 | Camera | All properties plus **Align with Scene View**, which moves and turns each selected camera to the Scene View camera's pose as one undo step. |
+| Mesh Renderer | Mesh and Material as lists of the registered built-in and imported ones (`resourceChoices`, `Editor/Assets/AssetCatalog.h`); a mesh or material dragged from the Asset Browser can be dropped on the field. Each choice is one undo step. |
 
 **Scene environment.** With nothing selected the inspector edits the scene's sky and fog. Each has a checkbox that switches it on or off and its properties below; every change runs as a `SetEnvironmentCommand` (`Editor/Commands/SceneCommands.h`), and dragging one value merges into one undo step ("Change Sky", "Change Fog").
 
@@ -189,12 +192,12 @@ The dock area covers the window below the main menu. A workspace (`Editor/UI/Wor
 
 | Workspace | Panels | Default layout |
 |---|---|---|
-| World Building | Hierarchy, Scene View, Game View, Inspector, Console | Hierarchy left, Inspector right, Console below, Scene View in the middle with the Game View as a tab beside it (Diagnostics opens as a tab next to the Console) |
+| World Building | Hierarchy, Scene View, Game View, Inspector, Console, Asset Browser | Hierarchy left, Inspector right, Asset Browser and Console below as tabs, Scene View in the middle with the Game View as a tab beside it (Diagnostics opens as a tab next to the Console) |
 | Performance | Scene View, Game View, Diagnostics, Console | Diagnostics right (Hierarchy and Inspector open as tabs there), Console below, the Scene View and Game View side by side |
 
 **View → Workspace** switches. The current layout is saved, and the other workspace's saved layout is loaded at the start of the next frame (ImGui can only load layouts between frames); a workspace without a saved layout gets its default one. The panels of the workspace are opened and the others closed. **View → Reset Layout** restores the current workspace's default layout and panels.
 
-`WorkspaceManager` saves each layout to `Layouts/<workspace id>.v2.ini` (the `v2` started with the Scene and Game views, because layouts saved before refer to a "Viewport" window; those are not loaded, so each workspace gets its default layout once) and the chosen workspace to `Workspace.txt` in the user's settings folder (`Platform::userDataDirectory("Editor")`, on Windows `%APPDATA%/RetroModern/Editor`), whenever ImGui reports a change and when the editor closes. ImGui's own ini saving is switched off. If the folder cannot be created, a warning is logged and nothing is saved. The window titles that layouts refer to are in `panel_names` (`Editor/UI/Dockspace.h`); renaming a panel loses its place in saved layouts.
+`WorkspaceManager` saves each layout to `Layouts/<workspace id>.v3.ini` (the version goes up when a default layout gains a panel: `v2` with the Scene and Game views, `v3` with the Asset Browser; older files are not loaded, so each workspace gets its default layout once) and the chosen workspace to `Workspace.txt` in the user's settings folder (`Platform::userDataDirectory("Editor")`, on Windows `%APPDATA%/RetroModern/Editor`), whenever ImGui reports a change and when the editor closes. ImGui's own ini saving is switched off. If the folder cannot be created, a warning is logged and nothing is saved. The window titles that layouts refer to are in `panel_names` (`Editor/UI/Dockspace.h`); renaming a panel loses its place in saved layouts.
 
 To add a workspace, add an entry with its panel ids and a layout function to the table in `Editor/UI/Workspaces.cpp`.
 
@@ -244,8 +247,8 @@ Unsaved changes are tracked by `CommandHistory::isModified()`: undoing back to t
 - Saving which panels are open (switching or restarting opens the workspace's panels), user-defined workspaces, the Terrain, Gameplay, Materials and Cinematics workspaces (their panels do not exist yet).
 - Console commands, filtering the console by category, and the console of a running game (play mode).
 - Dragging or renaming objects in the hierarchy (rename in the inspector); placing duplicates right after their originals.
-- Choosing meshes and materials in the inspector (Phase 6 asset browser), colours brighter than 1.0 (use the light's intensity), resetting a component to its defaults, copying component values between objects.
-- Several scenes per project, Save As, choosing another startup scene, project settings, opening a project from the command line, the asset folders' contents (Phase 6).
+- Colours brighter than 1.0 (use the light's intensity), resetting a component to its defaults, copying component values between objects.
+- Several scenes per project, Save As, choosing another startup scene, project settings, opening a project from the command line.
 - Opening collapsed hierarchy nodes when an object inside them is clicked in the viewport.
 - Locking the mouse pointer while flying: it is hidden, but turning stops when it reaches the screen edge.
 - Scaling the interface for high-DPI displays: the font size is fixed.

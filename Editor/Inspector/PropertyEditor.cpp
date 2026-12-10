@@ -25,7 +25,9 @@
 #include <cfloat>
 #include <climits>
 #include <cmath>
+#include <cstring>
 #include <format>
+#include <optional>
 #include <vector>
 
 namespace rm::editor
@@ -197,7 +199,7 @@ void PropertyEditor::draw(const TypeInfo& type, const PropertyInfo& property, st
     }
     case PropertyType::Guid:
         ImGui::TextDisabled("%s", std::get<Guid>(shown).toString().c_str());
-        note = "Chosen in the asset browser, which is not available yet.";
+        note = "A reference by GUID, set by the editor.";
         break;
     case PropertyType::Enum:
     {
@@ -236,6 +238,64 @@ void PropertyEditor::draw(const TypeInfo& type, const PropertyInfo& property, st
     if (changed)
     {
         apply(type, property, targets, shown, edited, makeCommand);
+    }
+    ImGui::PopID();
+}
+
+void PropertyEditor::drawChoice(const TypeInfo& type, const PropertyInfo& property, std::span<void* const> targets,
+                                const MakeCommand& makeCommand, std::span<const ResourceChoice> choices,
+                                const std::function<std::string(const Guid&)>& nameOf, const char* payloadType)
+{
+    if (targets.empty())
+    {
+        return;
+    }
+    beginRow(property.displayName, property.tooltip);
+    ImGui::PushID(property.name.c_str());
+    const PropertyValue shown = property.get(targets.back());
+    const Guid current = std::get<Guid>(shown);
+    const bool mixed = std::ranges::any_of(targets, [&](void* target) { return property.get(target) != shown; });
+    std::optional<Guid> chosen;
+    const std::string preview = mixed ? std::string("Different values") : nameOf(current);
+    if (mixed)
+    {
+        ImGui::PushStyleColor(ImGuiCol_Text, defaultTheme().colors.textMuted);
+    }
+    const bool open = ImGui::BeginCombo("##value", preview.c_str());
+    if (mixed)
+    {
+        ImGui::PopStyleColor();
+    }
+    if (open)
+    {
+        for (const ResourceChoice& choice : choices)
+        {
+            if (ImGui::Selectable(choice.name.c_str(), !mixed && choice.id == current))
+            {
+                chosen = choice.id;
+            }
+        }
+        ImGui::EndCombo();
+    }
+    ImGui::SetItemTooltip("%s", mixed ? "The selected objects use different ones; a choice sets all of them.\nPick "
+                                        "one from the list, or drag one here from the Asset Browser."
+                                      : "Pick one from the list, or drag one here from the Asset Browser.");
+    if (ImGui::BeginDragDropTarget())
+    {
+        if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload(payloadType);
+            payload != nullptr && payload->DataSize == static_cast<int>(sizeof(Guid)))
+        {
+            Guid dropped;
+            std::memcpy(&dropped, payload->Data, sizeof(Guid));
+            chosen = dropped;
+        }
+        ImGui::EndDragDropTarget();
+    }
+    if (chosen && (mixed || *chosen != current))
+    {
+        // Each choice is its own undo step.
+        m_history.endEdit();
+        apply(type, property, targets, shown, *chosen, makeCommand);
     }
     ImGui::PopID();
 }

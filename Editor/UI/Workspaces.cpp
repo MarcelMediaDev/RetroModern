@@ -30,10 +30,12 @@ constexpr float kInspectorWidth = 0.24f;
 constexpr float kBottomHeight = 0.25f;
 constexpr float kDiagnosticsWidth = 0.3f;
 
-constexpr std::array<std::string_view, 5> kWorldBuildingPanels{"hierarchy", "viewport", "game", "inspector", "console"};
+constexpr std::array<std::string_view, 6> kWorldBuildingPanels{"hierarchy", "viewport", "game",
+                                                               "inspector", "console",  "assets"};
 constexpr std::array<std::string_view, 4> kPerformancePanels{"viewport", "game", "diagnostics", "console"};
 
-// Hierarchy left, inspector right, console below, the Scene View in the middle with the Game View as a tab behind it.
+// Hierarchy left, inspector right, the Asset Browser and console below, the Scene View in the middle with the Game
+// View as a tab behind it.
 void buildWorldBuilding(ImGuiID dockspace)
 {
     ImGuiID center = dockspace;
@@ -43,6 +45,7 @@ void buildWorldBuilding(ImGuiID dockspace)
     const ImGuiID bottom = ImGui::DockBuilderSplitNode(center, ImGuiDir_Down, kBottomHeight, nullptr, &center);
     ImGui::DockBuilderDockWindow(panel_names::kHierarchy, left);
     ImGui::DockBuilderDockWindow(panel_names::kInspector, right);
+    ImGui::DockBuilderDockWindow(panel_names::kAssets, bottom);
     ImGui::DockBuilderDockWindow(panel_names::kConsole, bottom);
     ImGui::DockBuilderDockWindow(panel_names::kDiagnostics, bottom);
     ImGui::DockBuilderDockWindow(panel_names::kViewport, center);
@@ -172,9 +175,9 @@ void WorkspaceManager::save() const
 
 std::filesystem::path WorkspaceManager::layoutFile(const Workspace& workspace) const
 {
-    // Version 2: layouts from before the Scene and Game views name the viewport window "Viewport" and are not loaded,
-    // so the default layout with both views is built instead.
-    return m_directory / "Layouts" / (std::string(workspace.id) + ".v2.ini");
+    // The version changes when the default layouts gain a panel, so older layouts are not loaded and the new default
+    // is built instead. Version 3 added the Asset Browser.
+    return m_directory / "Layouts" / (std::string(workspace.id) + ".v3.ini");
 }
 
 void WorkspaceManager::saveLayout() const

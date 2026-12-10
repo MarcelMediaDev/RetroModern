@@ -9,7 +9,7 @@ alwaysApply: false
 ## Boundary
 
 - `gl*` calls and GL loader headers are allowed only in `Engine/Renderer/Backend/OpenGL/`. The only other exception is the ImGui OpenGL backend implementation file in `Editor/UI/Backend/`.
-- The public renderer API (`Engine/Renderer/*.h`) uses engine types and opaque handles (`TextureHandle`, `MeshHandle`, …). Never expose `GLuint` in public headers; use `getNativeHandle()` returning `uint64_t` when the editor needs to display a texture.
+- The public renderer API (`Engine/Renderer/*.h`) uses engine types and opaque handles (`TextureHandle`, `MeshHandle`, …). Never expose `GLuint` in public headers; native handles for the editor's UI are `uint64_t`: `outputTexture(target)` for rendered views and `previewTexture(texture)` for textures (an `RGBA8` view of sRGB textures, because ImGui samples without decoding).
 - The renderer does not know about ECS, GameObjects or scenes. It consumes one plain-data `FrameView` per frame (`Renderer::render`), built by the application now and by scene systems from Phase 4. New per-frame inputs (lights, environment) are added to `FrameView`, not as extra renderer calls.
 
 ## OpenGL 4.5 conventions

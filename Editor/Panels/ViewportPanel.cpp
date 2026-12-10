@@ -10,27 +10,33 @@
 #include "Editor/Panels/ViewportPanel.h"
 
 #include "Editor/Application/EditorContext.h"
+#include "Editor/Assets/AssetCatalog.h"
 #include "Editor/Commands/CommandGroup.h"
 #include "Editor/Commands/SceneCommands.h"
+#include "Editor/Scene/ModelObjects.h"
 #include "Editor/Scene/Selection.h"
 #include "Editor/UI/Dockspace.h"
 #include "Editor/UI/Theme.h"
 #include "Editor/Viewport/Gizmo.h"
 #include "Editor/Viewport/Picking.h"
 #include "Engine/Core/Assert.h"
+#include "Engine/Core/FileSystem.h"
 #include "Engine/Renderer/RenderPresets.h"
 #include "Engine/Renderer/Renderer.h"
 #include "Engine/Scene/GameObject.h"
+#include "Engine/Serialization/SceneSerializer.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/type_ptr.hpp>
 #include <imgui.h>
+#include <imgui_internal.h>
 
 // ImGuizmo.h needs imgui.h first.
 #include <ImGuizmo.h>
 
 #include <algorithm>
 #include <array>
+#include <cstring>
 #include <format>
 #include <limits>
 #include <memory>
@@ -127,7 +133,54 @@ void ViewportPanel::onImGui()
         }
         handleGizmoKeys();
     }
+    if (!playing)
+    {
+        acceptDrop(topLeftPoint, bottomRightPoint);
+    }
     navigate(hovered, static_cast<float>(m_view.height()));
+}
+
+void ViewportPanel::acceptDrop(const glm::vec2& topLeft, const glm::vec2& bottomRight)
+{
+    // A custom target covers the whole view, also where the gizmo leaves out the input button.
+    const ImRect area(ImVec2(topLeft.x, topLeft.y), ImVec2(bottomRight.x, bottomRight.y));
+    if (!ImGui::BeginDragDropTargetCustom(area, ImGui::GetID("##ViewportDrop")))
+    {
+        return;
+    }
+    if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload(kModelPayload);
+        payload != nullptr && payload->DataSize == static_cast<int>(sizeof(Guid)))
+    {
+        Guid asset;
+        std::memcpy(&asset, payload->Data, sizeof(Guid));
+        const ImVec2 mouse = ImGui::GetIO().MousePos;
+        addModel(asset, {mouse.x - topLeft.x, mouse.y - topLeft.y});
+    }
+    ImGui::EndDragDropTarget();
+}
+
+void ViewportPanel::addModel(const Guid& asset, const glm::vec2& point)
+{
+    const AssetRecord* record = m_context.assets.find(asset);
+    const ModelDescription* model = m_context.assets.findModel(asset);
+    if (record == nullptr || model == nullptr)
+    {
+        return;
+    }
+    const glm::vec3 pivot = m_context.camera.pivot();
+    const std::optional<ImagePoint> imagePoint =
+        viewportToImage(m_context.renderSettings, m_view.width(), m_view.height(), point);
+    const glm::vec3 position = imagePoint ? dropPoint(m_context.scene, m_context.resources,
+                                                      cameraRay(m_context.camera.camera(), *imagePoint), pivot)
+                                          : pivot;
+    const std::string name = pathToUtf8(pathFromUtf8(record->path).stem());
+    // Built in a scratch scene and copied in by the command, so undo and redo recreate the same objects.
+    Scene scratch;
+    const Guid root = createModelObjects(scratch, *model, name, position).guid();
+    m_context.history.execute(std::make_unique<CreateObjectsCommand>(
+        m_context.scene, m_context.components, serializeObjects(scratch, std::span(&root, 1), m_context.components),
+        "Add " + name));
+    m_context.selection.select(root);
 }
 
 uint32_t ViewportPanel::frameWidth() const

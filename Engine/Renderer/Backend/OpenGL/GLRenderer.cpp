@@ -606,6 +606,8 @@ struct Renderer::Impl
     std::unordered_map<std::string, ShaderHandle, StringHash, std::equal_to<>> shaderByName;
     gl::GLProgram errorProgram;
     std::vector<gl::GLTexture> textures;
+    // By texture index: an RGBA8 view of each sRGB texture, so UI code samples its stored bytes; empty for others.
+    std::vector<gl::GLTexture> previewViews;
     gl::GLTexture whiteTexture;
     // Indexed by TextureFilter.
     std::array<gl::GLSampler, kTextureFilterCount> textureSamplers;
@@ -1048,7 +1050,29 @@ Result<TextureHandle> Renderer::createTexture(const TextureData& data)
     const TextureHandle handle{static_cast<uint32_t>(m_impl->textures.size())};
     m_impl->textures.push_back(uploadTexture(data, std::format("Texture {}", handle.index)));
     m_impl->textureBytes += uploadedTextureBytes(data);
+    gl::GLTexture preview;
+    if (data.srgb)
+    {
+        // Views need a name that was never bound, so glGenTextures rather than glCreateTextures.
+        GLuint view = 0;
+        glGenTextures(1, &view);
+        glTextureView(view, GL_TEXTURE_2D, m_impl->textures.back().id(), GL_RGBA8, 0,
+                      static_cast<GLuint>(mipLevelCount(data)), 0, 1);
+        preview = gl::GLTexture(view);
+        gl::setObjectLabel(GL_TEXTURE, view, std::format("Texture {} preview", handle.index));
+    }
+    m_impl->previewViews.push_back(std::move(preview));
     return handle;
+}
+
+uint64_t Renderer::previewTexture(TextureHandle texture) const
+{
+    if (!texture.isValid() || texture.index >= m_impl->textures.size())
+    {
+        return 0;
+    }
+    const gl::GLTexture& view = m_impl->previewViews[texture.index];
+    return view ? view.id() : m_impl->textures[texture.index].id();
 }
 
 Result<MaterialHandle> Renderer::createMaterial(const MaterialDesc& desc)

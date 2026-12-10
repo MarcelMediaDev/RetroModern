@@ -10,6 +10,7 @@
 #include "Editor/Application/EditorApplication.h"
 
 #include "Editor/Commands/SceneCommands.h"
+#include "Editor/Panels/AssetBrowserPanel.h"
 #include "Editor/Panels/ConsolePanel.h"
 #include "Editor/Panels/DiagnosticsPanel.h"
 #include "Editor/Panels/GameViewPanel.h"
@@ -96,6 +97,7 @@ Result<void> EditorApplication::onInit()
     m_panels.emplace<InspectorPanel>(m_context);
     m_panels.emplace<ConsolePanel>(m_log);
     m_panels.emplace<DiagnosticsPanel>(renderer(), m_context);
+    m_panels.emplace<AssetBrowserPanel>(renderer(), m_context);
     m_panels.showOnly(m_workspaces.current().panels);
     return {};
 }
@@ -116,6 +118,7 @@ void EditorApplication::onRender(FrameView& frame)
 {
     // Rendered first: the scene renderer's draw lists are reused for the Scene View's frame below.
     renderGameView(frame.clearColor);
+    m_context.thumbnails.renderNext(renderer(), m_context.assets, m_context.resources);
 
     frame.settings = m_context.renderSettings;
     m_sceneRenderer.buildFrame(m_context.activeScene(), m_context.resources, frame);
@@ -254,6 +257,7 @@ bool EditorApplication::openProject(const std::filesystem::path& file)
     m_context.history.clear();
     m_context.selection.clear();
     m_context.assets.unload(m_context.resources);
+    m_context.thumbnails.clear();
     m_context.assets.refresh(project.root(), m_context.importers);
     m_context.assets.importAll(m_context.importers, renderer(), m_context.resources);
     m_project = std::move(project);
@@ -287,6 +291,7 @@ void EditorApplication::closeProject()
     m_context.history.clear();
     m_context.selection.clear();
     m_context.assets.unload(m_context.resources);
+    m_context.thumbnails.clear();
     m_project.reset();
 }
 

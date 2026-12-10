@@ -11,6 +11,7 @@
 
 #pragma once
 
+#include "Editor/Assets/AssetCatalog.h"
 #include "Editor/Commands/SceneCommands.h"
 
 #include <glm/vec3.hpp>
@@ -55,6 +56,11 @@ public:
     // components). `key` tells Euler angle caches apart, e.g. "Transform.rotation".
     void draw(const TypeInfo& type, const PropertyInfo& property, std::span<void* const> targets,
               const MakeCommand& makeCommand, const std::string& key);
+    // A row for a GUID `property` whose value is picked from `choices`, or dropped on it from the Asset Browser as a
+    // drag payload of `payloadType` holding a Guid. `nameOf` names the current value.
+    void drawChoice(const TypeInfo& type, const PropertyInfo& property, std::span<void* const> targets,
+                    const MakeCommand& makeCommand, std::span<const ResourceChoice> choices,
+                    const std::function<std::string(const Guid&)>& nameOf, const char* payloadType);
     // Why the last change of `type` was refused, if it was.
     void drawRefusal(const TypeInfo& type) const;
     // Ends a continuous edit once no widget is held any more; call once per frame after drawing.

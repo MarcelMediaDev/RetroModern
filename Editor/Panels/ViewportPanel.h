@@ -6,14 +6,16 @@
 //  File:        Editor/Panels/ViewportPanel.h
 //  Description: The Scene View: shows the scene through the editor camera, steers that camera with the mouse and
 //               keyboard while the pointer is over it, selects objects by clicking, outlines the selection, moves,
-//               rotates and scales it with a gizmo, and switches the render preset. While playing it shows the
-//               running game through the editor camera, which can still be steered.
+//               rotates and scales it with a gizmo, switches the render preset and adds models dropped on it from
+//               the Asset Browser. While playing it shows the running game through the editor camera, which can still
+//               be steered.
 // =====================================================================================================================
 
 #pragma once
 
 #include "Editor/Panels/EditorPanel.h"
 #include "Editor/Panels/ViewFrame.h"
+#include "Engine/Core/Guid.h"
 
 #include <glm/vec2.hpp>
 
@@ -63,6 +65,10 @@ private:
     void drawToolbar(const glm::vec2& topLeft);
     void drawPresetSwitch();
     void handleGizmoKeys();
+    // Takes models dragged from the Asset Browser anywhere over the view.
+    void acceptDrop(const glm::vec2& topLeft, const glm::vec2& bottomRight);
+    // Adds a model's objects where `point` (in the view) looks at, as one undo step, and selects them.
+    void addModel(const Guid& asset, const glm::vec2& point);
 
     const Renderer& m_renderer;
     EditorContext& m_context;

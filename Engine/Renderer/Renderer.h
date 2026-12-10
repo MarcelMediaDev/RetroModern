@@ -101,6 +101,11 @@ public:
     // the bottom. 0 before the first such frame. The handle changes when the frame size changes.
     [[nodiscard]] uint64_t outputTexture(uint32_t target = 0) const;
 
+    // Native handle of `texture` for showing it in a UI such as an asset preview: its stored bytes without sRGB
+    // conversion, so colour textures look as they do in an image viewer; first row at the bottom. 0 for a handle
+    // that does not name a texture of this renderer.
+    [[nodiscard]] uint64_t previewTexture(TextureHandle texture) const;
+
 private:
     std::unique_ptr<Impl> m_impl;
 };
