@@ -12,6 +12,7 @@
 #include "Editor/Panels/EditorPanel.h"
 
 #include <memory>
+#include <span>
 #include <string_view>
 #include <utility>
 #include <vector>
@@ -40,6 +41,9 @@ public:
 
     // One check-marked menu item per panel that opens or closes it. Call inside an open menu.
     void drawMenuItems();
+
+    // Opens the panels with these ids and closes the others.
+    void showOnly(std::span<const std::string_view> ids);
 
 private:
     void add(std::unique_ptr<IEditorPanel> panel);

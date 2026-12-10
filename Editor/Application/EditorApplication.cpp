@@ -10,6 +10,8 @@
 #include "Editor/Application/EditorApplication.h"
 
 #include "Editor/Commands/SceneCommands.h"
+#include "Editor/Panels/ConsolePanel.h"
+#include "Editor/Panels/DiagnosticsPanel.h"
 #include "Editor/Panels/HierarchyPanel.h"
 #include "Editor/Panels/InspectorPanel.h"
 #include "Editor/Scene/ObjectFactory.h"
@@ -61,19 +63,25 @@ Result<void> EditorApplication::onInit()
     }
     m_showcase.create(m_context.scene);
 
-    if (Result<void> ui = m_ui.initialize(window(), platform().executableDirectory() / "Settings" / "EditorLayout.ini");
-        !ui)
+    if (Result<void> ui = m_ui.initialize(window()); !ui)
     {
         return ui;
     }
     platform().setEventHook([this](const void* nativeEvent) { m_ui.processEvent(nativeEvent); });
+    m_workspaces.initialize(platform().userDataDirectory("Editor"));
+
     m_panels.emplace<HierarchyPanel>(m_context);
     m_viewport = &m_panels.emplace<ViewportPanel>(renderer(), m_context);
-    m_panels.emplace<InspectorPanel>(m_context);    return {};
+    m_panels.emplace<InspectorPanel>(m_context);
+    m_panels.emplace<ConsolePanel>(m_log);
+    m_panels.emplace<DiagnosticsPanel>(renderer(), m_context);
+    m_panels.showOnly(m_workspaces.current().panels);
+    return {};
 }
 
 void EditorApplication::onShutdown()
 {
+    m_workspaces.save();
     platform().setEventHook({});
     m_ui.shutdown();
 }
@@ -92,13 +100,18 @@ void EditorApplication::onRender(FrameView& frame)
 
 void EditorApplication::onRenderOverlay()
 {
+    if (const Workspace* switched = m_workspaces.beforeFrame())
+    {
+        m_panels.showOnly(switched->panels);
+    }
     m_ui.beginFrame();
     ImGuizmo::BeginFrame();
     handleShortcuts();
     drawMainMenu();
-    m_dockspace.draw();
+    m_dockspace.draw(m_workspaces.current());
     m_panels.draw();
     m_ui.endFrame();
+    m_workspaces.afterFrame();
 }
 
 void EditorApplication::drawMainMenu()
@@ -129,11 +142,27 @@ void EditorApplication::drawMainMenu()
     {
         m_panels.drawMenuItems();
         ImGui::Separator();
+        if (ImGui::BeginMenu("Workspace"))
+        {
+            const std::span<const Workspace> all = workspaces();
+            for (std::size_t index = 0; index < all.size(); ++index)
+            {
+                if (ImGui::MenuItem(all[index].name, nullptr, index == m_workspaces.currentIndex()))
+                {
+                    m_workspaces.select(index);
+                }
+                ImGui::SetItemTooltip("%s", all[index].tooltip);
+            }
+            ImGui::EndMenu();
+        }
+        ImGui::SetItemTooltip("Switch to another set of panels with its own layout. Each workspace remembers its "
+                              "layout.");
         if (ImGui::MenuItem("Reset Layout"))
         {
             m_dockspace.resetLayout();
+            m_panels.showOnly(m_workspaces.current().panels);
         }
-        ImGui::SetItemTooltip("Put every panel back where it was when the editor was first started.");
+        ImGui::SetItemTooltip("Put this workspace's panels back where they were when it was first opened.");
         ImGui::EndMenu();
     }
     ImGui::EndMainMenuBar();

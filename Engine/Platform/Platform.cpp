@@ -174,4 +174,17 @@ std::filesystem::path Platform::executableDirectory() const
     return std::filesystem::path(reinterpret_cast<const char8_t*>(basePath));
 }
 
+std::filesystem::path Platform::userDataDirectory(const char* application) const
+{
+    char* prefPath = SDL_GetPrefPath("RetroModern", application);
+    if (prefPath == nullptr)
+    {
+        RM_LOG_WARN("Platform", "SDL_GetPrefPath failed ({}); user settings are not available", SDL_GetError());
+        return {};
+    }
+    std::filesystem::path path(reinterpret_cast<const char8_t*>(prefPath));
+    SDL_free(prefPath);
+    return path;
+}
+
 } // namespace rm

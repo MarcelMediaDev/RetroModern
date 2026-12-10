@@ -64,6 +64,14 @@ void PanelRegistry::drawMenuItems()
     }
 }
 
+void PanelRegistry::showOnly(std::span<const std::string_view> ids)
+{
+    for (const std::unique_ptr<IEditorPanel>& panel : m_panels)
+    {
+        panel->setOpen(std::ranges::find(ids, panel->id()) != ids.end());
+    }
+}
+
 void PanelRegistry::add(std::unique_ptr<IEditorPanel> panel)
 {
     RM_ASSERT(find(panel->id()) == nullptr, "Panel ids must be unique");

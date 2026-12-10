@@ -1,6 +1,6 @@
 # Editor
 
-This page explains how the editor (`RetroModernEditor`) is built, for contributors. Phase 5 builds it in slices (see `ROADMAP.md`); this page describes what exists so far: the Dear ImGui interface, theme and dock area, the panel registry, the scene viewport with its camera and gizmos, the hierarchy and selection, undo and redo, and the inspector.
+This page explains how the editor (`RetroModernEditor`) is built, for contributors. Phase 5 builds it in slices (see `ROADMAP.md`); this page describes what exists so far: the Dear ImGui interface, theme and dock area, the panel registry, the scene viewport with its camera and gizmos, the hierarchy and selection, undo and redo, the inspector, the console and diagnostics panels, and workspaces.
 
 ## Overview
 
@@ -10,7 +10,10 @@ The editor is an `rm::Application` like the runtime (see [ApplicationAndInput.md
 |---|---|---|
 | `ImGuiLayer` | `Editor/UI/ImGuiLayer.h` | Owns the ImGui context and its SDL3 and OpenGL3 backends; starts and finishes each UI frame. |
 | `EditorTheme` | `Editor/UI/Theme.h` | Design tokens: colours, spacing, rounding, font. `applyTheme()` maps them onto ImGui's style. |
-| `Dockspace` | `Editor/UI/Dockspace.h` | The dock area that fills the window below the main menu, and the default layout. |
+| `Dockspace` | `Editor/UI/Dockspace.h` | The dock area that fills the window below the main menu; builds a workspace's default layout. |
+| `Workspace`, `WorkspaceManager` | `Editor/UI/Workspaces.h` | Sets of panels with their own layouts; saving, loading and switching layouts. |
+| `ConsolePanel`, `LogBuffer` | `Editor/Panels/ConsolePanel.h`, `Editor/Diagnostics/LogBuffer.h` | The log messages with filters. |
+| `DiagnosticsPanel` | `Editor/Panels/DiagnosticsPanel.h` | Frame time, renderer statistics, scene counts, graphics card. |
 | `IEditorPanel`, `PanelRegistry` | `Editor/Panels/` | One dockable window per panel; the registry draws the open ones and lists them in the View menu. |
 | `ViewportPanel` | `Editor/Panels/ViewportPanel.h` | Shows the rendered scene and steers the editor camera. |
 | `EditorCamera` | `Editor/Viewport/EditorCamera.h` | Fly, orbit, pan, dolly and focus maths; no UI code, unit tested. |
@@ -29,7 +32,7 @@ The editor is an `rm::Application` like the runtime (see [ApplicationAndInput.md
 
 1. `Platform::pollEvents` passes every SDL event to the hook the editor installed in `onInit()`, which forwards it to `ImGuiLayer::processEvent`. The same events still reach the engine's input.
 2. `onRender` fills the frame from the scene, replaces its camera with the editor camera and sets `frame.output = FrameOutput::Texture` with the viewport's size, so the renderer draws into its output texture and leaves the window alone (see [Renderer.md](Renderer.md#rendering-into-a-texture)). While the viewport is closed or hidden in a tab, the size is 0×0 and nothing is rendered.
-3. `onRenderOverlay` runs `ImGuiLayer::beginFrame()`, the main menu, `Dockspace::draw()`, `PanelRegistry::draw()` and `ImGuiLayer::endFrame()`, which draws the interface into the window. The viewport panel shows the texture rendered in step 2.
+3. `onRenderOverlay` carries out a requested workspace switch (`WorkspaceManager::beforeFrame()`), then runs `ImGuiLayer::beginFrame()`, `ImGuizmo::BeginFrame()`, the keyboard shortcuts, the main menu, `Dockspace::draw()`, `PanelRegistry::draw()` and `ImGuiLayer::endFrame()`, which draws the interface into the window, and finally saves the layout if it changed (`WorkspaceManager::afterFrame()`). The viewport panel shows the texture rendered in step 2.
 
 The viewport's size is measured while the interface is drawn, after rendering, so the scene is rendered at the size the viewport had in the previous frame; while the panel is being resized the picture is stretched for one frame.
 
@@ -129,11 +132,30 @@ Before a change is made, the new value is written into the component, the whole 
 
 **Add Component** at the bottom lists the registered components the object does not have; right-clicking a component's header offers **Remove Component**. Scene-managed components (Object) and Transform cannot be added or removed. Folders have no Add Component button, and prefab instances can neither add nor remove components.
 
-## Layout
+## Console
 
-The dock area covers the window below the main menu. The default layout puts the Hierarchy on the left, the Inspector on the right, the Console at the bottom and the Viewport in the middle (window names in `panel_names`, `Editor/UI/Dockspace.h`); areas whose panels do not exist yet are left out.
+The console (`ConsolePanel`) shows every log message since the editor started, from a `LogBuffer` (`Editor/Diagnostics/LogBuffer.h`) that the editor creates first and that registers itself as a log sink. Each line has the local time, the category and the text; a message logged several times in a row is shown once with a count, such as "(x3)". Warnings are drawn in the warning colour and errors in the error colour. The buffer keeps the last 5000 messages and can be read from any thread.
 
-ImGui saves the layout and window positions to `Settings/EditorLayout.ini` next to the executable and restores it on the next start. **View → Reset Layout** brings back the default layout. If the folder cannot be created, a warning is logged and the layout is not saved.
+The toolbar has **Clear** (the log file keeps the messages), check boxes for messages, warnings and errors with their counts, **Auto-scroll** (follow new messages while scrolled to the bottom) and a search field that matches the text or the category, ignoring case. Right-click a message to copy its text.
+
+## Diagnostics
+
+The diagnostics panel shows the editor's frame time with a graph of the last 240 frames (recorded while the panel is shown), the renderer's statistics for the latest frame (`Renderer::stats()`: CPU and GPU time, GPU time per pass, draw calls, triangles, shadow maps, texture and buffer memory), the number of objects in the scene, and the graphics card (`Renderer::info()`). GPU times arrive a few frames late, because the renderer never waits for the graphics card.
+
+## Workspaces and layout
+
+The dock area covers the window below the main menu. A workspace (`Editor/UI/Workspaces.h`) is a set of open panels with its own dock layout:
+
+| Workspace | Panels | Default layout |
+|---|---|---|
+| World Building | Hierarchy, Viewport, Inspector, Console | Hierarchy left, Inspector right, Console below, Viewport in the middle (Diagnostics opens as a tab next to the Console) |
+| Performance | Viewport, Diagnostics, Console | Diagnostics right (Hierarchy and Inspector open as tabs there), Console below, a large Viewport |
+
+**View → Workspace** switches. The current layout is saved, and the other workspace's saved layout is loaded at the start of the next frame (ImGui can only load layouts between frames); a workspace without a saved layout gets its default one. The panels of the workspace are opened and the others closed. **View → Reset Layout** restores the current workspace's default layout and panels.
+
+`WorkspaceManager` saves each layout to `Layouts/<workspace id>.ini` and the chosen workspace to `Workspace.txt` in the user's settings folder (`Platform::userDataDirectory("Editor")`, on Windows `%APPDATA%/RetroModern/Editor`), whenever ImGui reports a change and when the editor closes. ImGui's own ini saving is switched off. If the folder cannot be created, a warning is logged and nothing is saved. The window titles that layouts refer to are in `panel_names` (`Editor/UI/Dockspace.h`); renaming a panel loses its place in saved layouts.
+
+To add a workspace, add an entry with its panel ids and a layout function to the table in `Editor/UI/Workspaces.cpp`.
 
 ## Menus
 
@@ -142,12 +164,14 @@ ImGui saves the layout and window positions to `Settings/EditorLayout.ini` next 
 - **Edit → Delete** (Del) deletes the selected object and its children.
 - **Create → *object*** adds an object (see above).
 - **View → *panel name*** opens or closes that panel.
-- **View → Reset Layout** restores the default layout.
+- **View → Workspace → *name*** switches to that workspace.
+- **View → Reset Layout** restores the current workspace's default layout.
 
 ## Troubleshooting
 
 - **The text looks pixelated**: Segoe UI was not found and ImGui's small built-in font is used.
-- **Panels are in odd places after an update, or a new panel floats**: use **View → Reset Layout**, or delete `Settings/EditorLayout.ini`.
+- **Panels are in odd places after an update, or a new panel floats**: use **View → Reset Layout**, or delete the files in `%APPDATA%/RetroModern/Editor/Layouts`.
+- **A panel is missing**: open it from the View menu; switching workspaces closes the panels the new workspace does not use.
 - **The viewport stays dark**: check that it is not closed (View menu) and look for shader errors in `Logs/RetroModernEditor.log`.
 - **The editor closes at startup**: check `Logs/RetroModernEditor.log`; a failed ImGui backend start is logged as an error.
 - **A value snaps back in the inspector**: the change broke a rule of the component; the reason is shown under it.
@@ -155,12 +179,13 @@ ImGui saves the layout and window positions to `Settings/EditorLayout.ini` next 
 
 ## Not yet available
 
-- Console and play mode (later Phase 5 slices).
-- Gizmos for several objects at once, pivot choice (centre or origin), saving gizmo settings. The showcase scene is not animated while editing; animation returns with play mode.
+- Play mode (slice 7). The showcase scene is not animated while editing; animation returns with play mode.
+- Gizmos for several objects at once, pivot choice (centre or origin), saving gizmo settings.
+- Saving which panels are open (switching or restarting opens the workspace's panels), user-defined workspaces, the Terrain, Gameplay, Materials and Cinematics workspaces (their panels do not exist yet).
+- Console commands, filtering the console by category, and the console of a running game (play mode).
 - Selecting several objects; dragging or renaming objects in the hierarchy (rename in the inspector).
 - Choosing meshes and materials in the inspector (Phase 6 asset browser), colours brighter than 1.0 (use the light's intensity), editing the scene environment.
 - Undo history across scene loads, and marking the scene as changed (there is no scene saving in the editor yet).
 - Opening collapsed hierarchy nodes when an object inside them is clicked in the viewport.
 - Locking the mouse pointer while flying: it is hidden, but turning stops when it reaches the screen edge.
 - Scaling the interface for high-DPI displays: the font size is fixed.
-- Saving the layout per user (it is saved beside the executable); workspaces with their own layouts come in slice 6.

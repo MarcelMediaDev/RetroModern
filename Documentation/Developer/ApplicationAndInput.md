@@ -31,6 +31,8 @@ Each frame:
 
 Libraries that need SDL's own events and handles (the editor's Dear ImGui backends) get them without including SDL: `platform().setEventHook(function)` is called with every `SDL_Event` (as a `const void*`) before the engine handles it, and `window().nativeWindow()` / `nativeGLContext()` return the `SDL_Window` and its GL context as `void*`. See [Editor.md](Editor.md).
 
+`platform().executableDirectory()` is the folder of the running executable (deployed engine data such as shaders). `platform().userDataDirectory("Editor")` is the current user's settings folder for that application (`%APPDATA%/RetroModern/Editor` on Windows), created when missing; it is empty, with a warning, when the system has none.
+
 While the window is minimised, rendering is skipped and the loop sleeps briefly to avoid using CPU and GPU for nothing.
 
 ## Input

@@ -12,9 +12,6 @@
 
 #include "Engine/Core/Result.h"
 
-#include <filesystem>
-#include <string>
-
 namespace rm
 {
 class Window;
@@ -34,9 +31,9 @@ public:
     ImGuiLayer(ImGuiLayer&&) = delete;
     ImGuiLayer& operator=(ImGuiLayer&&) = delete;
 
-    // Requires the window's GL context to be current. The dock layout and window positions are saved to
-    // `layoutFile` (its folder is created) and restored from it on the next start.
-    [[nodiscard]] Result<void> initialize(Window& window, const std::filesystem::path& layoutFile);
+    // Requires the window's GL context to be current. ImGui's own saving of the layout is off; the WorkspaceManager
+    // saves and loads layouts.
+    [[nodiscard]] Result<void> initialize(Window& window);
     void shutdown();
 
     // An SDL_Event, as passed to Platform's event hook.
@@ -48,7 +45,6 @@ public:
     void endFrame();
 
 private:
-    std::string m_layoutFile; // ImGui keeps a pointer to the text
     bool m_initialized = false;
 };
 

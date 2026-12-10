@@ -57,6 +57,10 @@ public:
     // Directory containing the running executable (engine data such as shaders is deployed beside it).
     [[nodiscard]] std::filesystem::path executableDirectory() const;
 
+    // A folder for the current user's settings of `application` (on Windows `%APPDATA%/RetroModern/<application>`),
+    // created when missing. Empty, with a warning, when the system cannot provide one.
+    [[nodiscard]] std::filesystem::path userDataDirectory(const char* application) const;
+
 private:
     struct Gamepads;
     std::unique_ptr<Gamepads> m_gamepads;

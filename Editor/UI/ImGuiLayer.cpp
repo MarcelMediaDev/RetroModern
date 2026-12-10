@@ -17,8 +17,6 @@
 #include <imgui_impl_opengl3.h>
 #include <imgui_impl_sdl3.h>
 
-#include <system_error>
-
 namespace rm::editor
 {
 
@@ -27,26 +25,13 @@ ImGuiLayer::~ImGuiLayer()
     shutdown();
 }
 
-Result<void> ImGuiLayer::initialize(Window& window, const std::filesystem::path& layoutFile)
+Result<void> ImGuiLayer::initialize(Window& window)
 {
     IMGUI_CHECKVERSION();
     ImGui::CreateContext();
     ImGuiIO& io = ImGui::GetIO();
     io.ConfigFlags |= ImGuiConfigFlags_DockingEnable | ImGuiConfigFlags_NavEnableKeyboard;
-
-    std::error_code error;
-    std::filesystem::create_directories(layoutFile.parent_path(), error);
-    if (error)
-    {
-        RM_LOG_WARN("Editor", "The layout will not be saved: cannot create {}: {}", layoutFile.parent_path().string(),
-                    error.message());
-        io.IniFilename = nullptr;
-    }
-    else
-    {
-        m_layoutFile = layoutFile.string();
-        io.IniFilename = m_layoutFile.c_str();
-    }
+    io.IniFilename = nullptr;
 
     applyTheme(defaultTheme());
 

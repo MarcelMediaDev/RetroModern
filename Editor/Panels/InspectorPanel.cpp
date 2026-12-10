@@ -85,8 +85,9 @@ void InspectorPanel::onImGui()
     GameObject object = selected.isValid() ? m_context.scene.findByGuid(selected) : GameObject();
     if (!object.isValid())
     {
-        ImGui::TextColored(defaultTheme().colors.textMuted,
-                           "Select an object in the hierarchy or the viewport to see and change its components.");
+        ImGui::PushStyleColor(ImGuiCol_Text, defaultTheme().colors.textMuted);
+        ImGui::TextWrapped("Select an object in the hierarchy or the viewport to see and change its components.");
+        ImGui::PopStyleColor();
         return;
     }
 

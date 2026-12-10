@@ -19,6 +19,12 @@ target_sources(RetroModernEditor PRIVATE
     Commands/CommandHistory.cpp
     Commands/SceneCommands.h
     Commands/SceneCommands.cpp
+    Diagnostics/LogBuffer.h
+    Diagnostics/LogBuffer.cpp
+    Panels/ConsolePanel.h
+    Panels/ConsolePanel.cpp
+    Panels/DiagnosticsPanel.h
+    Panels/DiagnosticsPanel.cpp
     Panels/EditorPanel.h
     Panels/HierarchyPanel.h
     Panels/HierarchyPanel.cpp
@@ -42,7 +48,9 @@ target_sources(RetroModernEditor PRIVATE
     UI/ImGuiLayer.h
     UI/ImGuiLayer.cpp
     UI/Theme.h
-    UI/Theme.cpp)
+    UI/Theme.cpp
+    UI/Workspaces.h
+    UI/Workspaces.cpp)
 
 rm_configure_executable(RetroModernEditor)
 

@@ -22,6 +22,7 @@ target_sources(rm_tests PRIVATE
     Unit/Editor/CommandTests.cpp
     Unit/Editor/EditorCameraTests.cpp
     Unit/Editor/GizmoTests.cpp
+    Unit/Editor/LogBufferTests.cpp
     Unit/Editor/ObjectFactoryTests.cpp
     Unit/Editor/PickingTests.cpp
     Unit/Input/InputMapTests.cpp
@@ -49,6 +50,7 @@ target_sources(rm_tests PRIVATE
 target_sources(rm_tests PRIVATE
     ${PROJECT_SOURCE_DIR}/Editor/Commands/CommandHistory.cpp
     ${PROJECT_SOURCE_DIR}/Editor/Commands/SceneCommands.cpp
+    ${PROJECT_SOURCE_DIR}/Editor/Diagnostics/LogBuffer.cpp
     ${PROJECT_SOURCE_DIR}/Editor/Scene/ObjectFactory.cpp
     ${PROJECT_SOURCE_DIR}/Editor/Viewport/EditorCamera.cpp
     ${PROJECT_SOURCE_DIR}/Editor/Viewport/Gizmo.cpp
