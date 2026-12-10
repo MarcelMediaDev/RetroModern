@@ -4,12 +4,13 @@
 //  Author:      Marcel Ratajewski
 //  Date:        2026-12-09
 //  File:        Editor/Application/EditorApplication.h
-//  Description: The editor application. For now it only opens the editor window and shows the showcase scene;
-//               the editor interface is added in Phase 5.
+//  Description: The editor application: the editor UI (main menu and dock area) over the showcase scene.
 // =====================================================================================================================
 
 #pragma once
 
+#include "Editor/UI/Dockspace.h"
+#include "Editor/UI/ImGuiLayer.h"
 #include "Engine/Application/Application.h"
 #include "Engine/Application/ShowcaseScene.h"
 #include "Engine/Assets/ResourceRegistry.h"
@@ -28,12 +29,18 @@ protected:
     Result<void> onInit() override;
     void onUpdate(float deltaSeconds) override;
     void onRender(FrameView& frame) override;
+    void onRenderOverlay() override;
+    void onShutdown() override;
 
 private:
+    void drawMainMenu();
+
     ResourceRegistry m_resources;
     Scene m_scene;
     SceneRenderer m_sceneRenderer;
     ShowcaseScene m_showcase;
+    ImGuiLayer m_ui;
+    Dockspace m_dockspace;
 };
 
 } // namespace rm::editor

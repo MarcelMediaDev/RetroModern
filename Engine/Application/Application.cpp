@@ -172,6 +172,7 @@ void Application::runFrame()
     FrameView frame{.width = size.width, .height = size.height, .clearColor = m_clearColor};
     onRender(frame);
     m_renderer->render(frame);
+    onRenderOverlay();
     m_window->swapBuffers();
 }
 

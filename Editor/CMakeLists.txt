@@ -13,8 +13,14 @@ add_executable(RetroModernEditor)
 target_sources(RetroModernEditor PRIVATE
     Application/Main.cpp
     Application/EditorApplication.h
-    Application/EditorApplication.cpp)
+    Application/EditorApplication.cpp
+    UI/Dockspace.h
+    UI/Dockspace.cpp
+    UI/ImGuiLayer.h
+    UI/ImGuiLayer.cpp
+    UI/Theme.h
+    UI/Theme.cpp)
 
 rm_configure_executable(RetroModernEditor)
 
-target_link_libraries(RetroModernEditor PRIVATE RetroModern::Engine)
+target_link_libraries(RetroModernEditor PRIVATE RetroModern::Engine imgui::imgui)

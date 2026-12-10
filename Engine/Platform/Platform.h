@@ -13,7 +13,9 @@
 #include "Engine/Core/Result.h"
 
 #include <filesystem>
+#include <functional>
 #include <memory>
+#include <utility>
 
 namespace rm
 {
@@ -47,12 +49,18 @@ public:
     // Processes all pending OS events, updating `input`. Call once per frame after InputState::beginFrame().
     PlatformEvents pollEvents(InputState& input);
 
+    // Called by pollEvents() with every OS event (an SDL_Event) before the engine handles it, for libraries that need
+    // the native events, such as the editor's UI. An empty function removes the hook.
+    using NativeEventHook = std::function<void(const void* nativeEvent)>;
+    void setEventHook(NativeEventHook hook) { m_eventHook = std::move(hook); }
+
     // Directory containing the running executable (engine data such as shaders is deployed beside it).
     [[nodiscard]] std::filesystem::path executableDirectory() const;
 
 private:
     struct Gamepads;
     std::unique_ptr<Gamepads> m_gamepads;
+    NativeEventHook m_eventHook;
 };
 
 } // namespace rm

@@ -27,7 +27,9 @@ Each frame:
 3. The frame clock measures the time since the last frame. Long pauses (breakpoints, window dragging) are clamped to 0.25 seconds.
 4. `onFixedUpdate(step)` runs zero or more times at a fixed rate (60 Hz by default, `ApplicationDesc::fixedStepSeconds`). If the program falls far behind, at most 8 steps run and the rest of the backlog is dropped. Physics will use this hook.
 5. `onUpdate(deltaSeconds)` runs once per frame.
-6. A `FrameView` is prepared with the window size and clear colour, `onRender(frame)` sets its camera and draw list, the renderer draws it and the frame is presented. See [Renderer.md](Renderer.md).
+6. A `FrameView` is prepared with the window size and clear colour, `onRender(frame)` sets its camera and draw list and the renderer draws it. Then `onRenderOverlay()` can draw on top (the editor draws its interface there), and the frame is presented. See [Renderer.md](Renderer.md).
+
+Libraries that need SDL's own events and handles (the editor's Dear ImGui backends) get them without including SDL: `platform().setEventHook(function)` is called with every `SDL_Event` (as a `const void*`) before the engine handles it, and `window().nativeWindow()` / `nativeGLContext()` return the `SDL_Window` and its GL context as `void*`. See [Editor.md](Editor.md).
 
 While the window is minimised, rendering is skipped and the loop sleeps briefly to avoid using CPU and GPU for nothing.
 

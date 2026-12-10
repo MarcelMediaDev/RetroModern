@@ -6,6 +6,13 @@ alwaysApply: false
 
 # Editor
 
+## Implemented so far (Phase 5 slice 1)
+
+- `Editor/UI/ImGuiLayer` owns the ImGui context and the vcpkg-built SDL3/OpenGL3 backends; it receives SDL events through `Platform::setEventHook` and draws in `Application::onRenderOverlay()`. Do not call ImGui outside `beginFrame()`/`endFrame()`.
+- `Editor/UI/Theme` holds `EditorTheme` tokens (`defaultTheme()`, `applyTheme()`); add a token there instead of a literal in a panel.
+- `Editor/UI/Dockspace` draws the main dock area and the default layout; docked windows are identified by the names in `panel_names`. The layout file is `Settings/EditorLayout.ini` beside the executable.
+- Not yet existing (described below as the target design): `Editor/UI/Widgets`, `ui::helpTooltip`, `IEditorPanel`/`PanelRegistry`, workspaces, `InspectorDrawerRegistry`, `CommandHistory`. Until `ui::helpTooltip` exists, use `ImGui::SetItemTooltip` for tooltips.
+
 ## Design system
 
 - All colours, spacing, rounding, font sizes and icons come from `EditorTheme` tokens (`Editor/UI/Theme`). No raw `ImVec4(...)` colour literals or magic padding numbers inside panels.

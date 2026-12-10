@@ -12,6 +12,8 @@
 #include "Engine/Assets/BuiltinResources.h"
 #include "Engine/Renderer/RenderPresets.h"
 
+#include <imgui.h>
+
 namespace rm::editor
 {
 
@@ -46,7 +48,20 @@ Result<void> EditorApplication::onInit()
         return showcase;
     }
     m_showcase.create(m_scene);
+
+    if (Result<void> ui = m_ui.initialize(window(), platform().executableDirectory() / "Settings" / "EditorLayout.ini");
+        !ui)
+    {
+        return ui;
+    }
+    platform().setEventHook([this](const void* nativeEvent) { m_ui.processEvent(nativeEvent); });
     return {};
+}
+
+void EditorApplication::onShutdown()
+{
+    platform().setEventHook({});
+    m_ui.shutdown();
 }
 
 void EditorApplication::onUpdate(float deltaSeconds)
@@ -59,6 +74,40 @@ void EditorApplication::onRender(FrameView& frame)
     frame.settings = modernLowPolyPreset();
     m_sceneRenderer.buildFrame(m_scene, m_resources, frame);
     frame.grid = GridSettings{};
+}
+
+void EditorApplication::onRenderOverlay()
+{
+    m_ui.beginFrame();
+    drawMainMenu();
+    m_dockspace.draw();
+    m_ui.endFrame();
+}
+
+void EditorApplication::drawMainMenu()
+{
+    if (!ImGui::BeginMainMenuBar())
+    {
+        return;
+    }
+    if (ImGui::BeginMenu("File"))
+    {
+        if (ImGui::MenuItem("Exit", "Alt+F4"))
+        {
+            requestQuit();
+        }
+        ImGui::EndMenu();
+    }
+    if (ImGui::BeginMenu("View"))
+    {
+        if (ImGui::MenuItem("Reset Layout"))
+        {
+            m_dockspace.resetLayout();
+        }
+        ImGui::SetItemTooltip("Put every panel back where it was when the editor was first started.");
+        ImGui::EndMenu();
+    }
+    ImGui::EndMainMenuBar();
 }
 
 } // namespace rm::editor

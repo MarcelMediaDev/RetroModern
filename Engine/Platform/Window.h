@@ -65,6 +65,10 @@ public:
     void show();
     void swapBuffers();
 
+    // The SDL_Window and its SDL_GLContext, for libraries that need them (the editor's UI backends).
+    [[nodiscard]] void* nativeWindow() const { return m_window; }
+    [[nodiscard]] void* nativeGLContext() const { return m_context; }
+
     // Matches the renderer's ProcAddressLoader signature. Valid while a Window's GL context is current.
     [[nodiscard]] static void* getGLProcAddress(const char* name);
 

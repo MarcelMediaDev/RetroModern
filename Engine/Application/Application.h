@@ -61,6 +61,8 @@ protected:
     // Called once per frame (not while minimised). Set the camera and draw list of `frame`; the application has
     // already filled in the window size and clear colour, and renders the frame after this returns.
     virtual void onRender(FrameView& /*frame*/) {}
+    // Called after the frame was rendered and before it is shown, to draw on top of it (the editor's UI).
+    virtual void onRenderOverlay() {}
     // Called once before engine services are destroyed.
     virtual void onShutdown() {}
 

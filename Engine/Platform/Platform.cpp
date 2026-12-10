@@ -116,6 +116,10 @@ PlatformEvents Platform::pollEvents(InputState& input)
     SDL_Event event;
     while (SDL_PollEvent(&event))
     {
+        if (m_eventHook)
+        {
+            m_eventHook(&event);
+        }
         if (applySdlKeyboardMouseEvent(event, input))
         {
             continue;
