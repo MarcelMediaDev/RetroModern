@@ -305,22 +305,26 @@ std::optional<float> raycastHeightfield(const Heightfield& field, const glm::vec
     {
         return std::nullopt;
     }
-    // The part of the ray over the terrain's square.
+    // The part of the ray inside the terrain's box. Its height range keeps a vertical ray finite.
     const float half = field.sizeMetres() * kHalf;
+    const auto [lowest, highest] = std::ranges::minmax(field.heights);
+    constexpr float kHeightMargin = 1.0f;
+    const glm::vec3 boxMin{-half, lowest - kHeightMargin, -half};
+    const glm::vec3 boxMax{half, highest + kHeightMargin, half};
     float enter = 0.0f;
     float leave = std::numeric_limits<float>::max();
-    for (const int axis : {0, 2})
+    for (const int axis : {0, 1, 2})
     {
         if (std::abs(direction[axis]) < 1.0e-9f)
         {
-            if (origin[axis] < -half || origin[axis] > half)
+            if (origin[axis] < boxMin[axis] || origin[axis] > boxMax[axis])
             {
                 return std::nullopt;
             }
             continue;
         }
-        const float a = (-half - origin[axis]) / direction[axis];
-        const float b = (half - origin[axis]) / direction[axis];
+        const float a = (boxMin[axis] - origin[axis]) / direction[axis];
+        const float b = (boxMax[axis] - origin[axis]) / direction[axis];
         enter = std::max(enter, std::min(a, b));
         leave = std::min(leave, std::max(a, b));
     }

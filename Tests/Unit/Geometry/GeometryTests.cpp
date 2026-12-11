@@ -9,6 +9,7 @@
 //               the path sweeps.
 // =====================================================================================================================
 
+#include "Engine/Geometry/Heightfield.h"
 #include "Engine/Geometry/Path.h"
 #include "Engine/Geometry/PolyMesh.h"
 #include "Engine/Geometry/Shapes.h"
@@ -453,4 +454,21 @@ TEST_CASE("The shape table lists every kind once with names for the surfaces it 
             CHECK(info.slotNames[face.slot] != nullptr);
         }
     }
+}
+
+TEST_CASE("Rays hit the terrain from straight above and at an angle", "[geometry][terrain]")
+{
+    Heightfield field = makeFlatHeightfield(8, 1.0f, 2.0f);
+    field.height(4, 4) = 3.0f;
+
+    const std::optional<float> down = raycastHeightfield(field, {0.0f, 10.0f, 0.0f}, {0.0f, -1.0f, 0.0f});
+    REQUIRE(down.has_value());
+    CHECK(*down == Approx(7.0f).margin(0.01f));
+
+    const std::optional<float> slanted = raycastHeightfield(field, {-3.0f, 6.0f, 2.0f}, {1.0f, -1.0f, 0.0f});
+    REQUIRE(slanted.has_value());
+    CHECK(*slanted == Approx(4.0f).margin(0.01f));
+
+    CHECK_FALSE(raycastHeightfield(field, {0.0f, 10.0f, 0.0f}, {0.0f, 1.0f, 0.0f}).has_value());
+    CHECK_FALSE(raycastHeightfield(field, {20.0f, 10.0f, 0.0f}, {0.0f, -1.0f, 0.0f}).has_value());
 }
