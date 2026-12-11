@@ -12,6 +12,7 @@
 #include "Engine/Assets/BuiltinResources.h"
 #include "Engine/Assets/ResourceRegistry.h"
 #include "Engine/Geometry/ContentKey.h"
+#include "Engine/Geometry/Path.h"
 #include "Engine/Geometry/Shapes.h"
 #include "Engine/Geometry/Triangulate.h"
 #include "Engine/Renderer/Primitives.h"
@@ -106,6 +107,30 @@ TEST_CASE("Shape components are registered with the shape table's kinds and size
     CHECK_FALSE(registry.findComponent<rm::SurfaceMaterialsComponent>()->type.check(&materials).has_value());
 }
 
+TEST_CASE("The defaults of every shape kind and path profile are valid components", "[scene][world]")
+{
+    // Objects are created and loaded through these checks, so a default outside them cannot be created or opened.
+    const rm::ComponentRegistry registry = makeRegistry();
+    const rm::ComponentInfo* shape = registry.findComponent<rm::ShapeComponent>();
+    const rm::ComponentInfo* path = registry.findComponent<rm::PathComponent>();
+    REQUIRE(shape != nullptr);
+    REQUIRE(path != nullptr);
+    for (const rm::geometry::ShapeInfo& info : rm::geometry::shapeKinds())
+    {
+        const rm::ShapeComponent defaults = info.defaults;
+        const rm::Result<void> checked = shape->type.check(&defaults);
+        INFO(info.name << ": " << (checked ? std::string() : checked.error().message));
+        CHECK(checked.has_value());
+    }
+    for (const rm::geometry::PathProfileInfo& info : rm::geometry::pathProfiles())
+    {
+        const rm::PathComponent defaults = info.defaults;
+        const rm::Result<void> checked = path->type.check(&defaults);
+        INFO(info.name << ": " << (checked ? std::string() : checked.error().message));
+        CHECK(checked.has_value());
+    }
+}
+
 TEST_CASE("Every shape property is part of the content key", "[scene][world]")
 {
     const rm::ComponentRegistry registry = makeRegistry();
@@ -152,7 +177,8 @@ TEST_CASE("Content keys ignore the sign of zero and are told apart per part", "[
 TEST_CASE("Geometry converts to renderer meshes without changing the triangles", "[scene][world]")
 {
     const rm::ShapeComponent shape{.kind = rm::geometry::ShapeKind::Ramp, .size = {2.0f, 1.0f, 3.0f}};
-    const std::vector<rm::geometry::SurfaceMesh> surfaces = rm::geometry::triangulate(rm::geometry::generateShape(shape));
+    const std::vector<rm::geometry::SurfaceMesh> surfaces =
+        rm::geometry::triangulate(rm::geometry::generateShape(shape));
     REQUIRE_FALSE(surfaces.empty());
     for (const rm::geometry::SurfaceMesh& surface : surfaces)
     {

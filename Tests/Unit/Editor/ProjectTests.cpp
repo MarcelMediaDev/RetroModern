@@ -15,8 +15,8 @@
 #include "Engine/Geometry/Heightfield.h"
 #include "Engine/Geometry/TerrainLibrary.h"
 #include "Engine/Scene/ComponentRegistry.h"
-#include "Engine/Scene/Scene.h"
 #include "Engine/Scene/GameObject.h"
+#include "Engine/Scene/Scene.h"
 #include "Engine/Scene/WorldComponents.h"
 #include "Engine/Serialization/AssetMetaSerializer.h"
 #include "Engine/Serialization/SceneSerializer.h"
@@ -174,7 +174,8 @@ TEST_CASE("Generate the Sandbox sample project", "[.][sample][editor][project]")
     using rm::geometry::ShapeKind;
     rm::Scene scene;
     rm::editor::createObject(scene, rm::editor::ObjectKind::DirectionalLight, {0.0f, 12.0f, 0.0f}).setName("Sun");
-    rm::editor::createGroundObject(scene, {0.0f, 0.0f, 0.0f}).getComponent<rm::ShapeComponent>().size = {26.0f, 0.5f, 26.0f};
+    rm::editor::createGroundObject(scene, {0.0f, 0.0f, 0.0f}).getComponent<rm::ShapeComponent>().size = {26.0f, 0.5f,
+                                                                                                         26.0f};
     constexpr float kTop = 0.5f; // the top of the ground
 
     rm::editor::createShapeObject(scene, ShapeKind::Ramp, {-8.0f, kTop, -8.0f});
@@ -199,10 +200,10 @@ TEST_CASE("Generate the Sandbox sample project", "[.][sample][editor][project]")
     wall({10.0f, kTop, -8.0f}, true, OpeningKind::Window);
     wall({6.0f, kTop, -8.0f}, true, OpeningKind::None);
 
-    addPath(scene, PathProfile::Road, {0.0f, kTop, 0.0f}, {{-11.0f, 0.0f, 8.0f}, {-3.0f, 0.0f, 6.0f}, {4.0f, 0.0f, 9.0f}, {11.0f, 0.0f, 7.0f}},
-            false, false);
-    addPath(scene, PathProfile::Fence, {0.0f, kTop, 0.0f}, {{-12.0f, 0.0f, -12.0f}, {12.0f, 0.0f, -12.0f}, {12.0f, 0.0f, 12.0f}, {-12.0f, 0.0f, 12.0f}},
-            true, false);
+    addPath(scene, PathProfile::Road, {0.0f, kTop, 0.0f},
+            {{-11.0f, 0.0f, 8.0f}, {-3.0f, 0.0f, 6.0f}, {4.0f, 0.0f, 9.0f}, {11.0f, 0.0f, 7.0f}}, false, false);
+    addPath(scene, PathProfile::Fence, {0.0f, kTop, 0.0f},
+            {{-12.0f, 0.0f, -12.0f}, {12.0f, 0.0f, -12.0f}, {12.0f, 0.0f, 12.0f}, {-12.0f, 0.0f, 12.0f}}, true, false);
 
     // A hilly terrain beside the platform with a road across it that follows the ground.
     rm::geometry::Heightfield field = rm::geometry::makeFlatHeightfield(64, 1.0f);
@@ -214,25 +215,31 @@ TEST_CASE("Generate the Sandbox sample project", "[.][sample][editor][project]")
             rm::geometry::applyTerrainBrush(field, raise, centre, 0.05f);
         }
     }
-    const rm::geometry::TerrainBrush smooth{.kind = rm::geometry::TerrainBrushKind::Smooth, .radius = 30.0f, .strength = 4.0f};
+    const rm::geometry::TerrainBrush smooth{
+        .kind = rm::geometry::TerrainBrushKind::Smooth, .radius = 30.0f, .strength = 4.0f};
     for (int step = 0; step < 20; ++step)
     {
         rm::geometry::applyTerrainBrush(field, smooth, {0.0f, 0.0f}, 0.05f);
     }
-    const rm::geometry::TerrainBrush rock{.kind = rm::geometry::TerrainBrushKind::Paint, .radius = 5.0f, .strength = 1.0f, .softness = 0.0f, .layer = 2};
+    const rm::geometry::TerrainBrush rock{
+        .kind = rm::geometry::TerrainBrushKind::Paint, .radius = 5.0f, .strength = 1.0f, .softness = 0.0f, .layer = 2};
     rm::geometry::applyTerrainBrush(field, rock, {-8.0f, -6.0f}, 0.1f);
     rm::geometry::TerrainLibrary terrains;
     rm::GameObject terrain = rm::editor::createTerrainObject(scene, terrains, 64, 1.0f, {22.0f, 0.0f, -32.0f});
     const rm::Guid terrainId = terrain.getComponent<rm::TerrainComponent>().terrain;
-    addPath(scene, PathProfile::Road, {22.0f, 0.0f, 0.0f}, {{0.0f, 0.0f, -28.0f}, {16.0f, 0.0f, -14.0f}, {40.0f, 0.0f, 4.0f}, {60.0f, 0.0f, 24.0f}},
-            false, true);
+    addPath(scene, PathProfile::Road, {22.0f, 0.0f, 0.0f},
+            {{0.0f, 0.0f, -28.0f}, {16.0f, 0.0f, -14.0f}, {40.0f, 0.0f, 4.0f}, {60.0f, 0.0f, 24.0f}}, false, true);
 
     const rm::ComponentRegistry registry = makeRegistry();
     const rm::Result<std::filesystem::path> created = rm::editor::createProject(location, "Sandbox", scene, registry);
     REQUIRE(created);
     const std::filesystem::path file = created->parent_path() / "Assets" / "World" / "Terrain-Sandbox.rmterrain";
     REQUIRE(rm::saveTerrain(file, field));
-    const rm::AssetMeta meta{.id = terrainId, .importer = std::string(rm::TerrainImporter::kId),
+    const rm::AssetMeta meta{.id = terrainId,
+                             .importer = std::string(rm::TerrainImporter::kId),
                              .importerVersion = rm::TerrainImporter{}.version()};
     REQUIRE(rm::saveAssetMeta(rm::metaPathFor(file), meta));
+
+    rm::Scene loaded;
+    REQUIRE(rm::loadScene(created->parent_path() / "Scenes" / "Main.rmscene", registry, loaded));
 }

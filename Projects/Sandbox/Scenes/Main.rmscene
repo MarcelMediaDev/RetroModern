@@ -17,7 +17,7 @@
     },
     "objects": [
       {
-        "id": "d7f75fcafbdb4282a655ec89d17c292b",
+        "id": "d1f2ac590a2a49ebb5e7c360da1a1987",
         "parent": null,
         "components": {
           "Metadata": {
@@ -58,7 +58,7 @@
         }
       },
       {
-        "id": "164b616b832b4411aca0f4cc5a281f9f",
+        "id": "c92ccd34b75c48529e04874cd05b9329",
         "parent": null,
         "components": {
           "Metadata": {
@@ -113,7 +113,7 @@
         }
       },
       {
-        "id": "ca0a492f256b455f912d91cfd42e04db",
+        "id": "d27a0e4b504d4c4685e231c73489b8a7",
         "parent": null,
         "components": {
           "Metadata": {
@@ -168,7 +168,7 @@
         }
       },
       {
-        "id": "2ec86028ad224320aa41736bb0223d37",
+        "id": "c845eba39122479d911f001392461039",
         "parent": null,
         "components": {
           "Metadata": {
@@ -223,7 +223,7 @@
         }
       },
       {
-        "id": "f3859249c7254269a084152f8a5d82ba",
+        "id": "04ef4355bef34f21b41173869686fe18",
         "parent": null,
         "components": {
           "Metadata": {
@@ -278,7 +278,7 @@
         }
       },
       {
-        "id": "e2f569be46af4fddb892f64eba946b26",
+        "id": "f6aaa4cc1e594f6a8ea75ae9c0dd24fb",
         "parent": null,
         "components": {
           "Metadata": {
@@ -333,7 +333,7 @@
         }
       },
       {
-        "id": "b65b061f174e4e4e9d957dc06b62efb2",
+        "id": "9a452c95e4fe47e681a79617546d537a",
         "parent": null,
         "components": {
           "Metadata": {
@@ -388,7 +388,7 @@
         }
       },
       {
-        "id": "25f37e6583e94b869cb0aabedf4809b9",
+        "id": "6ed80166c72c4dc5b28a7d6915c144f2",
         "parent": null,
         "components": {
           "Metadata": {
@@ -443,7 +443,7 @@
         }
       },
       {
-        "id": "979e867235544edea6dcfa0de6d976db",
+        "id": "cf2a7ef545c74410b79e4d93f8e8f78e",
         "parent": null,
         "components": {
           "Metadata": {
@@ -498,7 +498,7 @@
         }
       },
       {
-        "id": "e1dd0e6c93014a5495773078f9804d86",
+        "id": "1bc74b91e54f4de2bea9759522618aa1",
         "parent": null,
         "components": {
           "Metadata": {
@@ -553,7 +553,7 @@
         }
       },
       {
-        "id": "9dbdcc2cc4ed4ff489be092c8bf03a9f",
+        "id": "2e6e06a445d34fc380b1e700f05d086a",
         "parent": null,
         "components": {
           "Metadata": {
@@ -581,7 +581,7 @@
           "Path": {
             "profile": "Road",
             "width": 4.0,
-            "height": 0.0,
+            "height": 1.0,
             "postSpacing": 2.0,
             "closed": false,
             "followGround": false
@@ -596,8 +596,8 @@
         }
       },
       {
-        "id": "07aec6981ef7447cbb9bd27fc4e1488f",
-        "parent": "9dbdcc2cc4ed4ff489be092c8bf03a9f",
+        "id": "cf02d218862245fd98061ecfc79d5217",
+        "parent": "2e6e06a445d34fc380b1e700f05d086a",
         "components": {
           "Metadata": {
             "name": "Point 1",
@@ -624,8 +624,8 @@
         }
       },
       {
-        "id": "ea9dcc7a72ca435da70e187cbc232818",
-        "parent": "9dbdcc2cc4ed4ff489be092c8bf03a9f",
+        "id": "7e974050504d46b9ad1209a3026e0f30",
+        "parent": "2e6e06a445d34fc380b1e700f05d086a",
         "components": {
           "Metadata": {
             "name": "Point 2",
@@ -652,8 +652,8 @@
         }
       },
       {
-        "id": "56788b2c9c9e46bc829fcbfdae62023c",
-        "parent": "9dbdcc2cc4ed4ff489be092c8bf03a9f",
+        "id": "d63bd63635c04df4ac5f69f20d6801b2",
+        "parent": "2e6e06a445d34fc380b1e700f05d086a",
         "components": {
           "Metadata": {
             "name": "Point 3",
@@ -680,8 +680,8 @@
         }
       },
       {
-        "id": "64513ea05b144ef0aa8b14dd358147bc",
-        "parent": "9dbdcc2cc4ed4ff489be092c8bf03a9f",
+        "id": "fb33123bf0024766a5853b839284e99a",
+        "parent": "2e6e06a445d34fc380b1e700f05d086a",
         "components": {
           "Metadata": {
             "name": "Point 4",
@@ -708,7 +708,7 @@
         }
       },
       {
-        "id": "0a3e3258477247b4a267e877e42f403b",
+        "id": "5cfa41ab23264ed0aad60561aaad35da",
         "parent": null,
         "components": {
           "Metadata": {
@@ -751,8 +751,8 @@
         }
       },
       {
-        "id": "7362253a5f4c44e2938f075a88d1d926",
-        "parent": "0a3e3258477247b4a267e877e42f403b",
+        "id": "1e722a0ddb164b52a9331688c076d901",
+        "parent": "5cfa41ab23264ed0aad60561aaad35da",
         "components": {
           "Metadata": {
             "name": "Point 1",
@@ -779,8 +779,8 @@
         }
       },
       {
-        "id": "24ce32a0446b46409976f150fea01d00",
-        "parent": "0a3e3258477247b4a267e877e42f403b",
+        "id": "a132101c226f4b6bb6ef9dbe70f905c4",
+        "parent": "5cfa41ab23264ed0aad60561aaad35da",
         "components": {
           "Metadata": {
             "name": "Point 2",
@@ -807,8 +807,8 @@
         }
       },
       {
-        "id": "57d6fe8916df4ad19f45d0906c898c57",
-        "parent": "0a3e3258477247b4a267e877e42f403b",
+        "id": "eaaf16910fce499094b251eebdad2031",
+        "parent": "5cfa41ab23264ed0aad60561aaad35da",
         "components": {
           "Metadata": {
             "name": "Point 3",
@@ -835,8 +835,8 @@
         }
       },
       {
-        "id": "a93284f3fdad4082b476a5c8bc15d552",
-        "parent": "0a3e3258477247b4a267e877e42f403b",
+        "id": "64617da9a6944884863e4e0a46fe409d",
+        "parent": "5cfa41ab23264ed0aad60561aaad35da",
         "components": {
           "Metadata": {
             "name": "Point 4",
@@ -863,7 +863,7 @@
         }
       },
       {
-        "id": "bc91182abcc142349b6ae75f50e9bba0",
+        "id": "f618892aa5f644cea82feb3393e69697",
         "parent": null,
         "components": {
           "Metadata": {
@@ -889,7 +889,7 @@
             ]
           },
           "Terrain": {
-            "terrain": "4efcf08100c84439be135d7a230d817f"
+            "terrain": "abd25f05aeb449659d50cef54dc2bcc9"
           },
           "SurfaceMaterials": {
             "top": "726d6275696c7400000000000000006e",
@@ -901,7 +901,7 @@
         }
       },
       {
-        "id": "02f32640f5294d7ea83e6bd6b18ea01a",
+        "id": "4f7c9988f78e434e91c23d203c77407d",
         "parent": null,
         "components": {
           "Metadata": {
@@ -929,7 +929,7 @@
           "Path": {
             "profile": "Road",
             "width": 4.0,
-            "height": 0.0,
+            "height": 1.0,
             "postSpacing": 2.0,
             "closed": false,
             "followGround": true
@@ -944,8 +944,8 @@
         }
       },
       {
-        "id": "d4d3f2e00fb74325a316598adbbaebdd",
-        "parent": "02f32640f5294d7ea83e6bd6b18ea01a",
+        "id": "87d509d74a684eaaa638cd61a492820e",
+        "parent": "4f7c9988f78e434e91c23d203c77407d",
         "components": {
           "Metadata": {
             "name": "Point 1",
@@ -972,8 +972,8 @@
         }
       },
       {
-        "id": "264fa4dbb3484b67aa3e3b49f9191967",
-        "parent": "02f32640f5294d7ea83e6bd6b18ea01a",
+        "id": "2ced4cc47646419f83fcad5da7da1334",
+        "parent": "4f7c9988f78e434e91c23d203c77407d",
         "components": {
           "Metadata": {
             "name": "Point 2",
@@ -1000,8 +1000,8 @@
         }
       },
       {
-        "id": "998dcaeb5ec440a9a2c353a9b5c9c962",
-        "parent": "02f32640f5294d7ea83e6bd6b18ea01a",
+        "id": "4cf702bca1114b3dbda4d3f35b43d214",
+        "parent": "4f7c9988f78e434e91c23d203c77407d",
         "components": {
           "Metadata": {
             "name": "Point 3",
@@ -1028,8 +1028,8 @@
         }
       },
       {
-        "id": "29560434b42844e1937b572ace8cbfa3",
-        "parent": "02f32640f5294d7ea83e6bd6b18ea01a",
+        "id": "dd1f64af94714ca5a0b0fd8b109e3605",
+        "parent": "4f7c9988f78e434e91c23d203c77407d",
         "components": {
           "Metadata": {
             "name": "Point 4",

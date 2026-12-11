@@ -115,6 +115,8 @@ All notable changes to RetroModern are documented here. The format follows [Keep
 ### Fixed
 
 - A placed Box (or any shape whose picture the Shapes panel had already drawn with the same settings) appeared in the Hierarchy but not in the views, and the Console reported "A mesh is already registered under GUID ...". The panel's pictures now use the editor's geometry system, so they share the scene's meshes instead of taking their GUIDs.
+- Create > Path > Road did nothing except log "Path.height is 0, below the minimum 0.05", and the Sandbox sample, whose roads had the same height, could not be opened. Roads now default to a valid height (roads do not use it).
+- A road laid on a floor or a shape flickered against it, because its surface lay at the height of its points; it now lies 3 cm above them, as it already did on terrain.
 - A Plane laid on a floor flickered against it (z-fighting) after sliding it over the surface or using Drop to Ground. The Plane is now a thin slab whose height is its thickness (5 cm by default), so its surface always lies above what it rests on.
 - Editor gizmos could not be grabbed: the viewport's input area counted as hovered, which stops ImGuizmo from starting a drag. Dragging a handle now moves, rotates or scales the object.
 - Clicking Play in a Debug editor build stopped with an ImGui assertion ("PopStyleColor too many times"), because the button's colour was restored based on the play state the click had just changed.

@@ -5,9 +5,11 @@
 //  Date:        2026-12-10
 //  File:        Tests/Unit/Geometry/GeometryTests.cpp
 //  Description: Unit tests of the geometry module: polygon mesh measurements, validation, triangulation (concave
-//               faces, straight-line corners, smoothing, metre-scaled texture coordinates) and the shape generators.
+//               faces, straight-line corners, smoothing, metre-scaled texture coordinates), the shape generators and
+//               the path sweeps.
 // =====================================================================================================================
 
+#include "Engine/Geometry/Path.h"
 #include "Engine/Geometry/PolyMesh.h"
 #include "Engine/Geometry/Shapes.h"
 #include "Engine/Geometry/Sweep.h"
@@ -345,6 +347,24 @@ TEST_CASE("Every shape is valid, closed, outward facing and sits on its origin",
                     CHECK(triangleCount(surfaces) >= 4);
                 }
             }
+        }
+    }
+}
+
+TEST_CASE("Every path profile builds a valid mesh, and a road lies above its points", "[geometry][path]")
+{
+    const std::array<glm::vec3, 3> points{{{0.0f, 0.0f, 0.0f}, {6.0f, 0.0f, -4.0f}, {12.0f, 0.0f, 0.0f}}};
+    for (const PathProfileInfo& info : pathProfiles())
+    {
+        INFO(info.name);
+        const PolyMesh mesh = buildPath(info.defaults, points, {});
+        REQUIRE_FALSE(mesh.faces.empty());
+        CHECK(validate(mesh));
+        if (info.profile == PathProfile::Road)
+        {
+            // Laid on a surface at the points' height, its own surface must not lie in that surface's plane.
+            CHECK(boundsOf(mesh).max.y > 0.0f);
+            CHECK(boundsOf(mesh).min.y < 0.0f);
         }
     }
 }
