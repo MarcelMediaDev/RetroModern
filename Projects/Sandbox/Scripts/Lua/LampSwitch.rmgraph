@@ -1,0 +1,240 @@
+{
+  "format": "rm.graph",
+  "version": 1,
+  "data": {
+    "variables": [
+      {
+        "name": "on",
+        "value": false
+      }
+    ],
+    "nodes": [
+      {
+        "id": 1,
+        "kind": "event.interact",
+        "x": 0.0,
+        "y": 0.0,
+        "values": {}
+      },
+      {
+        "id": 2,
+        "kind": "var.get",
+        "x": 0.0,
+        "y": 220.0,
+        "values": {
+          "variable": "on"
+        }
+      },
+      {
+        "id": 3,
+        "kind": "logic.not",
+        "x": 240.0,
+        "y": 220.0,
+        "values": {}
+      },
+      {
+        "id": 4,
+        "kind": "var.set",
+        "x": 500.0,
+        "y": 0.0,
+        "values": {
+          "variable": "on"
+        }
+      },
+      {
+        "id": 5,
+        "kind": "object.find",
+        "x": 500.0,
+        "y": 200.0,
+        "values": {
+          "name": "Lamp"
+        }
+      },
+      {
+        "id": 6,
+        "kind": "var.get",
+        "x": 500.0,
+        "y": 340.0,
+        "values": {
+          "variable": "on"
+        }
+      },
+      {
+        "id": 7,
+        "kind": "object.set_active",
+        "x": 760.0,
+        "y": 0.0,
+        "values": {}
+      },
+      {
+        "id": 8,
+        "kind": "var.get",
+        "x": 760.0,
+        "y": 340.0,
+        "values": {
+          "variable": "on"
+        }
+      },
+      {
+        "id": 9,
+        "kind": "flow.branch",
+        "x": 1020.0,
+        "y": 0.0,
+        "values": {}
+      },
+      {
+        "id": 10,
+        "kind": "object.find",
+        "x": 1280.0,
+        "y": 260.0,
+        "values": {
+          "name": "Lamp Status"
+        }
+      },
+      {
+        "id": 11,
+        "kind": "object.set_property",
+        "x": 1280.0,
+        "y": 0.0,
+        "values": {
+          "component": "UiText",
+          "property": "text",
+          "value": "Lamp: ON"
+        }
+      },
+      {
+        "id": 12,
+        "kind": "object.set_property",
+        "x": 1280.0,
+        "y": 140.0,
+        "values": {
+          "component": "UiText",
+          "property": "text",
+          "value": "Lamp: OFF"
+        }
+      }
+    ],
+    "links": [
+      {
+        "from": {
+          "node": 1,
+          "pin": "then"
+        },
+        "to": {
+          "node": 4,
+          "pin": "in"
+        }
+      },
+      {
+        "from": {
+          "node": 2,
+          "pin": "value"
+        },
+        "to": {
+          "node": 3,
+          "pin": "value"
+        }
+      },
+      {
+        "from": {
+          "node": 3,
+          "pin": "result"
+        },
+        "to": {
+          "node": 4,
+          "pin": "value"
+        }
+      },
+      {
+        "from": {
+          "node": 4,
+          "pin": "then"
+        },
+        "to": {
+          "node": 7,
+          "pin": "in"
+        }
+      },
+      {
+        "from": {
+          "node": 5,
+          "pin": "object"
+        },
+        "to": {
+          "node": 7,
+          "pin": "object"
+        }
+      },
+      {
+        "from": {
+          "node": 6,
+          "pin": "value"
+        },
+        "to": {
+          "node": 7,
+          "pin": "active"
+        }
+      },
+      {
+        "from": {
+          "node": 7,
+          "pin": "then"
+        },
+        "to": {
+          "node": 9,
+          "pin": "in"
+        }
+      },
+      {
+        "from": {
+          "node": 8,
+          "pin": "value"
+        },
+        "to": {
+          "node": 9,
+          "pin": "condition"
+        }
+      },
+      {
+        "from": {
+          "node": 9,
+          "pin": "true"
+        },
+        "to": {
+          "node": 11,
+          "pin": "in"
+        }
+      },
+      {
+        "from": {
+          "node": 9,
+          "pin": "false"
+        },
+        "to": {
+          "node": 12,
+          "pin": "in"
+        }
+      },
+      {
+        "from": {
+          "node": 10,
+          "pin": "object"
+        },
+        "to": {
+          "node": 11,
+          "pin": "object"
+        }
+      },
+      {
+        "from": {
+          "node": 10,
+          "pin": "object"
+        },
+        "to": {
+          "node": 12,
+          "pin": "object"
+        }
+      }
+    ]
+  }
+}

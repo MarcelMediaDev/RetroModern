@@ -1,0 +1,158 @@
+{
+  "format": "rm.graph",
+  "version": 1,
+  "data": {
+    "variables": [
+      {
+        "name": "clicks",
+        "value": 0.0
+      }
+    ],
+    "nodes": [
+      {
+        "id": 1,
+        "kind": "event.click",
+        "x": 0.0,
+        "y": 0.0,
+        "values": {}
+      },
+      {
+        "id": 2,
+        "kind": "var.get",
+        "x": 0.0,
+        "y": 200.0,
+        "values": {
+          "variable": "clicks"
+        }
+      },
+      {
+        "id": 3,
+        "kind": "math.operate",
+        "x": 260.0,
+        "y": 200.0,
+        "values": {
+          "b": 1.0,
+          "operator": "add"
+        }
+      },
+      {
+        "id": 4,
+        "kind": "var.set",
+        "x": 520.0,
+        "y": 0.0,
+        "values": {
+          "variable": "clicks"
+        }
+      },
+      {
+        "id": 5,
+        "kind": "var.get",
+        "x": 260.0,
+        "y": 380.0,
+        "values": {
+          "variable": "clicks"
+        }
+      },
+      {
+        "id": 6,
+        "kind": "text.join",
+        "x": 520.0,
+        "y": 340.0,
+        "values": {
+          "a": "Clicks: "
+        }
+      },
+      {
+        "id": 7,
+        "kind": "object.find",
+        "x": 520.0,
+        "y": 200.0,
+        "values": {
+          "name": "Click Label"
+        }
+      },
+      {
+        "id": 8,
+        "kind": "object.set_property",
+        "x": 800.0,
+        "y": 0.0,
+        "values": {
+          "component": "UiText",
+          "property": "text"
+        }
+      }
+    ],
+    "links": [
+      {
+        "from": {
+          "node": 1,
+          "pin": "then"
+        },
+        "to": {
+          "node": 4,
+          "pin": "in"
+        }
+      },
+      {
+        "from": {
+          "node": 2,
+          "pin": "value"
+        },
+        "to": {
+          "node": 3,
+          "pin": "a"
+        }
+      },
+      {
+        "from": {
+          "node": 3,
+          "pin": "result"
+        },
+        "to": {
+          "node": 4,
+          "pin": "value"
+        }
+      },
+      {
+        "from": {
+          "node": 4,
+          "pin": "then"
+        },
+        "to": {
+          "node": 8,
+          "pin": "in"
+        }
+      },
+      {
+        "from": {
+          "node": 5,
+          "pin": "value"
+        },
+        "to": {
+          "node": 6,
+          "pin": "b"
+        }
+      },
+      {
+        "from": {
+          "node": 7,
+          "pin": "object"
+        },
+        "to": {
+          "node": 8,
+          "pin": "object"
+        }
+      },
+      {
+        "from": {
+          "node": 6,
+          "pin": "result"
+        },
+        "to": {
+          "node": 8,
+          "pin": "value"
+        }
+      }
+    ]
+  }
+}

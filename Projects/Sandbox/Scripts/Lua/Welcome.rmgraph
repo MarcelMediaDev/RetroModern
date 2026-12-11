@@ -1,0 +1,79 @@
+{
+  "format": "rm.graph",
+  "version": 1,
+  "data": {
+    "variables": [
+      {
+        "name": "message",
+        "value": "WASD walk, E use, Esc frees the mouse"
+      }
+    ],
+    "nodes": [
+      {
+        "id": 1,
+        "kind": "event.start",
+        "x": 0.0,
+        "y": 0.0,
+        "values": {}
+      },
+      {
+        "id": 2,
+        "kind": "object.self",
+        "x": 0.0,
+        "y": 160.0,
+        "values": {}
+      },
+      {
+        "id": 3,
+        "kind": "var.get",
+        "x": 0.0,
+        "y": 260.0,
+        "values": {
+          "variable": "message"
+        }
+      },
+      {
+        "id": 4,
+        "kind": "object.set_property",
+        "x": 300.0,
+        "y": 0.0,
+        "values": {
+          "component": "UiText",
+          "property": "text"
+        }
+      }
+    ],
+    "links": [
+      {
+        "from": {
+          "node": 1,
+          "pin": "then"
+        },
+        "to": {
+          "node": 4,
+          "pin": "in"
+        }
+      },
+      {
+        "from": {
+          "node": 2,
+          "pin": "object"
+        },
+        "to": {
+          "node": 4,
+          "pin": "object"
+        }
+      },
+      {
+        "from": {
+          "node": 3,
+          "pin": "value"
+        },
+        "to": {
+          "node": 4,
+          "pin": "value"
+        }
+      }
+    ]
+  }
+}

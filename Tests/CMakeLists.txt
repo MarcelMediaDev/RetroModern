@@ -111,7 +111,8 @@ rm_set_target_defaults(rm_tests)
 
 target_compile_definitions(rm_tests PRIVATE
     RM_TEST_SHADER_DIR="${RM_ENGINE_SHADER_DIR}"
-    RM_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/Data")
+    RM_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/Data"
+    RM_SANDBOX_PROJECT_DIR="${PROJECT_SOURCE_DIR}/Projects/Sandbox")
 
 target_link_libraries(rm_tests PRIVATE
     RetroModern::Engine

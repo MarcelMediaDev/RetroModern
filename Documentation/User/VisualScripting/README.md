@@ -56,6 +56,17 @@ The **Variables** tab lists the graph's variables: a name, a type (number, text,
 
 A graph with a problem (a line from a missing node, a loop of arrows that never ends, a variable that was removed) does not run. The Visual Script window shows a one-line summary under the canvas, the **Problems** tab (the **Lua** tab while there are none) lists them, the nodes with a problem have a red border, and the Console reports them once when you press Play.
 
+## The Sandbox examples
+
+The **Sandbox** project has a Player and five visual scripts to open and copy from (in `Scripts/Lua`). Press Play and look through the player's camera:
+
+| Script | On object | What it shows |
+|---|---|---|
+| `Welcome` | the `Banner` text at the bottom | Puts a variable's text into the object's own text on **On Start**. |
+| `Stopwatch` | the `Timer` text, top left | Adds the frame time to a variable on **On Update** and shows it with **Join**. |
+| `ClickCounter` | the `Click Button`, top middle | **On Click** adds 1 and writes "Clicks: N" into another object found by name. Press **Esc** first to get the mouse back. |
+| `Bobbing` | the brick `Bobbing Cube` | Remembers its start position, then moves up and down with **Sin** every frame. `speed` and `height` are settings. |
+| `LampSwitch` | the wooden `Lamp Switch` | Walk up and press **E**: **On Interact** flips a true/false variable, turns the `Lamp` light on or off and writes "Lamp: ON/OFF" at the top right. |
 ## Common problems
 
 - **Nothing happens on Play.** The graph needs an event node (such as **On Start**) with an arrow leading out of it, and the Script component must have the graph picked.

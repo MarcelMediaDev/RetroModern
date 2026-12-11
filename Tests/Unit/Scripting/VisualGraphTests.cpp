@@ -9,6 +9,7 @@
 // =====================================================================================================================
 
 #include "Engine/Scene/GameObject.h"
+#include "Engine/Scene/UiComponents.h"
 #include "Engine/Scripting/ScriptInfo.h"
 #include "Engine/Scripting/VisualGraph.h"
 #include "Engine/Scripting/VisualGraphCompiler.h"
@@ -589,4 +590,45 @@ TEST_CASE("Only .lua and .rmgraph files of the scripts folder are scripts", "[sc
     CHECK(rm::resolveScriptPath(root, "Scripts/Lua/sub/a.lua").has_value());
     CHECK(!rm::resolveScriptPath(root, "Scripts/Lua/a.txt").has_value());
     CHECK(!rm::resolveScriptPath(root, "Other/a.rmgraph").has_value());
+}
+
+TEST_CASE("The visual scripts of the Sandbox project compile", "[scripting][graph]")
+{
+    const std::filesystem::path scripts = std::filesystem::path(RM_SANDBOX_PROJECT_DIR) / "Scripts" / "Lua";
+    int found = 0;
+    for (const std::filesystem::directory_entry& entry : std::filesystem::directory_iterator(scripts))
+    {
+        if (entry.path().extension() != ".rmgraph")
+        {
+            continue;
+        }
+        ++found;
+        INFO(entry.path().filename().string());
+        const rm::Result<rm::VisualGraph> graph = rm::loadGraph(entry.path());
+        REQUIRE(graph.has_value());
+        CHECK(rm::compileGraph(*graph).ok());
+    }
+    CHECK(found >= 5);
+}
+
+TEST_CASE("The Sandbox lamp switch turns the lamp and its label on and off", "[scripting][graph]")
+{
+    rm::test::ScriptStage stage;
+    std::filesystem::copy_file(std::filesystem::path(RM_SANDBOX_PROJECT_DIR) / "Scripts" / "Lua" / "LampSwitch.rmgraph",
+                               stage.project.path() / "Scripts" / "Lua" / "LampSwitch.rmgraph");
+    rm::GameObject lampSwitch = stage.object("Lamp Switch", "LampSwitch.rmgraph");
+    rm::GameObject lamp = stage.scene.createGameObject("Lamp");
+    lamp.setActive(false);
+    rm::GameObject label = stage.scene.createGameObject("Lamp Status");
+    label.addComponent<rm::UiTextComponent>().text = "Lamp: OFF";
+    stage.start();
+    stage.world->update(0.1f);
+
+    stage.world->interact(lampSwitch.guid(), lampSwitch.guid());
+    CHECK(lamp.isActive());
+    CHECK(label.getComponent<rm::UiTextComponent>().text == "Lamp: ON");
+    stage.world->interact(lampSwitch.guid(), lampSwitch.guid());
+    CHECK(!lamp.isActive());
+    CHECK(label.getComponent<rm::UiTextComponent>().text == "Lamp: OFF");
+    CHECK(stage.errors().empty());
 }

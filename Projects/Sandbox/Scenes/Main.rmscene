@@ -1054,6 +1054,563 @@
             ]
           }
         }
+      },
+      {
+        "id": "d587057cd59d44a39a721c2c4fa5c475",
+        "parent": null,
+        "components": {
+          "Metadata": {
+            "name": "Player",
+            "active": true
+          },
+          "Transform": {
+            "position": [
+              0.0,
+              1.0,
+              3.0
+            ],
+            "rotation": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "CharacterController": {
+            "radius": 0.4,
+            "height": 1.8,
+            "stepHeight": 0.4,
+            "maxSlope": 50.0,
+            "gravity": 9.81,
+            "pushStrength": 100.0
+          },
+          "PlayerController": {
+            "view": "First Person",
+            "walkSpeed": 4.0,
+            "sprintSpeed": 7.0,
+            "jumpHeight": 1.0,
+            "lookSensitivity": 0.15,
+            "minPitch": -80.0,
+            "maxPitch": 80.0,
+            "cameraDistance": 4.0,
+            "cameraHeight": 1.6
+          }
+        }
+      },
+      {
+        "id": "2b74018f236a469789bcd7259c034250",
+        "parent": "d587057cd59d44a39a721c2c4fa5c475",
+        "components": {
+          "Metadata": {
+            "name": "Camera",
+            "active": true
+          },
+          "Transform": {
+            "position": [
+              0.0,
+              1.6,
+              0.0
+            ],
+            "rotation": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "Camera": {
+            "verticalFov": 1.0471976,
+            "nearPlane": 0.1,
+            "farPlane": 1000.0,
+            "primary": true
+          }
+        }
+      },
+      {
+        "id": "8e0fe395b77849dcbd617c808141f514",
+        "parent": null,
+        "components": {
+          "Metadata": {
+            "name": "Bobbing Cube",
+            "active": true
+          },
+          "Transform": {
+            "position": [
+              0.0,
+              1.8,
+              -3.0
+            ],
+            "rotation": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "Shape": {
+            "kind": "Box",
+            "size": [
+              1.0,
+              1.0,
+              1.0
+            ],
+            "steps": 8,
+            "thickness": 0.12,
+            "opening": "None",
+            "openingWidth": 1.0,
+            "openingHeight": 2.0,
+            "openingSill": 0.9,
+            "angleDegrees": 90.0,
+            "laneWidth": 2.0,
+            "segments": 12,
+            "detail": 1.0,
+            "square": false,
+            "baseAndCap": true
+          },
+          "SurfaceMaterials": {
+            "top": "726d6275696c74000000000000000073",
+            "sides": "726d6275696c74000000000000000073",
+            "bottom": "726d6275696c74000000000000000073",
+            "trim": "726d6275696c74000000000000000073",
+            "metresPerTextureRepeat": 1.0
+          },
+          "Script": {
+            "script": "Scripts/Lua/Bobbing.rmgraph",
+            "values": {}
+          }
+        }
+      },
+      {
+        "id": "ccae357d3c094a8791aef28bd5306e54",
+        "parent": null,
+        "components": {
+          "Metadata": {
+            "name": "Lamp Switch",
+            "active": true
+          },
+          "Transform": {
+            "position": [
+              2.5,
+              0.85,
+              -1.5
+            ],
+            "rotation": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "Shape": {
+            "kind": "Box",
+            "size": [
+              0.4,
+              1.2,
+              0.3
+            ],
+            "steps": 8,
+            "thickness": 0.12,
+            "opening": "None",
+            "openingWidth": 1.0,
+            "openingHeight": 2.0,
+            "openingSill": 0.9,
+            "angleDegrees": 90.0,
+            "laneWidth": 2.0,
+            "segments": 12,
+            "detail": 1.0,
+            "square": false,
+            "baseAndCap": true
+          },
+          "SurfaceMaterials": {
+            "top": "726d6275696c74000000000000000074",
+            "sides": "726d6275696c74000000000000000074",
+            "bottom": "726d6275696c74000000000000000074",
+            "trim": "726d6275696c74000000000000000074",
+            "metresPerTextureRepeat": 1.0
+          },
+          "Script": {
+            "script": "Scripts/Lua/LampSwitch.rmgraph",
+            "values": {}
+          },
+          "Interactable": {
+            "prompt": "Toggle lamp",
+            "maxDistance": 2.5,
+            "enabled": true
+          }
+        }
+      },
+      {
+        "id": "e3252c7ede0f473fab5e62d78e1c1372",
+        "parent": null,
+        "components": {
+          "Metadata": {
+            "name": "Lamp",
+            "active": false
+          },
+          "Transform": {
+            "position": [
+              2.5,
+              2.4,
+              -1.5
+            ],
+            "rotation": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "Light": {
+            "type": "Point",
+            "color": [
+              1.0,
+              0.6,
+              0.25
+            ],
+            "intensity": 6.0,
+            "range": 9.0,
+            "innerConeAngle": 0.35,
+            "outerConeAngle": 0.5,
+            "castsShadows": false
+          }
+        }
+      },
+      {
+        "id": "c1cf0a1777f5473c811c222d2f2efefb",
+        "parent": null,
+        "components": {
+          "Metadata": {
+            "name": "HUD",
+            "active": true
+          },
+          "Transform": {
+            "position": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "rotation": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "UiCanvas": {
+            "scaleMode": "WholePixels",
+            "referenceHeight": 240,
+            "sortOrder": 0,
+            "interactionPrompt": true
+          }
+        }
+      },
+      {
+        "id": "2a40ec91ed4547619b6cb4dd1869b1f1",
+        "parent": "c1cf0a1777f5473c811c222d2f2efefb",
+        "components": {
+          "Metadata": {
+            "name": "Banner",
+            "active": true
+          },
+          "Transform": {
+            "position": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "rotation": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "Script": {
+            "script": "Scripts/Lua/Welcome.rmgraph",
+            "values": {}
+          },
+          "UiRect": {
+            "anchorX": 0.5,
+            "anchorY": 1.0,
+            "pivotX": 0.5,
+            "pivotY": 1.0,
+            "x": 0.0,
+            "y": -6.0,
+            "width": 420.0,
+            "height": 10.0,
+            "stretch": false
+          },
+          "UiText": {
+            "text": "Banner",
+            "font": "00000000000000000000000000000000",
+            "size": 8.0,
+            "color": [
+              1.0,
+              1.0,
+              1.0
+            ],
+            "opacity": 1.0,
+            "align": "Center",
+            "shadow": true
+          }
+        }
+      },
+      {
+        "id": "ca56f4daaade455f96fafbaca1cd0d0e",
+        "parent": "c1cf0a1777f5473c811c222d2f2efefb",
+        "components": {
+          "Metadata": {
+            "name": "Timer",
+            "active": true
+          },
+          "Transform": {
+            "position": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "rotation": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "Script": {
+            "script": "Scripts/Lua/Stopwatch.rmgraph",
+            "values": {}
+          },
+          "UiRect": {
+            "anchorX": 0.0,
+            "anchorY": 0.0,
+            "pivotX": 0.0,
+            "pivotY": 0.0,
+            "x": 6.0,
+            "y": 6.0,
+            "width": 100.0,
+            "height": 10.0,
+            "stretch": false
+          },
+          "UiText": {
+            "text": "Time: 0",
+            "font": "00000000000000000000000000000000",
+            "size": 8.0,
+            "color": [
+              1.0,
+              1.0,
+              1.0
+            ],
+            "opacity": 1.0,
+            "align": "Left",
+            "shadow": true
+          }
+        }
+      },
+      {
+        "id": "72ddc20f3a4a406eba7686af4163cf8b",
+        "parent": "c1cf0a1777f5473c811c222d2f2efefb",
+        "components": {
+          "Metadata": {
+            "name": "Lamp Status",
+            "active": true
+          },
+          "Transform": {
+            "position": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "rotation": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "UiRect": {
+            "anchorX": 1.0,
+            "anchorY": 0.0,
+            "pivotX": 1.0,
+            "pivotY": 0.0,
+            "x": -6.0,
+            "y": 6.0,
+            "width": 100.0,
+            "height": 10.0,
+            "stretch": false
+          },
+          "UiText": {
+            "text": "Lamp: OFF",
+            "font": "00000000000000000000000000000000",
+            "size": 8.0,
+            "color": [
+              1.0,
+              1.0,
+              1.0
+            ],
+            "opacity": 1.0,
+            "align": "Right",
+            "shadow": true
+          }
+        }
+      },
+      {
+        "id": "4191b77ad2014647971ad60532223f50",
+        "parent": "c1cf0a1777f5473c811c222d2f2efefb",
+        "components": {
+          "Metadata": {
+            "name": "Click Button",
+            "active": true
+          },
+          "Transform": {
+            "position": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "rotation": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "Script": {
+            "script": "Scripts/Lua/ClickCounter.rmgraph",
+            "values": {}
+          },
+          "UiRect": {
+            "anchorX": 0.5,
+            "anchorY": 0.0,
+            "pivotX": 0.5,
+            "pivotY": 0.0,
+            "x": 0.0,
+            "y": 6.0,
+            "width": 120.0,
+            "height": 20.0,
+            "stretch": false
+          },
+          "UiButton": {
+            "color": [
+              0.03,
+              0.04,
+              0.09
+            ],
+            "hoverColor": [
+              0.08,
+              0.1,
+              0.22
+            ],
+            "pressedColor": [
+              0.01,
+              0.015,
+              0.04
+            ],
+            "opacity": 1.0,
+            "interactable": true
+          }
+        }
+      },
+      {
+        "id": "da874962794643c8b4e3f5ff6d020c12",
+        "parent": "4191b77ad2014647971ad60532223f50",
+        "components": {
+          "Metadata": {
+            "name": "Click Label",
+            "active": true
+          },
+          "Transform": {
+            "position": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "rotation": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "UiRect": {
+            "anchorX": 0.5,
+            "anchorY": 0.5,
+            "pivotX": 0.5,
+            "pivotY": 0.5,
+            "x": 0.0,
+            "y": 0.0,
+            "width": 64.0,
+            "height": 64.0,
+            "stretch": true
+          },
+          "UiText": {
+            "text": "Click me!",
+            "font": "00000000000000000000000000000000",
+            "size": 8.0,
+            "color": [
+              1.0,
+              1.0,
+              1.0
+            ],
+            "opacity": 1.0,
+            "align": "Center",
+            "shadow": true
+          }
+        }
       }
     ]
   }
