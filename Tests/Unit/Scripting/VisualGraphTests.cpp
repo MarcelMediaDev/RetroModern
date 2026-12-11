@@ -8,13 +8,17 @@
 //               that run as scripts in a script world.
 // =====================================================================================================================
 
+#include "Engine/Assets/ResourceRegistry.h"
+#include "Engine/Audio/AudioWorld.h"
 #include "Engine/Scene/GameObject.h"
+#include "Engine/Scene/RenderComponents.h"
 #include "Engine/Scene/UiComponents.h"
 #include "Engine/Scripting/ScriptInfo.h"
 #include "Engine/Scripting/VisualGraph.h"
 #include "Engine/Scripting/VisualGraphCompiler.h"
 #include "Engine/Scripting/VisualGraphNodes.h"
 #include "Engine/Serialization/VisualGraphSerializer.h"
+#include "Tests/TestSounds.h"
 #include "Tests/TestUtilities.h"
 #include "Tests/Unit/Scripting/ScriptStage.h"
 
@@ -630,5 +634,25 @@ TEST_CASE("The Sandbox lamp switch turns the lamp and its label on and off", "[s
     stage.world->interact(lampSwitch.guid(), lampSwitch.guid());
     CHECK(!lamp.isActive());
     CHECK(label.getComponent<rm::UiTextComponent>().text == "Lamp: OFF");
+    CHECK(stage.errors().empty());
+}
+TEST_CASE("Play Sound plays at its own position when no position is linked", "[scripting][graph][audio]")
+{
+    rm::test::ScriptStage stage;
+    rm::ResourceRegistry resources;
+    rm::AudioWorld audio{resources, rm::AudioOutput::None};
+    const rm::Guid tone = rm::test::addTone(resources, stage.project.path(), "tone.wav", 1.0);
+    stage.scene.createGameObject("Camera").addComponent<rm::CameraComponent>();
+
+    Builder builder;
+    const int start = builder.add("event.start");
+    const int play = builder.add("audio.play_sound", {{"sound", text(tone.toString().c_str())}});
+    builder.chain(start, {play});
+    builder.save(stage, "sound.rmgraph");
+    stage.object("Speaker", "sound.rmgraph");
+
+    audio.update(stage.scene);
+    stage.start({.audio = &audio});
+    stage.world->update(0.1f);
     CHECK(stage.errors().empty());
 }

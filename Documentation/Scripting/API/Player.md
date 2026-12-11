@@ -18,7 +18,7 @@ Where the player looks, as a unit vector: the player's turn and the up or down l
 function Script:onUpdate(dt)
     local player = rm.player.get()
     if player == nil then return end
-    local from = player:getTransform().worldPosition + Vec3(0, 1.6, 0)
+    local from = player:getTransform():worldPosition() + Vec3(0, 1.6, 0)
     local hit = rm.physics.raycast(from, rm.player.lookDirection(), 3.0, player)
     if hit then print("looking at " .. hit.object.name) end
 end

@@ -119,7 +119,7 @@ Copies the object, all its components and all its children, and returns the copy
 function Script:onUpdate(dt)
     if rm.input.wasKeyPressed("F") then
         local template = rm.scene.find("Bullet Template")
-        local bullet = template:clone(self.gameObject:getTransform().worldPosition)
+        local bullet = template:clone(self.gameObject:getTransform():worldPosition())
     end
 end
 ```

@@ -1,0 +1,8 @@
+{
+  "format": "rm.project",
+  "version": 1,
+  "data": {
+    "name": "Showcase",
+    "startupScene": "Scenes/Main.rmscene"
+  }
+}

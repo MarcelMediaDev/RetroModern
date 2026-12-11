@@ -1,0 +1,16 @@
+{
+  "format": "rm.meta",
+  "version": 1,
+  "data": {
+    "id": "53686f77636173650000000000000193",
+    "importer": "gltf",
+    "importerVersion": 1,
+    "settings": {
+      "scale": 1.0
+    },
+    "subAssets": {
+      "material/Glass": "53686f776361736500000000000001b8",
+      "mesh/Crystal": "53686f776361736500000000000001b9"
+    }
+  }
+}

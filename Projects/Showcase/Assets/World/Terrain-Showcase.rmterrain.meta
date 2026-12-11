@@ -1,0 +1,11 @@
+{
+  "format": "rm.meta",
+  "version": 1,
+  "data": {
+    "id": "89ea880e1d6f406b97c22d3608bd557f",
+    "importer": "terrain",
+    "importerVersion": 1,
+    "settings": {},
+    "subAssets": {}
+  }
+}

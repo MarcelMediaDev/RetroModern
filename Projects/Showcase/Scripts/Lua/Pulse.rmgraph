@@ -1,0 +1,348 @@
+{
+  "format": "rm.graph",
+  "version": 1,
+  "data": {
+    "variables": [
+      {
+        "name": "speed",
+        "value": 3.0
+      },
+      {
+        "name": "amount",
+        "value": 0.25
+      },
+      {
+        "name": "base",
+        "value": 1.0
+      },
+      {
+        "name": "time",
+        "value": 0.0
+      }
+    ],
+    "nodes": [
+      {
+        "id": 1,
+        "kind": "event.update",
+        "x": 0.0,
+        "y": 0.0,
+        "values": {}
+      },
+      {
+        "id": 2,
+        "kind": "var.get",
+        "x": 0.0,
+        "y": 130.0,
+        "values": {
+          "variable": "time"
+        }
+      },
+      {
+        "id": 3,
+        "kind": "math.operate",
+        "x": 250.0,
+        "y": 130.0,
+        "values": {
+          "operator": "add"
+        }
+      },
+      {
+        "id": 4,
+        "kind": "var.set",
+        "x": 500.0,
+        "y": 0.0,
+        "values": {
+          "variable": "time"
+        }
+      },
+      {
+        "id": 5,
+        "kind": "var.get",
+        "x": 750.0,
+        "y": 130.0,
+        "values": {
+          "variable": "time"
+        }
+      },
+      {
+        "id": 6,
+        "kind": "var.get",
+        "x": 750.0,
+        "y": 260.0,
+        "values": {
+          "variable": "speed"
+        }
+      },
+      {
+        "id": 7,
+        "kind": "math.operate",
+        "x": 1000.0,
+        "y": 130.0,
+        "values": {
+          "operator": "multiply"
+        }
+      },
+      {
+        "id": 8,
+        "kind": "math.function",
+        "x": 1250.0,
+        "y": 130.0,
+        "values": {
+          "function": "sin"
+        }
+      },
+      {
+        "id": 9,
+        "kind": "var.get",
+        "x": 1250.0,
+        "y": 260.0,
+        "values": {
+          "variable": "amount"
+        }
+      },
+      {
+        "id": 10,
+        "kind": "math.operate",
+        "x": 1500.0,
+        "y": 130.0,
+        "values": {
+          "operator": "multiply"
+        }
+      },
+      {
+        "id": 11,
+        "kind": "math.operate",
+        "x": 1750.0,
+        "y": 130.0,
+        "values": {
+          "a": 1.0,
+          "operator": "add"
+        }
+      },
+      {
+        "id": 12,
+        "kind": "var.get",
+        "x": 1750.0,
+        "y": 260.0,
+        "values": {
+          "variable": "base"
+        }
+      },
+      {
+        "id": 13,
+        "kind": "math.operate",
+        "x": 2000.0,
+        "y": 130.0,
+        "values": {
+          "operator": "multiply"
+        }
+      },
+      {
+        "id": 14,
+        "kind": "math.make_vector",
+        "x": 2250.0,
+        "y": 130.0,
+        "values": {}
+      },
+      {
+        "id": 15,
+        "kind": "object.self",
+        "x": 2250.0,
+        "y": 0.0,
+        "values": {}
+      },
+      {
+        "id": 16,
+        "kind": "object.set_property",
+        "x": 2500.0,
+        "y": 0.0,
+        "values": {
+          "component": "Transform",
+          "property": "scale"
+        }
+      }
+    ],
+    "links": [
+      {
+        "from": {
+          "node": 1,
+          "pin": "delta"
+        },
+        "to": {
+          "node": 3,
+          "pin": "b"
+        }
+      },
+      {
+        "from": {
+          "node": 2,
+          "pin": "value"
+        },
+        "to": {
+          "node": 3,
+          "pin": "a"
+        }
+      },
+      {
+        "from": {
+          "node": 3,
+          "pin": "result"
+        },
+        "to": {
+          "node": 4,
+          "pin": "value"
+        }
+      },
+      {
+        "from": {
+          "node": 1,
+          "pin": "then"
+        },
+        "to": {
+          "node": 4,
+          "pin": "in"
+        }
+      },
+      {
+        "from": {
+          "node": 5,
+          "pin": "value"
+        },
+        "to": {
+          "node": 7,
+          "pin": "a"
+        }
+      },
+      {
+        "from": {
+          "node": 6,
+          "pin": "value"
+        },
+        "to": {
+          "node": 7,
+          "pin": "b"
+        }
+      },
+      {
+        "from": {
+          "node": 7,
+          "pin": "result"
+        },
+        "to": {
+          "node": 8,
+          "pin": "value"
+        }
+      },
+      {
+        "from": {
+          "node": 8,
+          "pin": "result"
+        },
+        "to": {
+          "node": 10,
+          "pin": "a"
+        }
+      },
+      {
+        "from": {
+          "node": 9,
+          "pin": "value"
+        },
+        "to": {
+          "node": 10,
+          "pin": "b"
+        }
+      },
+      {
+        "from": {
+          "node": 10,
+          "pin": "result"
+        },
+        "to": {
+          "node": 11,
+          "pin": "b"
+        }
+      },
+      {
+        "from": {
+          "node": 11,
+          "pin": "result"
+        },
+        "to": {
+          "node": 13,
+          "pin": "a"
+        }
+      },
+      {
+        "from": {
+          "node": 12,
+          "pin": "value"
+        },
+        "to": {
+          "node": 13,
+          "pin": "b"
+        }
+      },
+      {
+        "from": {
+          "node": 13,
+          "pin": "result"
+        },
+        "to": {
+          "node": 14,
+          "pin": "x"
+        }
+      },
+      {
+        "from": {
+          "node": 13,
+          "pin": "result"
+        },
+        "to": {
+          "node": 14,
+          "pin": "y"
+        }
+      },
+      {
+        "from": {
+          "node": 13,
+          "pin": "result"
+        },
+        "to": {
+          "node": 14,
+          "pin": "z"
+        }
+      },
+      {
+        "from": {
+          "node": 15,
+          "pin": "object"
+        },
+        "to": {
+          "node": 16,
+          "pin": "object"
+        }
+      },
+      {
+        "from": {
+          "node": 14,
+          "pin": "vector"
+        },
+        "to": {
+          "node": 16,
+          "pin": "value"
+        }
+      },
+      {
+        "from": {
+          "node": 4,
+          "pin": "then"
+        },
+        "to": {
+          "node": 16,
+          "pin": "in"
+        }
+      }
+    ]
+  }
+}

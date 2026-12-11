@@ -1,0 +1,16 @@
+{
+  "format": "rm.meta",
+  "version": 1,
+  "data": {
+    "id": "53686f77636173650000000000000192",
+    "importer": "obj",
+    "importerVersion": 1,
+    "settings": {
+      "scale": 1.0
+    },
+    "subAssets": {
+      "material/KeyGold": "53686f776361736500000000000001ae",
+      "mesh/Key": "53686f776361736500000000000001af"
+    }
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "format": "rm.meta",
+  "version": 1,
+  "data": {
+    "id": "53686f77636173650000000000000190",
+    "importer": "obj",
+    "importerVersion": 1,
+    "settings": {
+      "scale": 1.0
+    },
+    "subAssets": {
+      "material/Gold": "53686f7763617365000000000000019a",
+      "mesh/Star": "53686f7763617365000000000000019b"
+    }
+  }
+}

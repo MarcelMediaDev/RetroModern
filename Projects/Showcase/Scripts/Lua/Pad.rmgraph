@@ -1,0 +1,120 @@
+{
+  "format": "rm.graph",
+  "version": 1,
+  "data": {
+    "variables": [],
+    "nodes": [
+      {
+        "id": 1,
+        "kind": "event.trigger_enter",
+        "x": 0.0,
+        "y": 0.0,
+        "values": {}
+      },
+      {
+        "id": 2,
+        "kind": "object.find",
+        "x": 250.0,
+        "y": 130.0,
+        "values": {
+          "name": "Pad Lamp"
+        }
+      },
+      {
+        "id": 3,
+        "kind": "object.set_active",
+        "x": 500.0,
+        "y": 0.0,
+        "values": {
+          "active": true
+        }
+      },
+      {
+        "id": 4,
+        "kind": "audio.play_sound",
+        "x": 750.0,
+        "y": 0.0,
+        "values": {
+          "sound": "53686f7763617365000000000000012e"
+        }
+      },
+      {
+        "id": 5,
+        "kind": "event.trigger_exit",
+        "x": 0.0,
+        "y": 390.0,
+        "values": {}
+      },
+      {
+        "id": 6,
+        "kind": "object.find",
+        "x": 250.0,
+        "y": 520.0,
+        "values": {
+          "name": "Pad Lamp"
+        }
+      },
+      {
+        "id": 7,
+        "kind": "object.set_active",
+        "x": 500.0,
+        "y": 390.0,
+        "values": {
+          "active": false
+        }
+      }
+    ],
+    "links": [
+      {
+        "from": {
+          "node": 1,
+          "pin": "then"
+        },
+        "to": {
+          "node": 3,
+          "pin": "in"
+        }
+      },
+      {
+        "from": {
+          "node": 2,
+          "pin": "object"
+        },
+        "to": {
+          "node": 3,
+          "pin": "object"
+        }
+      },
+      {
+        "from": {
+          "node": 3,
+          "pin": "then"
+        },
+        "to": {
+          "node": 4,
+          "pin": "in"
+        }
+      },
+      {
+        "from": {
+          "node": 5,
+          "pin": "then"
+        },
+        "to": {
+          "node": 7,
+          "pin": "in"
+        }
+      },
+      {
+        "from": {
+          "node": 6,
+          "pin": "object"
+        },
+        "to": {
+          "node": 7,
+          "pin": "object"
+        }
+      }
+    ]
+  }
+}

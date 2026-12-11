@@ -42,6 +42,20 @@ target_sources(rm_tests PRIVATE
     Unit/Editor/ToolManagerTests.cpp
     Unit/Gameplay/InteractionTests.cpp
     Unit/Gameplay/PlayerControllersTests.cpp
+    Showcase/ShowcaseAssets.cpp
+    Showcase/ShowcaseHud.cpp
+    Showcase/ShowcaseModels.cpp
+    Showcase/ShowcasePlayTests.cpp
+    Showcase/ShowcaseSounds.cpp
+    Showcase/ShowcaseAudio.cpp
+    Showcase/ShowcaseGraphs.cpp
+    Showcase/ShowcaseLights.cpp
+    Showcase/ShowcasePhysics.cpp
+    Showcase/ShowcaseScripting.cpp
+    Showcase/ShowcaseShapes.cpp
+    Showcase/ShowcaseVisual.cpp
+    Showcase/ShowcaseTests.cpp
+    Showcase/ShowcaseWorld.cpp
     Unit/Scripting/ScriptGameplayTests.cpp
     Unit/Scripting/ScriptSceneTests.cpp
     Unit/Scripting/ScriptWorldTests.cpp
@@ -112,7 +126,8 @@ rm_set_target_defaults(rm_tests)
 target_compile_definitions(rm_tests PRIVATE
     RM_TEST_SHADER_DIR="${RM_ENGINE_SHADER_DIR}"
     RM_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/Data"
-    RM_SANDBOX_PROJECT_DIR="${PROJECT_SOURCE_DIR}/Projects/Sandbox")
+    RM_SANDBOX_PROJECT_DIR="${PROJECT_SOURCE_DIR}/Projects/Sandbox"
+    RM_SHOWCASE_PROJECT_DIR="${PROJECT_SOURCE_DIR}/Projects/Showcase")
 
 target_link_libraries(rm_tests PRIVATE
     RetroModern::Engine

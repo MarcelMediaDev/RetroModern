@@ -1,0 +1,18 @@
+{
+  "format": "rm.meta",
+  "version": 1,
+  "data": {
+    "id": "53686f77636173650000000000000191",
+    "importer": "obj",
+    "importerVersion": 1,
+    "settings": {
+      "scale": 1.0
+    },
+    "subAssets": {
+      "material/Bark": "53686f776361736500000000000001a4",
+      "material/Leaf": "53686f776361736500000000000001a5",
+      "mesh/Leaves": "53686f776361736500000000000001a7",
+      "mesh/Trunk": "53686f776361736500000000000001a6"
+    }
+  }
+}

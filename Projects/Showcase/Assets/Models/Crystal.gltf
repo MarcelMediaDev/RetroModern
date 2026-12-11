@@ -1,0 +1,89 @@
+{
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5126,
+   "count": 8,
+   "max": [
+    0.2800000011920929,
+    0.75,
+    0.2800000011920929
+   ],
+   "min": [
+    -0.2800000011920929,
+    -0.75,
+    -0.2800000011920929
+   ],
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5123,
+   "count": 36,
+   "type": "SCALAR"
+  }
+ ],
+ "asset": {
+  "version": "2.0"
+ },
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteLength": 96,
+   "byteOffset": 0
+  },
+  {
+   "buffer": 0,
+   "byteLength": 72,
+   "byteOffset": 96
+  }
+ ],
+ "buffers": [
+  {
+   "byteLength": 168,
+   "uri": "data:application/octet-stream;base64,AAAAAAAAQD8AAAAAAAAAAAAAQL8AAAAAKVyPPs3MzD0AAAAAKFwPPs3MzD2MTng+KlwPvs3MzD2KTng+KVyPvs3MzD2FRNKyJ1wPvs3MzD2MTni+MFwPPs3MzD2HTni+AAADAAIAAQACAAMAAAAEAAMAAQADAAQAAAAFAAQAAQAEAAUAAAAGAAUAAQAFAAYAAAAHAAYAAQAGAAcAAAACAAcAAQAHAAIA"
+  }
+ ],
+ "materials": [
+  {
+   "doubleSided": true,
+   "name": "Glass",
+   "pbrMetallicRoughness": {
+    "baseColorFactor": [
+     0.25,
+     0.85,
+     1.0,
+     1.0
+    ]
+   }
+  }
+ ],
+ "meshes": [
+  {
+   "name": "Crystal",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0
+     },
+     "indices": 1,
+     "material": 0
+    }
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "mesh": 0,
+   "name": "Crystal"
+  }
+ ],
+ "scene": 0,
+ "scenes": [
+  {
+   "nodes": [
+    0
+   ]
+  }
+ ]
+}

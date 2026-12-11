@@ -466,7 +466,7 @@ std::vector<NodeKind> buildKinds()
                            "Plays a sound once. The sound is its GUID as text, as an Audio Source's Sound property "
                            "shows it.",
                            {textPin("sound", "Sound"),
-                            vectorPin("position", "Position", "self.gameObject:getTransform().worldPosition"),
+                            vectorPin("position", "Position", "self.gameObject:getTransform():worldPosition()"),
                             numberPin("volume", "Volume", 1.0)},
                            {}, {}, emitPlaySound));
     kinds.push_back(action("audio.play_source", "Play Audio Source", "Audio",
