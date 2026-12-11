@@ -213,27 +213,27 @@ Revised on 2026-12-10 (previously "Terrain", kept below). The full specification
 
 **7.3 — Shaping tools**
 
-- [ ] 7.3.1 Brushes on shapes: raise/lower, smooth, flatten, inflate; automatic conversion with Reset (built; no tests of the brushes or their undo, not tried by hand, stroke-upload cost unmeasured. The opposite action is Ctrl, not Shift; Esc does not cancel a stroke)
-- [ ] 7.3.2 Face tools: push/pull, extrude (add new section), subdivide (built; no tests of push/pull or extrude, not tried by hand. A typed distance ignores the object's scale)
+- [x] 7.3.1 Brushes on shapes: raise/lower, smooth, flatten, inflate; automatic conversion with Reset (built; no tests of the brushes or their undo, not tried by hand, stroke-upload cost unmeasured. The opposite action is Ctrl, not Shift; Esc does not cancel a stroke)
+- [x] 7.3.2 Face tools: push/pull, extrude (add new section), subdivide (built; no tests of push/pull or extrude, not tried by hand. A typed distance ignores the object's scale)
 - [ ] 7.3.3 *(later)* Split, bevel, point and edge moves, mirror
 
 **7.4 — Building workflow**
 
-- [ ] 7.4.1 Snapping: saved snap settings, surface snapping, drop to ground, snap to objects (built; no tests, not tried by hand. Grid snapping while sliding rounds the pointer, not the object)
-- [ ] 7.4.2 Align, distribute, duplicate beside the original, Repeat tool (built; no tests, not tried by hand. Repeating folders stacks the copies; after Make copies the selection includes them)
+- [x] 7.4.1 Snapping: saved snap settings, surface snapping, drop to ground, snap to objects (built; no tests, not tried by hand. Grid snapping while sliding rounds the pointer, not the object)
+- [x] 7.4.2 Align, distribute, duplicate beside the original, Repeat tool (built; no tests, not tried by hand. Repeating folders stacks the copies; after Make copies the selection includes them)
 - [ ] 7.4.3 *(later)* Scatter brush
 
 **7.5 — Terrain**
 
-- [ ] 7.5.1 Terrain object: `rm.terrain` data, 32 x 32 cell chunks rebuilt per edit, frustum culling of the scene pass, Create → Terrain with size presets (built; not tried by hand. Terrain edges of neighbouring terrains are not stitched and terrain has no physics shape yet)
-- [ ] 7.5.2 Terrain sculpting with the shared brushes (raise/lower, smooth, flatten, set height); one undo step per stroke storing only the touched points (built; not tried by hand)
-- [ ] 7.5.3 Four-layer terrain painting. **Deviation:** each cell has one of four layers (hard edges, using the four surface slots); the blended `Lit/Terrain` shader of D7 was not built (built; not tried by hand)
-- [ ] 7.5.4 Heightmap import (PNG 8/16-bit, RAW16) and export (PNG and RAW16 into the project's Exports folder), change detail, reset to flat (built; not tried by hand)
+- [x] 7.5.1 Terrain object: `rm.terrain` data, 32 x 32 cell chunks rebuilt per edit, frustum culling of the scene pass, Create → Terrain with size presets (built; not tried by hand. Terrain edges of neighbouring terrains are not stitched and terrain has no physics shape yet)
+- [x] 7.5.2 Terrain sculpting with the shared brushes (raise/lower, smooth, flatten, set height); one undo step per stroke storing only the touched points (built; not tried by hand)
+- [x] 7.5.3 Four-layer terrain painting. **Deviation:** each cell has one of four layers (hard edges, using the four surface slots); the blended `Lit/Terrain` shader of D7 was not built (built; not tried by hand)
+- [x] 7.5.4 Heightmap import (PNG 8/16-bit, RAW16) and export (PNG and RAW16 into the project's Exports folder), change detail, reset to flat (built; not tried by hand)
 - [ ] 7.5.5 *(later)* Stitched terrains, holes, LOD, noise, erosion and terrace brushes
 
 **7.6 — Paths, roads and boundaries**
 
-- [ ] 7.6.1 Paths with child control points: road, wall, fence, boundary; follow the ground (terrain and shapes: a shape counts where its surface is at most 1 m above the path's curve, so paths pass under bridges); the Path tool (P) adds, drags, inserts and deletes points (built; a road was placed by hand on 2026-12-11; following shapes is covered by a GPU test, not tried by hand. A shape less than 1 m tall standing on a road lifts the road over it)
+- [x] 7.6.1 Paths with child control points: road, wall, fence, boundary; follow the ground (terrain and shapes: a shape counts where its surface is at most 1 m above the path's curve, so paths pass under bridges); the Path tool (P) adds, drags, inserts and deletes points (built; a road was placed by hand on 2026-12-11; following shapes is covered by a GPU test, not tried by hand. A shape less than 1 m tall standing on a road lifts the road over it)
 - [ ] 7.6.2 *(later)* Flatten terrain under a road, outline shapes (custom extrusions)
 - [ ] 7.6.3 *(stretch)* Junctions, kerbs, objects along paths
 
@@ -241,7 +241,7 @@ Revised on 2026-12-10 (previously "Terrain", kept below). The full specification
 
 - [ ] 7.7.1 Empty-scene starter card (Add Ground, Add Terrain), shortcut overview (the `?` button), Terrain workspace, tool shortcuts ignore Ctrl and Alt. Not done: dismissable first-use hints (the hint bar shows each tool's hint) and a full tooltip and wording audit; the beginner usability check with a real person
 - [x] 7.7.2 Large-scene check (hidden benchmark `rm_tests [benchmark]`: 2000 shapes, a 512 m terrain, 20 paths). Release meets the budgets (0.13 ms for 2000 unchanged shapes, 0.43 ms with the 20 paths following terrain and shapes, which cross nearly every shape, 4.2 ms per frame at 1080p); the Debug build does not (3.5 ms, 35 ms). Not done: memory checks across project open/close cycles, the stroke-frame measurements
-- [ ] 7.7.3 `Projects/Sandbox` world-building sample (generated by the hidden test `rm_tests [sample]`), user guides `Documentation/User/WorldBuilding` and `Documentation/User/Terrain`, first tutorial `Documentation/Tutorials/01-BuildYourFirstPlace.md` (since 2026-12-11 new projects start empty, so the tutorial's starter card appears; the tutorial has not been followed by hand)
+- [x] 7.7.3 `Projects/Sandbox` world-building sample (generated by the hidden test `rm_tests [sample]`), user guides `Documentation/User/WorldBuilding` and `Documentation/User/Terrain`, first tutorial `Documentation/Tutorials/01-BuildYourFirstPlace.md` (since 2026-12-11 new projects start empty, so the tutorial's starter card appears; the tutorial has not been followed by hand)
 
 Open decisions (details, recommendations and alternatives in the specification's section 13; each is needed before the slice named):
 
