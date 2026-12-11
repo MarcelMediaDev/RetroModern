@@ -11,6 +11,8 @@
 
 #include "Engine/Core/FileSystem.h"
 #include "Engine/Core/Log.h"
+#include "Engine/Scripting/VisualGraphCompiler.h"
+#include "Engine/Serialization/VisualGraphSerializer.h"
 
 #include <algorithm>
 #include <cmath>
@@ -27,6 +29,23 @@ namespace
 constexpr std::chrono::milliseconds kBudget{250};
 // How many Lua instructions pass between looks at the clock.
 constexpr int kBudgetCheckInstructions = 10000;
+
+// The Lua a .rmgraph file stands for. The message of the error lists what is wrong with the graph.
+Result<std::string> luaOfGraph(std::string_view script, const std::string& text)
+{
+    const Result<VisualGraph> graph = deserializeGraph(text, script);
+    if (!graph)
+    {
+        return std::unexpected(graph.error());
+    }
+    GraphCompilation compiled = compileGraph(*graph);
+    if (!compiled.ok())
+    {
+        return makeError(ErrorCode::InvalidArgument, "{}: the visual script has problems:\n{}", script,
+                         describeProblems(*graph, compiled.problems));
+    }
+    return std::move(compiled.lua);
+}
 
 bool isModuleNameCharacter(char character)
 {
@@ -48,10 +67,10 @@ Result<std::filesystem::path> resolveScriptPath(const std::filesystem::path& pro
         !script.empty() && relative.is_relative() && !relative.has_root_name() &&
         std::ranges::mismatch(folder, relative).in1 == folder.end() &&
         std::ranges::none_of(relative, [](const std::filesystem::path& part) { return part == ".."; });
-    if (!inFolder || relative.extension() != ".lua")
+    if (!inFolder || relative.extension() != ".lua" && relative.extension() != kGraphExtension)
     {
-        return makeError(ErrorCode::InvalidArgument, "'{}' is not a .lua file in the project's {} folder", script,
-                         kScriptFolder);
+        return makeError(ErrorCode::InvalidArgument, "'{}' is not a .lua or .rmgraph file in the project's {} folder",
+                         script, kScriptFolder);
     }
     return projectRoot / relative;
 }
@@ -110,10 +129,18 @@ void ScriptSandbox::startBudget()
 
 Result<sol::object> ScriptSandbox::run(std::string_view script, const std::filesystem::path& file)
 {
-    const Result<std::string> text = readTextFile(file);
+    Result<std::string> text = readTextFile(file);
     if (!text)
     {
         return makeError(text.error().code, "{}: {}", script, text.error().message);
+    }
+    if (file.extension() == kGraphExtension)
+    {
+        text = luaOfGraph(script, *text);
+        if (!text)
+        {
+            return std::unexpected(text.error());
+        }
     }
     sol::load_result chunk = m_lua.load(*text, "@" + std::string(script), sol::load_mode::text);
     if (!chunk.valid())

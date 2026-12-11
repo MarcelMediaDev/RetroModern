@@ -17,6 +17,7 @@
       "features": [ "docking-experimental", "sdl3-binding", "opengl3-binding" ]
     },
     "imguizmo",
+    "imgui-node-editor",
     "joltphysics",
     "miniaudio",
     "lua",

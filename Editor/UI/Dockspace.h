@@ -25,6 +25,7 @@ inline constexpr const char* kShapes = "Shapes";
 inline constexpr const char* kInspector = "Inspector";
 inline constexpr const char* kToolSettings = "Tool Settings";
 inline constexpr const char* kConsole = "Console";
+inline constexpr const char* kGraph = "Visual Script";
 inline constexpr const char* kAssets = "Asset Browser";
 inline constexpr const char* kDiagnostics = "Diagnostics";
 } // namespace panel_names

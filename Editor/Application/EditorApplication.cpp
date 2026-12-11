@@ -144,6 +144,7 @@ Result<void> EditorApplication::onInit()
     m_panels.emplace<ToolSettingsPanel>(m_context);
     m_panels.emplace<InspectorPanel>(m_context);
     m_panels.emplace<ConsolePanel>(m_log);
+    m_graph = &m_panels.emplace<GraphPanel>(m_context);
     m_panels.emplace<DiagnosticsPanel>(renderer(), m_context);
     m_panels.emplace<AssetBrowserPanel>(renderer(), m_context);
     m_panels.showOnly(m_workspaces.panelsToOpen());
@@ -155,6 +156,7 @@ void EditorApplication::onShutdown()
     m_workspaces.save();
     platform().setEventHook({});
     m_context.platform = nullptr;
+    m_graph->shutdown();
     m_ui.shutdown();
 }
 
@@ -271,6 +273,13 @@ void EditorApplication::onRenderOverlay()
         const std::filesystem::path file = *m_chosenProject;
         m_chosenProject.reset();
         afterSavingChanges([this, file] { openProject(file); });
+    }
+    if (!m_context.graphToOpen.empty())
+    {
+        m_graph->open(m_context.graphToOpen);
+        m_graph->setOpen(true);
+        bringToFront(*m_graph);
+        m_context.graphToOpen.clear();
     }
     handleShortcuts();
     drawMainMenu();
@@ -620,6 +629,7 @@ void EditorApplication::drawPlayControls()
     ImGui::SetItemTooltip("Freeze or continue the game while playing (Ctrl+Shift+P).");
     if (ImGui::Button("Reload Scripts"))
     {
+        m_graph->saveIfDirty();
         play.reloadScripts();
     }
     ImGui::SetItemTooltip("Run the scripts again from their files, so changes you saved take effect without stopping. "
@@ -641,6 +651,7 @@ void EditorApplication::togglePlay()
         return;
     }
     m_context.history.endEdit();
+    m_graph->saveIfDirty();
     if (Result<void> started =
             play.start(m_context.scene, m_context.components, m_showcase, m_context.resources, m_context.projectRoot);
         !started)
@@ -880,7 +891,9 @@ void EditorApplication::handleShortcuts()
     {
         return;
     }
-    if (ImGui::Shortcut(ImGuiMod_Ctrl | ImGuiKey_S, ImGuiInputFlags_RouteGlobal))
+    // The Visual Script panel uses Ctrl+S, Ctrl+Z, Ctrl+Y and Delete for its graph while it has the keyboard.
+    const bool graphHasKeys = m_graph->isOpen() && m_graph->hasFocus();
+    if (!graphHasKeys && ImGui::Shortcut(ImGuiMod_Ctrl | ImGuiKey_S, ImGuiInputFlags_RouteGlobal))
     {
         saveCurrentScene();
     }
@@ -892,7 +905,7 @@ void EditorApplication::handleShortcuts()
     {
         m_context.play.setPaused(!m_context.play.isPaused());
     }
-    if (m_context.play.isPlaying())
+    if (m_context.play.isPlaying() || graphHasKeys)
     {
         return;
     }

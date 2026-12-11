@@ -37,6 +37,7 @@
 #include <filesystem>
 #include <functional>
 #include <span>
+#include <string>
 #include <utility>
 #include <vector>
 
@@ -118,6 +119,9 @@ struct EditorContext
     std::vector<std::function<void()>> afterAssetRefresh;
     // The open project's folder; empty while no project is open.
     std::filesystem::path projectRoot;
+    // A visual script ("Scripts/Lua/door.rmgraph") the Inspector asks the editor to open; the application shows it in
+    // the Visual Script panel and clears this.
+    std::string graphToOpen;
 
     // The scene the panels show: the running copy while playing, otherwise the edited scene.
     [[nodiscard]] Scene& activeScene() { return play.isPlaying() ? play.scene() : scene; }

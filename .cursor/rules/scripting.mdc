@@ -1,6 +1,6 @@
 ---
 description: Lua integration, gameplay API conventions, script lifecycle, visual graph compilation to Lua, debugging and error reporting
-globs: Engine/Scripting/**,Editor/GraphEditor/**,**/*.lua
+globs: Engine/Scripting/**,Editor/Panels/Graph*,**/*.lua,**/*.rmgraph
 alwaysApply: false
 ---
 
@@ -12,6 +12,8 @@ alwaysApply: false
 - Lua binding code (sol2/Lua C API) lives only in `Engine/Scripting/`. Other modules expose C++ APIs; Scripting binds them.
 - Scripts run in a sandboxed environment (`ScriptSandbox`): no `os`, `io`, `debug`, `dofile` or `loadfile`, `load` reads text only, `require` reads only the project's `Scripts/Lua` folder, `print` writes to the log (category `Script`). A protected call that runs over 250 ms is stopped by a count hook. File access beyond that is only through engine APIs scoped to the project.
 - Today (8.4.1 to 8.4.3): `ScriptWorld` (one per Play session, made by `PlayMode` with the `ScriptServices` {physics, audio} of the session; a null service makes its `rm.*` area raise an error) runs the `ScriptComponent`s of the play copy; the standalone runtime does not run scripts until Phase 10. A script is a project-relative `Scripts/Lua/*.lua` path (not an asset GUID), one per object. `ScriptInfo.h` (`resolveScriptPath`, `readScriptInfo`) is the only public header of the module besides `ScriptWorld.h`; sol2 types never appear in headers other than the internal `ScriptSandbox.h` and `ScriptApi.h`.
+
+- Visual scripts (8.6): a graph is an asset, a `.rmgraph` file (`rm.graph` v1, `Engine/Serialization/VisualGraphSerializer`) in `Scripts/Lua`, chosen in the same `ScriptComponent`. `ScriptSandbox` turns it into Lua with `compileGraph` (`Engine/Scripting/VisualGraphCompiler`) before loading, so there is no graph interpreter. Node kinds are one table in `VisualGraphNodes.cpp` (title, pins, settings, Lua emitter); a new node is a new entry plus a test, and every emitted Lua must load. A graph with problems does not run and reports them once. Editor: `GraphPanel` and `GraphCanvas` (the only users of imgui-node-editor; read the mouse after `ed::Suspend`).
 
 ## Gameplay API conventions
 

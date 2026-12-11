@@ -24,7 +24,8 @@ namespace rm
 inline constexpr std::string_view kScriptFolder = "Scripts/Lua";
 
 // The file a script path of a ScriptComponent names, for a project in `projectRoot`. Fails for paths that are empty,
-// absolute, leave the scripts folder, or do not end in ".lua"; the file itself may not exist.
+// absolute, leave the scripts folder, or do not end in ".lua" or ".rmgraph" (a visual script); the file itself may not
+// exist.
 [[nodiscard]] Result<std::filesystem::path> resolveScriptPath(const std::filesystem::path& projectRoot,
                                                               std::string_view script);
 

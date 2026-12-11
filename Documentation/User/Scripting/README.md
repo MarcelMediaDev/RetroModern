@@ -12,6 +12,8 @@ A **script** is a small Lua program that gives an object behaviour: move it, rea
 
 Scripts can work with objects, transforms and component properties, read the keys and the mouse, ask physics what is in the way, steer characters, play sounds, react when things touch, and send events to each other. The full list of what scripts can call is in [Scripting/API](../../Scripting/API/README.md).
 
+Prefer pictures to typing? A **visual script** (a graph of boxes saved as a `.rmgraph` file) goes in the same Script component and runs the same way: see [Visual scripting](../VisualScripting/README.md).
+
 ## Beginner tutorial
 
 1. Open a project (scripts live in the project's `Scripts/Lua` folder).

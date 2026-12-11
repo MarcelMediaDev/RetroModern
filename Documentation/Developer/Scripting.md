@@ -4,16 +4,16 @@ Phase 8.4.1 (the core), 8.4.2 (the gameplay API) and 8.4.3 (spawning, the player
 
 ## Pieces
 
-- `Engine/Scene/ScriptComponents.h`: `ScriptComponent { std::string script; ValueTable values; }`, registered in `SceneTypes.cpp` (category Scripting). `script` is a project-relative path such as `Scripts/Lua/door.lua`, not a GUID: the asset database scans only `Assets`.
+- `Engine/Scene/ScriptComponents.h`: `ScriptComponent { std::string script; ValueTable values; }`, registered in `SceneTypes.cpp` (category Scripting). `script` is a project-relative path such as `Scripts/Lua/door.lua` (or `door.rmgraph`), not a GUID: the asset database scans only `Assets`.
 - `PropertyType::Table` (`TypeInfo.h`): `ValueTable` = `std::map<std::string, std::variant<bool, double, std::string>>`. Saved by `SceneSerializer` as a JSON object (entries must be boolean, number or string), checked by `checkProperty` (numbers finite). The generic Inspector row only shows the number of entries; the Script drawer edits it. `Script.values` is the only user.
 - `Engine/Scripting/` (the only code that includes Lua and sol2; `rm_dep_lua` and `sol2::sol2` are linked privately into `rm_engine`):
-  - `ScriptInfo.h`: public. `kScriptFolder`, `resolveScriptPath` (empty, absolute, `..`, outside `Scripts/Lua` or not `.lua` fail) and `readScriptInfo` (runs a script's top level in a sandbox with an empty `rm` table and returns its declared `properties`, sorted by name; the editor uses it for the Inspector).
+  - `ScriptInfo.h`: public. `kScriptFolder`, `resolveScriptPath` (empty, absolute, `..`, outside `Scripts/Lua` or not `.lua` or `.rmgraph` fail) and `readScriptInfo` (runs a script's top level in a sandbox with an empty `rm` table and returns its declared `properties`, sorted by name; the editor uses it for the Inspector).
   - `ScriptSandbox` (internal): the Lua state. Opens base, coroutine, string, table, math and utf8 (the debug library is opened only to take `debug.traceback`, then removed), removes `dofile`/`loadfile`, replaces `print` (log category `Script`) and `require`. `require(name)` accepts letters, digits, `_`, `-` and dots only, maps dots to folders below `Scripts/Lua`, caches and detects cycles. A count hook every 10,000 VM instructions raises an error when a call has run over 250 ms (`startBudget()` before each protected call).
   - `ScriptApi` (internal): `bindScriptApi` adds `rm.scene`, `rm.time` and the `Vec3`, `Quat`, `Transform` and `GameObject` usertypes. `ScriptObject{context, Guid}` resolves through `Scene::findByGuid` on every use and throws `the object was destroyed`; so does `ScriptTransform`. Properties are read and set through `ComponentRegistry` (`toLua` / `fromLua` per `PropertyType`; `Table` is refused); after a set `TypeInfo::check` runs and the old value is put back with the reason if it fails, as the Inspector does. C++ exceptions thrown by bound functions become Lua errors.
   - `ScriptWorld`: the public class (no Lua types in its header). `update(dt)` walks the hierarchy depth-first (parents first), ends instances whose object is gone or whose script changed, creates instances for active objects with a script (`onCreate`), calls `onStart` on the new ones, then `onUpdate` on all started ones. `fixedUpdate(dt)` calls `onFixedUpdate`. Inactive objects keep their instance and get no callbacks. The destructor calls `onDestroy` on what is left. Each callback is a protected call with `debug.traceback` as message handler; an error is logged (`Script`, error level: callback, object name, message with file:line and traceback) and `disabled` is set, so only that instance stops. A script file that fails to load is reported once (cached) and its instances are created disabled, so nothing is retried each frame.
 - An instance `self` is a table whose metatable `__index` is the module table, with `gameObject` and `properties` (the module's `properties` table with `ScriptComponent::values` overriding entries of the same type) set on it.
 - `Editor/Application/PlayMode`: owns one `ScriptWorld` per session, made after the play copy with `EditorContext::projectRoot`; `update` runs it after the showcase logic and before the player controllers; `fixedUpdate` runs its fixed callbacks before the physics step; `stop` destroys it first, while the objects it works on still exist.
-- `Editor/Inspector/ScriptDrawer`: the Script component's drawer. The picker lists `Scripts/Lua/**/*.lua`; choosing sets `script` and clears `values` in one `SetPropertiesCommand` (a `CommandGroup` for several objects). **New Script...** writes a template and chooses it. Settings rows exist for one inspected object (a table is replaced as a whole; a continuous edit merges into one undo step as for other properties). The info is cached by file modification time; a failure shows its message.
+- `Editor/Inspector/ScriptDrawer`: the Script component's drawer. The picker lists `Scripts/Lua/**/*.lua` and `*.rmgraph`; choosing sets `script` and clears `values` in one `SetPropertiesCommand` (a `CommandGroup` for several objects). **New Script...** writes a template and chooses it. Settings rows exist for one inspected object (a table is replaced as a whole; a continuous edit merges into one undo step as for other properties). The info is cached by file modification time; a failure shows its message.
 
 ## Gameplay API (8.4.2)
 
@@ -34,6 +34,10 @@ Phase 8.4.1 (the core), 8.4.2 (the gameplay API) and 8.4.3 (spawning, the player
 ## Interaction callbacks (8.5)
 
 - `ScriptWorld::setFocus` and `interact` (see [Interaction](Interaction.md)) call `onFocus`, `onUnfocus` and `onInteract` through `State::tell`, the shared "call a callback if the instance is started, enabled and active" helper that `meet` (physics callbacks) now uses too. `rm.interaction.target()` is in `ScriptGameplayApi.cpp` and reads `ScriptApiContext::focus`.
+
+## Visual scripts (8.6)
+
+A `.rmgraph` file in `Scripts/Lua` is compiled to Lua when it is loaded, so `resolveScriptPath`, `readScriptInfo` and `ScriptSandbox::run` accept both kinds and nothing else in the script world knows the difference. See [Visual scripting](VisualScripting.md).
 
 ## Limitations
 

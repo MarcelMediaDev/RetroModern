@@ -4,7 +4,7 @@
 #  Author:      Marcel Ratajewski
 #  Date:        2026-12-09
 #  File:        Editor/CMakeLists.txt
-#  Description: Builds RetroModernEditor.exe with the editor UI libraries (Dear ImGui, ImGuizmo).
+#  Description: Builds RetroModernEditor.exe with the editor UI libraries (Dear ImGui, ImGuizmo, imgui-node-editor).
 # ======================================================================================================================
 
 add_executable(RetroModernEditor)
@@ -52,6 +52,10 @@ target_sources(RetroModernEditor PRIVATE
     Panels/DiagnosticsPanel.h
     Panels/DiagnosticsPanel.cpp
     Panels/EditorPanel.h
+    Panels/GraphCanvas.h
+    Panels/GraphCanvas.cpp
+    Panels/GraphPanel.h
+    Panels/GraphPanel.cpp
     Panels/GameViewPanel.h
     Panels/GameViewPanel.cpp
     Panels/HierarchyPanel.h
@@ -135,4 +139,5 @@ target_sources(RetroModernEditor PRIVATE
 
 rm_configure_executable(RetroModernEditor)
 
-target_link_libraries(RetroModernEditor PRIVATE RetroModern::Engine imgui::imgui imguizmo::imguizmo)
+target_link_libraries(RetroModernEditor PRIVATE RetroModern::Engine imgui::imgui imguizmo::imguizmo
+    unofficial::imgui-node-editor::imgui-node-editor)

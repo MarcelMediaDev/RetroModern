@@ -18,6 +18,11 @@ target_sources(rm_engine PRIVATE
     ScriptSandbox.h
     ScriptSandbox.cpp
     ScriptWorld.h
-    ScriptWorld.cpp)
+    ScriptWorld.cpp
+    VisualGraph.h
+    VisualGraphCompiler.h
+    VisualGraphCompiler.cpp
+    VisualGraphNodes.h
+    VisualGraphNodes.cpp)
 
 target_link_libraries(rm_engine PRIVATE rm_dep_lua sol2::sol2)

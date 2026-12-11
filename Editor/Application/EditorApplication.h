@@ -14,6 +14,7 @@
 #include "Editor/Application/EditorPreferences.h"
 #include "Editor/Diagnostics/LogBuffer.h"
 #include "Editor/Panels/GameViewPanel.h"
+#include "Editor/Panels/GraphPanel.h"
 #include "Editor/Panels/PanelRegistry.h"
 #include "Editor/Panels/ViewportPanel.h"
 #include "Editor/Project/Project.h"
@@ -101,6 +102,7 @@ private:
     PanelRegistry m_panels;
     ViewportPanel* m_viewport = nullptr;
     GameViewPanel* m_gameView = nullptr;
+    GraphPanel* m_graph = nullptr;
     bool m_mouseCaptured = false; // the window has the mouse captured for the player
     RecentProjects m_recent;
     EditorPreferences m_preferences;

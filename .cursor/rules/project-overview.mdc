@@ -16,7 +16,7 @@ It is a solo-developer-scale engine. It is not an Unreal clone; prefer focused, 
 | Language / compiler | C++23 (`CMAKE_CXX_STANDARD 23`), MSVC, Windows 10/11 x64 |
 | Graphics | OpenGL 4.5 core, Direct State Access. Single backend only |
 | Window / input | SDL3 |
-| Editor UI / gizmos | Dear ImGui (docking branch) / ImGuizmo |
+| Editor UI / gizmos / node graphs | Dear ImGui (docking branch) / ImGuizmo / imgui-node-editor |
 | ECS | EnTT |
 | Physics / audio | Jolt Physics / miniaudio |
 | Scripting | Lua (one gameplay VM); visual graphs compile to Lua |

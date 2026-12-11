@@ -21,6 +21,9 @@
 #include "Engine/Scene/GameObject.h"
 #include "Engine/Scene/ScriptComponents.h"
 #include "Engine/Scripting/ScriptInfo.h"
+#include "Engine/Scripting/VisualGraph.h"
+#include "Engine/Scripting/VisualGraphNodes.h"
+#include "Engine/Serialization/VisualGraphSerializer.h"
 
 #include <imgui.h>
 
@@ -82,7 +85,8 @@ std::string shortName(const std::string& script)
     return script.starts_with(prefix) ? script.substr(prefix.size()) : script;
 }
 
-// Every Lua file of the project's scripts folder as project-relative paths with forward slashes, sorted.
+// Every script file (Lua or visual) of the project's scripts folder as project-relative paths with forward slashes,
+// sorted.
 std::vector<std::string> listScripts(const std::filesystem::path& root)
 {
     std::vector<std::string> scripts;
@@ -90,7 +94,8 @@ std::vector<std::string> listScripts(const std::filesystem::path& root)
     const std::filesystem::path folder = root / std::string(kScriptFolder);
     for (std::filesystem::recursive_directory_iterator it(folder, error), end; !error && it != end; it.increment(error))
     {
-        if (it->is_regular_file(error) && it->path().extension() == ".lua")
+        if (it->is_regular_file(error) &&
+            (it->path().extension() == ".lua" || it->path().extension() == kGraphExtension))
         {
             scripts.push_back(pathToUtf8(std::filesystem::relative(it->path(), root, error).generic_string()));
         }
@@ -103,6 +108,24 @@ bool validScriptName(const std::string& name)
 {
     return !name.empty() &&
            std::ranges::all_of(name, [](unsigned char c) { return std::isalnum(c) != 0 || c == '_' || c == '-'; });
+}
+
+bool isGraph(const std::string& script)
+{
+    return script.ends_with(kGraphExtension);
+}
+
+// A visual script that prints a line when the object starts.
+VisualGraph graphTemplate()
+{
+    VisualGraph graph;
+    int32_t start = 0;
+    int32_t print = 0;
+    [[maybe_unused]] const bool addedStart = addNode(graph, "event.start", 0.0f, 0.0f, start);
+    [[maybe_unused]] const bool addedPrint = addNode(graph, "debug.print", 220.0f, 0.0f, print);
+    graph.findNode(print)->values["message"] = std::string("Hello from a visual script");
+    graph.links.push_back({start, "then", print, "in"});
+    return graph;
 }
 
 std::string scriptTemplate(const std::string& name)
@@ -164,11 +187,13 @@ void chooseScript(const ComponentDrawContext& context, const std::string& script
     editor.history.endEdit();
 }
 
-// Writes Scripts/Lua/<name>.lua from the template, then uses it. Reports why it could not.
-void createScript(const ComponentDrawContext& context, const std::string& name)
+// Writes Scripts/Lua/<name>.lua (or .rmgraph for a visual script) from the template, then uses it. Reports why it
+// could not.
+void createScript(const ComponentDrawContext& context, const std::string& name, bool visual)
 {
     EditorContext& editor = context.editor;
-    const std::string script = std::format("{}/{}.lua", kScriptFolder, name);
+    const std::string script =
+        std::format("{}/{}{}", kScriptFolder, name, visual ? std::string(kGraphExtension) : std::string(".lua"));
     const Result<std::filesystem::path> file = resolveScriptPath(editor.projectRoot, script);
     if (!file)
     {
@@ -182,21 +207,59 @@ void createScript(const ComponentDrawContext& context, const std::string& name)
     }
     std::error_code error;
     std::filesystem::create_directories(file->parent_path(), error);
-    if (const Result<void> written = writeTextFileAtomically(*file, scriptTemplate(name)); !written)
+    if (const Result<void> written =
+            visual ? saveGraph(*file, graphTemplate()) : writeTextFileAtomically(*file, scriptTemplate(name));
+        !written)
     {
         RM_LOG_ERROR("Editor", "Could not create the script: {}", written.error().message);
         return;
     }
     RM_LOG_INFO("Editor", "Created {}", pathToUtf8(*file));
     chooseScript(context, script);
+    if (visual)
+    {
+        editor.graphToOpen = script;
+    }
+}
+
+// The popup that asks for the name of a new script and makes it. `visual` picks a visual script.
+void drawNewScriptPopup(const ComponentDrawContext& context, const char* popup, bool visual)
+{
+    if (!ImGui::BeginPopup(popup))
+    {
+        return;
+    }
+    ImGui::TextUnformatted("Name of the new script");
+    if (ImGui::IsWindowAppearing())
+    {
+        ImGui::SetKeyboardFocusHere();
+    }
+    ImGui::SetNextItemWidth(ImGui::GetFontSize() * 14.0f);
+    const bool submitted = ImGui::InputText("##name", g_newScriptName.data(), g_newScriptName.size(),
+                                            ImGuiInputTextFlags_EnterReturnsTrue);
+    const std::string name = g_newScriptName.data();
+    const bool valid = validScriptName(name);
+    if (!name.empty() && !valid)
+    {
+        ImGui::TextColored(defaultTheme().colors.error, "Use letters, digits, _ and - only");
+    }
+    ImGui::BeginDisabled(!valid);
+    const bool create = ImGui::Button("Create");
+    ImGui::EndDisabled();
+    if (valid && (create || submitted))
+    {
+        createScript(context, name, visual);
+        ImGui::CloseCurrentPopup();
+    }
+    ImGui::EndPopup();
 }
 
 void drawScriptPicker(const ComponentDrawContext& context, const ScriptComponent& active, bool mixed)
 {
     const EditorContext& editor = context.editor;
     PropertyEditor::beginRow("Script",
-                             "A Lua file in the project's Scripts/Lua folder. Edit it in a text editor; it is "
-                             "read when you press Play.");
+                             "A Lua file or a visual script in the project's Scripts/Lua folder. It is read when you "
+                             "press Play.");
     if (editor.projectRoot.empty())
     {
         ImGui::TextColored(defaultTheme().colors.textMuted, "Open a project to use scripts");
@@ -221,18 +284,29 @@ void drawScriptPicker(const ComponentDrawContext& context, const ScriptComponent
     }
 
     PropertyEditor::beginRow("", "");
-    const bool openable = !mixed && !active.script.empty() && editor.platform != nullptr;
-    ImGui::BeginDisabled(!openable);
-    if (ImGui::Button("Open in Editor", ImVec2(-FLT_MIN, 0.0f)))
+    if (!mixed && isGraph(active.script))
     {
-        if (const Result<std::filesystem::path> file = resolveScriptPath(editor.projectRoot, active.script))
+        if (ImGui::Button("Edit Visual Script", ImVec2(-FLT_MIN, 0.0f)))
         {
-            [[maybe_unused]] const bool opened = editor.platform->openFileWithDefaultProgram(*file);
+            context.editor.graphToOpen = active.script;
         }
+        ImGui::SetItemTooltip("Open the graph in the Visual Script panel.");
     }
-    ImGui::EndDisabled();
-    ImGui::SetItemTooltip("Open the script in the program your system uses for Lua files. Save it there, then press "
-                          "Reload Scripts while playing, or Play again.");
+    else
+    {
+        const bool openable = !mixed && !active.script.empty() && editor.platform != nullptr;
+        ImGui::BeginDisabled(!openable);
+        if (ImGui::Button("Open in Editor", ImVec2(-FLT_MIN, 0.0f)))
+        {
+            if (const Result<std::filesystem::path> file = resolveScriptPath(editor.projectRoot, active.script))
+            {
+                [[maybe_unused]] const bool opened = editor.platform->openFileWithDefaultProgram(*file);
+            }
+        }
+        ImGui::EndDisabled();
+        ImGui::SetItemTooltip("Open the script in the program your system uses for Lua files. Save it there, then "
+                              "press Reload Scripts while playing, or Play again.");
+    }
     PropertyEditor::beginRow("", "");
     if (ImGui::Button("New Script...", ImVec2(-FLT_MIN, 0.0f)))
     {
@@ -240,33 +314,16 @@ void drawScriptPicker(const ComponentDrawContext& context, const ScriptComponent
         ImGui::OpenPopup("new script");
     }
     ImGui::SetItemTooltip("Make a Lua file from a template in the project's Scripts/Lua folder and use it.");
-    if (!ImGui::BeginPopup("new script"))
+    PropertyEditor::beginRow("", "");
+    if (ImGui::Button("New Visual Script...", ImVec2(-FLT_MIN, 0.0f)))
     {
-        return;
+        g_newScriptName.fill('\0');
+        ImGui::OpenPopup("new graph");
     }
-    ImGui::TextUnformatted("Name of the new script");
-    if (ImGui::IsWindowAppearing())
-    {
-        ImGui::SetKeyboardFocusHere();
-    }
-    ImGui::SetNextItemWidth(ImGui::GetFontSize() * 14.0f);
-    const bool submitted = ImGui::InputText("##name", g_newScriptName.data(), g_newScriptName.size(),
-                                            ImGuiInputTextFlags_EnterReturnsTrue);
-    const std::string name = g_newScriptName.data();
-    const bool valid = validScriptName(name);
-    if (!name.empty() && !valid)
-    {
-        ImGui::TextColored(defaultTheme().colors.error, "Use letters, digits, _ and - only");
-    }
-    ImGui::BeginDisabled(!valid);
-    const bool create = ImGui::Button("Create");
-    ImGui::EndDisabled();
-    if (valid && (create || submitted))
-    {
-        createScript(context, name);
-        ImGui::CloseCurrentPopup();
-    }
-    ImGui::EndPopup();
+    ImGui::SetItemTooltip("Make a visual script (a graph of nodes that becomes Lua) in the project's Scripts/Lua "
+                          "folder, use it and open it in the Visual Script panel.");
+    drawNewScriptPopup(context, "new script", false);
+    drawNewScriptPopup(context, "new graph", true);
 }
 
 // One row for a setting. Returns the edited value when it changed, and whether the change continues an edit (a drag or

@@ -23,6 +23,8 @@ target_sources(rm_engine PRIVATE
     SceneSerializer.h
     SceneSerializer.cpp
     TerrainSerializer.h
-    TerrainSerializer.cpp)
+    TerrainSerializer.cpp
+    VisualGraphSerializer.h
+    VisualGraphSerializer.cpp)
 
 target_link_libraries(rm_engine PRIVATE nlohmann_json::nlohmann_json)

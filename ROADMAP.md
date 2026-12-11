@@ -2,7 +2,7 @@
 
 Checkboxes are ticked only for functionality that is implemented, built and verified.
 
-**Current milestone: Phase 8 — Runtime and gameplay, milestone 8.1 Physics** (Phases 0–6 complete, Phase 5 pending the sandbox checklist above; Phase 7's essential slices are built and ticked, with the open items noted on each slice: the beginner usability check, memory checks across project open/close cycles, and the stroke-frame measurements).
+**Current milestone: Phase 8 — Runtime and gameplay, all milestones built (8.1 to 8.7); next is Phase 9** (Phases 0–6 complete, Phase 5 pending the sandbox checklist above; Phase 7's essential slices are built and ticked, with the open items noted on each slice: the beginner usability check, memory checks across project open/close cycles, and the stroke-frame measurements).
 
 ## First functional milestone: The Sandbox
 
@@ -301,7 +301,7 @@ Split into milestones on 2026-12-11 (approved; see the decision log in `ENGINE_A
 
 **8.6 — Visual scripting compiled to Lua**
 
-- [ ] 8.6
+- [x] 8.6 Visual scripting: a graph is a `.rmgraph` file (`rm.graph` v1) in `Scripts/Lua`, chosen in the Script component (**New Visual Script...**, **Edit Visual Script**) and compiled to Lua when the script loads, so it shares the VM, callbacks, settings and error reporting of hand-written scripts. 38 node kinds: events (start, update, click, interact, trigger enter/exit, focus, unfocus), flow (branch, sequence, for, while), variables (shown as the Script component's settings), values, math, compare and logic, objects (this, player, find, valid, get/set property, clone, destroy, active), sounds and print. The **Visual Script** window (imgui-node-editor, a new vcpkg dependency) has a canvas with an add menu and search, inline values, undo and redo, a Variables tab, a Lua tab that shows the generated code and a Problems tab; graphs with problems do not run and say why. Tested headless (every node kind compiles to Lua that loads, serialization and damaged files, problem detection, running graphs for events, flow, variables and objects) and by hand in the editor: creating a graph, adding nodes where you right-click, linking, the Lua tab, saving, and Play printing from a `.rmgraph` (dragging with automated input needed slow mouse paths). Not tried by hand: deleting nodes and links, the Variables tab, keyboard shortcuts, renaming variables, loops and the other event nodes in a real scene. Not done: custom functions, waits and timers, events between graphs, comments and groups, copy and paste, graphs in the standalone runtime (Phase 10)
 
 **8.7 — Runtime UI**
 
