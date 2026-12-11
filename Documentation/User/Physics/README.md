@@ -27,7 +27,8 @@ Physics makes objects behave like solid things while you play: they fall, land, 
    - **Scripted**: follows its Transform and pushes moving objects out of its way, but nothing pushes it.
 3. **Friction and bounce.** **Friction** 0 slides like ice, 1 grips like rubber. **Bounciness** 0 stops dead, 1 bounces back to the height it fell from.
 4. **Simple solids.** Objects that are not shapes (models, cameras, empty objects) need a **Collider** component to collide: a **Box**, **Sphere** or **Capsule** (a cylinder with rounded ends). Click **Fit to Object** to size and centre it on what the object draws. Select the object to see the collider's outline in the Scene View. A Collider on a shape replaces the shape's own collision, which is cheaper for moving objects.
-5. **Play.** Press **Play** to try it. Changes made while playing are thrown away on **Stop**.
+5. **Collide as the model itself.** Set the Collider's shape to **Mesh** to make a model collide as its own surface, including every part under it in the Hierarchy (parts with their own Rigid Body or Collider are left out). When the model is Static or Scripted it collides exactly as it looks: things can pass between a statue's legs or under its arms. When it is Moving it collides as its outer hull (as if shrink-wrapped), so those gaps are filled in. For a character that walks around, use a **Capsule**.
+6. **Play.** Press **Play** to try it. Changes made while playing are thrown away on **Stop**.
 
 ## Example
 
@@ -37,6 +38,7 @@ A ball rolling down a ramp: place a **Ramp** shape, then place a **Sphere** shap
 
 - **The Console says an object "has a Rigid Body but nothing to collide as".** It is not a shape and has no Collider. Add a **Collider** and click **Fit to Object**.
 - **A moving object falls through the ground.** Check that the ground is a shape, path or terrain, or has a Collider, and that it is active.
+- **The Console says an object "has a Mesh collider but draws no mesh".** Neither it nor anything under it has a Mesh Renderer with a loaded mesh. Check the model's mesh, or pick another Collider shape.
 - **Terrain with a Moving rigid body does not fall.** Terrain cannot move; it stays still and the Console says so once.
 - **Objects rest slightly into the ground.** Resting bodies may sink up to 2 cm into what they rest on; this keeps stacks steady.
 

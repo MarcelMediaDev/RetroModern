@@ -4,13 +4,13 @@ Phase 8.1.1. User guide: [User/Physics](../User/Physics/README.md).
 
 ## Pieces
 
-- `Engine/Scene/PhysicsComponents.h`: `RigidBodyComponent` (`BodyMotion` Static / Moving / Scripted, mass, friction, bounciness) and `ColliderComponent` (`ColliderShape` Box / Sphere / Capsule, size, radius, height, offset), registered in `SceneTypes.cpp` under the Physics category and saved like every other component (no `rm.scene` version change). `PhysicsBodyComponent` is runtime only (not registered, never saved): the Jolt body ID, the key the body was made from, and the poses used for writing back and interpolating.
+- `Engine/Scene/PhysicsComponents.h`: `RigidBodyComponent` (`BodyMotion` Static / Moving / Scripted, mass, friction, bounciness) and `ColliderComponent` (`ColliderShape` Box / Sphere / Capsule / Mesh, size, radius, height, offset), registered in `SceneTypes.cpp` under the Physics category and saved like every other component (no `rm.scene` version change). `PhysicsBodyComponent` is runtime only (not registered, never saved): the Jolt body ID, the key the body was made from, and the poses used for writing back and interpolating.
 - `Engine/Physics/PhysicsWorld`: the only code that includes Jolt (`Tools/check_includes.py` enforces it; `Jolt::Jolt` is linked privately into `rm_engine`). The header has no Jolt types. Jolt's allocator, factory and type registry are global, so the first `PhysicsWorld` sets them up and the last one tears them down.
 - Two object layers: still (static bodies) and moving (moving and scripted bodies). Still bodies are never tested against each other.
 
 ## Stepping
 
-`PhysicsWorld::step(scene, geometrySystem, library, terrains, seconds)` runs once per fixed step (`Application::onFixedUpdate`, 60 Hz):
+`PhysicsWorld::step(scene, geometrySystem, library, terrains, resources, seconds)` runs once per fixed step (`Application::onFixedUpdate`, 60 Hz):
 
 1. `scene.updateWorldTransforms()`, then for every object with a transform: what it collides as (below), its motion and its world placement. Inactive objects and objects scaled to zero on an axis have no body.
 2. A body key hashes the solid (source and world scale) with the motion and the Rigid Body settings. A body whose key is unchanged is kept: static bodies are moved when their world matrix changes, scripted bodies get `MoveKinematic` every step (so they stop when their transform stops), and moving bodies are teleported, at rest, when their `TransformComponent` differs from the one the simulation last wrote. A changed key makes a new body.
@@ -23,7 +23,8 @@ Phase 8.1.1. User guide: [User/Physics](../User/Physics/README.md).
 
 In this order:
 
-- A `ColliderComponent`: the box, sphere or capsule at the object's scale (spheres take the largest axis, capsules the largest across and the height axis; a capsule shorter than its two caps becomes a sphere), moved by `offset` times the scale.
+- A `ColliderComponent` with shape Mesh: the `ResourceRegistry` meshes (`findMeshGeometry`) of the object's Mesh Renderer and those of the active objects under it, skipping objects with their own Rigid Body or Collider and everything under them. Each is placed by the product of local transforms down from the object (never world matrices, so a moving body's key does not drift). Still and scripted bodies get one `MeshShape` of all the triangles (winding swapped under mirrored placements); moving bodies get one `ConvexHullShape` of all the points, which Jolt reduces to at most 256 points. The key hashes each mesh GUID, its `MeshGeometry::revision` (new on every registration, so a reimport rebuilds the solid) and its placement. A Mesh collider with no loaded mesh is reported once. The material does not matter.
+- Any other `ColliderComponent`: the box, sphere or capsule at the object's scale (spheres take the largest axis, capsules the largest across and the height axis; a capsule shorter than its two caps becomes a sphere), moved by `offset` times the scale.
 - Terrain: a `HeightFieldShape` of the heightfield (Jolt pads the sample count itself). Terrain cannot be moving; it is made static with one warning.
 - An editable shape (its library mesh), a shape (`generateShape`) or a path (`GeometrySystem::pathMesh`, which keeps the polygons of each built path; a path collides from the step after it is first drawn): a `MeshShape` of its triangles (`triangulateFace`), or for a moving body a `ConvexHullShape` of its corners (except a moving Sphere shape with equal sides, which collides as a true sphere so it rolls instead of tipping from face to face). The unscaled solid is cached by the same content keys the geometry system uses, so identical shapes share one solid; other scales wrap it in a `ScaledShape`.
 - Anything else does not collide; an object with a Rigid Body but nothing to collide as is reported once.
@@ -32,11 +33,11 @@ In this order:
 
 - Editor: `PlayMode` makes a `PhysicsWorld` with the play copy and discards it on Stop; `fixedUpdate` and `interpolate` do nothing while paused. Nothing is simulated while editing.
 - Runtime: `RuntimeApplication` owns one for its scene.
-- The Scene View outlines the colliders of selected objects (`ViewportPanel`, overlay lines). The Rigid Body drawer shows Mass only for moving bodies; the Collider drawer shows only the sizes the shape uses and has **Fit to Object** (the box around `drawnGeometry`), one undo step.
+- The Scene View outlines the colliders of selected objects (`ViewportPanel`, overlay lines). The Rigid Body drawer shows Mass only for moving bodies; the Collider drawer shows only the sizes the shape uses and has **Fit to Object** (the box around `drawnGeometry`), one undo step. A Mesh collider shows only its shape, no Fit button and no outline.
 
 ## Limitations
 
 - Resting bodies sink up to 2 cm into what they rest on (Jolt's default penetration slop).
 - Moving a static body does not wake moving bodies resting on it; use Scripted for things that move.
 - No triggers, raycasts, character controller, collision events or physics debug drawing during play yet (8.1.2, 8.1.3).
-- Tested by `Tests/Unit/Physics/PhysicsWorldTests.cpp` (a box landing on a shape and on terrain, a ball rolling down a slope); the editor side has not been tried by hand.
+- Tested by `Tests/Unit/Physics/PhysicsWorldTests.cpp` (a box landing on a shape and on terrain, a ball rolling down a slope, a box falling through the gap in a still Mesh collider's model); the editor side has not been tried by hand.

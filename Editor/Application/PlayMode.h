@@ -20,6 +20,7 @@ namespace rm
 class ComponentRegistry;
 class GeometrySystem;
 class PhysicsWorld;
+class ResourceRegistry;
 class Scene;
 
 namespace geometry
@@ -58,7 +59,7 @@ public:
     void update(float deltaSeconds);
     // Advances the physics by one fixed step unless paused.
     void fixedUpdate(float stepSeconds, const GeometrySystem& geometry, const geometry::GeometryLibrary& library,
-                     const geometry::TerrainLibrary& terrains);
+                     const geometry::TerrainLibrary& terrains, const ResourceRegistry& resources);
     // Draws simulated objects `alpha` (0 to 1) of the way from the last fixed step to the next.
     void interpolate(float alpha);
 

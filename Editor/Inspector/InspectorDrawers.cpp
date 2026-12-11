@@ -615,6 +615,10 @@ void drawRigidBody(const ComponentDrawContext& context)
 
 bool colliderPropertyApplies(std::string_view property, ColliderShape shape)
 {
+    if (shape == ColliderShape::Mesh)
+    {
+        return property == "shape";
+    }
     if (property == "size")
     {
         return shape == ColliderShape::Box;
@@ -630,13 +634,19 @@ bool colliderPropertyApplies(std::string_view property, ColliderShape shape)
     return true;
 }
 
+// Mesh colliders take their size from the meshes themselves.
+bool fittable(const GameObject& object)
+{
+    return object.getComponent<ColliderComponent>().shape != ColliderShape::Mesh;
+}
+
 // Sizes and centres every inspected collider on the box around what its object draws.
 void fitColliders(const ComponentDrawContext& context)
 {
     EditorContext& editor = context.editor;
     runForObjects(
-        context, "Fit Collider", "Fit Colliders",
-        [&editor](const GameObject& object) { return drawnGeometry(object, editor.resources).bounds().has_value(); },
+        context, "Fit Collider", "Fit Colliders", [&editor](const GameObject& object)
+        { return fittable(object) && drawnGeometry(object, editor.resources).bounds().has_value(); },
         [&editor](const GameObject& object) -> std::unique_ptr<ICommand>
         {
             const LocalBox box = *drawnGeometry(object, editor.resources).bounds();
@@ -666,6 +676,10 @@ void drawCollider(const ComponentDrawContext& context)
         {
             context.drawProperty(property);
         }
+    }
+    if (std::ranges::none_of(context.objects, fittable))
+    {
+        return;
     }
     PropertyEditor::beginRow("Fit", "");
     if (ImGui::Button("Fit to Object", ImVec2(-FLT_MIN, 0.0f)))

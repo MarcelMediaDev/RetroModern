@@ -13,6 +13,7 @@
 #include <glm/common.hpp>
 
 #include <string_view>
+#include <utility>
 
 namespace rm
 {
@@ -67,7 +68,9 @@ Result<void> ResourceRegistry::addMesh(const Guid& id, MeshHandle mesh, const Me
     {
         return valid;
     }
-    m_meshes.emplace(id, MeshEntry{.handle = mesh, .geometry = geometryOf(data)});
+    MeshGeometry geometry = geometryOf(data);
+    geometry.revision = ++m_meshRevisions;
+    m_meshes.emplace(id, MeshEntry{.handle = mesh, .geometry = std::move(geometry)});
     return {};
 }
 

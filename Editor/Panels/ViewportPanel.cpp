@@ -78,9 +78,9 @@ float keyAxis(ImGuiKey negative, ImGuiKey positive)
 void drawCollider(ViewportOverlay& overlay, const GameObject& object)
 {
     const auto* collider = object.tryGetComponent<ColliderComponent>();
-    if (collider == nullptr)
+    if (collider == nullptr || collider->shape == ColliderShape::Mesh)
     {
-        return;
+        return; // a mesh collider is the drawn mesh itself
     }
     const glm::mat4 world = object.worldMatrix();
     if (collider->shape == ColliderShape::Box)

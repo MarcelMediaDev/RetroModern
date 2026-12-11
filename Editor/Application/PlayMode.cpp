@@ -81,11 +81,11 @@ void PlayMode::update(float deltaSeconds)
 }
 
 void PlayMode::fixedUpdate(float stepSeconds, const GeometrySystem& geometry, const geometry::GeometryLibrary& library,
-                           const geometry::TerrainLibrary& terrains)
+                           const geometry::TerrainLibrary& terrains, const ResourceRegistry& resources)
 {
     if (isPlaying() && !m_paused)
     {
-        m_physics->step(*m_scene, geometry, library, terrains, stepSeconds);
+        m_physics->step(*m_scene, geometry, library, terrains, resources, stepSeconds);
     }
 }
 

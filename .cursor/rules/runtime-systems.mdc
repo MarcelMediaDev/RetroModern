@@ -15,7 +15,7 @@ alwaysApply: false
 
 - Jolt types and headers stay inside `Engine/Physics` (`PhysicsWorld`; its header has no Jolt types). Components store engine-side settings (`RigidBodyComponent`, `ColliderComponent` in `Engine/Scene/PhysicsComponents.h`); Jolt body IDs live in the runtime-only `PhysicsBodyComponent`.
 - Physics steps at a fixed rate (default 60 Hz) from `onFixedUpdate`; rendering interpolates (`PhysicsWorld::interpolate` with `Application::fixedStepAlpha()`). It runs only in Play and the runtime, never while editing.
-- World geometry (shapes, editable shapes, paths, terrain) collides as its geometry without a component; a `ColliderComponent` replaces that. Do not add a second collision source for them.
+- World geometry (shapes, editable shapes, paths, terrain) collides as its geometry without a component; a `ColliderComponent` replaces that. Models collide through a Collider; its Mesh shape uses the `ResourceRegistry` mesh copies of the object and the objects under it. Do not add a second collision source for them.
 - Planned (8.1.2): collision/trigger events are delivered as engine events (`TriggerEnter`, `CollisionEnter`) carrying GUIDs, then forwarded to scripts. Debug drawing of contacts and rays during play. Today only the selected objects' colliders are outlined, in the editor's Scene View overlay.
 
 ## Audio (miniaudio)

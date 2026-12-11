@@ -30,6 +30,8 @@
 #include <Jolt/Physics/PhysicsSystem.h>
 #include <Jolt/RegisterTypes.h>
 
+#include "Engine/Assets/ResourceRegistry.h"
+#include "Engine/Core/Assert.h"
 #include "Engine/Core/Log.h"
 #include "Engine/Geometry/ContentKey.h"
 #include "Engine/Geometry/GeometryLibrary.h"
@@ -40,6 +42,7 @@
 #include "Engine/Scene/GameObject.h"
 #include "Engine/Scene/GeometrySystem.h"
 #include "Engine/Scene/PhysicsComponents.h"
+#include "Engine/Scene/RenderComponents.h"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/WorldComponents.h"
 
@@ -234,21 +237,61 @@ JPH::EMotionType motionType(BodyMotion motion)
 enum class Problem : uint32_t
 {
     NoCollider,
+    NoMesh,
     MovingTerrain,
     FlatScale,
     BadShape,
 };
 
-// What an object's body is made from. Exactly one of collider, shape, mesh and terrain is set.
+// A drawn mesh a Mesh collider is made of, placed in the space of the object the collider is on.
+struct MeshPart
+{
+    const MeshGeometry* geometry = nullptr;
+    glm::mat4 placement{1.0f};
+};
+
+// What an object's body is made from. Exactly one of collider, shape, mesh, parts and terrain is set.
 struct Source
 {
     Guid key; // of the unscaled solid; nil for colliders, which are built at their scale
     std::optional<ColliderComponent> collider;
     const ShapeComponent* shape = nullptr; // generated only when its solid is not cached yet
     const geometry::PolyMesh* mesh = nullptr;
+    std::vector<MeshPart> parts;
     const geometry::Heightfield* terrain = nullptr;
     bool hull = false; // a moving body made from geometry collides as its convex hull
 };
+
+// Adds the meshes of `object` and the objects under it, and hashes them into `key`. Missing meshes add nothing; objects
+// with their own Rigid Body or Collider are left out with everything under them. Placements come from local transforms
+// only, so the key stays the same while the simulation moves the object.
+void collectMeshes(const GameObject& object, const glm::mat4& placement, const ResourceRegistry& resources,
+                   std::vector<MeshPart>& parts, geometry::ContentHasher& key)
+{
+    if (const auto* renderer = object.tryGetComponent<MeshRendererComponent>())
+    {
+        const MeshGeometry* mesh = resources.findMeshGeometry(renderer->mesh);
+        if (mesh != nullptr && !mesh->indices.empty())
+        {
+            parts.push_back(MeshPart{.geometry = mesh, .placement = placement});
+            key.add(renderer->mesh.high());
+            key.add(renderer->mesh.low());
+            key.add(mesh->revision);
+            for (int column = 0; column < 4; ++column)
+            {
+                key.add(glm::vec3(placement[column]));
+            }
+        }
+    }
+    for (const GameObject& child : object.children())
+    {
+        if (child.isActiveInHierarchy() && !child.hasComponent<RigidBodyComponent>() &&
+            !child.hasComponent<ColliderComponent>())
+        {
+            collectMeshes(child, placement * child.getTransform().localMatrix(), resources, parts, key);
+        }
+    }
+}
 
 JPH::TriangleList trianglesOf(const geometry::PolyMesh& mesh)
 {
@@ -285,6 +328,43 @@ JPH::Shape::ShapeResult geometrySolid(const geometry::PolyMesh& mesh, bool hull)
     return JPH::MeshShapeSettings(trianglesOf(mesh)).Create();
 }
 
+JPH::Shape::ShapeResult partsSolid(std::span<const MeshPart> parts, bool hull)
+{
+    if (hull)
+    {
+        JPH::Array<JPH::Vec3> points;
+        for (const MeshPart& part : parts)
+        {
+            for (const glm::vec3& position : part.geometry->positions)
+            {
+                points.push_back(toJolt(glm::vec3(part.placement * glm::vec4(position, 1.0f))));
+            }
+        }
+        return JPH::ConvexHullShapeSettings(points).Create();
+    }
+    JPH::TriangleList triangles;
+    for (const MeshPart& part : parts)
+    {
+        // A mirrored placement turns the triangles inside out unless their winding is swapped back.
+        const bool mirrored = glm::determinant(glm::mat3(part.placement)) < 0.0f;
+        const std::vector<glm::vec3>& positions = part.geometry->positions;
+        const std::vector<uint32_t>& indices = part.geometry->indices;
+        const auto placed = [&](uint32_t index)
+        {
+            const glm::vec3 point(part.placement * glm::vec4(positions[index], 1.0f));
+            return JPH::Float3(point.x, point.y, point.z);
+        };
+        for (std::size_t index = 0; index + 2 < indices.size(); index += 3)
+        {
+            const JPH::Float3 a = placed(indices[index]);
+            const JPH::Float3 b = placed(indices[index + (mirrored ? 2 : 1)]);
+            const JPH::Float3 c = placed(indices[index + (mirrored ? 1 : 2)]);
+            triangles.emplace_back(a, b, c);
+        }
+    }
+    return JPH::MeshShapeSettings(triangles).Create();
+}
+
 JPH::Shape::ShapeResult terrainSolid(const geometry::Heightfield& field)
 {
     const float half = field.sizeMetres() * 0.5f;
@@ -318,6 +398,9 @@ JPH::Shape::ShapeResult colliderSolid(const ColliderComponent& collider, const g
                                       : JPH::SphereShapeSettings(radius).Create();
         break;
     }
+    case ColliderShape::Mesh:
+        RM_ASSERT(false, "Mesh colliders are made from their object's meshes (partsSolid)");
+        break;
     }
     if (!inner.IsValid() || collider.offset == glm::vec3(0.0f))
     {
@@ -373,12 +456,27 @@ struct PhysicsWorld::State
 
     // What the object collides as, or nothing; may change `motion` when the solid cannot move.
     std::optional<Source> sourceOf(const GameObject& object, BodyMotion& motion, const GeometrySystem& geometry,
-                                   const geometry::GeometryLibrary& library, const geometry::TerrainLibrary& terrains)
+                                   const geometry::GeometryLibrary& library, const geometry::TerrainLibrary& terrains,
+                                   const ResourceRegistry& resources)
     {
         Source source;
         if (const auto* collider = object.tryGetComponent<ColliderComponent>())
         {
-            source.collider = *collider;
+            if (collider->shape != ColliderShape::Mesh)
+            {
+                source.collider = *collider;
+                return source;
+            }
+            source.hull = motion == BodyMotion::Moving;
+            geometry::ContentHasher key;
+            key.add(source.hull ? 1U : 0U);
+            collectMeshes(object, glm::mat4(1.0f), resources, source.parts, key);
+            if (source.parts.empty())
+            {
+                report(object, Problem::NoMesh, "has a Mesh collider but draws no mesh, so it does not collide");
+                return std::nullopt;
+            }
+            source.key = key.finish();
             return source;
         }
         if (const auto* terrain = object.tryGetComponent<TerrainComponent>())
@@ -475,6 +573,10 @@ struct PhysicsWorld::State
                 {
                     made = geometrySolid(*source.mesh, source.hull);
                 }
+                else if (!source.parts.empty())
+                {
+                    made = partsSolid(source.parts, source.hull);
+                }
                 else
                 {
                     made = geometrySolid(geometry::generateShape(*source.shape), source.hull);
@@ -529,7 +631,7 @@ PhysicsWorld::PhysicsWorld()
 PhysicsWorld::~PhysicsWorld() = default;
 
 void PhysicsWorld::step(Scene& scene, const GeometrySystem& geometry, const geometry::GeometryLibrary& library,
-                        const geometry::TerrainLibrary& terrains, float seconds)
+                        const geometry::TerrainLibrary& terrains, const ResourceRegistry& resources, float seconds)
 {
     State& state = *m_state;
     JPH::BodyInterface& bodyInterface = state.system.GetBodyInterface();
@@ -554,7 +656,7 @@ void PhysicsWorld::step(Scene& scene, const GeometrySystem& geometry, const geom
             registry.any_of<ColliderComponent, RigidBodyComponent, ShapeComponent, EditableMeshComponent,
                             TerrainComponent, PathComponent>(entity))
         {
-            source = state.sourceOf(object, motion, geometry, library, terrains);
+            source = state.sourceOf(object, motion, geometry, library, terrains, resources);
         }
         const glm::mat4& world = registry.get<WorldTransformComponent>(entity).matrix;
         TransformComponent placement;

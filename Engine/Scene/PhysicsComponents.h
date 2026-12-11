@@ -43,6 +43,9 @@ enum class ColliderShape : uint8_t
     Box,
     Sphere,
     Capsule,
+    // The meshes the object and the objects under it draw (except those with their own Rigid Body or Collider):
+    // their triangles when still or scripted, the convex hull around them when moving.
+    Mesh,
 };
 
 // The solid the object collides as, in the object's space. Replaces the collision a shape, editable shape, path or

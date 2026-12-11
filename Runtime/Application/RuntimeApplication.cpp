@@ -180,7 +180,7 @@ Result<void> RuntimeApplication::onInit()
 
 void RuntimeApplication::onFixedUpdate(float stepSeconds)
 {
-    m_physics.step(m_scene, m_geometry, m_geometryLibrary, m_terrainLibrary, stepSeconds);
+    m_physics.step(m_scene, m_geometry, m_geometryLibrary, m_terrainLibrary, m_resources, stepSeconds);
 }
 
 void RuntimeApplication::onUpdate(float deltaSeconds)

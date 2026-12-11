@@ -277,7 +277,7 @@ Split into milestones on 2026-12-11 (approved; see the decision log in `ENGINE_A
 
 **8.1 — Physics (Jolt)**
 
-- [x] 8.1.1 Bodies and colliders: `RigidBodyComponent` (Static, Moving, Scripted; mass, friction, bounciness) and `ColliderComponent` (box, sphere, capsule, centre, **Fit to Object**); shapes, editable shapes, paths and terrain collide as their geometry without a component; simulated in Play and the runtime at 60 Hz with interpolated drawing; selected colliders outlined in the Scene View. Tested by a falling box on a shape and on terrain. Not tried by hand. Resting bodies sink up to 2 cm into what they rest on (Jolt's default penetration slop)
+- [x] 8.1.1 Bodies and colliders: `RigidBodyComponent` (Static, Moving, Scripted; mass, friction, bounciness) and `ColliderComponent` (box, sphere, capsule, centre, **Fit to Object**; or mesh, the model's own triangles when still and their hull when moving); shapes, editable shapes, paths and terrain collide as their geometry without a component; simulated in Play and the runtime at 60 Hz with interpolated drawing; selected colliders outlined in the Scene View. Tested by a falling box on a shape and on terrain. Not tried by hand. Resting bodies sink up to 2 cm into what they rest on (Jolt's default penetration slop)
 - [ ] 8.1.2 Triggers and raycasts
 - [ ] 8.1.3 Character controller
 

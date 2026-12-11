@@ -286,7 +286,8 @@ void registerPhysicsComponents(ComponentRegistry& registry)
         .enumProperty("shape", "Shape", &ColliderComponent::shape,
                       {{"Box", static_cast<int32_t>(ColliderShape::Box)},
                        {"Sphere", static_cast<int32_t>(ColliderShape::Sphere)},
-                       {"Capsule", static_cast<int32_t>(ColliderShape::Capsule)}},
+                       {"Capsule", static_cast<int32_t>(ColliderShape::Capsule)},
+                       {"Mesh", static_cast<int32_t>(ColliderShape::Mesh)}},
                       {.tooltip = "A capsule is a cylinder with rounded ends, standing upright."})
         .property("size", "Size", &ColliderComponent::size,
                   {.tooltip = "Width (X), height (Y) and length (Z) of the box in metres.",

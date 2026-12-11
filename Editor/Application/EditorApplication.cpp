@@ -145,7 +145,7 @@ void EditorApplication::onShutdown()
 
 void EditorApplication::onFixedUpdate(float stepSeconds)
 {
-    m_context.play.fixedUpdate(stepSeconds, m_geometry, m_context.geometry, m_context.terrains);
+    m_context.play.fixedUpdate(stepSeconds, m_geometry, m_context.geometry, m_context.terrains, m_context.resources);
 }
 
 void EditorApplication::onUpdate(float deltaSeconds)

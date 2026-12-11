@@ -31,6 +31,7 @@ struct MeshGeometry
     // Bounding box of the positions; both zero for an empty mesh.
     glm::vec3 boundsMin{0.0f};
     glm::vec3 boundsMax{0.0f};
+    uint64_t revision = 0; // different every time a mesh is registered, so a reimported mesh is told apart
 };
 
 // Scenes refer to meshes, materials and textures by GUID; this turns them into renderer handles. Built-in resources
@@ -64,6 +65,7 @@ private:
     std::unordered_map<Guid, MeshEntry> m_meshes;
     std::unordered_map<Guid, MaterialHandle> m_materials;
     std::unordered_map<Guid, TextureHandle> m_textures;
+    uint64_t m_meshRevisions = 0;
 };
 
 } // namespace rm
