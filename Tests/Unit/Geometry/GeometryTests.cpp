@@ -12,6 +12,7 @@
 #include "Engine/Geometry/Path.h"
 #include "Engine/Geometry/PolyMesh.h"
 #include "Engine/Geometry/Shapes.h"
+#include "Engine/Geometry/Subdivide.h"
 #include "Engine/Geometry/Sweep.h"
 #include "Engine/Geometry/Triangulate.h"
 #include "Engine/Geometry/Validate.h"
@@ -348,6 +349,25 @@ TEST_CASE("Every shape is valid, closed, outward facing and sits on its origin",
                 }
             }
         }
+    }
+}
+
+TEST_CASE("Subdividing keeps the openings of walls and arches open", "[geometry][subdivide]")
+{
+    for (const ShapeKind kind : {ShapeKind::Wall, ShapeKind::Arch})
+    {
+        ShapeParams params = shapeInfo(kind).defaults;
+        if (kind == ShapeKind::Wall)
+        {
+            params.opening = OpeningKind::Door;
+        }
+        INFO(shapeInfo(kind).name);
+        const PolyMesh shape = generateShape(params);
+        const PolyMesh divided = subdivide(shape);
+        REQUIRE(validate(divided));
+        CHECK(isClosed(divided));
+        CHECK(triangleArea(triangulate(divided)) == Approx(triangleArea(triangulate(shape))));
+        CHECK(signedVolume(divided) == Approx(signedVolume(shape)));
     }
 }
 

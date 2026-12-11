@@ -8,13 +8,15 @@
 // =====================================================================================================================
 #include "Engine/Geometry/Subdivide.h"
 
+#include "Engine/Geometry/Triangulate.h"
+
 #include <glm/geometric.hpp>
 
 #include <algorithm>
 #include <array>
 #include <cstddef>
-#include <unordered_map>
 #include <span>
+#include <unordered_map>
 #include <unordered_set>
 #include <vector>
 
@@ -29,6 +31,32 @@ constexpr int kMaxRounds = 6;
 uint64_t edgeKey(uint32_t a, uint32_t b)
 {
     return (static_cast<uint64_t>(std::min(a, b)) << 32U) | std::max(a, b);
+}
+
+// Whether no corner of the face turns against its normal; straight corners count as convex.
+bool isConvex(const PolyMesh& mesh, std::size_t face)
+{
+    const std::span<const uint32_t> corners = mesh.faceCorners(face);
+    const glm::vec3 normal = faceAreaNormal(mesh, face);
+    const std::size_t count = corners.size();
+    for (std::size_t i = 0; i < count; ++i)
+    {
+        const glm::vec3& before = mesh.positions[corners[(i + count - 1) % count]];
+        const glm::vec3& at = mesh.positions[corners[i]];
+        const glm::vec3& after = mesh.positions[corners[(i + 1) % count]];
+        if (glm::dot(glm::cross(at - before, after - at), normal) < 0.0f)
+        {
+            return false;
+        }
+    }
+    return true;
+}
+
+// How many faces subdividing the face makes: one per corner, or three per triangle of a face that is not convex.
+std::size_t piecesOf(const PolyMesh& mesh, std::size_t face)
+{
+    const std::size_t corners = mesh.faces[face].count;
+    return isConvex(mesh, face) ? corners : 3 * (corners - 2);
 }
 
 } // namespace
@@ -60,7 +88,28 @@ PolyMesh subdivideFaces(const PolyMesh& mesh, const std::vector<uint32_t>& faces
         }
     }
 
+    // A quad from every corner to the middle of the loop. Only right for a convex loop: the middle of a wall face with
+    // a door lies in the doorway.
+    const auto splitAround = [&](std::span<const uint32_t> corners, SurfaceSlot slot)
+    {
+        glm::vec3 centre(0.0f);
+        for (const uint32_t corner : corners)
+        {
+            centre += mesh.positions[corner];
+        }
+        const uint32_t centreIndex = result.addVertex(centre / static_cast<float>(corners.size()));
+        for (std::size_t i = 0; i < corners.size(); ++i)
+        {
+            const uint32_t previous = corners[(i + corners.size() - 1) % corners.size()];
+            const uint32_t next = corners[(i + 1) % corners.size()];
+            const std::array<uint32_t, 4> quad{corners[i], middle(corners[i], next), centreIndex,
+                                               middle(previous, corners[i])};
+            result.addFace(quad, slot);
+        }
+    };
+
     std::vector<uint32_t> loop;
+    std::vector<uint32_t> triangles;
     for (uint32_t face = 0; face < mesh.faces.size(); ++face)
     {
         const std::span<const uint32_t> corners = mesh.faceCorners(face);
@@ -82,19 +131,21 @@ PolyMesh subdivideFaces(const PolyMesh& mesh, const std::vector<uint32_t>& faces
             result.addFace(loop, slot);
             continue;
         }
-        glm::vec3 centre(0.0f);
-        for (const uint32_t corner : corners)
+        triangles.clear();
+        if (!isConvex(mesh, face))
         {
-            centre += mesh.positions[corner];
+            triangulateFace(mesh, face, triangles);
         }
-        const uint32_t centreIndex = result.addVertex(centre / static_cast<float>(corners.size()));
-        for (std::size_t i = 0; i < corners.size(); ++i)
+        if (triangles.empty())
         {
-            const uint32_t previous = corners[(i + corners.size() - 1) % corners.size()];
-            const uint32_t next = corners[(i + 1) % corners.size()];
-            const std::array<uint32_t, 4> quad{corners[i], middle(corners[i], next), centreIndex,
-                                               middle(previous, corners[i])};
-            result.addFace(quad, slot);
+            splitAround(corners, slot);
+            continue;
+        }
+        for (std::size_t i = 0; i + 2 < triangles.size(); i += 3)
+        {
+            const std::array<uint32_t, 3> triangle{corners[triangles[i]], corners[triangles[i + 1]],
+                                                   corners[triangles[i + 2]]};
+            splitAround(triangle, slot);
         }
     }
     return result;
@@ -118,7 +169,8 @@ float longestEdge(const PolyMesh& mesh)
         const std::span<const uint32_t> loop = mesh.faceCorners(face);
         for (std::size_t i = 0; i < loop.size(); ++i)
         {
-            longest = std::max(longest, glm::distance(mesh.positions[loop[i]], mesh.positions[loop[(i + 1) % loop.size()]]));
+            longest =
+                std::max(longest, glm::distance(mesh.positions[loop[i]], mesh.positions[loop[(i + 1) % loop.size()]]));
         }
     }
     return longest;
@@ -130,9 +182,9 @@ PolyMesh subdivideToEdgeLength(const PolyMesh& mesh, float maxEdgeLength, uint32
     for (int round = 0; round < kMaxRounds && longestEdge(current) > maxEdgeLength; ++round)
     {
         std::size_t nextFaces = 0;
-        for (const PolyFace& face : current.faces)
+        for (std::size_t face = 0; face < current.faces.size(); ++face)
         {
-            nextFaces += face.count;
+            nextFaces += piecesOf(current, face);
         }
         if (nextFaces > maxFaces)
         {

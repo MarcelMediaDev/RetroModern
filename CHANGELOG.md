@@ -114,6 +114,9 @@ All notable changes to RetroModern are documented here. The format follows [Keep
 
 ### Fixed
 
+- With the Brush, Face, Path or Terrain tool active, the click that selected an object was also the tool's click: a brush stroked, a path gained a point. Selecting now only selects.
+- Pressing on a selected object with the Move tool made it jump before the pointer moved. It now stays put until the pointer moves past the drag threshold.
+- Subdividing a wall with a door, or an arch, filled the opening. Faces that are not convex are now split along their triangles.
 - A placed Box (or any shape whose picture the Shapes panel had already drawn with the same settings) appeared in the Hierarchy but not in the views, and the Console reported "A mesh is already registered under GUID ...". The panel's pictures now use the editor's geometry system, so they share the scene's meshes instead of taking their GUIDs.
 - Create > Path > Road did nothing except log "Path.height is 0, below the minimum 0.05", and the Sandbox sample, whose roads had the same height, could not be opened. Roads now default to a valid height (roads do not use it).
 - A road laid on a floor or a shape flickered against it, because its surface lay at the height of its points; it now lies 3 cm above them, as it already did on terrain.

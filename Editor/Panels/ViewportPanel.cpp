@@ -16,12 +16,12 @@
 #include "Editor/Scene/Arrange.h"
 #include "Editor/Scene/MaterialAssets.h"
 #include "Editor/Scene/MaterialAssign.h"
-#include "Editor/Scene/ObjectFactory.h"
 #include "Editor/Scene/ModelObjects.h"
+#include "Editor/Scene/ObjectFactory.h"
 #include "Editor/Scene/Selection.h"
-#include "Editor/UI/Dockspace.h"
 #include "Editor/Tools/TerrainTool.h"
 #include "Editor/Tools/ToolManager.h"
+#include "Editor/UI/Dockspace.h"
 #include "Editor/UI/Theme.h"
 #include "Editor/UI/Widgets.h"
 #include "Editor/Viewport/CameraMarker.h"
@@ -142,10 +142,13 @@ void ViewportPanel::onImGui()
         hovered = ImGui::IsItemHovered();
     }
     IViewportTool& tool = m_context.tools.active();
-    const bool canPress = !playing && hovered && !overHandle && !io.KeyAlt && !gizmoHasMouse &&
-                          m_navigation == Navigation::None;
-    if (!playing && !overHandle && ImGui::IsItemClicked(ImGuiMouseButton_Left) && !io.KeyAlt && !gizmoHasMouse &&
-        tool.selectsOnClick())
+    const bool canPress =
+        !playing && hovered && !overHandle && !io.KeyAlt && !gizmoHasMouse && m_navigation == Navigation::None;
+    // A click that selects is not also the tool's click: a brush would otherwise stroke and a path gain a point on
+    // the object that was only being selected.
+    const bool selectsHere = !playing && !overHandle && ImGui::IsItemClicked(ImGuiMouseButton_Left) && !io.KeyAlt &&
+                             !gizmoHasMouse && tool.selectsOnClick();
+    if (selectsHere)
     {
         selectAt({io.MousePos.x - topLeft.x, io.MousePos.y - topLeft.y});
     }
@@ -159,7 +162,7 @@ void ViewportPanel::onImGui()
     }
     if (!playing)
     {
-        runTool(topLeftPoint, canPress);
+        runTool(topLeftPoint, canPress && !selectsHere);
         acceptDrop(topLeftPoint, bottomRightPoint);
         drawHintBar(topLeftPoint, bottomRightPoint);
     }
@@ -229,7 +232,8 @@ void ViewportPanel::acceptDrop(const glm::vec2& topLeft, const glm::vec2& bottom
         addModel(asset, {mouse.x - topLeft.x, mouse.y - topLeft.y});
     }
     // Checked before the drop as well, to tell which surface the material would go on.
-    constexpr ImGuiDragDropFlags kPreview = ImGuiDragDropFlags_AcceptBeforeDelivery | ImGuiDragDropFlags_AcceptNoDrawDefaultRect;
+    constexpr ImGuiDragDropFlags kPreview =
+        ImGuiDragDropFlags_AcceptBeforeDelivery | ImGuiDragDropFlags_AcceptNoDrawDefaultRect;
     if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload(payloadType(ResourceKind::Material), kPreview);
         payload != nullptr && payload->DataSize == static_cast<int>(sizeof(Guid)))
     {
@@ -491,7 +495,8 @@ void ViewportPanel::drawSelectionBox(const glm::vec2& topLeft, const GameObject&
     std::array<ImVec2, 8> corners{};
     for (std::size_t corner = 0; corner < corners.size(); ++corner)
     {
-        const glm::vec3 local((corner & 1U) != 0 ? box->max.x : box->min.x, (corner & 2U) != 0 ? box->max.y : box->min.y,
+        const glm::vec3 local((corner & 1U) != 0 ? box->max.x : box->min.x,
+                              (corner & 2U) != 0 ? box->max.y : box->min.y,
                               (corner & 4U) != 0 ? box->max.z : box->min.z);
         const std::optional<glm::vec2> point =
             projectToViewport(m_context.camera.camera(), m_context.renderSettings, m_view.width(), m_view.height(),
@@ -702,15 +707,15 @@ void ViewportPanel::drawToolbar(const glm::vec2& topLeft)
     ImGui::SameLine(0.0f, padding.x);
     const bool local = settings.space == GizmoSpace::Local;
     if (ui::toolButton(local ? "Local" : "World", false,
-                      "Whether the gizmo's axes follow the world or the object's own rotation (X). Scaling always "
-                      "uses the object's axes."))
+                       "Whether the gizmo's axes follow the world or the object's own rotation (X). Scaling always "
+                       "uses the object's axes."))
     {
         settings.space = local ? GizmoSpace::World : GizmoSpace::Local;
     }
     ImGui::SameLine(0.0f, padding.x * 2.0f);
     if (ui::toolButton("Snap", settings.snap,
-                      "Move, rotate and scale in fixed steps. Hold Ctrl to snap while this is "
-                      "off. Right-click to set the steps."))
+                       "Move, rotate and scale in fixed steps. Hold Ctrl to snap while this is "
+                       "off. Right-click to set the steps."))
     {
         settings.snap = !settings.snap;
     }
@@ -794,7 +799,8 @@ void ViewportPanel::drawStarterCard(const glm::vec2& topLeft, const glm::vec2& b
 {
     const float scale = uiScale();
     const ImVec2 size(std::min(360.0f * scale, bottomRight.x - topLeft.x), 150.0f * scale);
-    ImGui::SetCursorScreenPos(ImVec2((topLeft.x + bottomRight.x - size.x) * 0.5f, (topLeft.y + bottomRight.y - size.y) * 0.5f));
+    ImGui::SetCursorScreenPos(
+        ImVec2((topLeft.x + bottomRight.x - size.x) * 0.5f, (topLeft.y + bottomRight.y - size.y) * 0.5f));
     if (!ImGui::BeginChild("##starter", size, ImGuiChildFlags_Borders))
     {
         ImGui::EndChild();

@@ -47,18 +47,30 @@ struct TransformToolInfo
 };
 
 constexpr TransformToolInfo kSelect{
-    "select", "Select", "Click objects to select them. Escape returns here.",
+    "select",
+    "Select",
+    "Click objects to select them. Escape returns here.",
     "Click an object to select it. Ctrl+click adds or removes one, Shift+click adds one. Hold the right mouse button "
     "and use W A S D to fly.",
-    'Q', std::nullopt};
-constexpr TransformToolInfo kMove{"move", "Move", "Move the selected objects (W).",
-                                  "Drag an arrow to move the selection. Hold Ctrl to move in steps.", 'W',
+    'Q',
+    std::nullopt};
+constexpr TransformToolInfo kMove{"move",
+                                  "Move",
+                                  "Move the selected objects (W).",
+                                  "Drag an arrow to move the selection. Hold Ctrl to move in steps.",
+                                  'W',
                                   GizmoOperation::Move};
-constexpr TransformToolInfo kRotate{"rotate", "Rotate", "Rotate the selected objects (E).",
-                                    "Drag a ring to turn the selection. Hold Ctrl to turn in steps.", 'E',
+constexpr TransformToolInfo kRotate{"rotate",
+                                    "Rotate",
+                                    "Rotate the selected objects (E).",
+                                    "Drag a ring to turn the selection. Hold Ctrl to turn in steps.",
+                                    'E',
                                     GizmoOperation::Rotate};
-constexpr TransformToolInfo kScale{"scale", "Scale", "Scale the selected objects (R).",
-                                   "Drag a handle to resize the selection. Hold Ctrl to resize in steps.", 'R',
+constexpr TransformToolInfo kScale{"scale",
+                                   "Scale",
+                                   "Scale the selected objects (R).",
+                                   "Drag a handle to resize the selection. Hold Ctrl to resize in steps.",
+                                   'R',
                                    GizmoOperation::Scale};
 
 // A tool that is a transform gizmo (or none, for Select) and the shared snapping settings.
@@ -96,8 +108,10 @@ public:
             {
                 finishDrag(editor);
             }
-            else if (input.ray)
+            else if (input.ray && (m_drag->moved ||
+                                   glm::distance(input.pointer, m_drag->pressedAt) > ImGui::GetIO().MouseDragThreshold))
             {
+                m_drag->moved = true;
                 dragStep(editor, *input.ray, input.ctrl);
             }
             return;
@@ -119,7 +133,7 @@ public:
         m_claimsClick = true;
         if (input.leftPressed)
         {
-            beginDrag(editor, roots, input.ray->origin + input.ray->direction * pick->distance);
+            beginDrag(editor, roots, *input.ray, input.pointer);
         }
     }
 
@@ -180,9 +194,11 @@ private:
         glm::vec3 primaryStart{0.0f}; // world position of the first root
         glm::vec3 grabOffset{0.0f};   // from the grabbed point to that position, along the ground
         float baseOffset = 0.0f;      // from the bottom of the first root's box up to its position
+        glm::vec2 pressedAt{0.0f};    // the pointer when the drag began
+        bool moved = false;           // the pointer went past the drag threshold, so a click alone moves nothing
     };
 
-    void beginDrag(EditorContext& editor, const std::vector<Guid>& roots, const glm::vec3& grabbed)
+    void beginDrag(EditorContext& editor, const std::vector<Guid>& roots, const Ray& ray, const glm::vec2& pointer)
     {
         SurfaceDrag drag;
         for (const Guid& id : roots)
@@ -200,6 +216,11 @@ private:
         }
         drag.ignored = withDescendants(editor.scene, drag.roots);
         drag.primaryStart = glm::vec3(drag.startWorld.front()[3]);
+        drag.pressedAt = pointer;
+        // Measured on the surface behind the selection, like every drag step, so the selection stays where it is
+        // until the pointer moves.
+        const std::optional<SurfacePick> behind = pickSurface(editor.scene, editor.resources, ray, drag.ignored);
+        const glm::vec3 grabbed = behind ? behind->hit.point : drag.primaryStart;
         drag.grabOffset = glm::vec3(drag.primaryStart.x - grabbed.x, 0.0f, drag.primaryStart.z - grabbed.z);
         const GameObject primary = editor.scene.findByGuid(drag.roots.front());
         const std::optional<WorldBox> box = subtreeBox(primary, editor.resources);
