@@ -21,7 +21,9 @@ namespace panel_names
 inline constexpr const char* kViewport = "Scene View";
 inline constexpr const char* kGameView = "Game View";
 inline constexpr const char* kHierarchy = "Hierarchy";
+inline constexpr const char* kShapes = "Shapes";
 inline constexpr const char* kInspector = "Inspector";
+inline constexpr const char* kToolSettings = "Tool Settings";
 inline constexpr const char* kConsole = "Console";
 inline constexpr const char* kAssets = "Asset Browser";
 inline constexpr const char* kDiagnostics = "Diagnostics";

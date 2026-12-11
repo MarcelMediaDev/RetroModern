@@ -9,6 +9,7 @@
 
 #include "Editor/Application/EditorApplication.h"
 
+#include "Editor/Commands/CommandGroup.h"
 #include "Editor/Commands/SceneCommands.h"
 #include "Editor/Panels/AssetBrowserPanel.h"
 #include "Editor/Panels/ConsolePanel.h"
@@ -16,9 +17,21 @@
 #include "Editor/Panels/GameViewPanel.h"
 #include "Editor/Panels/HierarchyPanel.h"
 #include "Editor/Panels/InspectorPanel.h"
+#include "Editor/Panels/ShapesPanel.h"
+#include "Editor/Panels/ToolSettingsPanel.h"
+#include "Editor/Scene/Arrange.h"
 #include "Editor/Scene/Duplicate.h"
+#include "Editor/Scene/GeometryAssets.h"
 #include "Editor/Scene/ObjectFactory.h"
 #include "Editor/Scene/Selection.h"
+#include "Editor/Tools/BrushTool.h"
+#include "Editor/Tools/FaceTool.h"
+#include "Editor/Tools/PathTool.h"
+#include "Editor/Tools/PlaceTool.h"
+#include "Editor/Tools/RepeatTool.h"
+#include "Editor/Tools/TerrainTool.h"
+#include "Editor/Tools/ResizeTool.h"
+#include "Editor/Tools/TransformTools.h"
 #include "Editor/UI/Theme.h"
 #include "Editor/Viewport/Picking.h"
 #include "Engine/Assets/BuiltinResources.h"
@@ -30,12 +43,14 @@
 #include "Engine/Serialization/ProjectSerializer.h"
 #include "Engine/Serialization/SceneSerializer.h"
 
+#include <glm/gtc/matrix_transform.hpp>
 #include <imgui.h>
 
 // ImGuizmo.h needs imgui.h first.
 #include <ImGuizmo.h>
 
 #include <algorithm>
+#include <array>
 #include <format>
 #include <memory>
 #include <span>
@@ -49,6 +64,7 @@ namespace
 {
 
 constexpr const char* kRecentProjectsFile = "RecentProjects.txt";
+constexpr const char* kPreferencesFile = "Preferences.txt";
 constexpr float kAssetCheckSeconds = 0.5f;
 
 ApplicationDesc editorDesc()
@@ -70,6 +86,16 @@ EditorApplication::EditorApplication()
 
 Result<void> EditorApplication::onInit()
 {
+    registerTransformTools(m_context.tools);
+    registerPlaceTool(m_context.tools);
+    registerResizeTool(m_context.tools);
+    registerBrushTool(m_context.tools);
+    registerTerrainTool(m_context.tools);
+    registerPathTool(m_context.tools);
+    registerFaceTool(m_context.tools);
+    registerRepeatTool(m_context.tools);
+    m_context.tools.setActive("move", m_context);
+
     if (Result<void> builtins = registerBuiltinResources(renderer(), m_context.resources); !builtins)
     {
         return builtins;
@@ -84,9 +110,12 @@ Result<void> EditorApplication::onInit()
         return ui;
     }
     platform().setEventHook([this](const void* nativeEvent) { m_ui.processEvent(nativeEvent); });
+    m_context.platform = &platform();
     const std::filesystem::path userData = platform().userDataDirectory("Editor");
     m_workspaces.initialize(userData);
     m_recent.load(userData.empty() ? std::filesystem::path() : userData / kRecentProjectsFile);
+    m_preferences.load(userData.empty() ? std::filesystem::path() : userData / kPreferencesFile, m_context.gizmo,
+                       m_context.place);
     m_welcome.emplace(platform(), m_recent);
     if (const std::filesystem::path documents = platform().documentsDirectory(); !documents.empty())
     {
@@ -94,8 +123,10 @@ Result<void> EditorApplication::onInit()
     }
 
     m_panels.emplace<HierarchyPanel>(m_context);
+    m_panels.emplace<ShapesPanel>(renderer(), m_context);
     m_viewport = &m_panels.emplace<ViewportPanel>(renderer(), m_context);
     m_gameView = &m_panels.emplace<GameViewPanel>(renderer());
+    m_panels.emplace<ToolSettingsPanel>(m_context);
     m_panels.emplace<InspectorPanel>(m_context);
     m_panels.emplace<ConsolePanel>(m_log);
     m_panels.emplace<DiagnosticsPanel>(renderer(), m_context);
@@ -108,28 +139,48 @@ void EditorApplication::onShutdown()
 {
     m_workspaces.save();
     platform().setEventHook({});
+    m_context.platform = nullptr;
     m_ui.shutdown();
 }
 
 void EditorApplication::onUpdate(float deltaSeconds)
 {
     m_context.play.update(deltaSeconds);
+    m_preferences.saveIfChanged(m_context.gizmo, m_context.place);
     m_secondsSinceAssetCheck += deltaSeconds;
-    if (m_project && m_secondsSinceAssetCheck >= kAssetCheckSeconds)
+    if (m_project && (m_secondsSinceAssetCheck >= kAssetCheckSeconds || m_context.refreshAssetsNow))
     {
         m_secondsSinceAssetCheck = 0.0f;
-        for (const Guid& changed : m_context.assets.update(m_context.importers, renderer(), m_context.resources))
+        m_context.refreshAssetsNow = false;
+        const std::vector<Guid> changedAssets =
+            m_context.assets.update(m_context.importers, renderer(), m_context.resources);
+        for (const Guid& changed : changedAssets)
         {
             m_context.thumbnails.invalidate(changed);
+        }
+        if (!changedAssets.empty())
+        {
+            loadGeometryAssets(m_context.assets, m_context.geometry, changedAssets);
+            loadTerrainAssets(m_context.assets, m_context.terrains, changedAssets);
+        }
+        std::vector<std::function<void()>> afterRefresh = std::move(m_context.afterAssetRefresh);
+        m_context.afterAssetRefresh.clear();
+        for (const std::function<void()>& action : afterRefresh)
+        {
+            action();
         }
     }
 }
 
 void EditorApplication::onRender(FrameView& frame)
 {
+    // Shapes get their meshes before anything is drawn from the scene.
+    m_geometry.update(m_context.activeScene(), renderer(), m_context.resources, m_context.geometry,
+                      m_context.terrains);
     // Rendered first: the scene renderer's draw lists are reused for the Scene View's frame below.
     renderGameView(frame.clearColor);
     m_context.thumbnails.renderNext(renderer(), m_context.assets, m_context.resources);
+    m_context.paletteThumbnails.renderNext(renderer(), m_context.resources, m_geometry);
 
     frame.settings = m_context.renderSettings;
     m_sceneRenderer.buildFrame(m_context.activeScene(), m_context.resources, frame);
@@ -275,7 +326,12 @@ bool EditorApplication::openProject(const std::filesystem::path& file)
     m_context.thumbnails.clear();
     m_context.assets.refresh(project.root(), m_context.importers);
     m_context.assets.importAll(m_context.importers, renderer(), m_context.resources);
+    m_context.geometry.clear();
+    m_context.terrains.clear();
+    loadGeometryAssets(m_context.assets, m_context.geometry);
+    loadTerrainAssets(m_context.assets, m_context.terrains);
     m_project = std::move(project);
+    m_context.projectRoot = m_project->root();
     m_recent.add(m_project->file);
     m_recent.save();
     RM_LOG_INFO("Editor", "Opened project {} ({})", m_project->descriptor.name, pathToUtf8(m_project->file));
@@ -289,6 +345,21 @@ bool EditorApplication::saveCurrentScene()
         return false;
     }
     const std::filesystem::path path = m_project->startupScenePath();
+    // The meshes first: a scene that names a mesh file that was never written would lose the object's edits.
+    if (const Result<std::size_t> meshes =
+            saveChangedGeometry(m_project->root(), m_context.assets, m_context.geometry, m_context.scene);
+        !meshes)
+    {
+        reportProjectError("Could not save the editable meshes", meshes.error().message);
+        return false;
+    }
+    if (const Result<std::size_t> terrains =
+            saveChangedTerrains(m_project->root(), m_context.assets, m_context.terrains, m_context.scene);
+        !terrains)
+    {
+        reportProjectError("Could not save the terrains", terrains.error().message);
+        return false;
+    }
     if (const Result<void> saved = saveScene(path, m_context.scene, m_context.components); !saved)
     {
         reportProjectError("Could not save the scene", saved.error().message);
@@ -306,7 +377,11 @@ void EditorApplication::closeProject()
     m_context.history.clear();
     m_context.selection.clear();
     m_context.assets.unload(m_context.resources);
+    m_context.geometry.clear();
+    m_context.terrains.clear();
     m_context.thumbnails.clear();
+    m_context.projectRoot.clear();
+    m_context.afterAssetRefresh.clear();
     m_project.reset();
 }
 
@@ -587,18 +662,76 @@ void EditorApplication::drawCreateMenuItems()
         }
         if (ImGui::MenuItem(info.label, nullptr, false, !m_context.play.isPlaying()))
         {
-            // Built in a scratch scene and copied in by the command, so undo and redo recreate the same object.
-            Scene scratch;
             // New objects appear at the point the viewport camera orbits around.
+            Scene scratch;
             const Guid id = createObject(scratch, info.kind, m_context.camera.pivot()).guid();
-            m_context.history.execute(std::make_unique<CreateObjectsCommand>(
-                m_context.scene, m_context.components,
-                serializeObjects(scratch, std::span(&id, 1), m_context.components),
-                std::string("Create ") + info.label));
-            m_context.selection.select(id);
+            addObjectFromScratch(m_context, scratch, id, info.label);
         }
         ImGui::SetItemTooltip("%s", info.tooltip);
     }
+
+    ImGui::Separator();
+    if (ImGui::BeginMenu("Shapes", !m_context.play.isPlaying()))
+    {
+        for (const geometry::ShapeInfo& info : geometry::shapeKinds())
+        {
+            if (ImGui::MenuItem(info.label))
+            {
+                Scene scratch;
+                const Guid id = createShapeObject(scratch, info.kind, m_context.camera.pivot()).guid();
+                addObjectFromScratch(m_context, scratch, id, info.label);
+            }
+            ImGui::SetItemTooltip("%s", info.tooltip);
+        }
+        ImGui::EndMenu();
+    }
+    ImGui::SetItemTooltip("Solid building blocks you can resize, such as boxes and ramps.");
+
+    if (ImGui::BeginMenu("Path", !m_context.play.isPlaying()))
+    {
+        for (const geometry::PathProfileInfo& info : geometry::pathProfiles())
+        {
+            if (ImGui::MenuItem(info.label))
+            {
+                Scene scratch;
+                const Guid id = createPathObject(scratch, info.profile, m_context.camera.pivot()).guid();
+                addObjectFromScratch(m_context, scratch, id, info.label);
+                m_context.tools.setActive(kPathToolId, m_context);
+            }
+            ImGui::SetItemTooltip("%s Click in the Scene View to add its points.", info.tooltip);
+        }
+        ImGui::EndMenu();
+    }
+    ImGui::SetItemTooltip("Roads, walls, fences and boundaries that run through points you click.");
+
+    if (ImGui::BeginMenu("Terrain", !m_context.play.isPlaying()))
+    {
+        struct TerrainSize
+        {
+            const char* label;
+            uint32_t cells;
+            const char* tooltip;
+        };
+        constexpr std::array<TerrainSize, 4> kSizes{{
+            {"Small (64 m)", 64, "A flat 64 m square of ground, with a point every metre."},
+            {"Medium (128 m)", 128, "A flat 128 m square of ground, with a point every metre."},
+            {"Large (256 m)", 256, "A flat 256 m square of ground, with a point every metre."},
+            {"Huge (512 m)", 512, "A flat 512 m square of ground, with a point every metre. Slower to edit."},
+        }};
+        for (const TerrainSize& size : kSizes)
+        {
+            if (ImGui::MenuItem(size.label))
+            {
+                Scene scratch;
+                const Guid id = createTerrainObject(scratch, m_context.terrains, size.cells, 1.0f, m_context.camera.pivot()).guid();
+                addObjectFromScratch(m_context, scratch, id, "Terrain");
+                m_context.tools.setActive(kTerrainToolId, m_context);
+            }
+            ImGui::SetItemTooltip("%s", size.tooltip);
+        }
+        ImGui::EndMenu();
+    }
+    ImGui::SetItemTooltip("Ground you can raise, lower, smooth and paint. Pick the Terrain tool to sculpt it.");
 }
 
 void EditorApplication::handleShortcuts()
@@ -674,12 +807,25 @@ void EditorApplication::duplicateSelection()
     {
         return;
     }
-    DuplicatedObjects copies = duplicateObjects(m_context.scene, roots, m_context.components);
     const std::string name = roots.size() == 1 ? "Duplicate " + m_context.scene.findByGuid(roots[0]).name()
                                                : std::format("Duplicate {} Objects", roots.size());
-    m_context.history.execute(
-        std::make_unique<CreateObjectsCommand>(m_context.scene, m_context.components, std::move(copies.text), name));
-    m_context.selection.set(copies.roots);
+    // With Snap to objects on, the copy stands beside the original instead of inside it.
+    const glm::mat4 delta = m_context.gizmo.objectSnap
+                                ? glm::translate(glm::mat4(1.0f), besideOffset(m_context, roots))
+                                : glm::mat4(1.0f);
+    std::vector<std::unique_ptr<ICommand>> commands;
+    std::vector<Guid> copies;
+    appendCopyCommands(m_context, roots, delta, name, commands, copies);
+    if (commands.size() == 1)
+    {
+        m_context.history.execute(std::move(commands.front()));
+    }
+    else
+    {
+        m_context.history.execute(std::make_unique<CommandGroup>(name, std::move(commands)));
+    }
+    m_context.history.endEdit();
+    m_context.selection.set(copies);
 }
 
 void EditorApplication::selectAll()

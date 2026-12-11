@@ -34,6 +34,8 @@ ALLOWED_FIRST_PARTY = {
     "Engine/Platform/": ("Engine/Core/", "Engine/Platform/", "Engine/Input/"),
     "Engine/Input/": ("Engine/Core/", "Engine/Platform/", "Engine/Input/"),
     "Engine/Renderer/": ("Engine/Core/", "Engine/Platform/", "Engine/Renderer/"),
+    # Geometry produces its own mesh types; converting them to renderer data happens in Engine/Scene.
+    "Engine/Geometry/": ("Engine/Core/", "Engine/Geometry/"),
     "Engine/": ("Engine/",),
     "Runtime/": ("Engine/", "Runtime/"),
     "Editor/": ("Engine/", "Runtime/", "Editor/"),
@@ -65,7 +67,7 @@ THIRD_PARTY_OWNERS = {
 }
 
 # EnTT is part of the scene vocabulary but must stay out of the lowest layers.
-ENTT_FORBIDDEN = ("Engine/Core/", "Engine/Platform/", "Engine/Input/", "Engine/Renderer/")
+ENTT_FORBIDDEN = ("Engine/Core/", "Engine/Platform/", "Engine/Input/", "Engine/Renderer/", "Engine/Geometry/")
 
 
 @dataclass(frozen=True)
@@ -153,6 +155,12 @@ def self_test() -> int:
         ("Engine/Audio/AudioDecoder.cpp", "#include <stb_vorbis.c>", 0),
         ("Engine/Assets/TextureImporter.cpp", "#include <stb_vorbis.c>", 1),
         ("Engine/Audio/AudioDecoder.cpp", "#include <stb_image.h>", 1),
+        ("Engine/Geometry/Triangulate.cpp", '#include "Engine/Core/Result.h"', 0),
+        ("Engine/Geometry/Triangulate.cpp", '#include "Engine/Geometry/PolyMesh.h"', 0),
+        ("Engine/Geometry/Triangulate.cpp", '#include "Engine/Renderer/RenderTypes.h"', 1),
+        ("Engine/Geometry/Shapes.cpp", '#include "Engine/Scene/Scene.h"', 1),
+        ("Engine/Geometry/Shapes.cpp", "#include <entt/entt.hpp>", 1),
+        ("Engine/Scene/GeometryConversion.cpp", '#include "Engine/Geometry/Triangulate.h"', 0),
     ]
     failures = 0
     for path, line, expected in cases:

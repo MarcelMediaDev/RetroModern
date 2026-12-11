@@ -37,6 +37,20 @@ constexpr float kMinRadius = 0.01f;
 
 } // namespace
 
+ModelDraws materialDraws(const Guid& material, const ResourceRegistry& resources)
+{
+    const MeshHandle mesh = resources.findMesh(builtin::kCubeMesh);
+    const MaterialHandle handle = resources.findMaterial(material);
+    ModelDraws result;
+    if (mesh.isValid() && handle.isValid())
+    {
+        result.draws.push_back(DrawItem{.mesh = mesh, .material = handle, .transform = glm::mat4(1.0f)});
+        result.boundsMin = glm::vec3(-0.5f);
+        result.boundsMax = glm::vec3(0.5f);
+    }
+    return result;
+}
+
 ModelDraws modelDraws(const ModelDescription& model, const ResourceRegistry& resources)
 {
     ModelDraws result;
@@ -114,7 +128,16 @@ void ThumbnailCache::renderNext(Renderer& renderer, const AssetDatabase& assets,
         m_requested.erase(m_requested.begin());
         Entry& entry = m_entries.at(id);
         const ModelDescription* model = assets.findModel(id);
-        const ModelDraws draws = model != nullptr ? modelDraws(*model, resources) : ModelDraws{};
+        const AssetRecord* record = assets.find(id);
+        ModelDraws draws;
+        if (model != nullptr)
+        {
+            draws = modelDraws(*model, resources);
+        }
+        else if (record != nullptr && record->type == AssetType::Material)
+        {
+            draws = materialDraws(id, resources);
+        }
         if (draws.draws.empty())
         {
             entry.rendered = false; // Nothing to show; the browser shows its placeholder.

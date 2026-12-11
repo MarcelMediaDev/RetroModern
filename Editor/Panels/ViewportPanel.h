@@ -19,6 +19,7 @@
 #include "Engine/Core/Guid.h"
 
 #include <glm/vec2.hpp>
+#include <glm/vec3.hpp>
 
 #include <cstddef>
 #include <cstdint>
@@ -72,11 +73,26 @@ private:
     bool drawGizmo(const glm::vec2& topLeft);
     void drawToolbar(const glm::vec2& topLeft);
     void drawPresetSwitch();
-    void handleGizmoKeys();
+    void drawShortcutOverview();
+    void drawStarterCard(const glm::vec2& topLeft, const glm::vec2& bottomRight);
+    // Align, distribute and drop to ground for the selected objects.
+    void drawArrangeMenu();
+    void dropSelectionToGround();
+    // Tool shortcuts, Escape back to Select and X for the gizmo's space.
+    void handleToolKeys();
+    // Gives the active tool this frame's input and lets it draw its overlay. `canPress` is false while the mouse is
+    // not free for a new click (navigating, over a gizmo handle, outside the view).
+    void runTool(const glm::vec2& topLeft, bool canPress);
+    // The active tool's hint at the bottom of the view.
+    void drawHintBar(const glm::vec2& topLeft, const glm::vec2& bottomRight);
     // Takes models dragged from the Asset Browser anywhere over the view.
     void acceptDrop(const glm::vec2& topLeft, const glm::vec2& bottomRight);
     // Adds a model's objects where `point` (in the view) looks at, as one undo step, and selects them.
     void addModel(const Guid& asset, const glm::vec2& point);
+    // A material dragged over the view: names the surface it would go on, and on drop gives the surface the material.
+    void applyMaterial(const Guid& material, const glm::vec2& point, bool drop);
+    // The same for an image: its material (made when it has none) goes on the surface.
+    void applyTexture(const Guid& texture, const glm::vec2& point, bool drop);
 
     const Renderer& m_renderer;
     EditorContext& m_context;
@@ -84,6 +100,13 @@ private:
     Navigation m_navigation = Navigation::None;
     bool m_gizmoDragging = false;
     ViewFrame m_view;
+
+    // While moving with Snap to objects: the boxes of the other objects, the selection's box and the gizmo's position
+    // when the drag began, and the boxes it is snapped to now (drawn as feedback).
+    std::vector<WorldBox> m_snapTargets;
+    std::optional<WorldBox> m_dragStartBox;
+    glm::vec3 m_dragStartPivot{0.0f};
+    std::vector<WorldBox> m_snapMatched;
 
     struct DrawnMarker
     {

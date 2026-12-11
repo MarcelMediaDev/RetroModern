@@ -96,6 +96,7 @@ void drawViewStats(const char* view, const RendererStats& stats)
         row(label.c_str(), std::format("{:.2f} ms", stats.passGpuMilliseconds[pass]));
     }
     row("Draw calls", std::to_string(stats.drawCalls), "Separate drawing commands, shadow maps included.");
+    row("Culled draws", std::to_string(stats.culledDraws), "Objects the Scene View skipped because they are outside the camera's view.");
     row("Triangles", std::to_string(stats.triangles));
     row("Shadow maps", std::to_string(stats.shadowMapPasses), "Shadow maps drawn this frame.");
     ImGui::EndTable();

@@ -57,7 +57,8 @@ private:
 };
 
 // The editor's drawers: Light shows only the properties of its light type; Camera adds Align with Scene View; Mesh
-// Renderer picks its mesh and material from the registered ones.
+// Renderer picks its mesh and material from the registered ones; Shape offers Make Editable and Editable Mesh Reset to
+// Shape.
 void addBuiltinDrawers(InspectorDrawers& drawers);
 
 } // namespace rm::editor

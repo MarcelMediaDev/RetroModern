@@ -2,7 +2,7 @@
 
 Checkboxes are ticked only for functionality that is implemented, built and verified.
 
-**Current milestone: Phase 7 — Terrain** (Phases 0–6 complete, Phase 5 pending the sandbox checklist above; Phase 7 not started).
+**Current milestone: Phase 7 — World Building & Geometry Tools** (Phases 0–6 complete, Phase 5 pending the sandbox checklist above; Phase 7 re-planned on 2026-12-10, in progress: stage 7.1 foundations complete, next 7.2 Shapes you can place).
 
 ## First functional milestone: The Sandbox
 
@@ -192,12 +192,84 @@ Slice 4 notes: `Renderer::previewTexture(texture)` (approved additive API) retur
 
 Slice 5 notes: `Renderer::updateMesh`, `updateTexture` and `updateMaterial` (approved additive API) replace a resource's contents in its slot after validating like the create functions (shared helpers in `GLRenderer.cpp`; a texture keeps its slot and gets a new preview view; memory statistics follow). Built-in stand-ins: `kErrorMesh` (cube), `kMissingTexture` (8 × 8 magenta and black checker) and `kErrorMaterial` (Lit/Standard with that texture), registered by `registerBuiltinResources` but not offered in the inspector lists. `drawnResources(meshRenderer, resources)` (`Engine/Scene/SceneRenderer.h`) decides what a Mesh Renderer draws: a nil mesh nothing, a nil material the default material, a missing mesh the error mesh with the error material, a missing material the error material; the scene renderer (one warning per object) and picking both use it. `ImportedAsset::dependencies` lists the other files an import read or looked for, and `ImportedMaterial::missingTexture` marks a texture that could not be read; the OBJ importer records MTL and texture files, the glTF importer now reads external buffers and images itself (so their paths are known and a missing image only leaves its texture out). `AssetDatabase` keeps per asset what its last import used and registered (hash, meta, dependency files with write time and size, part GUIDs) instead of a flat list; `update()` lists the Assets folder (a cheap comparison of write times and sizes, plus each dependency's stamp) and, when something changed, scans again, unregisters removed assets, imports new ones and imports again those whose hash, `.meta` file or dependencies changed (failed ones also when a file was added). Existing parts are updated behind their handles, the registry's mesh triangles are replaced, new parts are added and saved to the `.meta` file, dropped parts are unregistered; an import that fails keeps the previous version (`ImportFailed` says so). Content hashes are cached by file stamp, problems are logged only when new, and the importer version is written to the `.meta` file after an import. The editor polls every 0.5 s while a project is open and redraws the thumbnails of changed models (`ThumbnailCache::invalidate`); the Asset Browser lists each asset's files. Unit tests cover the stand-ins, picking them, OBJ and glTF dependencies and missing textures; GPU tests cover the update functions (contents, statistics, failures change nothing) and a full hot-reload sequence (unchanged polls, a changed source keeping GUIDs and handles with new triangles, a new part saved to the `.meta` file, a dependency appearing, a part removed, a broken source keeping its version without repeated warnings, changed settings, a failed glTF imported once its buffer appears, a removed source unregistering everything). Checked in the running Debug editor with MyGame: an OBJ cube whose MTL names a missing texture showed as a magenta checker tile and, dragged into the scene, as a magenta cube; the details listed the MTL file and the missing texture in red; editing the OBJ on disk made the placed box twice as tall within a second (shadow included); writing the texture turned it green and white; deleting the OBJ turned the object into the magenta error cube with "1 problem" and one Scene warning. The test files were removed and the project was not saved. Limitations: changes are found by polling (no OS notifications); a renderer upload that fails part-way (a texture larger than the GPU supports) can leave the parts before it updated; the renderer still cannot free resources, so a removed part's GPU memory is kept until the editor closes (an updated part reuses its slot and frees its old data); objects added from a model before it changed keep their node layout (new nodes are not added to them); the runtime does not load project assets, so hot reload is editor-only. 248/248 tests pass in Debug and Release, and this time the Release editor was linked and run too.
 
-## Phase 7 — Terrain
+## Phase 7 — World Building & Geometry Tools
 
-- [ ] Heightmap terrain with chunking
-- [ ] Sculpt tools (raise/lower, smooth, flatten, ramp, noise, erode, terrace)
-- [ ] Layered material painting
-- [ ] Foliage painting with instancing and culling
+Revised on 2026-12-10 (previously "Terrain", kept below). The full specification is `Documentation/Developer/WorldBuildingPlan.md`; all essential slices are built (see the notes on each; nothing has been tried by hand in the editor yet). Goal: someone with no game-development or modelling experience can build a place from shapes (platforms, ramps, stairs, walls …), adjust them with handles, shape them with brushes, give them surfaces, connect them with roads and walls, and sculpt terrain, without learning mesh editing. Built in seven stages of slices, one slice per task; slices marked *(later)* or *(stretch)* are cut first if the phase runs long.
+
+**7.1 — World Building foundation**
+
+- [x] 7.1.1 Geometry core: `Engine/Geometry` polygon mesh, validation, triangulation with metre-scaled UVs, profile sweeping; Box and Ramp generators
+- [x] 7.1.2 Shapes in scenes: `ShapeComponent`, surface materials, `GeometrySystem` (content-keyed generated meshes, recycled mesh slots), drawing, picking, saving, play mode
+- [x] 7.1.3 Viewport tool framework, Tool Settings panel, hint bar, shared widgets and tooltips, undo memory budget
+- [x] 7.1.4 Editable shapes: `rm.geometry` files, Make Editable / Reset to shape, independent duplicates (the stroke-upload benchmark was dropped from this slice and is checked by hand when the brushes arrive in 7.3.1; the sparse-delta EditGeometryCommand also arrives with them)
+
+**7.2 — Shapes and placement**
+
+- [x] 7.2.1 Shape library: cube, plane, sphere, cylinder, wedge, ramp, curved ramp, stairs, steps, wall with openings, platform, pillar, arch
+- [x] 7.2.2 Shapes panel with live pictures and the Place tool (surface and grid snapping, continuous placing)
+- [x] 7.2.3 Contextual shape settings, change kind keeping the size, viewport dimension handles
+- [x] 7.2.4 Surface slots and built-in starter materials; dragging materials onto surfaces
+- [x] 7.2.5 User materials (`rm.material`, `.rmmat`), texture-to-material by dragging. Not done: editable copies of imported materials (the importer keeps no source data of imported materials; left for a later slice)
+
+**7.3 — Shaping tools**
+
+- [x] 7.3.1 Brushes on shapes: raise/lower, smooth, flatten, inflate; automatic conversion with Reset (built and the existing suite passes; the brush has not been tried by hand in the editor and the stroke-upload cost is unmeasured)
+- [x] 7.3.2 Face tools: push/pull, extrude (add new section), subdivide (built and the existing suite passes; not tried by hand in the editor)
+- [ ] 7.3.3 *(later)* Split, bevel, point and edge moves, mirror
+
+**7.4 — Building workflow**
+
+- [x] 7.4.1 Snapping: saved snap settings, surface snapping, drop to ground, snap to objects (built and the existing suite passes; not tried by hand in the editor)
+- [x] 7.4.2 Align, distribute, duplicate beside the original, Repeat tool (built and the existing suite passes; not tried by hand in the editor)
+- [ ] 7.4.3 *(later)* Scatter brush
+
+**7.5 — Terrain**
+
+- [x] 7.5.1 Terrain object: `rm.terrain` data, 32 x 32 cell chunks rebuilt per edit, frustum culling of the scene pass, Create → Terrain with size presets (built; not tried by hand. Terrain edges of neighbouring terrains are not stitched and terrain has no physics shape yet)
+- [x] 7.5.2 Terrain sculpting with the shared brushes (raise/lower, smooth, flatten, set height); one undo step per stroke storing only the touched points (built; not tried by hand)
+- [x] 7.5.3 Four-layer terrain painting. **Deviation:** each cell has one of four layers (hard edges, using the four surface slots); the blended `Lit/Terrain` shader of D7 was not built (built; not tried by hand)
+- [x] 7.5.4 Heightmap import (PNG 8/16-bit, RAW16) and export (PNG and RAW16 into the project's Exports folder), change detail, reset to flat (built; not tried by hand)
+- [ ] 7.5.5 *(later)* Stitched terrains, holes, LOD, noise, erosion and terrace brushes
+
+**7.6 — Paths, roads and boundaries**
+
+- [x] 7.6.1 Paths with child control points: road, wall, fence, boundary; follow the ground (terrain only, shapes are not ground); the Path tool (P) adds, drags, inserts and deletes points (built; not tried by hand)
+- [ ] 7.6.2 *(later)* Flatten terrain under a road, outline shapes (custom extrusions)
+- [ ] 7.6.3 *(stretch)* Junctions, kerbs, objects along paths
+
+**7.7 — Integration and polish**
+
+- [x] 7.7.1 Empty-scene starter card (Add Ground, Add Terrain), shortcut overview (the `?` button), Terrain workspace, tool shortcuts ignore Ctrl and Alt. Not done: dismissable first-use hints (the hint bar shows each tool's hint) and a full tooltip and wording audit; the beginner usability check with a real person
+- [x] 7.7.2 Large-scene check (hidden benchmark `rm_tests [benchmark]`: 2000 shapes, a 512 m terrain, 20 paths). Release meets the budgets (0.15 ms for 2000 unchanged shapes, 4.2 ms per frame at 1080p); the Debug build does not (3.5 ms, 35 ms). Not done: memory checks across project open/close cycles, the stroke-frame measurements
+- [x] 7.7.3 `Projects/Sandbox` world-building sample (generated by the hidden test `rm_tests [sample]`), user guides `Documentation/User/WorldBuilding` and `Documentation/User/Terrain`, first tutorial `Documentation/Tutorials/01-BuildYourFirstPlace.md`
+
+Open decisions (details, recommendations and alternatives in the specification's section 13; each is needed before the slice named):
+
+- D1 `Engine/Geometry` CPU-only module with an include boundary (7.1.1)
+- D2 One `ShapeComponent` with a kind and flat properties; `SurfaceMaterialsComponent` with four fixed slots (7.1.2)
+- D3 Generated meshes under content-derived GUIDs, runtime-only `GeneratedMeshComponent`, `drawnResources` per part (7.1.2)
+- D4 Mesh slot recycling instead of a renderer destroy API; D4b partial vertex updates only if the 7.1.4 benchmark needs them
+- D5 `rm.geometry` and `rm.terrain` editor-written asset files with base64 binary arrays in `Assets/World/` (7.1.4, 7.5.1)
+- D6 Code-generated starter materials; `rm.material` user materials (7.2.4, 7.2.5)
+- D7 Layer textures in `MaterialDesc` and the `Lit/Terrain` shader (7.5.3)
+- D8 Undo memory budget (7.1.3)
+- D9 Viewport tool framework replacing the gizmo modes (7.1.3)
+- D10 Frustum culling in the renderer (7.5.1)
+- D11 No `rm.scene` version bump (7.1.2)
+- D12 stb_image_write in `Engine/Assets` for heightmap export (7.5.4)
+
+Earlier debt this phase depends on (register in the specification's section 11): the renderer cannot free GPU resources (worked around by slot recycling in 7.1.2), `updateMesh` recreates storage (measured in 7.1.4), no frustum culling (7.5.1), missing `Editor/UI/Widgets` and `ui::helpTooltip` (7.1.3), unsaved gizmo settings (7.4.1), no undo memory limit (7.1.3), missing `Projects/Sandbox` (7.7.3), and imported materials not editable (partly addressed in 7.2.5). Deferred: partial multi-resource uploads (mitigated by validating first), model objects not adopting changed node layouts, runtime asset loading (Phase 10), prefabs in the editor.
+
+### Previous Phase 7 plan (superseded 2026-12-10)
+
+The original Phase 7 was a terrain subsystem:
+
+- Heightmap terrain with chunking
+- Sculpt tools (raise/lower, smooth, flatten, ramp, noise, erode, terrace)
+- Layered material painting
+- Foliage painting with instancing and culling
+
+Why it changed: it covered landscapes but not the pieces most game spaces are built from (platforms, ramps, stairs, walls, streets), and it would have designed brushes, handles, editable data and large undo steps around a heightfield only. The revision builds those foundations for all world geometry first and makes terrain one of their users. Where the items went: chunked heightmap terrain → 7.5.1; raise/lower, smooth and flatten → 7.5.2 (sharing the 7.3.1 brushes); the ramp brush → the Ramp and Curved Ramp shapes and Flatten with a picked height; noise, erode and terrace → 7.5.5 *(later)*; layered painting → 7.5.3; foliage → culling in 7.5.1, object scatter in 7.4.3 *(later)*, instanced foliage moved to a later phase.
 
 ## Phase 8 — Runtime and gameplay
 

@@ -7,6 +7,7 @@
 //  Description: Unit tests for the undo/redo history and the scene edit commands.
 // =====================================================================================================================
 
+#include "Editor/Commands/Command.h"
 #include "Editor/Commands/CommandHistory.h"
 #include "Editor/Commands/SceneCommands.h"
 #include "Editor/Scene/ObjectFactory.h"
@@ -192,4 +193,75 @@ TEST_CASE("The history knows whether the scene changed since it was saved", "[ed
 
     history.clear();
     CHECK_FALSE(history.isModified());
+}
+
+namespace
+{
+
+// A command that only counts how often it ran and claims to hold a given amount of memory.
+class WeightedCommand final : public rm::editor::ICommand
+{
+public:
+    WeightedCommand(std::size_t bytes, int& runs)
+        : m_bytes(bytes)
+        , m_runs(runs)
+    {
+    }
+
+    [[nodiscard]] std::string name() const override { return "Weighted"; }
+    [[nodiscard]] std::size_t memoryBytes() const override { return m_bytes; }
+    void execute() override { ++m_runs; }
+    void undo() override { --m_runs; }
+
+private:
+    std::size_t m_bytes;
+    int& m_runs;
+};
+
+} // namespace
+
+TEST_CASE("The history drops the oldest steps when it holds too much memory", "[editor][commands]")
+{
+    int runs = 0;
+    CommandHistory history;
+    history.setMemoryBudget(1000);
+    for (int step = 0; step < 5; ++step)
+    {
+        history.execute(std::make_unique<WeightedCommand>(300, runs));
+        history.endEdit();
+    }
+    CHECK(runs == 5);
+    CHECK(history.undoStepCount() == 3);
+    CHECK(history.memoryBytes() == 900);
+
+    // The newest step is kept even when it alone is over the budget.
+    history.execute(std::make_unique<WeightedCommand>(5000, runs));
+    CHECK(history.undoStepCount() == 1);
+    history.undo();
+    CHECK(runs == 5);
+    CHECK_FALSE(history.canUndo());
+
+    // A smaller budget trims at once; ordinary commands count a small constant each.
+    CommandHistory small;
+    for (int step = 0; step < 10; ++step)
+    {
+        small.execute(std::make_unique<WeightedCommand>(100, runs));
+        small.endEdit();
+    }
+    small.setMemoryBudget(450);
+    CHECK(small.undoStepCount() == 4);
+    CHECK(CommandHistory::kDefaultMemoryBudget == std::size_t{256} * 1024 * 1024);
+
+    // Dropping a step that held the saved state makes it unreachable.
+    CommandHistory saved;
+    saved.setMemoryBudget(250);
+    saved.execute(std::make_unique<WeightedCommand>(100, runs));
+    saved.markSaved();
+    saved.endEdit();
+    saved.execute(std::make_unique<WeightedCommand>(100, runs));
+    saved.endEdit();
+    CHECK(saved.undoStepCount() == 2);
+    saved.execute(std::make_unique<WeightedCommand>(100, runs));
+    CHECK(saved.undoStepCount() == 2);
+    CHECK(saved.isModified());
 }

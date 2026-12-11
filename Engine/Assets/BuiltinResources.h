@@ -35,7 +35,7 @@ inline constexpr Guid kMissingTexture{0x726d'6275'696c'7400ULL, 201}; // 8 x 8 m
 
 } // namespace builtin
 
-// Creates the built-in meshes, materials and texture and adds them to `resources` under the GUIDs above.
+// Creates the built-in meshes, materials (including the starter materials) and texture and adds them to `resources` under the GUIDs above.
 [[nodiscard]] Result<void> registerBuiltinResources(Renderer& renderer, ResourceRegistry& resources);
 
 } // namespace rm

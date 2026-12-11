@@ -18,14 +18,24 @@ target_sources(rm_engine PRIVATE
     AudioImporter.cpp
     BuiltinResources.h
     BuiltinResources.cpp
+    StarterMaterials.h
+    StarterMaterials.cpp
+    HeightmapIO.h
+    HeightmapIO.cpp
+    GeometryImporter.h
+    GeometryImporter.cpp
     GltfImporter.h
     GltfImporter.cpp
+    MaterialImporter.h
+    MaterialImporter.cpp
     ImporterRegistry.h
     ImporterRegistry.cpp
     ObjImporter.h
     ObjImporter.cpp
     ResourceRegistry.h
     ResourceRegistry.cpp
+    TerrainImporter.h
+    TerrainImporter.cpp
     TextureImporter.h
     TextureImporter.cpp)
 

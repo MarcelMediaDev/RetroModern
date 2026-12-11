@@ -29,18 +29,46 @@ void CommandHistory::execute(std::unique_ptr<ICommand> command)
         {
             m_savedReachable = false;
         }
+        trim(); // a merged command can have grown
         return;
     }
     m_done.push_back(std::move(command));
-    if (m_done.size() > kMaxUndoSteps)
+    trim();
+    m_editOpen = true;
+}
+
+void CommandHistory::trim()
+{
+    std::size_t bytes = memoryBytes();
+    while (m_done.size() > kMaxUndoSteps || (bytes > m_memoryBudget && m_done.size() > 1))
     {
         if (m_savedTop == nullptr || m_done.front().get() == m_savedTop)
         {
             m_savedReachable = false;
         }
+        bytes -= m_done.front()->memoryBytes();
         m_done.erase(m_done.begin());
     }
-    m_editOpen = true;
+}
+
+std::size_t CommandHistory::memoryBytes() const
+{
+    std::size_t bytes = 0;
+    for (const std::unique_ptr<ICommand>& command : m_done)
+    {
+        bytes += command->memoryBytes();
+    }
+    for (const std::unique_ptr<ICommand>& command : m_undone)
+    {
+        bytes += command->memoryBytes();
+    }
+    return bytes;
+}
+
+void CommandHistory::setMemoryBudget(std::size_t bytes)
+{
+    m_memoryBudget = bytes;
+    trim();
 }
 
 bool CommandHistory::isModified() const

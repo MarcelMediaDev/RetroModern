@@ -67,6 +67,7 @@ public:
     CreateObjectsCommand(Scene& scene, const ComponentRegistry& registry, std::string objectsText, std::string name);
 
     [[nodiscard]] std::string name() const override { return m_name; }
+    [[nodiscard]] std::size_t memoryBytes() const override { return 256 + m_text.size(); }
     void execute() override;
     void undo() override;
 
@@ -78,6 +79,25 @@ private:
     std::vector<Guid> m_roots;
 };
 
+// Moves an object to another place among its siblings.
+class SetSiblingIndexCommand final : public ICommand
+{
+public:
+    // efore is where the object is now (or will be when the command runs), fter where it goes.
+    SetSiblingIndexCommand(Scene& scene, Guid object, std::size_t before, std::size_t after, std::string name);
+
+    [[nodiscard]] std::string name() const override { return m_name; }
+    void execute() override;
+    void undo() override;
+
+private:
+    Scene& m_scene;
+    Guid m_object;
+    std::size_t m_before = 0;
+    std::size_t m_after = 0;
+    std::string m_name;
+};
+
 // Destroys objects and their children; undo restores them at the same places in the hierarchy.
 class DeleteObjectsCommand final : public ICommand
 {
@@ -86,6 +106,7 @@ public:
     DeleteObjectsCommand(Scene& scene, const ComponentRegistry& registry, std::vector<Guid> objects);
 
     [[nodiscard]] std::string name() const override { return m_name; }
+    [[nodiscard]] std::size_t memoryBytes() const override { return 256 + m_text.size(); }
     void execute() override;
     void undo() override;
 

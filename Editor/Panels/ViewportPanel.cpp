@@ -13,19 +13,30 @@
 #include "Editor/Assets/AssetCatalog.h"
 #include "Editor/Commands/CommandGroup.h"
 #include "Editor/Commands/SceneCommands.h"
+#include "Editor/Scene/Arrange.h"
+#include "Editor/Scene/MaterialAssets.h"
+#include "Editor/Scene/MaterialAssign.h"
+#include "Editor/Scene/ObjectFactory.h"
 #include "Editor/Scene/ModelObjects.h"
 #include "Editor/Scene/Selection.h"
 #include "Editor/UI/Dockspace.h"
+#include "Editor/Tools/TerrainTool.h"
+#include "Editor/Tools/ToolManager.h"
 #include "Editor/UI/Theme.h"
+#include "Editor/UI/Widgets.h"
 #include "Editor/Viewport/CameraMarker.h"
 #include "Editor/Viewport/Gizmo.h"
+#include "Editor/Viewport/Overlay.h"
 #include "Editor/Viewport/Picking.h"
+#include "Engine/Assets/AssetDatabase.h"
 #include "Engine/Core/Assert.h"
 #include "Engine/Core/FileSystem.h"
+#include "Engine/Core/Log.h"
 #include "Engine/Renderer/RenderPresets.h"
 #include "Engine/Renderer/Renderer.h"
 #include "Engine/Scene/GameObject.h"
 #include "Engine/Scene/RenderComponents.h"
+#include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneRenderer.h"
 #include "Engine/Serialization/SceneSerializer.h"
 
@@ -46,6 +57,7 @@
 #include <optional>
 #include <span>
 #include <string>
+#include <unordered_set>
 #include <vector>
 
 namespace rm::editor
@@ -103,8 +115,12 @@ void ViewportPanel::onImGui()
         drawSelectionBoxes(topLeftPoint);
         gizmoHasMouse = drawGizmo(topLeftPoint);
     }
-    // Submitted before the input button, so the toolbar gets the clicks on it.
+    // Submitted before the input button, so the toolbar and the starter card get the clicks on them.
     drawToolbar(topLeftPoint);
+    if (!playing && m_context.scene.objectCount() == 0)
+    {
+        drawStarterCard(topLeftPoint, bottomRightPoint);
+    }
 
     // ImGuizmo only grabs a handle when no item was hovered in this or the previous frame, so the input button is left
     // out while the mouse rests on a handle. Once a drag starts the button takes the click, which keeps a floating
@@ -125,7 +141,11 @@ void ViewportPanel::onImGui()
                                    ImGuiButtonFlags_MouseButtonMiddle);
         hovered = ImGui::IsItemHovered();
     }
-    if (!playing && !overHandle && ImGui::IsItemClicked(ImGuiMouseButton_Left) && !io.KeyAlt && !gizmoHasMouse)
+    IViewportTool& tool = m_context.tools.active();
+    const bool canPress = !playing && hovered && !overHandle && !io.KeyAlt && !gizmoHasMouse &&
+                          m_navigation == Navigation::None;
+    if (!playing && !overHandle && ImGui::IsItemClicked(ImGuiMouseButton_Left) && !io.KeyAlt && !gizmoHasMouse &&
+        tool.selectsOnClick())
     {
         selectAt({io.MousePos.x - topLeft.x, io.MousePos.y - topLeft.y});
     }
@@ -135,13 +155,61 @@ void ViewportPanel::onImGui()
         {
             focusSelection(m_context);
         }
-        handleGizmoKeys();
+        handleToolKeys();
     }
     if (!playing)
     {
+        runTool(topLeftPoint, canPress);
         acceptDrop(topLeftPoint, bottomRightPoint);
+        drawHintBar(topLeftPoint, bottomRightPoint);
     }
     navigate(hovered, static_cast<float>(m_view.height()));
+}
+
+void ViewportPanel::runTool(const glm::vec2& topLeft, bool canPress)
+{
+    IViewportTool& tool = m_context.tools.active();
+    const ImGuiIO& io = ImGui::GetIO();
+    ViewportInput input;
+    input.pointer = {io.MousePos.x - topLeft.x, io.MousePos.y - topLeft.y};
+    if (const std::optional<ImagePoint> imagePoint =
+            viewportToImage(m_context.renderSettings, m_view.width(), m_view.height(), input.pointer))
+    {
+        input.ray = cameraRay(m_context.camera.camera(), *imagePoint);
+    }
+    input.leftPressed = canPress && ImGui::IsMouseClicked(ImGuiMouseButton_Left);
+    input.leftDown = ImGui::IsMouseDown(ImGuiMouseButton_Left);
+    input.leftReleased = ImGui::IsMouseReleased(ImGuiMouseButton_Left);
+    input.shift = io.KeyShift;
+    input.ctrl = io.KeyCtrl;
+    input.alt = io.KeyAlt;
+    const bool keys = canPress && !io.WantTextInput;
+    input.escapePressed = keys && ImGui::IsKeyPressed(ImGuiKey_Escape, false);
+    input.enterPressed = keys && ImGui::IsKeyPressed(ImGuiKey_Enter, false);
+    input.endPressed = keys && ImGui::IsKeyPressed(ImGuiKey_End, false);
+    input.rotateLeftPressed = keys && ImGui::IsKeyPressed(ImGuiKey_LeftBracket, true);
+    input.rotateRightPressed = keys && ImGui::IsKeyPressed(ImGuiKey_RightBracket, true);
+
+    ToolContext context{m_context, ViewportView{m_view.width(), m_view.height()}};
+    tool.onInput(context, input);
+    ViewportOverlay overlay(*ImGui::GetWindowDrawList(), topLeft, m_context.camera.camera(), m_context.renderSettings,
+                            m_view.width(), m_view.height());
+    tool.drawOverlay(context, overlay);
+}
+
+void ViewportPanel::drawHintBar(const glm::vec2& topLeft, const glm::vec2& bottomRight)
+{
+    const char* hint = m_context.tools.active().hint();
+    const float pad = ImGui::GetStyle().WindowPadding.x;
+    const float wrap = std::max(bottomRight.x - topLeft.x - pad * 4.0f, 1.0f);
+    const ImVec2 size = ImGui::CalcTextSize(hint, nullptr, false, wrap);
+    const ImVec2 corner(topLeft.x + pad, bottomRight.y - size.y - pad * 2.0f);
+    ImDrawList& drawList = *ImGui::GetWindowDrawList();
+    drawList.AddRectFilled(ImVec2(corner.x - pad * 0.5f, corner.y - pad * 0.5f),
+                           ImVec2(corner.x + size.x + pad * 0.5f, corner.y + size.y + pad * 0.5f),
+                           ImGui::ColorConvertFloat4ToU32(ImVec4(0.0f, 0.0f, 0.0f, 0.55f)), 3.0f * uiScale());
+    drawList.AddText(ImGui::GetFont(), ImGui::GetFontSize(), corner,
+                     ImGui::ColorConvertFloat4ToU32(defaultTheme().colors.text), hint, nullptr, wrap);
 }
 
 void ViewportPanel::acceptDrop(const glm::vec2& topLeft, const glm::vec2& bottomRight)
@@ -160,7 +228,100 @@ void ViewportPanel::acceptDrop(const glm::vec2& topLeft, const glm::vec2& bottom
         const ImVec2 mouse = ImGui::GetIO().MousePos;
         addModel(asset, {mouse.x - topLeft.x, mouse.y - topLeft.y});
     }
+    // Checked before the drop as well, to tell which surface the material would go on.
+    constexpr ImGuiDragDropFlags kPreview = ImGuiDragDropFlags_AcceptBeforeDelivery | ImGuiDragDropFlags_AcceptNoDrawDefaultRect;
+    if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload(payloadType(ResourceKind::Material), kPreview);
+        payload != nullptr && payload->DataSize == static_cast<int>(sizeof(Guid)))
+    {
+        Guid material;
+        std::memcpy(&material, payload->Data, sizeof(Guid));
+        const ImVec2 mouse = ImGui::GetIO().MousePos;
+        applyMaterial(material, {mouse.x - topLeft.x, mouse.y - topLeft.y}, payload->IsDelivery());
+    }
+    if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload(payloadType(ResourceKind::Texture), kPreview);
+        payload != nullptr && payload->DataSize == static_cast<int>(sizeof(Guid)))
+    {
+        Guid texture;
+        std::memcpy(&texture, payload->Data, sizeof(Guid));
+        const ImVec2 mouse = ImGui::GetIO().MousePos;
+        applyTexture(texture, {mouse.x - topLeft.x, mouse.y - topLeft.y}, payload->IsDelivery());
+    }
     ImGui::EndDragDropTarget();
+}
+
+void ViewportPanel::applyMaterial(const Guid& material, const glm::vec2& point, bool drop)
+{
+    const std::optional<ImagePoint> imagePoint =
+        viewportToImage(m_context.renderSettings, m_view.width(), m_view.height(), point);
+    if (!imagePoint)
+    {
+        return;
+    }
+    const std::optional<MaterialTarget> target =
+        materialTarget(m_context.scene, m_context.resources, cameraRay(m_context.camera.camera(), *imagePoint));
+    if (!target)
+    {
+        ImGui::SetTooltip("Drop it on a shape or a model to use it there.");
+        return;
+    }
+    if (!drop)
+    {
+        ImGui::SetTooltip("%s", describeTarget(m_context.scene, *target).c_str());
+        return;
+    }
+    if (std::unique_ptr<ICommand> command =
+            assignMaterialCommand(m_context.scene, m_context.components, *target, material))
+    {
+        m_context.history.endEdit();
+        m_context.history.execute(std::move(command));
+        m_context.history.endEdit();
+    }
+}
+
+void ViewportPanel::applyTexture(const Guid& texture, const glm::vec2& point, bool drop)
+{
+    const AssetRecord* record = m_context.assets.find(texture);
+    const std::optional<ImagePoint> imagePoint =
+        viewportToImage(m_context.renderSettings, m_view.width(), m_view.height(), point);
+    if (record == nullptr || !imagePoint)
+    {
+        return;
+    }
+    const std::optional<MaterialTarget> target =
+        materialTarget(m_context.scene, m_context.resources, cameraRay(m_context.camera.camera(), *imagePoint));
+    if (!target)
+    {
+        ImGui::SetTooltip("Drop it on a shape or a model to make a material from it.");
+        return;
+    }
+    if (!drop)
+    {
+        ImGui::SetTooltip("Make a material from this image for: %s", describeTarget(m_context.scene, *target).c_str());
+        return;
+    }
+    // The material file is written now; the surface gets it once the asset database has imported it.
+    const Result<std::string> path = materialFileForTexture(m_context.projectRoot, record->path);
+    if (!path)
+    {
+        RM_LOG_ERROR("Editor", "Could not make a material from {}: {}", record->path, path.error().message);
+        return;
+    }
+    m_context.requestAssetRefresh(
+        [this, target = *target, file = *path]
+        {
+            const AssetRecord* material = m_context.assets.findByPath(file);
+            if (material == nullptr)
+            {
+                return;
+            }
+            if (std::unique_ptr<ICommand> command =
+                    assignMaterialCommand(m_context.scene, m_context.components, target, material->id))
+            {
+                m_context.history.endEdit();
+                m_context.history.execute(std::move(command));
+                m_context.history.endEdit();
+            }
+        });
 }
 
 void ViewportPanel::addModel(const Guid& asset, const glm::vec2& point)
@@ -321,8 +482,8 @@ void ViewportPanel::drawSelectionBox(const glm::vec2& topLeft, const GameObject&
     {
         return;
     }
-    const MeshGeometry* geometry = drawnGeometry(object, m_context.resources);
-    if (geometry == nullptr)
+    const std::optional<LocalBox> box = drawnGeometry(object, m_context.resources).bounds();
+    if (!box)
     {
         return;
     }
@@ -330,9 +491,8 @@ void ViewportPanel::drawSelectionBox(const glm::vec2& topLeft, const GameObject&
     std::array<ImVec2, 8> corners{};
     for (std::size_t corner = 0; corner < corners.size(); ++corner)
     {
-        const glm::vec3 local((corner & 1U) != 0 ? geometry->boundsMax.x : geometry->boundsMin.x,
-                              (corner & 2U) != 0 ? geometry->boundsMax.y : geometry->boundsMin.y,
-                              (corner & 4U) != 0 ? geometry->boundsMax.z : geometry->boundsMin.z);
+        const glm::vec3 local((corner & 1U) != 0 ? box->max.x : box->min.x, (corner & 2U) != 0 ? box->max.y : box->min.y,
+                              (corner & 4U) != 0 ? box->max.z : box->min.z);
         const std::optional<glm::vec2> point =
             projectToViewport(m_context.camera.camera(), m_context.renderSettings, m_view.width(), m_view.height(),
                               glm::vec3(world * glm::vec4(local, 1.0f)));
@@ -361,6 +521,12 @@ void ViewportPanel::drawSelectionBox(const glm::vec2& topLeft, const GameObject&
 
 bool ViewportPanel::drawGizmo(const glm::vec2& topLeft)
 {
+    const std::optional<GizmoOperation> activeOperation = m_context.tools.active().gizmo();
+    if (!activeOperation)
+    {
+        m_gizmoDragging = false;
+        return false;
+    }
     // Folders have no transform. The active object is the pivot; the others follow its change.
     std::vector<GameObject> objects;
     for (const Guid& id : selectedRoots(m_context.scene, m_context.selection))
@@ -426,9 +592,61 @@ bool ViewportPanel::drawGizmo(const glm::vec2& topLeft)
 
     // Every frame of a drag runs a command; they merge into one undo step between the two endEdit() calls.
     const bool dragging = ImGuizmo::IsUsing();
+    const bool snapToObjectsNow = settings.objectSnap && settings.operation == GizmoOperation::Move;
     if (dragging && !m_gizmoDragging)
     {
         m_context.history.endEdit();
+        m_snapTargets.clear();
+        m_snapMatched.clear();
+        m_dragStartBox.reset();
+        if (snapToObjectsNow)
+        {
+            std::vector<Guid> roots;
+            for (const GameObject& object : objects)
+            {
+                roots.push_back(object.guid());
+            }
+            const std::unordered_set<Guid> ignored = withDescendants(m_context.scene, roots);
+            for (const entt::entity entity : m_context.scene.registry().view<WorldTransformComponent>())
+            {
+                const GameObject other(&m_context.scene, entity);
+                if (!ignored.contains(other.guid()) && other.isActiveInHierarchy())
+                {
+                    if (const std::optional<WorldBox> box = objectWorldBox(other, m_context.resources))
+                    {
+                        m_snapTargets.push_back(*box);
+                    }
+                }
+            }
+            for (const GameObject& object : objects)
+            {
+                if (const std::optional<WorldBox> box = subtreeBox(object, m_context.resources))
+                {
+                    m_dragStartBox = m_dragStartBox ? WorldBox{glm::min(m_dragStartBox->min, box->min),
+                                                               glm::max(m_dragStartBox->max, box->max)}
+                                                    : *box;
+                }
+            }
+            m_dragStartPivot = glm::vec3(pivot[3]);
+        }
+    }
+    if (changed && dragging && snapToObjectsNow && m_dragStartBox)
+    {
+        constexpr float kObjectSnapMetres = 0.2f;
+        const glm::vec3 moved = glm::vec3(manipulated[3]) - m_dragStartPivot;
+        const WorldBox moving{m_dragStartBox->min + moved, m_dragStartBox->max + moved};
+        const ObjectSnap found = snapToObjects(moving, m_snapTargets, kObjectSnapMetres);
+        manipulated[3] += glm::vec4(found.offset, 0.0f);
+        m_snapMatched = found.matched;
+    }
+    if (dragging && !m_snapMatched.empty())
+    {
+        ViewportOverlay overlay(*ImGui::GetWindowDrawList(), topLeft, camera, m_context.renderSettings, m_view.width(),
+                                m_view.height());
+        for (const WorldBox& box : m_snapMatched)
+        {
+            overlay.box(box.min, box.max, glm::mat4(1.0f), OverlayColor::AccentHover);
+        }
     }
     if (changed)
     {
@@ -466,58 +684,31 @@ bool ViewportPanel::drawGizmo(const glm::vec2& topLeft)
     return dragging || ImGuizmo::IsOver();
 }
 
-namespace
-{
-
-bool toolbarButton(const char* label, bool active, const char* tooltip)
-{
-    const EditorTheme& theme = defaultTheme();
-    if (active)
-    {
-        ImGui::PushStyleColor(ImGuiCol_Button, theme.colors.accent);
-        ImGui::PushStyleColor(ImGuiCol_ButtonHovered, theme.colors.accentHover);
-    }
-    const bool pressed = ImGui::Button(label);
-    if (active)
-    {
-        ImGui::PopStyleColor(2);
-    }
-    ImGui::SetItemTooltip("%s", tooltip);
-    return pressed;
-}
-
-} // namespace
-
 void ViewportPanel::drawToolbar(const glm::vec2& topLeft)
 {
     GizmoSettings& settings = m_context.gizmo;
     const ImVec2 padding = ImGui::GetStyle().WindowPadding;
     ImGui::SetCursorScreenPos(ImVec2(topLeft.x + padding.x, topLeft.y + padding.y));
     ImGui::BeginDisabled(m_context.play.isPlaying());
-    if (toolbarButton("Move", settings.operation == GizmoOperation::Move, "Move the selected object (W)."))
+    const IViewportTool& active = m_context.tools.active();
+    for (const std::unique_ptr<IViewportTool>& tool : m_context.tools.tools())
     {
-        settings.operation = GizmoOperation::Move;
+        if (ui::toolButton(tool->displayName(), tool.get() == &active, tool->tooltip()))
+        {
+            m_context.tools.setActive(tool->id(), m_context);
+        }
+        ImGui::SameLine();
     }
-    ImGui::SameLine();
-    if (toolbarButton("Rotate", settings.operation == GizmoOperation::Rotate, "Rotate the selected object (E)."))
-    {
-        settings.operation = GizmoOperation::Rotate;
-    }
-    ImGui::SameLine();
-    if (toolbarButton("Scale", settings.operation == GizmoOperation::Scale, "Scale the selected object (R)."))
-    {
-        settings.operation = GizmoOperation::Scale;
-    }
-    ImGui::SameLine(0.0f, padding.x * 2.0f);
+    ImGui::SameLine(0.0f, padding.x);
     const bool local = settings.space == GizmoSpace::Local;
-    if (toolbarButton(local ? "Local" : "World", false,
+    if (ui::toolButton(local ? "Local" : "World", false,
                       "Whether the gizmo's axes follow the world or the object's own rotation (X). Scaling always "
                       "uses the object's axes."))
     {
         settings.space = local ? GizmoSpace::World : GizmoSpace::Local;
     }
     ImGui::SameLine(0.0f, padding.x * 2.0f);
-    if (toolbarButton("Snap", settings.snap,
+    if (ui::toolButton("Snap", settings.snap,
                       "Move, rotate and scale in fixed steps. Hold Ctrl to snap while this is "
                       "off. Right-click to set the steps."))
     {
@@ -534,10 +725,103 @@ void ViewportPanel::drawToolbar(const glm::vec2& topLeft)
         ImGui::DragFloat("Scale", &settings.scaleStep, 0.01f, 0.001f, 100.0f, "%.3f", ImGuiSliderFlags_AlwaysClamp);
         ImGui::EndPopup();
     }
+    ImGui::SameLine();
+    if (ui::toolButton("Surface", settings.surfaceSnap,
+                       "With the Move tool, dragging a selected object (not an arrow) slides it over the surfaces "
+                       "under the pointer. Right-click to also turn it to stand on them."))
+    {
+        settings.surfaceSnap = !settings.surfaceSnap;
+    }
+    if (ImGui::BeginPopupContextItem("surface options"))
+    {
+        ImGui::Checkbox("Turn the object to stand on the surface", &settings.alignToSurface);
+        ImGui::EndPopup();
+    }
+    ImGui::SameLine();
+    if (ui::toolButton("Objects", settings.objectSnap,
+                       "Moving with the arrows, the sides of the selection snap to the sides of nearby objects. "
+                       "Duplicating puts the copy beside the original."))
+    {
+        settings.objectSnap = !settings.objectSnap;
+    }
+    ImGui::SameLine();
+    drawArrangeMenu();
     ImGui::EndDisabled();
 
     ImGui::SameLine(0.0f, padding.x * 2.0f);
     drawPresetSwitch();
+    ImGui::SameLine();
+    if (ui::toolButton("?", false, "The tools, their shortcut keys and how to move the camera."))
+    {
+        ImGui::OpenPopup("shortcuts");
+    }
+    drawShortcutOverview();
+}
+
+void ViewportPanel::drawShortcutOverview()
+{
+    if (!ImGui::BeginPopup("shortcuts"))
+    {
+        return;
+    }
+    ImGui::TextUnformatted("Tools");
+    ImGui::Separator();
+    if (ImGui::BeginTable("##tools", 3, ImGuiTableFlags_SizingFixedFit))
+    {
+        for (const std::unique_ptr<IViewportTool>& tool : m_context.tools.tools())
+        {
+            ImGui::TableNextRow();
+            ImGui::TableNextColumn();
+            ImGui::TextUnformatted(tool->displayName());
+            ImGui::TableNextColumn();
+            ImGui::TextDisabled("%s", tool->shortcut() != '\0' ? std::string(1, tool->shortcut()).c_str() : "");
+            ImGui::TableNextColumn();
+            ImGui::TextUnformatted(tool->tooltip());
+        }
+        ImGui::EndTable();
+    }
+    ImGui::Spacing();
+    ImGui::TextUnformatted("Camera and keys");
+    ImGui::Separator();
+    ImGui::BulletText("Hold the right mouse button and press W A S D to fly; Q and E go down and up; Shift is faster.");
+    ImGui::BulletText("Alt + left drag orbits. The middle button pans. The wheel zooms.");
+    ImGui::BulletText("F focuses the selection. End drops the selection onto the ground. Esc goes back to Select.");
+    ImGui::BulletText("Ctrl+Z undoes, Ctrl+Y redoes, Ctrl+D duplicates, Ctrl+S saves the scene.");
+    ImGui::EndPopup();
+}
+
+void ViewportPanel::drawStarterCard(const glm::vec2& topLeft, const glm::vec2& bottomRight)
+{
+    const float scale = uiScale();
+    const ImVec2 size(std::min(360.0f * scale, bottomRight.x - topLeft.x), 150.0f * scale);
+    ImGui::SetCursorScreenPos(ImVec2((topLeft.x + bottomRight.x - size.x) * 0.5f, (topLeft.y + bottomRight.y - size.y) * 0.5f));
+    if (!ImGui::BeginChild("##starter", size, ImGuiChildFlags_Borders))
+    {
+        ImGui::EndChild();
+        return;
+    }
+    ImGui::TextUnformatted("This scene is empty");
+    ImGui::TextWrapped("Start with some ground, then pick a shape in the Shapes panel and click to place it.");
+    ImGui::Spacing();
+    const float width = (ImGui::GetContentRegionAvail().x - ImGui::GetStyle().ItemSpacing.x) * 0.5f;
+    if (ImGui::Button("Add Ground", ImVec2(width, 0.0f)))
+    {
+        Scene scratch;
+        const Guid id = createGroundObject(scratch, m_context.camera.pivot()).guid();
+        addObjectFromScratch(m_context, scratch, id, "Ground");
+    }
+    ImGui::SetItemTooltip("An 8 by 8 metre grass platform in front of the camera.");
+    ImGui::SameLine();
+    if (ImGui::Button("Add Terrain", ImVec2(width, 0.0f)))
+    {
+        constexpr uint32_t kCells = 64;
+        Scene scratch;
+        const Guid id = createTerrainObject(scratch, m_context.terrains, kCells, 1.0f, m_context.camera.pivot()).guid();
+        addObjectFromScratch(m_context, scratch, id, "Terrain");
+        m_context.tools.setActive(kTerrainToolId, m_context);
+    }
+    ImGui::SetItemTooltip("A 64 metre square of ground you can sculpt and paint with the Terrain tool.");
+    ImGui::EndChild();
 }
 
 void ViewportPanel::drawPresetSwitch()
@@ -566,26 +850,117 @@ void ViewportPanel::drawPresetSwitch()
     ImGui::SetItemTooltip("The look the scene is rendered with. Also changes the look while playing.");
 }
 
-void ViewportPanel::handleGizmoKeys()
+namespace
 {
-    // W and E also fly the camera while the right mouse button is held.
+
+// Runs the command as one undo step of its own; nothing for null.
+void runArrange(EditorContext& context, std::unique_ptr<ICommand> command)
+{
+    if (command)
+    {
+        context.history.endEdit();
+        context.history.execute(std::move(command));
+        context.history.endEdit();
+    }
+}
+
+} // namespace
+
+void ViewportPanel::dropSelectionToGround()
+{
+    const std::vector<Guid> roots = selectedRoots(m_context.scene, m_context.selection);
+    runArrange(m_context, dropToGroundCommand(m_context, roots));
+}
+
+void ViewportPanel::drawArrangeMenu()
+{
+    if (ui::toolButton("Arrange", false, "Line up, spread out or drop the selected objects."))
+    {
+        ImGui::OpenPopup("arrange");
+    }
+    if (!ImGui::BeginPopup("arrange"))
+    {
+        return;
+    }
+    const std::vector<Guid> roots = selectedRoots(m_context.scene, m_context.selection);
+    constexpr std::array<const char*, 3> kAxisNames{"X", "Y", "Z"};
+    constexpr std::array<const char*, 3> kAlignNames{"Lowest side", "Centre", "Highest side"};
+
+    ImGui::BeginDisabled(roots.size() < 2);
+    if (ImGui::BeginMenu("Align"))
+    {
+        for (std::size_t axis = 0; axis < 3; ++axis)
+        {
+            if (ImGui::BeginMenu(kAxisNames[axis]))
+            {
+                for (std::size_t to = 0; to < 3; ++to)
+                {
+                    if (ImGui::MenuItem(kAlignNames[to]))
+                    {
+                        runArrange(m_context, alignCommand(m_context, roots, m_context.selection.object(),
+                                                           static_cast<Axis>(axis), static_cast<AlignTo>(to)));
+                    }
+                }
+                ImGui::EndMenu();
+            }
+        }
+        ImGui::EndMenu();
+    }
+    ui::helpTooltip("Moves the selected objects until their sides line up with those of the active (last selected) "
+                    "object.");
+    ImGui::EndDisabled();
+    ImGui::BeginDisabled(roots.size() < 3);
+    if (ImGui::BeginMenu("Distribute evenly"))
+    {
+        for (std::size_t axis = 0; axis < 3; ++axis)
+        {
+            if (ImGui::MenuItem(kAxisNames[axis]))
+            {
+                runArrange(m_context, distributeCommand(m_context, roots, static_cast<Axis>(axis)));
+            }
+        }
+        ImGui::EndMenu();
+    }
+    ui::helpTooltip("Spreads three or more objects with equal gaps between them. The two outermost stay where they "
+                    "are.");
+    ImGui::EndDisabled();
+    ImGui::BeginDisabled(roots.empty());
+    if (ImGui::MenuItem("Drop to ground", "End"))
+    {
+        dropSelectionToGround();
+    }
+    ui::helpTooltip("Lowers or raises the selection until it rests on whatever is below it, or on the ground.");
+    ImGui::EndDisabled();
+    ImGui::EndPopup();
+}
+
+void ViewportPanel::handleToolKeys()
+{
+    // Q, W and E also fly the camera while the right mouse button is held.
     if (m_navigation != Navigation::None || ImGui::IsMouseDown(ImGuiMouseButton_Right) || m_gizmoDragging)
     {
         return;
     }
+    // Ctrl+letter belongs to the menus (Ctrl+P plays, Ctrl+Y redoes).
+    const bool menuKeys = ImGui::GetIO().KeyCtrl || ImGui::GetIO().KeyAlt;
+    for (const std::unique_ptr<IViewportTool>& tool : m_context.tools.tools())
+    {
+        const char shortcut = tool->shortcut();
+        if (!menuKeys && shortcut >= 'A' && shortcut <= 'Z' &&
+            ImGui::IsKeyPressed(static_cast<ImGuiKey>(ImGuiKey_A + (shortcut - 'A')), false))
+        {
+            m_context.tools.setActive(tool->id(), m_context);
+        }
+    }
+    if (ImGui::IsKeyPressed(ImGuiKey_Escape, false))
+    {
+        m_context.tools.returnToSelect(m_context);
+    }
+    if (ImGui::IsKeyPressed(ImGuiKey_End, false))
+    {
+        dropSelectionToGround();
+    }
     GizmoSettings& settings = m_context.gizmo;
-    if (ImGui::IsKeyPressed(ImGuiKey_W, false))
-    {
-        settings.operation = GizmoOperation::Move;
-    }
-    if (ImGui::IsKeyPressed(ImGuiKey_E, false))
-    {
-        settings.operation = GizmoOperation::Rotate;
-    }
-    if (ImGui::IsKeyPressed(ImGuiKey_R, false))
-    {
-        settings.operation = GizmoOperation::Scale;
-    }
     if (ImGui::IsKeyPressed(ImGuiKey_X, false))
     {
         settings.space = settings.space == GizmoSpace::World ? GizmoSpace::Local : GizmoSpace::World;

@@ -14,6 +14,8 @@
 #include "Editor/Scene/Duplicate.h"
 #include "Editor/Scene/ObjectFactory.h"
 #include "Editor/Scene/Selection.h"
+#include "Engine/Geometry/GeometryLibrary.h"
+#include "Engine/Geometry/TerrainLibrary.h"
 #include "Engine/Scene/ComponentRegistry.h"
 #include "Engine/Scene/GameObject.h"
 #include "Engine/Scene/Scene.h"
@@ -173,7 +175,10 @@ TEST_CASE("Duplicates get new GUIDs, keep their parent and point to each other",
     const rm::Guid boxId = box.guid();
     const rm::Guid lidId = lid.guid();
 
-    const rm::editor::DuplicatedObjects copies = rm::editor::duplicateObjects(scene, std::vector{boxId}, registry);
+    rm::geometry::GeometryLibrary library;
+    rm::geometry::TerrainLibrary terrains;
+    const rm::editor::DuplicatedObjects copies =
+        rm::editor::duplicateObjects(scene, std::vector{boxId}, registry, library, terrains);
     REQUIRE(copies.roots.size() == 1);
     CHECK(copies.roots[0] != boxId);
     CommandHistory history;

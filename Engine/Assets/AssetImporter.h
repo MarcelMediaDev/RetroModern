@@ -14,6 +14,8 @@
 #include "Engine/Assets/AssetMeta.h"
 #include "Engine/Audio/AudioDecoder.h"
 #include "Engine/Core/Result.h"
+#include "Engine/Geometry/Heightfield.h"
+#include "Engine/Geometry/PolyMesh.h"
 #include "Engine/Renderer/RenderTypes.h"
 
 #include <glm/gtc/quaternion.hpp>
@@ -38,6 +40,11 @@ enum class AssetType : uint8_t
     Texture,
     Model,
     Audio,
+    // An editable mesh written by the editor (.rmgeo).
+    Geometry,
+    Terrain,
+    // A user material (.rmmat).
+    Material,
 };
 
 [[nodiscard]] std::string_view toString(AssetType type);
@@ -89,6 +96,9 @@ struct ImportedAsset
     std::vector<ImportedNode> nodes;
     // The format of a sound asset; nothing is uploaded for it.
     std::optional<AudioInfo> audio;
+    // The mesh of an editable-shape asset; nothing is uploaded for it.
+    std::optional<geometry::PolyMesh> geometry;
+    std::optional<geometry::Heightfield> terrain;
     // Other files the import read or looked for (material libraries, textures, buffers), including missing ones, so
     // the asset is imported again when one of them appears, changes or disappears.
     std::vector<std::filesystem::path> dependencies;

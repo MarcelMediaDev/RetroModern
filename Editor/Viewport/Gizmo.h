@@ -40,6 +40,12 @@ struct GizmoSettings
     float moveStep = 0.5f;           // metres
     float rotateStepDegrees = 15.0f; // degrees
     float scaleStep = 0.1f;          // added to or taken from the scale
+    // Moving by dragging an object (Move tool): follow the surface under the pointer, optionally turning the object to
+    // stand on it.
+    bool surfaceSnap = false;
+    bool alignToSurface = false;
+    // Moving with the gizmo: the faces of the selection's box snap to faces of nearby objects' boxes.
+    bool objectSnap = false;
 };
 
 // The snapping step of the current operation, in its unit.

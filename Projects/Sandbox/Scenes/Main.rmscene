@@ -1,0 +1,1060 @@
+{
+  "format": "rm.scene",
+  "version": 3,
+  "data": {
+    "environment": {
+      "sky": {
+        "sunDirection": [
+          -0.44,
+          0.61,
+          -0.66
+        ],
+        "sunIntensity": 10.0,
+        "haze": 1.0,
+        "exposure": 1.0
+      },
+      "fog": null
+    },
+    "objects": [
+      {
+        "id": "d7f75fcafbdb4282a655ec89d17c292b",
+        "parent": null,
+        "components": {
+          "Metadata": {
+            "name": "Sun",
+            "active": true
+          },
+          "Transform": {
+            "position": [
+              0.0,
+              12.0,
+              0.0
+            ],
+            "rotation": [
+              -0.70710677,
+              -0.0,
+              -0.0,
+              0.70710677
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "Light": {
+            "type": "Directional",
+            "color": [
+              1.0,
+              1.0,
+              1.0
+            ],
+            "intensity": 1.0,
+            "range": 10.0,
+            "innerConeAngle": 0.35,
+            "outerConeAngle": 0.5,
+            "castsShadows": false
+          }
+        }
+      },
+      {
+        "id": "164b616b832b4411aca0f4cc5a281f9f",
+        "parent": null,
+        "components": {
+          "Metadata": {
+            "name": "Ground",
+            "active": true
+          },
+          "Transform": {
+            "position": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "rotation": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "Shape": {
+            "kind": "Box",
+            "size": [
+              26.0,
+              0.5,
+              26.0
+            ],
+            "steps": 8,
+            "thickness": 0.12,
+            "opening": "None",
+            "openingWidth": 1.0,
+            "openingHeight": 2.0,
+            "openingSill": 0.9,
+            "angleDegrees": 90.0,
+            "innerRadius": 4.0,
+            "segments": 12,
+            "detail": 1.0,
+            "square": false,
+            "baseAndCap": true
+          },
+          "SurfaceMaterials": {
+            "top": "726d6275696c7400000000000000006e",
+            "sides": "726d6275696c7400000000000000006f",
+            "bottom": "726d6275696c7400000000000000006f",
+            "trim": "726d6275696c7400000000000000006f",
+            "metresPerTextureRepeat": 1.0
+          }
+        }
+      },
+      {
+        "id": "ca0a492f256b455f912d91cfd42e04db",
+        "parent": null,
+        "components": {
+          "Metadata": {
+            "name": "Ramp",
+            "active": true
+          },
+          "Transform": {
+            "position": [
+              -8.0,
+              0.5,
+              -8.0
+            ],
+            "rotation": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "Shape": {
+            "kind": "Ramp",
+            "size": [
+              2.0,
+              1.0,
+              4.0
+            ],
+            "steps": 8,
+            "thickness": 0.12,
+            "opening": "None",
+            "openingWidth": 1.0,
+            "openingHeight": 2.0,
+            "openingSill": 0.9,
+            "angleDegrees": 90.0,
+            "innerRadius": 4.0,
+            "segments": 12,
+            "detail": 1.0,
+            "square": false,
+            "baseAndCap": true
+          },
+          "SurfaceMaterials": {
+            "top": "726d6275696c74000000000000000072",
+            "sides": "726d6275696c74000000000000000072",
+            "bottom": "726d6275696c74000000000000000072",
+            "trim": "726d6275696c74000000000000000072",
+            "metresPerTextureRepeat": 1.0
+          }
+        }
+      },
+      {
+        "id": "2ec86028ad224320aa41736bb0223d37",
+        "parent": null,
+        "components": {
+          "Metadata": {
+            "name": "Stairs",
+            "active": true
+          },
+          "Transform": {
+            "position": [
+              -4.0,
+              0.5,
+              -8.0
+            ],
+            "rotation": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "Shape": {
+            "kind": "Stairs",
+            "size": [
+              1.2,
+              1.44,
+              2.24
+            ],
+            "steps": 8,
+            "thickness": 0.12,
+            "opening": "None",
+            "openingWidth": 1.0,
+            "openingHeight": 2.0,
+            "openingSill": 0.9,
+            "angleDegrees": 90.0,
+            "innerRadius": 4.0,
+            "segments": 12,
+            "detail": 1.0,
+            "square": false,
+            "baseAndCap": true
+          },
+          "SurfaceMaterials": {
+            "top": "726d6275696c74000000000000000072",
+            "sides": "726d6275696c74000000000000000072",
+            "bottom": "726d6275696c74000000000000000072",
+            "trim": "726d6275696c74000000000000000072",
+            "metresPerTextureRepeat": 1.0
+          }
+        }
+      },
+      {
+        "id": "f3859249c7254269a084152f8a5d82ba",
+        "parent": null,
+        "components": {
+          "Metadata": {
+            "name": "Curved Ramp",
+            "active": true
+          },
+          "Transform": {
+            "position": [
+              -8.0,
+              0.5,
+              -3.0
+            ],
+            "rotation": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "Shape": {
+            "kind": "CurvedRamp",
+            "size": [
+              2.0,
+              1.0,
+              1.0
+            ],
+            "steps": 8,
+            "thickness": 0.12,
+            "opening": "None",
+            "openingWidth": 1.0,
+            "openingHeight": 2.0,
+            "openingSill": 0.9,
+            "angleDegrees": 90.0,
+            "innerRadius": 4.0,
+            "segments": 12,
+            "detail": 1.0,
+            "square": false,
+            "baseAndCap": true
+          },
+          "SurfaceMaterials": {
+            "top": "726d6275696c74000000000000000072",
+            "sides": "726d6275696c74000000000000000072",
+            "bottom": "726d6275696c74000000000000000072",
+            "trim": "726d6275696c74000000000000000072",
+            "metresPerTextureRepeat": 1.0
+          }
+        }
+      },
+      {
+        "id": "e2f569be46af4fddb892f64eba946b26",
+        "parent": null,
+        "components": {
+          "Metadata": {
+            "name": "Arch",
+            "active": true
+          },
+          "Transform": {
+            "position": [
+              -4.0,
+              0.5,
+              -3.0
+            ],
+            "rotation": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "Shape": {
+            "kind": "Arch",
+            "size": [
+              3.0,
+              3.5,
+              0.5
+            ],
+            "steps": 8,
+            "thickness": 0.12,
+            "opening": "Arch",
+            "openingWidth": 2.0,
+            "openingHeight": 2.8,
+            "openingSill": 0.9,
+            "angleDegrees": 90.0,
+            "innerRadius": 4.0,
+            "segments": 12,
+            "detail": 1.0,
+            "square": false,
+            "baseAndCap": true
+          },
+          "SurfaceMaterials": {
+            "top": "726d6275696c74000000000000000072",
+            "sides": "726d6275696c74000000000000000072",
+            "bottom": "726d6275696c74000000000000000072",
+            "trim": "726d6275696c74000000000000000072",
+            "metresPerTextureRepeat": 1.0
+          }
+        }
+      },
+      {
+        "id": "b65b061f174e4e4e9d957dc06b62efb2",
+        "parent": null,
+        "components": {
+          "Metadata": {
+            "name": "Wall",
+            "active": true
+          },
+          "Transform": {
+            "position": [
+              8.0,
+              0.5,
+              -10.0
+            ],
+            "rotation": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "Shape": {
+            "kind": "Wall",
+            "size": [
+              4.0,
+              3.0,
+              0.3
+            ],
+            "steps": 8,
+            "thickness": 0.12,
+            "opening": "None",
+            "openingWidth": 1.2,
+            "openingHeight": 2.2,
+            "openingSill": 0.9,
+            "angleDegrees": 90.0,
+            "innerRadius": 4.0,
+            "segments": 12,
+            "detail": 1.0,
+            "square": false,
+            "baseAndCap": true
+          },
+          "SurfaceMaterials": {
+            "top": "726d6275696c74000000000000000072",
+            "sides": "726d6275696c74000000000000000072",
+            "bottom": "726d6275696c74000000000000000072",
+            "trim": "726d6275696c74000000000000000072",
+            "metresPerTextureRepeat": 1.0
+          }
+        }
+      },
+      {
+        "id": "25f37e6583e94b869cb0aabedf4809b9",
+        "parent": null,
+        "components": {
+          "Metadata": {
+            "name": "Wall",
+            "active": true
+          },
+          "Transform": {
+            "position": [
+              8.0,
+              0.5,
+              -6.0
+            ],
+            "rotation": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "Shape": {
+            "kind": "Wall",
+            "size": [
+              4.0,
+              3.0,
+              0.3
+            ],
+            "steps": 8,
+            "thickness": 0.12,
+            "opening": "Door",
+            "openingWidth": 1.2,
+            "openingHeight": 2.2,
+            "openingSill": 0.9,
+            "angleDegrees": 90.0,
+            "innerRadius": 4.0,
+            "segments": 12,
+            "detail": 1.0,
+            "square": false,
+            "baseAndCap": true
+          },
+          "SurfaceMaterials": {
+            "top": "726d6275696c74000000000000000072",
+            "sides": "726d6275696c74000000000000000072",
+            "bottom": "726d6275696c74000000000000000072",
+            "trim": "726d6275696c74000000000000000072",
+            "metresPerTextureRepeat": 1.0
+          }
+        }
+      },
+      {
+        "id": "979e867235544edea6dcfa0de6d976db",
+        "parent": null,
+        "components": {
+          "Metadata": {
+            "name": "Wall",
+            "active": true
+          },
+          "Transform": {
+            "position": [
+              10.0,
+              0.5,
+              -8.0
+            ],
+            "rotation": [
+              0.0,
+              0.70710677,
+              0.0,
+              0.70710677
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "Shape": {
+            "kind": "Wall",
+            "size": [
+              4.0,
+              3.0,
+              0.3
+            ],
+            "steps": 8,
+            "thickness": 0.12,
+            "opening": "Window",
+            "openingWidth": 1.2,
+            "openingHeight": 2.2,
+            "openingSill": 0.9,
+            "angleDegrees": 90.0,
+            "innerRadius": 4.0,
+            "segments": 12,
+            "detail": 1.0,
+            "square": false,
+            "baseAndCap": true
+          },
+          "SurfaceMaterials": {
+            "top": "726d6275696c74000000000000000072",
+            "sides": "726d6275696c74000000000000000072",
+            "bottom": "726d6275696c74000000000000000072",
+            "trim": "726d6275696c74000000000000000072",
+            "metresPerTextureRepeat": 1.0
+          }
+        }
+      },
+      {
+        "id": "e1dd0e6c93014a5495773078f9804d86",
+        "parent": null,
+        "components": {
+          "Metadata": {
+            "name": "Wall",
+            "active": true
+          },
+          "Transform": {
+            "position": [
+              6.0,
+              0.5,
+              -8.0
+            ],
+            "rotation": [
+              0.0,
+              0.70710677,
+              0.0,
+              0.70710677
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "Shape": {
+            "kind": "Wall",
+            "size": [
+              4.0,
+              3.0,
+              0.3
+            ],
+            "steps": 8,
+            "thickness": 0.12,
+            "opening": "None",
+            "openingWidth": 1.2,
+            "openingHeight": 2.2,
+            "openingSill": 0.9,
+            "angleDegrees": 90.0,
+            "innerRadius": 4.0,
+            "segments": 12,
+            "detail": 1.0,
+            "square": false,
+            "baseAndCap": true
+          },
+          "SurfaceMaterials": {
+            "top": "726d6275696c74000000000000000072",
+            "sides": "726d6275696c74000000000000000072",
+            "bottom": "726d6275696c74000000000000000072",
+            "trim": "726d6275696c74000000000000000072",
+            "metresPerTextureRepeat": 1.0
+          }
+        }
+      },
+      {
+        "id": "9dbdcc2cc4ed4ff489be092c8bf03a9f",
+        "parent": null,
+        "components": {
+          "Metadata": {
+            "name": "Road",
+            "active": true
+          },
+          "Transform": {
+            "position": [
+              0.0,
+              0.5,
+              0.0
+            ],
+            "rotation": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "Path": {
+            "profile": "Road",
+            "width": 4.0,
+            "height": 0.0,
+            "postSpacing": 2.0,
+            "closed": false,
+            "followGround": false
+          },
+          "SurfaceMaterials": {
+            "top": "726d6275696c74000000000000000072",
+            "sides": "726d6275696c74000000000000000072",
+            "bottom": "726d6275696c74000000000000000072",
+            "trim": "726d6275696c74000000000000000072",
+            "metresPerTextureRepeat": 2.0
+          }
+        }
+      },
+      {
+        "id": "07aec6981ef7447cbb9bd27fc4e1488f",
+        "parent": "9dbdcc2cc4ed4ff489be092c8bf03a9f",
+        "components": {
+          "Metadata": {
+            "name": "Point 1",
+            "active": true
+          },
+          "Transform": {
+            "position": [
+              -11.0,
+              0.0,
+              8.0
+            ],
+            "rotation": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          }
+        }
+      },
+      {
+        "id": "ea9dcc7a72ca435da70e187cbc232818",
+        "parent": "9dbdcc2cc4ed4ff489be092c8bf03a9f",
+        "components": {
+          "Metadata": {
+            "name": "Point 2",
+            "active": true
+          },
+          "Transform": {
+            "position": [
+              -3.0,
+              0.0,
+              6.0
+            ],
+            "rotation": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          }
+        }
+      },
+      {
+        "id": "56788b2c9c9e46bc829fcbfdae62023c",
+        "parent": "9dbdcc2cc4ed4ff489be092c8bf03a9f",
+        "components": {
+          "Metadata": {
+            "name": "Point 3",
+            "active": true
+          },
+          "Transform": {
+            "position": [
+              4.0,
+              0.0,
+              9.0
+            ],
+            "rotation": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          }
+        }
+      },
+      {
+        "id": "64513ea05b144ef0aa8b14dd358147bc",
+        "parent": "9dbdcc2cc4ed4ff489be092c8bf03a9f",
+        "components": {
+          "Metadata": {
+            "name": "Point 4",
+            "active": true
+          },
+          "Transform": {
+            "position": [
+              11.0,
+              0.0,
+              7.0
+            ],
+            "rotation": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          }
+        }
+      },
+      {
+        "id": "0a3e3258477247b4a267e877e42f403b",
+        "parent": null,
+        "components": {
+          "Metadata": {
+            "name": "Fence",
+            "active": true
+          },
+          "Transform": {
+            "position": [
+              0.0,
+              0.5,
+              0.0
+            ],
+            "rotation": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "Path": {
+            "profile": "Fence",
+            "width": 0.1,
+            "height": 1.2,
+            "postSpacing": 2.0,
+            "closed": true,
+            "followGround": false
+          },
+          "SurfaceMaterials": {
+            "top": "726d6275696c74000000000000000074",
+            "sides": "726d6275696c74000000000000000074",
+            "bottom": "726d6275696c74000000000000000074",
+            "trim": "726d6275696c74000000000000000074",
+            "metresPerTextureRepeat": 2.0
+          }
+        }
+      },
+      {
+        "id": "7362253a5f4c44e2938f075a88d1d926",
+        "parent": "0a3e3258477247b4a267e877e42f403b",
+        "components": {
+          "Metadata": {
+            "name": "Point 1",
+            "active": true
+          },
+          "Transform": {
+            "position": [
+              -12.0,
+              0.0,
+              -12.0
+            ],
+            "rotation": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          }
+        }
+      },
+      {
+        "id": "24ce32a0446b46409976f150fea01d00",
+        "parent": "0a3e3258477247b4a267e877e42f403b",
+        "components": {
+          "Metadata": {
+            "name": "Point 2",
+            "active": true
+          },
+          "Transform": {
+            "position": [
+              12.0,
+              0.0,
+              -12.0
+            ],
+            "rotation": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          }
+        }
+      },
+      {
+        "id": "57d6fe8916df4ad19f45d0906c898c57",
+        "parent": "0a3e3258477247b4a267e877e42f403b",
+        "components": {
+          "Metadata": {
+            "name": "Point 3",
+            "active": true
+          },
+          "Transform": {
+            "position": [
+              12.0,
+              0.0,
+              12.0
+            ],
+            "rotation": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          }
+        }
+      },
+      {
+        "id": "a93284f3fdad4082b476a5c8bc15d552",
+        "parent": "0a3e3258477247b4a267e877e42f403b",
+        "components": {
+          "Metadata": {
+            "name": "Point 4",
+            "active": true
+          },
+          "Transform": {
+            "position": [
+              -12.0,
+              0.0,
+              12.0
+            ],
+            "rotation": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          }
+        }
+      },
+      {
+        "id": "bc91182abcc142349b6ae75f50e9bba0",
+        "parent": null,
+        "components": {
+          "Metadata": {
+            "name": "Terrain",
+            "active": true
+          },
+          "Transform": {
+            "position": [
+              22.0,
+              0.0,
+              -32.0
+            ],
+            "rotation": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "Terrain": {
+            "terrain": "4efcf08100c84439be135d7a230d817f"
+          },
+          "SurfaceMaterials": {
+            "top": "726d6275696c7400000000000000006e",
+            "sides": "726d6275696c7400000000000000006f",
+            "bottom": "726d6275696c74000000000000000071",
+            "trim": "726d6275696c74000000000000000070",
+            "metresPerTextureRepeat": 4.0
+          }
+        }
+      },
+      {
+        "id": "02f32640f5294d7ea83e6bd6b18ea01a",
+        "parent": null,
+        "components": {
+          "Metadata": {
+            "name": "Road",
+            "active": true
+          },
+          "Transform": {
+            "position": [
+              22.0,
+              0.0,
+              0.0
+            ],
+            "rotation": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "Path": {
+            "profile": "Road",
+            "width": 4.0,
+            "height": 0.0,
+            "postSpacing": 2.0,
+            "closed": false,
+            "followGround": true
+          },
+          "SurfaceMaterials": {
+            "top": "726d6275696c74000000000000000072",
+            "sides": "726d6275696c74000000000000000072",
+            "bottom": "726d6275696c74000000000000000072",
+            "trim": "726d6275696c74000000000000000072",
+            "metresPerTextureRepeat": 2.0
+          }
+        }
+      },
+      {
+        "id": "d4d3f2e00fb74325a316598adbbaebdd",
+        "parent": "02f32640f5294d7ea83e6bd6b18ea01a",
+        "components": {
+          "Metadata": {
+            "name": "Point 1",
+            "active": true
+          },
+          "Transform": {
+            "position": [
+              0.0,
+              0.0,
+              -28.0
+            ],
+            "rotation": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          }
+        }
+      },
+      {
+        "id": "264fa4dbb3484b67aa3e3b49f9191967",
+        "parent": "02f32640f5294d7ea83e6bd6b18ea01a",
+        "components": {
+          "Metadata": {
+            "name": "Point 2",
+            "active": true
+          },
+          "Transform": {
+            "position": [
+              16.0,
+              0.0,
+              -14.0
+            ],
+            "rotation": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          }
+        }
+      },
+      {
+        "id": "998dcaeb5ec440a9a2c353a9b5c9c962",
+        "parent": "02f32640f5294d7ea83e6bd6b18ea01a",
+        "components": {
+          "Metadata": {
+            "name": "Point 3",
+            "active": true
+          },
+          "Transform": {
+            "position": [
+              40.0,
+              0.0,
+              4.0
+            ],
+            "rotation": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          }
+        }
+      },
+      {
+        "id": "29560434b42844e1937b572ace8cbfa3",
+        "parent": "02f32640f5294d7ea83e6bd6b18ea01a",
+        "components": {
+          "Metadata": {
+            "name": "Point 4",
+            "active": true
+          },
+          "Transform": {
+            "position": [
+              60.0,
+              0.0,
+              24.0
+            ],
+            "rotation": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          }
+        }
+      }
+    ]
+  }
+}

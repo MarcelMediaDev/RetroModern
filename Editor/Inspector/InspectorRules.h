@@ -10,6 +10,7 @@
 
 #pragma once
 
+#include "Engine/Geometry/Shapes.h"
 #include "Engine/Renderer/RenderTypes.h"
 #include "Engine/Scene/TypeInfo.h"
 
@@ -38,5 +39,9 @@ namespace rm::editor
 
 // Whether a property of the Light component (by PropertyInfo::name) does anything for lights of `type`.
 [[nodiscard]] bool lightPropertyApplies(std::string_view property, LightType type);
+
+// Whether a property of the Shape component (by PropertyInfo::name) does anything for a shape of `kind` whose wall
+// opening is `opening`. The kind, size, texture size and materials always do.
+[[nodiscard]] bool shapePropertyApplies(std::string_view property, geometry::ShapeKind kind, geometry::OpeningKind opening);
 
 } // namespace rm::editor

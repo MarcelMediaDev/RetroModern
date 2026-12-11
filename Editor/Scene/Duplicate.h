@@ -19,6 +19,11 @@ namespace rm
 {
 class ComponentRegistry;
 class Scene;
+namespace geometry
+{
+class GeometryLibrary;
+class TerrainLibrary;
+} // namespace geometry
 } // namespace rm
 
 namespace rm::editor
@@ -31,8 +36,11 @@ struct DuplicatedObjects
 };
 
 // Copies `roots` (objects of `scene`, none inside another) and their descendants with new GUIDs. A copy keeps its
-// original's parent; references between copied objects point to the copies.
+// original's parent; references between copied objects point to the copies. A copy of an object with an editable mesh
+// gets its own copy of the mesh in `library`, and one of a terrain its own copy in `terrains`, so editing one never
+// changes the other.
 [[nodiscard]] DuplicatedObjects duplicateObjects(Scene& scene, std::span<const Guid> roots,
-                                                 const ComponentRegistry& registry);
+                                                 const ComponentRegistry& registry, geometry::GeometryLibrary& library,
+                                                 geometry::TerrainLibrary& terrains);
 
 } // namespace rm::editor

@@ -39,6 +39,9 @@ struct ModelDraws
     glm::vec3 boundsMax{0.0f};
 };
 
+// A 1 m cube with the material, for the thumbnail of a material asset; empty when either is not registered.
+[[nodiscard]] ModelDraws materialDraws(const Guid& material, const ResourceRegistry& resources);
+
 // Objects whose mesh or material is not registered are left out (a missing material uses the default one).
 [[nodiscard]] ModelDraws modelDraws(const ModelDescription& model, const ResourceRegistry& resources);
 
@@ -52,7 +55,8 @@ public:
     // Renderer targets from here on are used for thumbnails; 0 and 1 are the Scene and Game views.
     static constexpr uint32_t kFirstTarget = 2;
 
-    // The texture with the model's thumbnail, or 0 until it is rendered; asks for it to be rendered.
+    // The texture with the thumbnail of a model or material asset, or 0 until it is rendered; asks for it to be
+    // rendered.
     [[nodiscard]] uint64_t modelThumbnail(const Guid& model, const Renderer& renderer);
 
     // Renders one thumbnail that was asked for. Call once per frame, outside the UI's drawing.

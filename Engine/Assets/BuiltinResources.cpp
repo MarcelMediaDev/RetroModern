@@ -10,6 +10,7 @@
 #include "Engine/Assets/BuiltinResources.h"
 
 #include "Engine/Assets/ResourceRegistry.h"
+#include "Engine/Assets/StarterMaterials.h"
 #include "Engine/Renderer/Primitives.h"
 #include "Engine/Renderer/Renderer.h"
 
@@ -85,6 +86,11 @@ Result<void> registerBuiltinResources(Renderer& renderer, ResourceRegistry& reso
     if (Result<void> added = resources.addMaterial(builtin::kDefaultMaterial, *material); !added)
     {
         return added;
+    }
+
+    if (Result<void> starters = registerStarterMaterials(renderer, resources, *shader); !starters)
+    {
+        return starters;
     }
 
     const Result<TextureHandle> missingTexture = renderer.createTexture(missingTextureData());

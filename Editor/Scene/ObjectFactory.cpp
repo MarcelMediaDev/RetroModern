@@ -9,14 +9,22 @@
 
 #include "Editor/Scene/ObjectFactory.h"
 
+#include "Editor/Application/EditorContext.h"
+#include "Editor/Commands/SceneCommands.h"
 #include "Engine/Assets/BuiltinResources.h"
+#include "Engine/Assets/StarterMaterials.h"
+#include "Engine/Geometry/TerrainLibrary.h"
 #include "Engine/Scene/RenderComponents.h"
 #include "Engine/Scene/Scene.h"
+#include "Engine/Scene/WorldComponents.h"
+#include "Engine/Serialization/SceneSerializer.h"
 
 #include <glm/gtc/quaternion.hpp>
 #include <glm/trigonometric.hpp>
 
 #include <array>
+#include <memory>
+#include <string>
 
 namespace rm::editor
 {
@@ -118,6 +126,88 @@ GameObject createObject(Scene& scene, ObjectKind kind, const glm::vec3& position
     }
     object.getTransform().position = position;
     return object;
+}
+
+GameObject createShapeObject(Scene& scene, geometry::ShapeKind kind, const glm::vec3& position)
+{
+    const geometry::ShapeInfo& info = geometry::shapeInfo(kind);
+    GameObject object = scene.createGameObject(info.label);
+    object.addComponent<ShapeComponent>(info.defaults);
+    // New shapes start as plain concrete, which shows their form better than flat white.
+    object.addComponent<SurfaceMaterialsComponent>(SurfaceMaterialsComponent{.top = builtin::kConcreteMaterial,
+                                                                              .sides = builtin::kConcreteMaterial,
+                                                                              .bottom = builtin::kConcreteMaterial,
+                                                                              .trim = builtin::kConcreteMaterial});
+    object.getTransform().position = position;
+    return object;
+}
+
+GameObject createTerrainObject(Scene& scene, geometry::TerrainLibrary& terrains, uint32_t cells, float spacing,
+                               const glm::vec3& position)
+{
+    const Guid id = Guid::generate();
+    terrains.set(id, geometry::makeFlatHeightfield(cells, spacing));
+    GameObject object = scene.createGameObject("Terrain");
+    object.addComponent<TerrainComponent>(TerrainComponent{id});
+    constexpr float kMetresPerTextureRepeat = 4.0f;
+    object.addComponent<SurfaceMaterialsComponent>(SurfaceMaterialsComponent{.top = builtin::kGrassMaterial,
+                                                                              .sides = builtin::kDirtMaterial,
+                                                                              .bottom = builtin::kRockMaterial,
+                                                                              .trim = builtin::kSandMaterial,
+                                                                              .metresPerTextureRepeat = kMetresPerTextureRepeat});
+    object.getTransform().position = position;
+    return object;
+}
+
+GameObject createGroundObject(Scene& scene, const glm::vec3& position)
+{
+    GameObject object = createShapeObject(scene, geometry::ShapeKind::Box, position);
+    object.setName("Ground");
+    object.getComponent<ShapeComponent>().size = glm::vec3(8.0f, 0.5f, 8.0f);
+    auto& materials = object.getComponent<SurfaceMaterialsComponent>();
+    materials.top = builtin::kGrassMaterial;
+    materials.sides = builtin::kDirtMaterial;
+    materials.bottom = builtin::kDirtMaterial;
+    materials.trim = builtin::kDirtMaterial;
+    return object;
+}
+
+GameObject createPathObject(Scene& scene, geometry::PathProfile profile, const glm::vec3& position)
+{
+    const geometry::PathProfileInfo& info = geometry::pathProfileInfo(profile);
+    GameObject object = scene.createGameObject(info.label);
+    object.addComponent<PathComponent>(info.defaults);
+    Guid material = builtin::kConcreteMaterial;
+    switch (profile)
+    {
+    case geometry::PathProfile::Road:
+        break;
+    case geometry::PathProfile::Wall:
+        material = builtin::kBrickMaterial;
+        break;
+    case geometry::PathProfile::Fence:
+        material = builtin::kWoodPlanksMaterial;
+        break;
+    case geometry::PathProfile::Boundary:
+        material = builtin::kRockMaterial;
+        break;
+    }
+    constexpr float kMetresPerTextureRepeat = 2.0f;
+    object.addComponent<SurfaceMaterialsComponent>(SurfaceMaterialsComponent{.top = material,
+                                                                              .sides = material,
+                                                                              .bottom = material,
+                                                                              .trim = material,
+                                                                              .metresPerTextureRepeat = kMetresPerTextureRepeat});
+    object.getTransform().position = position;
+    return object;
+}
+
+void addObjectFromScratch(EditorContext& editor, Scene& scratch, const Guid& id, std::string_view label)
+{
+    editor.history.execute(std::make_unique<CreateObjectsCommand>(
+        editor.scene, editor.components, serializeObjects(scratch, std::span(&id, 1), editor.components),
+        std::string("Create ") + std::string(label)));
+    editor.selection.select(id);
 }
 
 } // namespace rm::editor

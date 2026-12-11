@@ -142,6 +142,9 @@ public:
     [[nodiscard]] const ModelDescription* findModel(const Guid& id) const;
     // The format of an imported sound asset, or null.
     [[nodiscard]] const AudioInfo* findAudio(const Guid& id) const;
+    // The mesh of an imported editable-shape asset, or null.
+    [[nodiscard]] const geometry::PolyMesh* findGeometry(const Guid& id) const;
+    [[nodiscard]] const geometry::Heightfield* findTerrain(const Guid& id) const;
     // The other files the asset's last import read or looked for (see ImportedAsset::dependencies).
     [[nodiscard]] std::vector<AssetDependency> dependencies(const Guid& id) const;
 
@@ -196,6 +199,8 @@ private:
     std::unordered_map<Guid, ImportState> m_imported;
     std::unordered_map<Guid, ModelDescription> m_models;
     std::unordered_map<Guid, AudioInfo> m_sounds;
+    std::unordered_map<Guid, geometry::PolyMesh> m_geometry;
+    std::unordered_map<Guid, geometry::Heightfield> m_terrains;
     ShaderHandle m_materialShader;
 };
 

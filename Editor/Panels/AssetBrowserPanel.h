@@ -12,6 +12,7 @@
 
 #include "Editor/Panels/EditorPanel.h"
 #include "Engine/Core/Guid.h"
+#include "Engine/Serialization/MaterialSerializer.h"
 
 #include <cstdint>
 #include <string>
@@ -41,6 +42,8 @@ private:
     void drawTiles();
     void drawTile(const AssetRecord& asset, float size);
     void drawDetails(const AssetRecord& asset);
+    // The colour, image and sidedness of a user material; a change is written to its file at once.
+    void drawMaterialEditor(const AssetRecord& asset);
     // The texture shown on an asset's tile, or 0 for a placeholder.
     [[nodiscard]] uint64_t thumbnail(const AssetRecord& asset);
     [[nodiscard]] bool failed(const AssetRecord& asset) const;
@@ -50,6 +53,12 @@ private:
     // The folder whose assets are shown ("Assets/Models"); empty for every asset.
     std::string m_folder;
     Guid m_selected;
+    // A new material file to select once it is imported (project-relative path); empty for none.
+    std::string m_selectWhenImported;
+    // The material file being edited and what it held when it was selected.
+    Guid m_editedMaterial;
+    MaterialFile m_material;
+    bool m_materialReadable = false;
 };
 
 } // namespace rm::editor

@@ -18,14 +18,19 @@
 #include "Engine/Assets/ImporterRegistry.h"
 #include "Engine/Assets/ResourceRegistry.h"
 #include "Engine/Core/FileSystem.h"
+#include "Engine/Geometry/GeometryLibrary.h"
+#include "Engine/Geometry/TerrainLibrary.h"
 #include "Engine/Input/InputState.h"
 #include "Engine/Platform/Platform.h"
 #include "Engine/Platform/Window.h"
 #include "Engine/Renderer/Primitives.h"
 #include "Engine/Renderer/RenderPresets.h"
 #include "Engine/Renderer/Renderer.h"
+#include "Engine/Scene/GameObject.h"
+#include "Engine/Scene/GeometrySystem.h"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneRenderer.h"
+#include "Engine/Scene/WorldComponents.h"
 #include "Engine/Serialization/AssetMetaSerializer.h"
 #include "Tests/TestUtilities.h"
 
@@ -39,6 +44,7 @@
 #include <algorithm>
 #include <array>
 #include <chrono>
+#include <cstdio>
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
@@ -1460,4 +1466,235 @@ TEST_CASE("Only one Platform can exist at a time", "[gpu][platform]")
     REQUIRE(first.has_value());
     const auto second = rm::Platform::initialize();
     CHECK_FALSE(second.has_value());
+}
+
+TEST_CASE("Shapes are generated, drawn, edited and released without growing GPU memory", "[gpu][scene][world]")
+{
+    const rm::test::LogCapture capture;
+    GpuContext context = createContext();
+    rm::ResourceRegistry resources;
+    REQUIRE(rm::registerBuiltinResources(*context.renderer, resources).has_value());
+    const rm::Guid grass(40, 1);
+    const auto shader = context.renderer->loadShader("Lit/Standard");
+    REQUIRE(shader.has_value());
+    REQUIRE(resources.addMaterial(grass, makeMaterial(context, {.shader = *shader})).has_value());
+
+    rm::Scene scene;
+    rm::GameObject box = scene.createGameObject("Box");
+    box.addComponent<rm::ShapeComponent>(rm::ShapeComponent{.size = {2.0f, 1.0f, 3.0f}});
+    box.addComponent<rm::SurfaceMaterialsComponent>(rm::SurfaceMaterialsComponent{.top = grass});
+    rm::GameObject twin = scene.createGameObject("Twin");
+    twin.addComponent<rm::ShapeComponent>(rm::ShapeComponent{.size = {2.0f, 1.0f, 3.0f}});
+
+    rm::GeometrySystem geometry;
+    const rm::geometry::GeometryLibrary library;
+    const rm::geometry::TerrainLibrary terrains;
+    rm::SceneRenderer sceneRenderer;
+    rm::FrameView frame{.width = 320, .height = 240, .settings = rm::modernLowPolyPreset()};
+    geometry.update(scene, *context.renderer, resources, library, terrains);
+    sceneRenderer.buildFrame(scene, resources, frame);
+    // A box has top, side and bottom surfaces; identical shapes share their meshes.
+    CHECK(frame.draws.size() == 6);
+    CHECK(geometry.stats().shapes == 1);
+    CHECK(geometry.stats().meshes == 3);
+    CHECK(geometry.stats().slotsCreated == 3);
+    CHECK(frame.draws[0].material == resources.findMaterial(grass));
+    CHECK(frame.draws[0].mesh == frame.draws[3].mesh);
+    CHECK(box.getComponent<rm::GeneratedMeshComponent>().parts.size() == 3);
+
+    frame.grid = rm::GridSettings{};
+    for (int index = 0; index < 2; ++index)
+    {
+        rm::InputState input;
+        context.platform->pollEvents(input);
+        context.renderer->render(frame);
+        context.window->swapBuffers();
+    }
+    CHECK(context.renderer->stats().drawCalls >= 6);
+
+    // Dragging a size handle makes a new shape every frame; the meshes of old sizes are recycled.
+    const uint64_t bufferBytesBefore = context.renderer->stats().bufferBytes;
+    for (int step = 0; step < 100; ++step)
+    {
+        box.getComponent<rm::ShapeComponent>().size.x = 2.0f + 0.05f * static_cast<float>(step);
+        geometry.update(scene, *context.renderer, resources, library, terrains);
+    }
+    CHECK(geometry.stats().slotsCreated <= 3 * (rm::GeometrySystem::kReleaseDelay + 3));
+    sceneRenderer.buildFrame(scene, resources, frame);
+    CHECK(frame.draws.size() == 6);
+    rm::InputState input;
+    context.platform->pollEvents(input);
+    context.renderer->render(frame);
+    context.window->swapBuffers();
+    CHECK(context.renderer->stats().bufferBytes < bufferBytesBefore + 64 * 1024);
+
+    // A shape that becomes a different kind keeps drawing; deleting the shapes releases everything.
+    box.getComponent<rm::ShapeComponent>().kind = rm::geometry::ShapeKind::Ramp;
+    geometry.update(scene, *context.renderer, resources, library, terrains);
+    CHECK(box.getComponent<rm::GeneratedMeshComponent>().parts.size() == 3);
+    box.removeComponent<rm::ShapeComponent>();
+    geometry.update(scene, *context.renderer, resources, library, terrains);
+    CHECK_FALSE(box.hasComponent<rm::GeneratedMeshComponent>());
+    scene.clear();
+    for (uint64_t index = 0; index <= rm::GeometrySystem::kReleaseDelay; ++index)
+    {
+        geometry.update(scene, *context.renderer, resources, library, terrains);
+    }
+    const rm::GeometryStats stats = geometry.stats();
+    CHECK(stats.shapes == 0);
+    CHECK(stats.meshes == 0);
+    CHECK(stats.pooledSlots == stats.slotsCreated);
+    CHECK(countErrors(capture, "Geometry") == 0);
+    CHECK(capture.countAtLeast(rm::LogLevel::Warn) == 0);
+}
+
+TEST_CASE("Scenes that share a registry share the shape meshes of one geometry system", "[gpu][scene][world]")
+{
+    const rm::test::LogCapture capture;
+    GpuContext context = createContext();
+    rm::ResourceRegistry resources;
+    REQUIRE(rm::registerBuiltinResources(*context.renderer, resources).has_value());
+
+    // The editor's scene and the Shapes panel's preview scene, each with the default box.
+    rm::Scene edited;
+    edited.createGameObject("Box").addComponent<rm::ShapeComponent>();
+    rm::Scene preview;
+    preview.createGameObject("Box").addComponent<rm::ShapeComponent>();
+
+    rm::GeometrySystem geometry;
+    const rm::geometry::GeometryLibrary library;
+    const rm::geometry::TerrainLibrary terrains;
+    rm::SceneRenderer sceneRenderer;
+    geometry.update(preview, *context.renderer, resources, library, terrains);
+    geometry.update(edited, *context.renderer, resources, library, terrains);
+    for (rm::Scene* scene : {&edited, &preview})
+    {
+        rm::FrameView frame{.width = 320, .height = 240, .settings = rm::modernLowPolyPreset()};
+        sceneRenderer.buildFrame(*scene, resources, frame);
+        CHECK(frame.draws.size() == 3);
+    }
+    CHECK(geometry.stats().meshes == 3);
+    CHECK(countErrors(capture, "Geometry") == 0);
+}
+
+// Not run with the other tests (hidden by the leading dot). Run it with `RetroModernTests "[benchmark]"` to measure the
+// large-scene budgets of the world-building plan; the numbers are printed, they are not checked.
+TEST_CASE("A large world builds and draws within the budgets", "[.][benchmark][gpu][world]")
+{
+    GpuContext context = createContext();
+    rm::ResourceRegistry resources;
+    REQUIRE(rm::registerBuiltinResources(*context.renderer, resources).has_value());
+    const rm::Guid grass(40, 1);
+    const auto shader = context.renderer->loadShader("Lit/Standard");
+    REQUIRE(shader.has_value());
+    REQUIRE(resources.addMaterial(grass, makeMaterial(context, {.shader = *shader})).has_value());
+
+    rm::Scene scene;
+    for (int index = 0; index < 2000; ++index)
+    {
+        rm::GameObject box = scene.createGameObject("Box");
+        const auto size = 1.0f + static_cast<float>(index % 20) * 0.25f;
+        box.addComponent<rm::ShapeComponent>(rm::ShapeComponent{.size = {size, 1.0f, size}});
+        box.addComponent<rm::SurfaceMaterialsComponent>(rm::SurfaceMaterialsComponent{.top = grass});
+        box.getTransform().position = {static_cast<float>(index % 50) * 10.0f - 250.0f, 0.0f,
+                                       static_cast<float>(index / 50) * 10.0f - 200.0f};
+    }
+    rm::geometry::TerrainLibrary terrains;
+    const rm::Guid terrainId(41, 1);
+    terrains.set(terrainId, rm::geometry::makeFlatHeightfield(rm::geometry::kMaxTerrainCells, 1.0f));
+    rm::GameObject terrain = scene.createGameObject("Terrain");
+    terrain.addComponent<rm::TerrainComponent>(rm::TerrainComponent{terrainId});
+    terrain.addComponent<rm::SurfaceMaterialsComponent>(rm::SurfaceMaterialsComponent{.top = grass});
+    terrain.getTransform().position = {-256.0f, -1.0f, -256.0f};
+    for (int road = 0; road < 20; ++road)
+    {
+        rm::GameObject path = scene.createGameObject("Road");
+        path.addComponent<rm::PathComponent>(rm::PathComponent{});
+        path.addComponent<rm::SurfaceMaterialsComponent>(rm::SurfaceMaterialsComponent{.top = grass});
+        path.getTransform().position = {-200.0f + static_cast<float>(road) * 20.0f, 0.0f, -200.0f};
+        for (int point = 0; point < 10; ++point)
+        {
+            rm::GameObject child = scene.createGameObject("Point");
+            child.setParent(path, false);
+            child.getTransform().position = {static_cast<float>(point % 3) * 5.0f, 0.0f,
+                                             static_cast<float>(point) * 40.0f};
+        }
+    }
+    scene.updateWorldTransforms();
+
+    using Clock = std::chrono::steady_clock;
+    const auto millisecondsSince = [](Clock::time_point start)
+    { return std::chrono::duration<double, std::milli>(Clock::now() - start).count(); };
+
+    rm::GeometrySystem geometry;
+    const rm::geometry::GeometryLibrary library;
+    auto start = Clock::now();
+    for (int update = 0; update < 20; ++update)
+    {
+        geometry.update(scene, *context.renderer, resources, library, terrains);
+    }
+    std::printf(
+        "[benchmark] first 20 GeometrySystem updates (2000 shapes, 512 m terrain, 20 paths): %.1f ms, %zu meshes\n",
+        millisecondsSince(start), static_cast<std::size_t>(geometry.stats().meshes));
+
+    start = Clock::now();
+    constexpr int kRepeats = 100;
+    for (int update = 0; update < kRepeats; ++update)
+    {
+        geometry.update(scene, *context.renderer, resources, library, terrains);
+    }
+    std::printf("[benchmark] unchanged GeometrySystem update: %.3f ms (budget 0.5 ms for 2000 shapes)\n",
+                millisecondsSince(start) / kRepeats);
+
+    // The same without the terrain and the paths, to see what the shapes alone cost.
+    {
+        std::vector<rm::GameObject> others{terrain};
+        for (const rm::Guid& id : scene.rootObjects())
+        {
+            if (rm::GameObject object = scene.findByGuid(id); object.hasComponent<rm::PathComponent>())
+            {
+                others.push_back(object);
+            }
+        }
+        for (rm::GameObject& object : others)
+        {
+            object.destroy();
+        }
+        for (uint64_t index = 0; index <= rm::GeometrySystem::kReleaseDelay; ++index)
+        {
+            geometry.update(scene, *context.renderer, resources, library, terrains);
+        }
+        start = Clock::now();
+        for (int update = 0; update < kRepeats; ++update)
+        {
+            geometry.update(scene, *context.renderer, resources, library, terrains);
+        }
+        std::printf("[benchmark] unchanged update with the 2000 shapes alone: %.3f ms\n",
+                    millisecondsSince(start) / kRepeats);
+    }
+
+    rm::SceneRenderer sceneRenderer;
+    rm::FrameView frame{.width = 1920, .height = 1080, .settings = rm::modernLowPolyPreset()};
+    frame.camera.position = {0.0f, 40.0f, 120.0f};
+    frame.camera.lookAt({0.0f, 0.0f, 0.0f});
+    double total = 0.0;
+    for (int index = 0; index < 30; ++index)
+    {
+        start = Clock::now();
+        sceneRenderer.buildFrame(scene, resources, frame);
+        rm::InputState input;
+        context.platform->pollEvents(input);
+        context.renderer->render(frame);
+        context.window->swapBuffers();
+        if (index >= 10)
+        {
+            total += millisecondsSince(start);
+        }
+    }
+    const rm::RendererStats& stats = context.renderer->stats();
+    std::printf("[benchmark] frame build + render at 1080p: %.2f ms per frame; %u draws, %u culled, %llu triangles, "
+                "GPU %.2f ms\n",
+                total / 20.0, stats.drawCalls, stats.culledDraws, static_cast<unsigned long long>(stats.triangles),
+                stats.gpuMilliseconds);
+    SUCCEED();
 }

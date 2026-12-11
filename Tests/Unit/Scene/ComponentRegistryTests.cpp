@@ -43,7 +43,8 @@ TEST_CASE("Built-in components and settings are registered with complete metadat
         CHECK(component->type.docLink.starts_with("Documentation/"));
         CHECK_FALSE(component->type.properties.empty());
     }
-    CHECK(names == std::vector<std::string>{"Metadata", "Transform", "MeshRenderer", "Camera", "Light"});
+    CHECK(names == std::vector<std::string>{"Metadata", "Transform", "MeshRenderer", "Camera", "Light", "Shape",
+                                              "EditableMesh", "Path", "Terrain", "SurfaceMaterials"});
     CHECK(registry.findComponent("Light") == registry.findComponent<rm::LightComponent>());
     CHECK(registry.findComponent("Missing") == nullptr);
     CHECK(registry.findComponent<rm::IdComponent>() == nullptr);

@@ -11,15 +11,19 @@
 
 #include "Editor/Application/EditorContext.h"
 #include "Editor/Assets/AssetCatalog.h"
+#include "Editor/Scene/MaterialAssets.h"
 #include "Editor/UI/Dockspace.h"
 #include "Editor/UI/Theme.h"
 #include "Engine/Assets/AssetDatabase.h"
+#include "Engine/Core/FileSystem.h"
+#include "Engine/Core/Log.h"
 #include "Engine/Renderer/Renderer.h"
 
 #include <imgui.h>
 
 #include <algorithm>
 #include <array>
+#include <filesystem>
 #include <format>
 #include <string>
 #include <string_view>
@@ -36,12 +40,17 @@ constexpr float kFolderWidthInFonts = 11.0f;
 
 const char* dragPayload(AssetType type)
 {
-    // No component has a texture or sound field yet, so nothing would take them.
+    // Sounds are not taken by anything yet.
     switch (type)
     {
-    case AssetType::Texture:
     case AssetType::Audio:
+    case AssetType::Geometry:
+    case AssetType::Terrain:
         return nullptr;
+    case AssetType::Texture:
+        return payloadType(ResourceKind::Texture);
+    case AssetType::Material:
+        return payloadType(ResourceKind::Material);
     case AssetType::Model:
         return kModelPayload;
     }
@@ -53,11 +62,17 @@ const char* dragHint(AssetType type)
     switch (type)
     {
     case AssetType::Texture:
-        return "Texture. Materials of imported models use their own textures.";
+        return "Texture. Drag it onto a surface in the Scene View to make a material from it.";
     case AssetType::Model:
         return "Drag into the Scene View to add its objects to the scene.";
     case AssetType::Audio:
         return "Sound. It can be played once audio playback is added.";
+    case AssetType::Geometry:
+        return "Editable shape, written by the editor. Select the object in the scene to change it.";
+    case AssetType::Terrain:
+        return "Terrain heights, written by the editor. Select the terrain in the scene to sculpt it.";
+    case AssetType::Material:
+        return "Material. Drag it onto a surface in the Scene View, or onto a material field in the Inspector.";
     }
     return "";
 }
@@ -155,8 +170,36 @@ void AssetBrowserPanel::drawTiles()
         }
     }
 
+    if (!m_context.projectRoot.empty())
+    {
+        if (ImGui::Button("New Material"))
+        {
+            const Result<std::string> path = createMaterialFile(m_context.projectRoot, "New Material", MaterialFile{});
+            if (path)
+            {
+                m_selectWhenImported = *path;
+                m_context.requestAssetRefresh();
+            }
+            else
+            {
+                RM_LOG_ERROR("Editor", "Could not create a material: {}", path.error().message);
+            }
+        }
+        ImGui::SetItemTooltip("Make a new material in Assets/Materials. Choose its colour and image below, then drag it "
+                              "onto a surface in the Scene View.");
+    }
+    if (!m_selectWhenImported.empty())
+    {
+        if (const AssetRecord* created = assets.findByPath(m_selectWhenImported); created != nullptr)
+        {
+            m_selected = created->id;
+            m_selectWhenImported.clear();
+        }
+    }
+
     const AssetRecord* selected = assets.find(m_selected);
-    const float detailsHeight = selected != nullptr ? ImGui::GetTextLineHeightWithSpacing() * 9.0f : 0.0f;
+    const float detailLines = selected != nullptr && selected->type == AssetType::Material ? 14.0f : 9.0f;
+    const float detailsHeight = selected != nullptr ? ImGui::GetTextLineHeightWithSpacing() * detailLines : 0.0f;
     if (ImGui::BeginChild("tiles", ImVec2(0.0f, -detailsHeight)))
     {
         const float size = ImGui::GetFontSize() * kTileSizeInFonts;
@@ -290,6 +333,11 @@ void AssetBrowserPanel::drawDetails(const AssetRecord& asset)
             }
         }
     }
+    if (asset.type == AssetType::Material)
+    {
+        drawMaterialEditor(asset);
+        return;
+    }
     if (asset.type != AssetType::Model || m_context.assets.findModel(asset.id) == nullptr)
     {
         return;
@@ -311,6 +359,70 @@ void AssetBrowserPanel::drawDetails(const AssetRecord& asset)
     }
 }
 
+void AssetBrowserPanel::drawMaterialEditor(const AssetRecord& asset)
+{
+    const std::filesystem::path file = m_context.projectRoot / pathFromUtf8(asset.path);
+    if (m_editedMaterial != asset.id)
+    {
+        const Result<MaterialFile> loaded = loadMaterial(file);
+        m_materialReadable = loaded.has_value();
+        m_material = loaded.value_or(MaterialFile{});
+        m_editedMaterial = asset.id;
+    }
+    if (!m_materialReadable)
+    {
+        ImGui::TextColored(defaultTheme().colors.error, "The material file cannot be read, so it cannot be edited.");
+        return;
+    }
+    bool changed = ImGui::ColorEdit3("Colour", &m_material.baseColor.x);
+    ImGui::SetItemTooltip("Tints the image, or colours the whole surface when there is no image.");
+
+    // The images of the project, named by the path the material file stores: relative to its own folder.
+    const std::filesystem::path folder = pathFromUtf8(assetFolder(asset.path));
+    const auto referenceTo = [&folder](const AssetRecord& texture)
+    { return pathFromUtf8(texture.path).lexically_relative(folder).generic_string(); };
+    std::string current = m_material.texture.empty() ? std::string("None") : m_material.texture;
+    for (const AssetRecord& candidate : m_context.assets.assets())
+    {
+        if (candidate.type == AssetType::Texture && referenceTo(candidate) == m_material.texture)
+        {
+            current = std::string(assetFileName(candidate.path));
+        }
+    }
+    if (ImGui::BeginCombo("Image", current.c_str()))
+    {
+        if (ImGui::Selectable("None", m_material.texture.empty()))
+        {
+            m_material.texture.clear();
+            changed = true;
+        }
+        for (const AssetRecord& candidate : m_context.assets.assets())
+        {
+            if (candidate.type == AssetType::Texture &&
+                ImGui::Selectable(candidate.path.c_str(), referenceTo(candidate) == m_material.texture))
+            {
+                m_material.texture = referenceTo(candidate);
+                changed = true;
+            }
+        }
+        ImGui::EndCombo();
+    }
+    ImGui::SetItemTooltip("The picture drawn on the surface. Put images (.png, .jpg) in the Assets folder to list them.");
+    changed |= ImGui::Checkbox("Both sides", &m_material.doubleSided);
+    ImGui::SetItemTooltip("Draw the back of every face too. Use it for leaves, fences and paper-thin shapes.");
+    if (changed)
+    {
+        if (const Result<void> saved = saveMaterial(file, m_material); saved)
+        {
+            m_context.requestAssetRefresh();
+        }
+        else
+        {
+            RM_LOG_ERROR("Editor", "Could not save {}: {}", asset.path, saved.error().message);
+        }
+    }
+}
+
 uint64_t AssetBrowserPanel::thumbnail(const AssetRecord& asset)
 {
     switch (asset.type)
@@ -321,7 +433,11 @@ uint64_t AssetBrowserPanel::thumbnail(const AssetRecord& asset)
         return m_context.assets.findModel(asset.id) != nullptr
                    ? m_context.thumbnails.modelThumbnail(asset.id, m_renderer)
                    : 0;
+    case AssetType::Material:
+        return m_context.thumbnails.modelThumbnail(asset.id, m_renderer);
     case AssetType::Audio:
+    case AssetType::Geometry:
+    case AssetType::Terrain:
         return 0;
     }
     return 0;

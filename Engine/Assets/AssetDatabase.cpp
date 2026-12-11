@@ -574,6 +574,14 @@ Result<void> AssetDatabase::importAsset(AssetRecord& asset, const IAssetImporter
     {
         m_sounds.insert_or_assign(asset.id, *imported.audio);
     }
+    if (imported.geometry)
+    {
+        m_geometry.insert_or_assign(asset.id, *imported.geometry);
+    }
+    if (imported.terrain)
+    {
+        m_terrains.insert_or_assign(asset.id, *imported.terrain);
+    }
     for (const std::filesystem::path& dependency : imported.dependencies)
     {
         const std::filesystem::path path = dependency.lexically_normal();
@@ -613,6 +621,8 @@ void AssetDatabase::forget(const Guid& asset, ResourceRegistry& resources)
     }
     m_models.erase(asset);
     m_sounds.erase(asset);
+    m_geometry.erase(asset);
+    m_terrains.erase(asset);
 }
 
 void AssetDatabase::unload(ResourceRegistry& resources)
@@ -627,6 +637,8 @@ void AssetDatabase::unload(ResourceRegistry& resources)
     m_imported.clear();
     m_models.clear();
     m_sounds.clear();
+    m_geometry.clear();
+    m_terrains.clear();
     m_assets.clear();
     m_problems.clear();
     m_reportedProblems.clear();
@@ -645,6 +657,18 @@ const AudioInfo* AssetDatabase::findAudio(const Guid& id) const
 {
     const auto found = m_sounds.find(id);
     return found == m_sounds.end() ? nullptr : &found->second;
+}
+
+const geometry::Heightfield* AssetDatabase::findTerrain(const Guid& id) const
+{
+    const auto found = m_terrains.find(id);
+    return found == m_terrains.end() ? nullptr : &found->second;
+}
+
+const geometry::PolyMesh* AssetDatabase::findGeometry(const Guid& id) const
+{
+    const auto found = m_geometry.find(id);
+    return found == m_geometry.end() ? nullptr : &found->second;
 }
 
 std::vector<AssetDependency> AssetDatabase::dependencies(const Guid& id) const

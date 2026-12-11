@@ -203,6 +203,9 @@ struct GLMesh
     gl::GLBuffer indexBuffer;
     GLsizei indexCount = 0;
     uint64_t bytes = 0;
+    // The box around the vertices, for culling.
+    glm::vec3 boundsMin{0.0f};
+    glm::vec3 boundsMax{0.0f};
 };
 
 struct GLTextureSlot
@@ -344,6 +347,15 @@ GLMesh uploadMesh(const MeshData& data, uint32_t meshIndex)
         gl::createStaticBuffer(std::as_bytes(std::span(data.indices)), std::format("Mesh {} indices", meshIndex));
     mesh.indexCount = static_cast<GLsizei>(data.indices.size());
     mesh.bytes = data.vertices.size() * sizeof(Vertex) + data.indices.size() * sizeof(uint32_t);
+    if (!data.vertices.empty())
+    {
+        mesh.boundsMin = mesh.boundsMax = data.vertices.front().position;
+        for (const Vertex& vertex : data.vertices)
+        {
+            mesh.boundsMin = glm::min(mesh.boundsMin, vertex.position);
+            mesh.boundsMax = glm::max(mesh.boundsMax, vertex.position);
+        }
+    }
 
     GLuint vertexArray = 0;
     glCreateVertexArrays(1, &vertexArray);
@@ -858,7 +870,8 @@ struct Renderer::Impl
     // Draws every prepared item with `program` and its material's cull mode (shadow maps, wireframe).
     void drawAllWith(const FrameView& frame, GLuint program);
     // Draws the prepared items with their materials, or all with `overrideProgram` when it is not 0.
-    void drawItems(const FrameView& frame, GLuint overrideProgram);
+    // Items whose box is wholly outside the view of iewProjection are skipped.
+    void drawItems(const FrameView& frame, GLuint overrideProgram, const glm::mat4& viewProjection);
     void drawWireframe(const FrameView& frame, GLuint program);
     void countDraw(GLsizei indexCount)
     {
@@ -1221,6 +1234,7 @@ void Renderer::render(const FrameView& frame)
     impl.currentView = &view;
     view.stats.drawCalls = 0;
     view.stats.triangles = 0;
+    view.stats.culledDraws = 0;
     view.stats.shadowMapPasses = 0;
     view.frameTimer.beginFrame();
     Impl::resetState();
@@ -1339,7 +1353,7 @@ void Renderer::render(const FrameView& frame)
     constexpr float kFarDepth = 0.0f;
     glClearNamedFramebufferfv(sceneFramebuffer, GL_DEPTH, 0, &kFarDepth);
 
-    impl.drawItems(frame, dataView ? debugProgram : 0);
+    impl.drawItems(frame, dataView ? debugProgram : 0, frame.camera.projectionMatrix(aspectRatio) * frame.camera.viewMatrix());
     if (debugView == DebugView::Wireframe)
     {
         impl.drawWireframe(frame, debugProgram);
@@ -1578,12 +1592,60 @@ void Renderer::Impl::drawWireframe(const FrameView& frame, GLuint program)
     glDepthMask(GL_TRUE);
 }
 
-void Renderer::Impl::drawItems(const FrameView& frame, GLuint overrideProgram)
+namespace
+{
+
+glm::vec4 rowOf(const glm::mat4& matrix, int row)
+{
+    return {matrix[0][row], matrix[1][row], matrix[2][row], matrix[3][row]};
+}
+
+// The four side planes of a view (inward normals, unit length, in world space).
+std::array<glm::vec4, 4> sidePlanes(const glm::mat4& viewProjection)
+{
+    const glm::vec4 left = rowOf(viewProjection, 3) + rowOf(viewProjection, 0);
+    const glm::vec4 right = rowOf(viewProjection, 3) - rowOf(viewProjection, 0);
+    const glm::vec4 bottom = rowOf(viewProjection, 3) + rowOf(viewProjection, 1);
+    const glm::vec4 top = rowOf(viewProjection, 3) - rowOf(viewProjection, 1);
+    std::array<glm::vec4, 4> planes{left, right, bottom, top};
+    for (glm::vec4& plane : planes)
+    {
+        plane /= glm::length(glm::vec3(plane));
+    }
+    return planes;
+}
+
+// True when the box transformed by `model` lies wholly outside one of the planes, with a margin that covers vertex
+// snapping and the like so nothing visible is skipped.
+bool boxOutside(const std::array<glm::vec4, 4>& planes, const glm::mat4& model, const glm::vec3& boxMin,
+                const glm::vec3& boxMax)
+{
+    constexpr float kMarginMetres = 1.0f;
+    std::array<glm::vec3, 8> corners{};
+    for (std::size_t corner = 0; corner < corners.size(); ++corner)
+    {
+        const glm::vec3 local((corner & 1U) != 0 ? boxMax.x : boxMin.x, (corner & 2U) != 0 ? boxMax.y : boxMin.y,
+                              (corner & 4U) != 0 ? boxMax.z : boxMin.z);
+        corners[corner] = glm::vec3(model * glm::vec4(local, 1.0f));
+    }
+    return std::ranges::any_of(planes,
+                               [&](const glm::vec4& plane)
+                               {
+                                   return std::ranges::all_of(
+                                       corners, [&](const glm::vec3& corner)
+                                       { return glm::dot(glm::vec3(plane), corner) + plane.w < -kMarginMetres; });
+                               });
+}
+
+} // namespace
+
+void Renderer::Impl::drawItems(const FrameView& frame, GLuint overrideProgram, const glm::mat4& viewProjection)
 {
     if (drawOrder.empty())
     {
         return;
     }
+    const std::array<glm::vec4, 4> planes = sidePlanes(viewProjection);
     glEnable(GL_DEPTH_TEST);
     glDepthFunc(GL_GREATER);
     glFrontFace(GL_CCW);
@@ -1595,6 +1657,12 @@ void Renderer::Impl::drawItems(const FrameView& frame, GLuint overrideProgram)
     for (std::size_t slot = 0; slot < drawOrder.size(); ++slot)
     {
         const DrawItem& item = frame.draws[drawOrder[slot]];
+        const GLMesh& drawnMesh = meshes[item.mesh.index];
+        if (boxOutside(planes, item.transform, drawnMesh.boundsMin, drawnMesh.boundsMax))
+        {
+            ++currentView->stats.culledDraws;
+            continue;
+        }
         const GLMaterial& material = materials[item.material.index];
         if (item.material.index != currentMaterial)
         {

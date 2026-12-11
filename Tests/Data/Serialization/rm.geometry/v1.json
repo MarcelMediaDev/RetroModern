@@ -1,0 +1,23 @@
+{
+  "format": "rm.geometry",
+  "version": 1,
+  "data": {
+    "smoothAngleDegrees": 30.0,
+    "positions": {
+      "count": 3,
+      "data": "AAAAAAAAAAAAAAAAAACAPwAAAAAAAAAAAAAAAAAAgD8AAAAA"
+    },
+    "faceSizes": {
+      "count": 1,
+      "data": "AwAAAA=="
+    },
+    "faceSlots": {
+      "count": 1,
+      "data": "AQ=="
+    },
+    "corners": {
+      "count": 3,
+      "data": "AAAAAAEAAAACAAAA"
+    }
+  }
+}

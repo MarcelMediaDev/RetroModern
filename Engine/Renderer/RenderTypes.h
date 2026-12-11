@@ -308,6 +308,7 @@ struct RendererStats
 {
     uint32_t drawCalls = 0; // all passes, including shadow maps
     uint64_t triangles = 0; // all passes
+    uint32_t culledDraws = 0; // draws the scene pass skipped because they are outside the camera's view
     uint32_t shadowMapPasses = 0;
     float cpuMilliseconds = 0.0f; // time spent inside render()
     // Measured on the GPU a few frames after the work was submitted (so the CPU never waits), so they describe a

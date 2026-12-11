@@ -1,0 +1,159 @@
+// =====================================================================================================================
+//  RetroModern Engine
+// ---------------------------------------------------------------------------------------------------------------------
+//  Author:      Marcel Ratajewski
+//  Date:        2026-12-10
+//  File:        Editor/Application/EditorPreferences.cpp
+//  Description: Implementation of the saved editor settings.
+// =====================================================================================================================
+#include "Editor/Application/EditorPreferences.h"
+
+#include "Engine/Core/FileSystem.h"
+#include "Engine/Core/Log.h"
+
+#include <algorithm>
+#include <charconv>
+#include <format>
+#include <string_view>
+#include <system_error>
+
+namespace rm::editor
+{
+
+namespace
+{
+
+constexpr int kVersion = 1;
+
+std::string describe(const GizmoSettings& gizmo, const PlaceSettings& place)
+{
+    return std::format("version={}\nsnap={}\nmoveStep={}\nrotateStep={}\nscaleStep={}\nlocalSpace={}\nsurfaceSnap={}\n"
+                       "alignToSurface={}\nobjectSnap={}\nplaceSnapToGrid={}\nplaceGridSize={}\n",
+                       kVersion, gizmo.snap ? 1 : 0, gizmo.moveStep, gizmo.rotateStepDegrees, gizmo.scaleStep,
+                       gizmo.space == GizmoSpace::Local ? 1 : 0, gizmo.surfaceSnap ? 1 : 0,
+                       gizmo.alignToSurface ? 1 : 0, gizmo.objectSnap ? 1 : 0, place.snapToGrid ? 1 : 0,
+                       place.gridSize);
+}
+
+bool readFloat(std::string_view text, float& value, float minimum, float maximum)
+{
+    float parsed = 0.0f;
+    const auto [end, error] = std::from_chars(text.data(), text.data() + text.size(), parsed);
+    if (error != std::errc() || end != text.data() + text.size() || !(parsed >= minimum && parsed <= maximum))
+    {
+        return false;
+    }
+    value = parsed;
+    return true;
+}
+
+void readFlag(std::string_view text, bool& value)
+{
+    if (text == "0" || text == "1")
+    {
+        value = text == "1";
+    }
+}
+
+} // namespace
+
+void EditorPreferences::load(const std::filesystem::path& file, GizmoSettings& gizmo, PlaceSettings& place)
+{
+    m_file = file;
+    m_saved.clear();
+    if (file.empty())
+    {
+        return;
+    }
+    const Result<std::string> text = readTextFile(file);
+    if (!text)
+    {
+        if (text.error().code != ErrorCode::NotFound)
+        {
+            RM_LOG_WARN("Editor", "Cannot read the editor settings: {}", text.error().message);
+        }
+        m_saved = describe(gizmo, place);
+        return;
+    }
+    std::string_view rest = *text;
+    while (!rest.empty())
+    {
+        const std::size_t end = std::min(rest.find('\n'), rest.size());
+        std::string_view line = rest.substr(0, end);
+        rest.remove_prefix(std::min(end + 1, rest.size()));
+        if (line.ends_with('\r'))
+        {
+            line.remove_suffix(1);
+        }
+        const std::size_t equals = line.find('=');
+        if (equals == std::string_view::npos)
+        {
+            continue;
+        }
+        const std::string_view name = line.substr(0, equals);
+        const std::string_view value = line.substr(equals + 1);
+        if (name == "snap")
+        {
+            readFlag(value, gizmo.snap);
+        }
+        else if (name == "moveStep")
+        {
+            readFloat(value, gizmo.moveStep, 0.001f, 1000.0f);
+        }
+        else if (name == "rotateStep")
+        {
+            readFloat(value, gizmo.rotateStepDegrees, 0.1f, 180.0f);
+        }
+        else if (name == "scaleStep")
+        {
+            readFloat(value, gizmo.scaleStep, 0.001f, 100.0f);
+        }
+        else if (name == "localSpace")
+        {
+            bool local = gizmo.space == GizmoSpace::Local;
+            readFlag(value, local);
+            gizmo.space = local ? GizmoSpace::Local : GizmoSpace::World;
+        }
+        else if (name == "surfaceSnap")
+        {
+            readFlag(value, gizmo.surfaceSnap);
+        }
+        else if (name == "alignToSurface")
+        {
+            readFlag(value, gizmo.alignToSurface);
+        }
+        else if (name == "objectSnap")
+        {
+            readFlag(value, gizmo.objectSnap);
+        }
+        else if (name == "placeSnapToGrid")
+        {
+            readFlag(value, place.snapToGrid);
+        }
+        else if (name == "placeGridSize")
+        {
+            readFloat(value, place.gridSize, 0.01f, 1000.0f);
+        }
+    }
+    m_saved = describe(gizmo, place);
+}
+
+void EditorPreferences::saveIfChanged(const GizmoSettings& gizmo, const PlaceSettings& place)
+{
+    if (m_file.empty())
+    {
+        return;
+    }
+    std::string text = describe(gizmo, place);
+    if (text == m_saved)
+    {
+        return;
+    }
+    if (const Result<void> written = writeTextFileAtomically(m_file, text); !written)
+    {
+        RM_LOG_WARN("Editor", "Cannot save the editor settings: {}", written.error().message);
+    }
+    m_saved = std::move(text); // also after a failure, so the warning is not repeated every frame
+}
+
+} // namespace rm::editor

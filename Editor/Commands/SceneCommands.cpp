@@ -142,6 +142,32 @@ void CreateObjectsCommand::undo()
     }
 }
 
+SetSiblingIndexCommand::SetSiblingIndexCommand(Scene& scene, Guid object, std::size_t before, std::size_t after,
+                                               std::string name)
+    : m_scene(scene)
+    , m_object(object)
+    , m_before(before)
+    , m_after(after)
+    , m_name(std::move(name))
+{
+}
+
+void SetSiblingIndexCommand::execute()
+{
+    if (GameObject object = m_scene.findByGuid(m_object); object.isValid())
+    {
+        object.setSiblingIndex(m_after);
+    }
+}
+
+void SetSiblingIndexCommand::undo()
+{
+    if (GameObject object = m_scene.findByGuid(m_object); object.isValid())
+    {
+        object.setSiblingIndex(m_before);
+    }
+}
+
 DeleteObjectsCommand::DeleteObjectsCommand(Scene& scene, const ComponentRegistry& registry, std::vector<Guid> objects)
     : m_scene(scene)
     , m_registry(registry)

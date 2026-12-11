@@ -11,20 +11,35 @@
 
 #include "Editor/Application/EditorContext.h"
 #include "Editor/Commands/CommandGroup.h"
+#include "Editor/Commands/GeometryCommands.h"
 #include "Editor/Commands/SceneCommands.h"
 #include "Editor/Inspector/InspectorRules.h"
+#include "Editor/Commands/TerrainCommands.h"
 #include "Editor/Inspector/PropertyEditor.h"
+#include "Editor/Tools/PathTool.h"
+#include "Editor/Tools/TerrainTool.h"
 #include "Editor/Viewport/Gizmo.h"
+#include "Engine/Assets/HeightmapIO.h"
 #include "Engine/Core/Assert.h"
+#include "Engine/Core/FileSystem.h"
+#include "Engine/Core/Log.h"
+#include "Engine/Geometry/GeometryLibrary.h"
+#include "Engine/Geometry/TerrainLibrary.h"
+#include "Engine/Platform/Platform.h"
 #include "Engine/Scene/GameObject.h"
 #include "Engine/Scene/RenderComponents.h"
+#include "Engine/Scene/WorldComponents.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/quaternion.hpp>
 #include <imgui.h>
 
 #include <algorithm>
+#include <array>
+#include <string_view>
 #include <cfloat>
+#include <cmath>
+#include <filesystem>
 #include <format>
 #include <memory>
 
@@ -33,6 +48,14 @@ namespace rm::editor
 
 namespace
 {
+
+// What black and white mean in a heightmap, remembered while the editor runs.
+struct HeightmapRange
+{
+    float low = 0.0f;
+    float high = 40.0f;
+};
+HeightmapRange g_heightmapRange;
 
 void drawLight(const ComponentDrawContext& context)
 {
@@ -109,6 +132,316 @@ void drawMeshRenderer(const ComponentDrawContext& context)
     }
 }
 
+// Runs `action` as one undo step named `name` for every inspected object that `applies` to.
+template <typename Applies, typename MakeCommand>
+void runForObjects(const ComponentDrawContext& context, std::string_view single, std::string_view many,
+                   Applies applies, MakeCommand makeCommand)
+{
+    EditorContext& editor = context.editor;
+    std::vector<std::unique_ptr<ICommand>> commands;
+    for (const GameObject& object : context.objects)
+    {
+        if (applies(object))
+        {
+            commands.push_back(makeCommand(object));
+        }
+    }
+    if (commands.empty())
+    {
+        return;
+    }
+    const std::string name =
+        commands.size() == 1 ? std::string(single) : std::format("{} ({} objects)", many, commands.size());
+    editor.history.endEdit();
+    editor.history.execute(std::make_unique<CommandGroup>(name, std::move(commands)));
+    editor.history.endEdit();
+}
+
+void drawShape(const ComponentDrawContext& context)
+{
+    // A setting is shown when it does something for at least one of the selected shapes.
+    for (const PropertyInfo& property : context.component.type.properties)
+    {
+        const bool applies = std::ranges::any_of(context.objects,
+                                                 [&property](const GameObject& object)
+                                                 {
+                                                     const auto& shape = object.getComponent<ShapeComponent>();
+                                                     return shapePropertyApplies(property.name, shape.kind, shape.opening);
+                                                 });
+        if (applies)
+        {
+            context.drawProperty(property);
+        }
+    }
+    const bool anyEditable = std::ranges::any_of(
+        context.objects, [](const GameObject& object) { return object.hasComponent<EditableMeshComponent>(); });
+    const bool anyShape = std::ranges::any_of(
+        context.objects, [](const GameObject& object) { return !object.hasComponent<EditableMeshComponent>(); });
+    PropertyEditor::beginRow("Edit", "");
+    if (anyShape)
+    {
+        if (ImGui::Button("Make Editable", ImVec2(-FLT_MIN, 0.0f)))
+        {
+            EditorContext& editor = context.editor;
+            runForObjects(
+                context, "Make Shape Editable", "Make Shapes Editable",
+                [](const GameObject& object) { return !object.hasComponent<EditableMeshComponent>(); },
+                [&editor](const GameObject& object) -> std::unique_ptr<ICommand>
+                { return std::make_unique<MakeEditableCommand>(editor.scene, editor.geometry, object.guid()); });
+        }
+        ImGui::SetItemTooltip("Turn the shape into faces and corners that the Face tools can change. Changing the "
+                              "size afterwards no longer reshapes it. Undo and Reset to Shape bring the shape back.");
+    }
+    else if (anyEditable)
+    {
+        ImGui::TextDisabled("Already editable");
+    }
+}
+
+// Shows the surfaces the active shape has, under the names its kind gives them (a ramp has a slope, a wall an opening).
+void drawSurfaceMaterials(const ComponentDrawContext& context)
+{
+    const GameObject& active = context.objects.back();
+    const auto* shape = active.tryGetComponent<ShapeComponent>();
+    const geometry::ShapeInfo* info = shape != nullptr ? &geometry::shapeInfo(shape->kind) : nullptr;
+    const bool isTerrain = active.hasComponent<TerrainComponent>(); // its four layers use the four slots
+    const auto* path = active.tryGetComponent<PathComponent>();
+    constexpr std::array<std::string_view, geometry::kSurfaceSlotCount> kSlotProperties{"top", "sides", "bottom", "trim"};
+    for (const PropertyInfo& property : context.component.type.properties)
+    {
+        const auto slot = std::ranges::find(kSlotProperties, property.name);
+        if (slot == kSlotProperties.end())
+        {
+            context.drawProperty(property);
+            continue;
+        }
+        const auto slotIndex = static_cast<std::size_t>(slot - kSlotProperties.begin());
+        const std::string layerName = std::format("Layer {}", slotIndex + 1);
+        const char* name = property.displayName.c_str();
+        if (isTerrain)
+        {
+            name = layerName.c_str();
+        }
+        else if (path != nullptr)
+        {
+            name = geometry::pathProfileInfo(path->profile).slotNames[slotIndex];
+        }
+        else if (info != nullptr)
+        {
+            name = info->slotNames[slotIndex];
+        }
+        if (name == nullptr)
+        {
+            continue;
+        }
+        PropertyInfo labelled = property;
+        labelled.displayName = name;
+        context.drawResourceProperty(labelled, ResourceKind::Material);
+    }
+}
+
+void drawEditableMesh(const ComponentDrawContext& context)
+{
+    const GameObject& active = context.objects.back();
+    if (const geometry::PolyMesh* mesh =
+            context.editor.geometry.find(active.getComponent<EditableMeshComponent>().geometry);
+        mesh != nullptr)
+    {
+        PropertyEditor::beginRow("Mesh", "How many faces and corners the mesh has. Meshes can have up to 20,000 faces.");
+        ImGui::Text("%zu faces, %zu corners", mesh->faceCount(), mesh->positions.size());
+    }
+    else
+    {
+        PropertyEditor::beginRow("Mesh", "");
+        ImGui::TextColored(ImVec4(1.0f, 0.5f, 0.3f, 1.0f), "Missing from the project");
+        ImGui::SetItemTooltip("The .rmgeo file of this mesh was not found. The object shows its shape instead.");
+    }
+    PropertyEditor::beginRow("Reset", "");
+    const bool canReset = active.hasComponent<ShapeComponent>();
+    ImGui::BeginDisabled(!canReset);
+    if (ImGui::Button("Reset to Shape", ImVec2(-FLT_MIN, 0.0f)))
+    {
+        EditorContext& editor = context.editor;
+        runForObjects(
+            context, "Reset to Shape", "Reset to Shape", [](const GameObject&) { return true; },
+            [&editor](const GameObject& object) -> std::unique_ptr<ICommand>
+            { return std::make_unique<ResetToShapeCommand>(editor.scene, object.guid()); });
+    }
+    ImGui::EndDisabled();
+    ImGui::SetItemTooltip(canReset ? "Throw the edits away and show the shape again. Undo brings the edits back."
+                                   : "This object has no shape to go back to.");
+}
+void importHeightmap(EditorContext& editor, const Guid& object, const std::filesystem::path& file)
+{
+    const GameObject target = editor.scene.findByGuid(object);
+    const auto* terrain = target.isValid() ? target.tryGetComponent<TerrainComponent>() : nullptr;
+    const geometry::Heightfield* current = terrain != nullptr ? editor.terrains.find(terrain->terrain) : nullptr;
+    if (current == nullptr)
+    {
+        return;
+    }
+    const Result<HeightmapSamples> samples = loadHeightmap(file);
+    if (!samples)
+    {
+        RM_LOG_ERROR("Editor", "Could not import the heightmap: {}", samples.error().message);
+        return;
+    }
+    // The terrain keeps its size on the ground; the image decides how many points it has.
+    const float spacing = current->sizeMetres() / static_cast<float>(samples->side - 1);
+    if (spacing > geometry::kMaxTerrainSpacing)
+    {
+        RM_LOG_ERROR("Editor", "Could not import the heightmap: it would spread its points more than {} m apart",
+                     geometry::kMaxTerrainSpacing);
+        return;
+    }
+    geometry::Heightfield imported = geometry::heightfieldFromSamples(samples->values, samples->side, spacing,
+                                                                      g_heightmapRange.low, g_heightmapRange.high);
+    geometry::copyLayers(imported, *current);
+    if (const Result<void> valid = geometry::validateHeightfield(imported); !valid)
+    {
+        RM_LOG_ERROR("Editor", "Could not import the heightmap: {}", valid.error().message);
+        return;
+    }
+    editor.history.endEdit();
+    editor.history.execute(std::make_unique<ReplaceTerrainCommand>(editor.terrains, terrain->terrain, *current,
+                                                                   std::move(imported), "Import Heightmap"));
+    editor.history.endEdit();
+    RM_LOG_INFO("Editor", "Imported the heightmap {} ({} x {} points, {} m to {} m)", pathToUtf8(file), samples->side,
+                samples->side, g_heightmapRange.low, g_heightmapRange.high);
+}
+
+// Writes the terrain's heights, as a PNG for looking at and as RAW16 for other tools, into <project>/Exports.
+void exportHeightmap(EditorContext& editor, const GameObject& object, const geometry::Heightfield& field)
+{
+    if (editor.projectRoot.empty())
+    {
+        RM_LOG_ERROR("Editor", "Open a project before exporting a heightmap");
+        return;
+    }
+    const auto [lowest, highest] = std::ranges::minmax_element(field.heights);
+    const float low = *lowest;
+    const float high = std::max(*highest, low + 1.0f);
+    HeightmapSamples samples{.side = field.points(), .values = geometry::samplesFromHeightfield(field, low, high)};
+    const std::string name = std::format("Terrain-{}", object.guid().toString().substr(0, 8));
+    const std::filesystem::path folder = editor.projectRoot / "Exports";
+    const Result<void> png = saveHeightmapPng(folder / pathFromUtf8(name + ".png"), samples);
+    const Result<void> raw = saveHeightmapRaw(folder / pathFromUtf8(name + ".raw"), samples);
+    if (!png || !raw)
+    {
+        RM_LOG_ERROR("Editor", "Could not export the heightmap: {}", (!png ? png : raw).error().message);
+        return;
+    }
+    RM_LOG_INFO("Editor", "Exported {} .png and .raw to {}. The range is {:.2f} m (black) to {:.2f} m (white); enter it "
+                          "when you import the heightmap again.",
+                name, pathToUtf8(folder), low, high);
+}
+
+// Shows the settings the path's profile uses: a fence has no width, a road no height.
+void drawPath(const ComponentDrawContext& context)
+{
+    EditorContext& editor = context.editor;
+    const geometry::PathProfile profile = context.objects.back().getComponent<PathComponent>().profile;
+    for (const PropertyInfo& property : context.component.type.properties)
+    {
+        const bool hidden = (property.name == "width" && profile == geometry::PathProfile::Fence) ||
+                            (property.name == "height" && profile == geometry::PathProfile::Road) ||
+                            (property.name == "postSpacing" && profile != geometry::PathProfile::Fence);
+        if (!hidden)
+        {
+            context.drawProperty(property);
+        }
+    }
+    PropertyEditor::beginRow("Points", "The path goes through its child objects in the order they are in the Hierarchy.");
+    ImGui::TextDisabled("%zu child objects", context.objects.back().children().size());
+    PropertyEditor::beginRow("Edit", "");
+    if (ImGui::Button("Edit Points", ImVec2(-FLT_MIN, 0.0f)))
+    {
+        editor.tools.setActive(kPathToolId, editor);
+    }
+    ImGui::SetItemTooltip("Switch to the Path tool (P) to add, move, insert and delete points in the Scene View.");
+}
+
+void drawTerrain(const ComponentDrawContext& context)
+{
+    EditorContext& editor = context.editor;
+    const GameObject& active = context.objects.back();
+    const Guid terrainId = active.getComponent<TerrainComponent>().terrain;
+    const geometry::Heightfield* field = editor.terrains.find(terrainId);
+    if (field == nullptr)
+    {
+        PropertyEditor::beginRow("Terrain", "");
+        ImGui::TextColored(ImVec4(1.0f, 0.5f, 0.3f, 1.0f), "Missing from the project");
+        ImGui::SetItemTooltip("The .rmterrain file of this terrain was not found, so nothing is drawn.");
+        return;
+    }
+    PropertyEditor::beginRow("Size", "How big the terrain is and how many points it has. Terrains have up to 512 x 512 cells.");
+    ImGui::Text("%.0f m square, %u x %u cells", field->sizeMetres(), field->cells, field->cells);
+
+    PropertyEditor::beginRow("Detail", "The distance between the points of the ground. Smaller means finer shapes but a heavier terrain.");
+    ImGui::SetNextItemWidth(-FLT_MIN);
+    if (ImGui::BeginCombo("##detail", std::format("{:g} m between points", field->spacing).c_str()))
+    {
+        for (const float spacing : {0.5f, 1.0f, 2.0f, 4.0f})
+        {
+            const auto cells = static_cast<uint32_t>(std::lround(field->sizeMetres() / spacing));
+            const bool possible = cells >= 4 && cells <= geometry::kMaxTerrainCells;
+            ImGui::BeginDisabled(!possible);
+            if (ImGui::Selectable(std::format("{:g} m between points", spacing).c_str(), spacing == field->spacing) && possible)
+            {
+                editor.history.endEdit();
+                editor.history.execute(std::make_unique<ReplaceTerrainCommand>(
+                    editor.terrains, terrainId, *field, geometry::resampleHeightfield(*field, cells), "Change Terrain Detail"));
+                editor.history.endEdit();
+            }
+            ImGui::EndDisabled();
+        }
+        ImGui::EndCombo();
+    }
+
+    PropertyEditor::beginRow("Sculpt", "");
+    if (ImGui::Button("Sculpt Terrain", ImVec2(-FLT_MIN, 0.0f)))
+    {
+        editor.tools.setActive(kTerrainToolId, editor);
+    }
+    ImGui::SetItemTooltip("Switch to the Terrain tool (N) to raise, smooth, flatten and paint the ground.");
+
+    PropertyEditor::beginRow("Reset", "");
+    if (ImGui::Button("Reset to Flat", ImVec2(-FLT_MIN, 0.0f)))
+    {
+        geometry::Heightfield flat = geometry::makeFlatHeightfield(field->cells, field->spacing);
+        editor.history.endEdit();
+        editor.history.execute(
+            std::make_unique<ReplaceTerrainCommand>(editor.terrains, terrainId, *field, std::move(flat), "Reset Terrain to Flat"));
+        editor.history.endEdit();
+    }
+    ImGui::SetItemTooltip("Level the whole terrain at height 0 and paint it with Layer 1. Undo brings it back.");
+
+    PropertyEditor::beginRow("Heightmap", "A greyscale picture of the heights, for terrain made in other programs.");
+    ImGui::SetNextItemWidth(-FLT_MIN);
+    ImGui::DragFloatRange2("##range", &g_heightmapRange.low, &g_heightmapRange.high, 0.5f, -geometry::kMaxTerrainHeight,
+                           geometry::kMaxTerrainHeight, "Black: %.1f m", "White: %.1f m");
+    ImGui::SetItemTooltip("The heights that black and white stand for when importing. Exporting writes its own range to the Console.");
+    PropertyEditor::beginRow("", "");
+    const float halfWidth = (ImGui::GetContentRegionAvail().x - ImGui::GetStyle().ItemSpacing.x) * 0.5f;
+    ImGui::BeginDisabled(editor.platform == nullptr);
+    if (ImGui::Button("Import...", ImVec2(halfWidth, 0.0f)))
+    {
+        const Guid object = active.guid();
+        editor.platform->showOpenFileDialog("Heightmap (PNG or RAW16)", "png;raw;r16",
+                                            [&editor, object](const std::filesystem::path& file)
+                                            { importHeightmap(editor, object, file); });
+    }
+    ImGui::SetItemTooltip("Replace the heights with a square PNG (8 or 16 bit) or RAW16 file of 3 to 513 samples a side. "
+                          "The terrain keeps its size and its painted layers.");
+    ImGui::EndDisabled();
+    ImGui::SameLine();
+    if (ImGui::Button("Export", ImVec2(-FLT_MIN, 0.0f)))
+    {
+        exportHeightmap(editor, active, *field);
+    }
+    ImGui::SetItemTooltip("Write the heights as an 8-bit PNG and a 16-bit RAW file in the project's Exports folder.");
+}
+
 } // namespace
 
 void InspectorDrawers::add(std::string component, ComponentDrawer drawer)
@@ -128,6 +461,11 @@ void addBuiltinDrawers(InspectorDrawers& drawers)
     drawers.add("Light", drawLight);
     drawers.add("Camera", drawCamera);
     drawers.add("MeshRenderer", drawMeshRenderer);
+    drawers.add("Shape", drawShape);
+    drawers.add("SurfaceMaterials", drawSurfaceMaterials);
+    drawers.add("EditableMesh", drawEditableMesh);
+    drawers.add("Terrain", drawTerrain);
+    drawers.add("Path", drawPath);
 }
 
 } // namespace rm::editor

@@ -10,6 +10,7 @@
 
 #pragma once
 
+#include <cstddef>
 #include <string>
 
 namespace rm::editor
@@ -30,6 +31,9 @@ public:
     // Takes over `next`, a command executed after this one in the same continuous edit (a drag), so both undo in
     // one step. Returns false, changing nothing, when `next` changes something else.
     [[nodiscard]] virtual bool mergeWith(const ICommand& /*next*/) { return false; }
+    // Roughly how much memory the command holds for undo and redo, so the history can stay within its budget.
+    // Commands that keep geometry or large property lists override it.
+    [[nodiscard]] virtual std::size_t memoryBytes() const { return 256; }
 };
 
 } // namespace rm::editor

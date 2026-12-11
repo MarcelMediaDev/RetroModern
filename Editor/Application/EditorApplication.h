@@ -11,6 +11,7 @@
 #pragma once
 
 #include "Editor/Application/EditorContext.h"
+#include "Editor/Application/EditorPreferences.h"
 #include "Editor/Diagnostics/LogBuffer.h"
 #include "Editor/Panels/GameViewPanel.h"
 #include "Editor/Panels/PanelRegistry.h"
@@ -23,6 +24,7 @@
 #include "Editor/UI/Workspaces.h"
 #include "Engine/Application/Application.h"
 #include "Engine/Application/ShowcaseScene.h"
+#include "Engine/Scene/GeometrySystem.h"
 #include "Engine/Scene/SceneRenderer.h"
 
 #include <filesystem>
@@ -78,6 +80,7 @@ private:
     // First, so it receives the messages logged while the editor starts.
     LogBuffer m_log;
     EditorContext m_context;
+    GeometrySystem m_geometry;
     SceneRenderer m_sceneRenderer;
     ShowcaseScene m_showcase;
     ImGuiLayer m_ui;
@@ -87,6 +90,7 @@ private:
     ViewportPanel* m_viewport = nullptr;
     GameViewPanel* m_gameView = nullptr;
     RecentProjects m_recent;
+    EditorPreferences m_preferences;
     std::optional<WelcomeScreen> m_welcome;
     std::optional<EditorProject> m_project;
     // Set by the file dialog, opened at the start of the next UI frame.

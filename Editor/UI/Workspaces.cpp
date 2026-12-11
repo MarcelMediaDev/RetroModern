@@ -29,9 +29,13 @@ constexpr float kSideWidth = 0.2f;
 constexpr float kInspectorWidth = 0.24f;
 constexpr float kBottomHeight = 0.25f;
 constexpr float kDiagnosticsWidth = 0.3f;
+constexpr float kToolSettingsHeight = 0.3f;
+constexpr float kShapesHeight = 0.45f;
+constexpr float kTerrainToolSettingsHeight = 0.5f;
 
-constexpr std::array<std::string_view, 6> kWorldBuildingPanels{"hierarchy", "viewport", "game",
-                                                               "inspector", "console",  "assets"};
+constexpr std::array<std::string_view, 8> kWorldBuildingPanels{"hierarchy", "shapes",  "viewport", "game",
+                                                               "tool-settings", "inspector", "console", "assets"};
+constexpr std::array<std::string_view, 7> kTerrainPanels{"hierarchy", "viewport", "game", "tool-settings", "inspector", "console", "assets"};
 constexpr std::array<std::string_view, 4> kPerformancePanels{"viewport", "game", "diagnostics", "console"};
 
 // Hierarchy left, inspector right, the Asset Browser and console below, the Scene View in the middle with the Game
@@ -43,11 +47,39 @@ void buildWorldBuilding(ImGuiID dockspace)
     const ImGuiID right =
         ImGui::DockBuilderSplitNode(center, ImGuiDir_Right, kInspectorWidth / (1.0f - kSideWidth), nullptr, &center);
     const ImGuiID bottom = ImGui::DockBuilderSplitNode(center, ImGuiDir_Down, kBottomHeight, nullptr, &center);
-    ImGui::DockBuilderDockWindow(panel_names::kHierarchy, left);
-    ImGui::DockBuilderDockWindow(panel_names::kInspector, right);
+    ImGuiID hierarchy = left;
+    const ImGuiID shapes = ImGui::DockBuilderSplitNode(hierarchy, ImGuiDir_Down, kShapesHeight, nullptr, &hierarchy);
+    ImGui::DockBuilderDockWindow(panel_names::kHierarchy, hierarchy);
+    ImGui::DockBuilderDockWindow(panel_names::kShapes, shapes);
+    ImGuiID inspector = right;
+    const ImGuiID toolSettings =
+        ImGui::DockBuilderSplitNode(inspector, ImGuiDir_Up, kToolSettingsHeight, nullptr, &inspector);
+    ImGui::DockBuilderDockWindow(panel_names::kToolSettings, toolSettings);
+    ImGui::DockBuilderDockWindow(panel_names::kInspector, inspector);
     ImGui::DockBuilderDockWindow(panel_names::kAssets, bottom);
     ImGui::DockBuilderDockWindow(panel_names::kConsole, bottom);
     ImGui::DockBuilderDockWindow(panel_names::kDiagnostics, bottom);
+    ImGui::DockBuilderDockWindow(panel_names::kViewport, center);
+    ImGui::DockBuilderDockWindow(panel_names::kGameView, center);
+}
+
+// A wide Scene View for sculpting: the Tool Settings above the inspector on the right (the brush settings are there),
+// the hierarchy on the left, the Asset Browser, console and Game View as tabs below.
+void buildTerrain(ImGuiID dockspace)
+{
+    ImGuiID center = dockspace;
+    const ImGuiID left = ImGui::DockBuilderSplitNode(center, ImGuiDir_Left, kSideWidth, nullptr, &center);
+    const ImGuiID right =
+        ImGui::DockBuilderSplitNode(center, ImGuiDir_Right, kInspectorWidth / (1.0f - kSideWidth), nullptr, &center);
+    const ImGuiID bottom = ImGui::DockBuilderSplitNode(center, ImGuiDir_Down, kBottomHeight, nullptr, &center);
+    ImGuiID inspector = right;
+    const ImGuiID toolSettings =
+        ImGui::DockBuilderSplitNode(inspector, ImGuiDir_Up, kTerrainToolSettingsHeight, nullptr, &inspector);
+    ImGui::DockBuilderDockWindow(panel_names::kHierarchy, left);
+    ImGui::DockBuilderDockWindow(panel_names::kToolSettings, toolSettings);
+    ImGui::DockBuilderDockWindow(panel_names::kInspector, inspector);
+    ImGui::DockBuilderDockWindow(panel_names::kAssets, bottom);
+    ImGui::DockBuilderDockWindow(panel_names::kConsole, bottom);
     ImGui::DockBuilderDockWindow(panel_names::kViewport, center);
     ImGui::DockBuilderDockWindow(panel_names::kGameView, center);
 }
@@ -74,6 +106,12 @@ constexpr std::array kWorkspaces{
               .tooltip = "Build scenes: hierarchy, Scene and Game views, inspector and console.",
               .panels = kWorldBuildingPanels,
               .buildLayout = buildWorldBuilding},
+    Workspace{.id = "terrain",
+              .name = "Terrain",
+              .tooltip = "Sculpt and paint terrain: a large Scene View with the brush settings and the inspector "
+                         "beside it.",
+              .panels = kTerrainPanels,
+              .buildLayout = buildTerrain},
     Workspace{.id = "performance",
               .name = "Performance",
               .tooltip = "Find out what makes a scene slow: the Scene and Game views side by side with diagnostics "

@@ -18,6 +18,8 @@ target_sources(RetroModernEditor PRIVATE
     Application/PlayMode.cpp
     Assets/AssetCatalog.h
     Assets/AssetCatalog.cpp
+    Assets/PaletteThumbnails.h
+    Assets/PaletteThumbnails.cpp
     Assets/Thumbnails.h
     Assets/Thumbnails.cpp
     Commands/Command.h
@@ -25,6 +27,10 @@ target_sources(RetroModernEditor PRIVATE
     Commands/CommandGroup.cpp
     Commands/CommandHistory.h
     Commands/CommandHistory.cpp
+    Commands/GeometryCommands.h
+    Commands/GeometryCommands.cpp
+    Commands/TerrainCommands.h
+    Commands/TerrainCommands.cpp
     Commands/SceneCommands.h
     Commands/SceneCommands.cpp
     Diagnostics/LogBuffer.h
@@ -46,12 +52,16 @@ target_sources(RetroModernEditor PRIVATE
     Panels/GameViewPanel.cpp
     Panels/HierarchyPanel.h
     Panels/HierarchyPanel.cpp
+    Panels/ShapesPanel.h
+    Panels/ShapesPanel.cpp
     Panels/InspectorPanel.h
     Panels/InspectorPanel.cpp
     Panels/PanelRegistry.h
     Panels/PanelRegistry.cpp
     Panels/ViewFrame.h
     Panels/ViewFrame.cpp
+    Panels/ToolSettingsPanel.h
+    Panels/ToolSettingsPanel.cpp
     Panels/ViewportPanel.h
     Panels/ViewportPanel.cpp
     Project/Project.h
@@ -60,18 +70,50 @@ target_sources(RetroModernEditor PRIVATE
     Project/RecentProjects.cpp
     Scene/ObjectFactory.h
     Scene/ObjectFactory.cpp
+    Scene/Arrange.h
+    Scene/Arrange.cpp
     Scene/Duplicate.h
     Scene/Duplicate.cpp
+    Scene/GeometryAssets.h
+    Scene/GeometryAssets.cpp
+    Scene/MaterialAssets.h
+    Scene/MaterialAssets.cpp
+    Scene/MaterialAssign.h
+    Scene/MaterialAssign.cpp
     Scene/ModelObjects.h
     Scene/ModelObjects.cpp
     Scene/Selection.h
     Scene/Selection.cpp
+    Application/EditorPreferences.h
+    Application/EditorPreferences.cpp
+    Tools/FaceTool.h
+    Tools/FaceTool.cpp
+    Tools/BrushTool.h
+    Tools/BrushTool.cpp
+    Tools/PathTool.h
+    Tools/PathTool.cpp
+    Tools/TerrainTool.h
+    Tools/TerrainTool.cpp
+    Tools/RepeatTool.h
+    Tools/RepeatTool.cpp
+    Tools/PlaceSettings.h
+    Tools/PlaceTool.h
+    Tools/PlaceTool.cpp
+    Tools/ResizeTool.h
+    Tools/ResizeTool.cpp
+    Tools/ToolManager.h
+    Tools/ToolManager.cpp
+    Tools/TransformTools.h
+    Tools/TransformTools.cpp
+    Tools/ViewportTool.h
     Viewport/CameraMarker.h
     Viewport/CameraMarker.cpp
     Viewport/EditorCamera.h
     Viewport/EditorCamera.cpp
     Viewport/Gizmo.h
     Viewport/Gizmo.cpp
+    Viewport/Overlay.h
+    Viewport/Overlay.cpp
     Viewport/Picking.h
     Viewport/Picking.cpp
     UI/Dockspace.h
@@ -80,6 +122,8 @@ target_sources(RetroModernEditor PRIVATE
     UI/ImGuiLayer.cpp
     UI/Theme.h
     UI/Theme.cpp
+    UI/Widgets.h
+    UI/Widgets.cpp
     UI/WelcomeScreen.h
     UI/WelcomeScreen.cpp
     UI/Workspaces.h

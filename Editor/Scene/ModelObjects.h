@@ -14,6 +14,7 @@
 
 #include <glm/vec3.hpp>
 
+#include <optional>
 #include <string_view>
 
 namespace rm
@@ -34,8 +35,11 @@ struct Ray;
 GameObject createModelObjects(Scene& scene, const ModelDescription& model, std::string_view name,
                               const glm::vec3& position);
 
-// Where an asset dropped along `ray` goes: the nearest surface it hits, otherwise the ground (Y = 0) when the ray
-// points down at it from above, otherwise `fallback`.
+// The nearest surface the ray hits, otherwise the ground (Y = 0) when the ray points down at it from above; empty when
+// it hits neither.
+[[nodiscard]] std::optional<glm::vec3> surfacePoint(Scene& scene, const ResourceRegistry& resources, const Ray& ray);
+
+// Where an asset dropped along `ray` goes: surfacePoint(), otherwise `fallback`.
 [[nodiscard]] glm::vec3 dropPoint(Scene& scene, const ResourceRegistry& resources, const Ray& ray,
                                   const glm::vec3& fallback);
 

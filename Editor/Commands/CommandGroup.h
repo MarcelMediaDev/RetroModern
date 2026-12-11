@@ -28,6 +28,7 @@ public:
     // In order; undo goes in reverse order.
     void execute() override;
     void undo() override;
+    [[nodiscard]] std::size_t memoryBytes() const override;
     // A group of as many commands whose commands merge one by one with these.
     [[nodiscard]] bool canMergeWith(const ICommand& next) const override;
     [[nodiscard]] bool mergeWith(const ICommand& next) override;

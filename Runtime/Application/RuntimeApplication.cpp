@@ -352,6 +352,7 @@ void RuntimeApplication::onUpdate(float deltaSeconds)
 void RuntimeApplication::onRender(FrameView& frame)
 {
     frame.settings = m_settings;
+    m_geometry.update(m_scene, renderer(), m_resources, m_geometryLibrary, m_terrainLibrary);
     m_sceneRenderer.buildFrame(m_scene, m_resources, frame);
     frame.grid = GridSettings{};
 }

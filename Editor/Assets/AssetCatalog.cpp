@@ -12,6 +12,7 @@
 #include "Engine/Assets/AssetDatabase.h"
 #include "Engine/Assets/BuiltinResources.h"
 #include "Engine/Assets/ResourceRegistry.h"
+#include "Engine/Assets/StarterMaterials.h"
 
 #include <algorithm>
 #include <array>
@@ -104,6 +105,16 @@ std::vector<ResourceChoice> resourceChoices(ResourceKind kind, const AssetDataba
         if (builtin.kind == kind && isRegistered(builtin.id, kind, resources))
         {
             choices.push_back(ResourceChoice{builtin.id, std::string(builtin.name)});
+        }
+    }
+    if (kind == ResourceKind::Material)
+    {
+        for (const StarterMaterial& starter : starterMaterials())
+        {
+            if (isRegistered(starter.id, kind, resources))
+            {
+                choices.push_back(ResourceChoice{starter.id, std::string(starter.name) + " (built-in)"});
+            }
         }
     }
     const std::size_t builtinCount = choices.size();

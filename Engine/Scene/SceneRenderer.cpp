@@ -16,6 +16,7 @@
 #include "Engine/Scene/GameObject.h"
 #include "Engine/Scene/RenderComponents.h"
 #include "Engine/Scene/Scene.h"
+#include "Engine/Scene/WorldComponents.h"
 
 #include <glm/geometric.hpp>
 #include <glm/gtc/quaternion.hpp>
@@ -57,15 +58,19 @@ Camera sceneCamera(const CameraComponent& camera, const glm::mat4& world)
 std::optional<DrawnResources> drawnResources(const MeshRendererComponent& meshRenderer,
                                              const ResourceRegistry& resources)
 {
-    if (!meshRenderer.mesh.isValid())
+    return drawnResources(meshRenderer.mesh, meshRenderer.material, resources);
+}
+
+std::optional<DrawnResources> drawnResources(const Guid& mesh, const Guid& material, const ResourceRegistry& resources)
+{
+    if (!mesh.isValid())
     {
         return std::nullopt;
     }
-    DrawnResources drawn{.meshId = meshRenderer.mesh, .mesh = resources.findMesh(meshRenderer.mesh)};
+    DrawnResources drawn{.meshId = mesh, .mesh = resources.findMesh(mesh)};
     if (drawn.mesh.isValid())
     {
-        const Guid& material = meshRenderer.material.isValid() ? meshRenderer.material : builtin::kDefaultMaterial;
-        drawn.material = resources.findMaterial(material);
+        drawn.material = resources.findMaterial(material.isValid() ? material : builtin::kDefaultMaterial);
     }
     else
     {
@@ -147,6 +152,16 @@ void SceneRenderer::collect(Scene& scene, const ResourceRegistry& resources, Fra
                 RM_LOG_WARN("Scene", "Object '{}' {}: its {} is not registered",
                             registry.get<MetadataComponent>(entity).name,
                             drawn ? "is drawn with the error stand-in" : "is not drawn", what);
+            }
+        }
+        if (const auto* generated = registry.try_get<GeneratedMeshComponent>(entity))
+        {
+            for (const GeneratedPart& part : generated->parts)
+            {
+                if (const std::optional<DrawnResources> drawn = drawnResources(part.mesh, part.material, resources))
+                {
+                    m_draws.push_back(DrawItem{drawn->mesh, drawn->material, world});
+                }
             }
         }
         if (const auto* light = registry.try_get<LightComponent>(entity))

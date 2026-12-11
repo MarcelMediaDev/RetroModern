@@ -25,6 +25,7 @@ target_sources(rm_tests PRIVATE
     Unit/Editor/AssetCatalogTests.cpp
     Unit/Editor/CameraMarkerTests.cpp
     Unit/Editor/CommandTests.cpp
+    Unit/Editor/EditableMeshTests.cpp
     Unit/Editor/EditorCameraTests.cpp
     Unit/Editor/GizmoTests.cpp
     Unit/Editor/InspectorTests.cpp
@@ -35,6 +36,8 @@ target_sources(rm_tests PRIVATE
     Unit/Editor/PlayModeTests.cpp
     Unit/Editor/ProjectTests.cpp
     Unit/Editor/SelectionTests.cpp
+    Unit/Editor/ToolManagerTests.cpp
+    Unit/Geometry/GeometryTests.cpp
     Unit/Input/InputMapTests.cpp
     Unit/Input/InputStateTests.cpp
     Unit/Input/SdlInputTranslationTests.cpp
@@ -50,7 +53,9 @@ target_sources(rm_tests PRIVATE
     Unit/Scene/PrefabTests.cpp
     Unit/Scene/SceneRendererTests.cpp
     Unit/Scene/SceneTests.cpp
+    Unit/Scene/WorldComponentTests.cpp
     Unit/Serialization/AssetMetaSerializerTests.cpp
+    Unit/Serialization/GeometrySerializerTests.cpp
     Unit/Serialization/PrefabSerializerTests.cpp
     Unit/Serialization/ProjectSerializerTests.cpp
     Unit/Serialization/SceneSerializerTests.cpp
@@ -65,18 +70,26 @@ target_sources(rm_tests PRIVATE
     ${PROJECT_SOURCE_DIR}/Editor/Assets/Thumbnails.cpp
     ${PROJECT_SOURCE_DIR}/Editor/Commands/CommandGroup.cpp
     ${PROJECT_SOURCE_DIR}/Editor/Commands/CommandHistory.cpp
+    ${PROJECT_SOURCE_DIR}/Editor/Commands/GeometryCommands.cpp
     ${PROJECT_SOURCE_DIR}/Editor/Commands/SceneCommands.cpp
     ${PROJECT_SOURCE_DIR}/Editor/Diagnostics/LogBuffer.cpp
     ${PROJECT_SOURCE_DIR}/Editor/Inspector/InspectorRules.cpp
     ${PROJECT_SOURCE_DIR}/Editor/Project/Project.cpp
     ${PROJECT_SOURCE_DIR}/Editor/Project/RecentProjects.cpp
+    ${PROJECT_SOURCE_DIR}/Editor/Scene/Arrange.cpp
     ${PROJECT_SOURCE_DIR}/Editor/Scene/Duplicate.cpp
+    ${PROJECT_SOURCE_DIR}/Editor/Scene/GeometryAssets.cpp
     ${PROJECT_SOURCE_DIR}/Editor/Scene/ModelObjects.cpp
     ${PROJECT_SOURCE_DIR}/Editor/Scene/ObjectFactory.cpp
     ${PROJECT_SOURCE_DIR}/Editor/Scene/Selection.cpp
+    ${PROJECT_SOURCE_DIR}/Editor/Tools/ToolManager.cpp
+    ${PROJECT_SOURCE_DIR}/Editor/Tools/TransformTools.cpp
+    ${PROJECT_SOURCE_DIR}/Editor/UI/Theme.cpp
+    ${PROJECT_SOURCE_DIR}/Editor/UI/Widgets.cpp
     ${PROJECT_SOURCE_DIR}/Editor/Viewport/CameraMarker.cpp
     ${PROJECT_SOURCE_DIR}/Editor/Viewport/EditorCamera.cpp
     ${PROJECT_SOURCE_DIR}/Editor/Viewport/Gizmo.cpp
+    ${PROJECT_SOURCE_DIR}/Editor/Viewport/Overlay.cpp
     ${PROJECT_SOURCE_DIR}/Editor/Viewport/Picking.cpp)
 
 rm_set_target_defaults(rm_tests)

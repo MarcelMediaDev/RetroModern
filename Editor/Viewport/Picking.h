@@ -11,14 +11,18 @@
 #pragma once
 
 #include "Engine/Core/Guid.h"
+#include "Engine/Geometry/PolyMesh.h"
 #include "Engine/Renderer/Camera.h"
 #include "Engine/Renderer/RenderTypes.h"
 
 #include <glm/vec2.hpp>
 #include <glm/vec3.hpp>
 
+#include <cstddef>
 #include <cstdint>
 #include <optional>
+#include <unordered_set>
+#include <vector>
 
 namespace rm
 {
@@ -71,15 +75,56 @@ struct PickHit
 {
     Guid object;
     float distance = 0.0f; // metres from the ray origin
+    // The surface of a shape that was hit; empty for other objects.
+    std::optional<geometry::SurfaceSlot> slot;
 };
 
 // The nearest object the ray hits among the active objects the scene renderer draws (including those drawn with a
 // stand-in, see drawnResources), at the world transforms of the last Scene::updateWorldTransforms().
 [[nodiscard]] std::optional<PickHit> pickObject(Scene& scene, const ResourceRegistry& resources, const Ray& ray);
 
-// The registered triangles an object draws with (a stand-in's when its own are missing), or null when it draws
-// nothing.
-[[nodiscard]] const MeshGeometry* drawnGeometry(const GameObject& object, const ResourceRegistry& resources);
+// Where a ray meets one object's surface.
+struct SurfaceHit
+{
+    glm::vec3 point{0.0f};  // world space
+    glm::vec3 normal{0.0f, 1.0f, 0.0f}; // unit length, facing the ray
+    float distance = 0.0f;  // metres from the ray origin
+};
+
+// The nearest point of the object's drawn triangles the ray hits, ignoring every other object; empty when it misses
+// or the object draws nothing.
+[[nodiscard]] std::optional<SurfaceHit> raycastObject(Scene& scene, const ResourceRegistry& resources,
+                                                      const Guid& object, const Ray& ray);
+
+// Where along the line through `origin` with unit direction `axis` the ray passes closest, in metres from `origin`;
+// empty when the ray is nearly parallel to the line. For dragging something along an axis.
+[[nodiscard]] std::optional<float> axisParameter(const glm::vec3& origin, const glm::vec3& axis, const Ray& ray);
+
+struct LocalBox
+{
+    glm::vec3 min{0.0f};
+    glm::vec3 max{0.0f};
+};
+
+// A box with its sides along the world's axes.
+struct WorldBox
+{
+    glm::vec3 min{0.0f};
+    glm::vec3 max{0.0f};
+};
+
+// The registered triangles an object draws with: the mesh of its mesh renderer (a stand-in's when its own are
+// missing) and the parts of its generated shape.
+struct DrawnGeometry
+{
+    std::vector<const MeshGeometry*> parts;
+    std::vector<std::optional<geometry::SurfaceSlot>> slots; // of each part, for the parts of a shape
+    std::size_t count = 0; // zero when the object draws nothing
+
+    // The box around all parts in the object's space.
+    [[nodiscard]] std::optional<LocalBox> bounds() const;
+};
+[[nodiscard]] DrawnGeometry drawnGeometry(const GameObject& object, const ResourceRegistry& resources);
 
 // Where a world point appears in a viewport `width` x `height` pixels (origin top-left, y down) showing `camera`
 // with `settings`. Empty when the point is behind the camera or the viewport is empty.
@@ -99,6 +144,19 @@ struct ViewportSegment
 
 // Distance from `point` to the nearest point of the segment.
 [[nodiscard]] float distanceToSegment(const glm::vec2& point, const ViewportSegment& segment);
+
+// The smallest world-aligned box around what the object draws at its current world transform; empty for folders and
+// objects that draw nothing.
+[[nodiscard]] std::optional<WorldBox> objectWorldBox(const GameObject& object, const ResourceRegistry& resources);
+
+// The nearest surface of any active object the ray hits, except the ignored ones; where objects are dragged to.
+struct SurfacePick
+{
+    Guid object;
+    SurfaceHit hit;
+};
+[[nodiscard]] std::optional<SurfacePick> pickSurface(Scene& scene, const ResourceRegistry& resources, const Ray& ray,
+                                                     const std::unordered_set<Guid>& ignored);
 
 struct BoundingSphere
 {

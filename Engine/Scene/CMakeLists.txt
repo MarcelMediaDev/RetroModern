@@ -14,6 +14,10 @@ target_sources(rm_engine PRIVATE
     Components.cpp
     GameObject.h
     GameObject.cpp
+    GeometryConversion.h
+    GeometryConversion.cpp
+    GeometrySystem.h
+    GeometrySystem.cpp
     PrefabLibrary.h
     PrefabLibrary.cpp
     RenderComponents.h
@@ -24,4 +28,5 @@ target_sources(rm_engine PRIVATE
     SceneRenderer.cpp
     SceneTypes.cpp
     TypeInfo.h
-    TypeInfo.cpp)
+    TypeInfo.cpp
+    WorldComponents.h)

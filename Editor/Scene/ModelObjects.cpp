@@ -53,7 +53,7 @@ GameObject createModelObjects(Scene& scene, const ModelDescription& model, std::
     return root;
 }
 
-glm::vec3 dropPoint(Scene& scene, const ResourceRegistry& resources, const Ray& ray, const glm::vec3& fallback)
+std::optional<glm::vec3> surfacePoint(Scene& scene, const ResourceRegistry& resources, const Ray& ray)
 {
     if (const std::optional<PickHit> hit = pickObject(scene, resources, ray))
     {
@@ -63,7 +63,12 @@ glm::vec3 dropPoint(Scene& scene, const ResourceRegistry& resources, const Ray& 
     {
         return ray.origin + ray.direction * (-ray.origin.y / ray.direction.y);
     }
-    return fallback;
+    return std::nullopt;
+}
+
+glm::vec3 dropPoint(Scene& scene, const ResourceRegistry& resources, const Ray& ray, const glm::vec3& fallback)
+{
+    return surfacePoint(scene, resources, ray).value_or(fallback);
 }
 
 } // namespace rm::editor

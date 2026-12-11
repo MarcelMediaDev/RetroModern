@@ -39,6 +39,16 @@ void CommandGroup::undo()
     }
 }
 
+std::size_t CommandGroup::memoryBytes() const
+{
+    std::size_t total = 64;
+    for (const std::unique_ptr<ICommand>& command : m_commands)
+    {
+        total += command->memoryBytes();
+    }
+    return total;
+}
+
 bool CommandGroup::canMergeWith(const ICommand& next) const
 {
     const auto* other = dynamic_cast<const CommandGroup*>(&next);

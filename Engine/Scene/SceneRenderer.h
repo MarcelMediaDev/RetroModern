@@ -39,6 +39,9 @@ struct DrawnResources
 // nil, or a resource it needs (including a stand-in) is not registered.
 [[nodiscard]] std::optional<DrawnResources> drawnResources(const MeshRendererComponent& meshRenderer,
                                                            const ResourceRegistry& resources);
+// The same for a mesh and material GUID, such as one part of a GeneratedMeshComponent.
+[[nodiscard]] std::optional<DrawnResources> drawnResources(const Guid& mesh, const Guid& material,
+                                                           const ResourceRegistry& resources);
 
 // The view through a camera object whose world matrix is `world` (its scale is ignored), as the scene is rendered
 // through it.
@@ -48,7 +51,8 @@ class SceneRenderer
 {
 public:
     // Updates the scene's world transforms and fills the scene's part of `frame`: the draws of active mesh renderers
-    // (see drawnResources; one warning per object that draws a stand-in or nothing because of a missing resource),
+    // and of the generated parts of shapes (see GeometrySystem; no warning for those) (see
+    // drawnResources; one warning per object that draws a stand-in or nothing because of a missing resource),
     // the lights, the sky and frame.settings.fog. The camera comes from the first
     // active primary camera in hierarchy order; returns false, leaving frame.camera unchanged, when there is none.
     // The draw and light lists live in this object until the next call.

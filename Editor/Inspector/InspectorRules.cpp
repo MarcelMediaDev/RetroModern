@@ -68,4 +68,57 @@ bool lightPropertyApplies(std::string_view property, LightType type)
     return true;
 }
 
+bool shapePropertyApplies(std::string_view property, geometry::ShapeKind kind, geometry::OpeningKind opening)
+{
+    using geometry::ShapeParameter;
+    using geometry::usesParameter;
+    if (property == "steps")
+    {
+        return usesParameter(kind, ShapeParameter::Steps);
+    }
+    if (property == "thickness")
+    {
+        return usesParameter(kind, ShapeParameter::Thickness);
+    }
+    if (property == "opening")
+    {
+        return usesParameter(kind, ShapeParameter::Opening);
+    }
+    if (property == "openingWidth" || property == "openingHeight")
+    {
+        // A wall with no opening has nothing to size; an arch always has one.
+        return usesParameter(kind, ShapeParameter::OpeningSize) &&
+               (kind != geometry::ShapeKind::Wall || opening != geometry::OpeningKind::None);
+    }
+    if (property == "openingSill")
+    {
+        return kind == geometry::ShapeKind::Wall && opening == geometry::OpeningKind::Window;
+    }
+    if (property == "angleDegrees")
+    {
+        return usesParameter(kind, ShapeParameter::CurveAngle);
+    }
+    if (property == "innerRadius")
+    {
+        return usesParameter(kind, ShapeParameter::InnerRadius);
+    }
+    if (property == "segments")
+    {
+        return usesParameter(kind, ShapeParameter::Segments);
+    }
+    if (property == "detail")
+    {
+        return usesParameter(kind, ShapeParameter::Detail);
+    }
+    if (property == "square")
+    {
+        return usesParameter(kind, ShapeParameter::Square);
+    }
+    if (property == "baseAndCap")
+    {
+        return usesParameter(kind, ShapeParameter::BaseAndCap);
+    }
+    return true;
+}
+
 } // namespace rm::editor

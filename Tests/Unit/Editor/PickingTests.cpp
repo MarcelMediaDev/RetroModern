@@ -15,6 +15,7 @@
 #include "Engine/Scene/GameObject.h"
 #include "Engine/Scene/RenderComponents.h"
 #include "Engine/Scene/Scene.h"
+#include "Engine/Scene/WorldComponents.h"
 
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
@@ -269,4 +270,44 @@ TEST_CASE("Object bounds surround the drawn mesh, or the position of other objec
     CHECK(emptyBounds->radius == Approx(0.5f));
 
     CHECK_FALSE(editor::objectBounds(scene.createFolder(), resources).has_value());
+}
+
+TEST_CASE("Objects with generated shape parts are picked and bounded by all of their parts", "[editor][picking]")
+{
+    rm::ResourceRegistry resources = makeResources();
+    const rm::Guid farCube(20, 4);
+    rm::MeshData shifted = rm::primitives::cube();
+    for (rm::Vertex& vertex : shifted.vertices)
+    {
+        vertex.position.x += 3.0f;
+    }
+    REQUIRE(resources.addMesh(farCube, rm::MeshHandle{.index = 2}, shifted).has_value());
+
+    rm::Scene scene;
+    rm::GameObject shape = scene.createGameObject("Shape");
+    shape.addComponent<rm::GeneratedMeshComponent>(rm::GeneratedMeshComponent{
+        .parts = {rm::GeneratedPart{kCube, kMaterial}, rm::GeneratedPart{farCube, kMaterial}}});
+    scene.updateWorldTransforms();
+
+    const auto nearHit = editor::pickObject(scene, resources, kForwardRay);
+    REQUIRE(nearHit.has_value());
+    CHECK(nearHit->object == shape.guid());
+    const auto farHit = editor::pickObject(
+        scene, resources, editor::Ray{.origin = {3.0f, 0.0f, 10.0f}, .direction = {0.0f, 0.0f, -1.0f}});
+    REQUIRE(farHit.has_value());
+    CHECK(farHit->object == shape.guid());
+    CHECK_FALSE(editor::pickObject(scene, resources,
+                                   editor::Ray{.origin = {1.5f, 0.0f, 10.0f}, .direction = {0.0f, 0.0f, -1.0f}})
+                    .has_value());
+
+    const editor::DrawnGeometry drawn = editor::drawnGeometry(shape, resources);
+    CHECK(drawn.count == 2);
+    const auto box = drawn.bounds();
+    REQUIRE(box.has_value());
+    CHECK(box->min == glm::vec3(-0.5f));
+    CHECK(box->max == glm::vec3(3.5f, 0.5f, 0.5f));
+    const auto bounds = editor::objectBounds(shape, resources);
+    REQUIRE(bounds.has_value());
+    CHECK(glm::length(bounds->center - glm::vec3(1.5f, 0.0f, 0.0f)) < 1e-5f);
+    CHECK(bounds->radius == Approx(std::sqrt(18.0f) * 0.5f));
 }

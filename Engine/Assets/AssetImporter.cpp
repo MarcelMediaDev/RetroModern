@@ -28,6 +28,12 @@ std::string_view toString(AssetType type)
         return "Model";
     case AssetType::Audio:
         return "Audio";
+    case AssetType::Geometry:
+        return "Geometry";
+    case AssetType::Terrain:
+        return "Terrain";
+    case AssetType::Material:
+        return "Material";
     }
     return "Unknown";
 }

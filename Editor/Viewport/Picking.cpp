@@ -15,6 +15,7 @@
 #include "Engine/Scene/RenderComponents.h"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneRenderer.h"
+#include "Engine/Scene/WorldComponents.h"
 
 #include <glm/common.hpp>
 #include <glm/geometric.hpp>
@@ -25,6 +26,7 @@
 #include <cmath>
 #include <limits>
 #include <utility>
+#include <vector>
 
 namespace rm::editor
 {
@@ -145,15 +147,46 @@ std::optional<float> intersectTriangle(const Ray& ray, const glm::vec3& a, const
     return distance;
 }
 
-const MeshGeometry* drawnGeometry(const GameObject& object, const ResourceRegistry& resources)
+DrawnGeometry drawnGeometry(const GameObject& object, const ResourceRegistry& resources)
 {
-    const auto* renderer = object.tryGetComponent<MeshRendererComponent>();
-    if (renderer == nullptr)
+    DrawnGeometry result;
+    const auto add = [&](const std::optional<DrawnResources>& drawn, std::optional<geometry::SurfaceSlot> slot)
     {
-        return nullptr;
+        const MeshGeometry* geometry = drawn ? resources.findMeshGeometry(drawn->meshId) : nullptr;
+        if (geometry != nullptr)
+        {
+            result.slots.push_back(slot);
+            result.parts.push_back(geometry);
+            ++result.count;
+        }
+    };
+    if (const auto* renderer = object.tryGetComponent<MeshRendererComponent>())
+    {
+        add(drawnResources(*renderer, resources), std::nullopt);
     }
-    const std::optional<DrawnResources> drawn = drawnResources(*renderer, resources);
-    return drawn ? resources.findMeshGeometry(drawn->meshId) : nullptr;
+    if (const auto* generated = object.tryGetComponent<GeneratedMeshComponent>())
+    {
+        for (const GeneratedPart& part : generated->parts)
+        {
+            add(drawnResources(part.mesh, part.material, resources), part.slot);
+        }
+    }
+    return result;
+}
+
+std::optional<LocalBox> DrawnGeometry::bounds() const
+{
+    if (count == 0)
+    {
+        return std::nullopt;
+    }
+    LocalBox box{.min = parts[0]->boundsMin, .max = parts[0]->boundsMax};
+    for (std::size_t i = 1; i < count; ++i)
+    {
+        box.min = glm::min(box.min, parts[i]->boundsMin);
+        box.max = glm::max(box.max, parts[i]->boundsMax);
+    }
+    return box;
 }
 
 std::optional<glm::vec2> projectToViewport(const Camera& camera, const RenderSettings& settings, uint32_t width,
@@ -221,8 +254,8 @@ std::optional<BoundingSphere> objectBounds(const GameObject& object, const Resou
         return std::nullopt;
     }
     const glm::mat4 world = object.worldMatrix();
-    const MeshGeometry* geometry = drawnGeometry(object, resources);
-    if (geometry == nullptr)
+    const std::optional<LocalBox> box = drawnGeometry(object, resources).bounds();
+    if (!box)
     {
         constexpr float kMarkerRadius = 0.5f;
         return BoundingSphere{.center = glm::vec3(world[3]), .radius = kMarkerRadius};
@@ -231,9 +264,8 @@ std::optional<BoundingSphere> objectBounds(const GameObject& object, const Resou
     glm::vec3 worldMax(std::numeric_limits<float>::lowest());
     for (int corner = 0; corner < 8; ++corner)
     {
-        const glm::vec3 local((corner & 1) != 0 ? geometry->boundsMax.x : geometry->boundsMin.x,
-                              (corner & 2) != 0 ? geometry->boundsMax.y : geometry->boundsMin.y,
-                              (corner & 4) != 0 ? geometry->boundsMax.z : geometry->boundsMin.z);
+        const glm::vec3 local((corner & 1) != 0 ? box->max.x : box->min.x, (corner & 2) != 0 ? box->max.y : box->min.y,
+                              (corner & 4) != 0 ? box->max.z : box->min.z);
         const glm::vec3 point(world * glm::vec4(local, 1.0f));
         worldMin = glm::min(worldMin, point);
         worldMax = glm::max(worldMax, point);
@@ -245,41 +277,161 @@ std::optional<PickHit> pickObject(Scene& scene, const ResourceRegistry& resource
 {
     std::optional<PickHit> nearest;
     float nearestDistance = std::numeric_limits<float>::max();
-    const auto view = scene.registry().view<MeshRendererComponent, WorldTransformComponent>();
+    const auto view = scene.registry().view<WorldTransformComponent>();
     for (const entt::entity entity : view)
     {
-        const WorldTransformComponent& world = view.get<WorldTransformComponent>(entity);
         const GameObject object(&scene, entity);
-        const MeshGeometry* geometry = drawnGeometry(object, resources);
-        if (geometry == nullptr || !object.isActiveInHierarchy())
+        if (!object.hasComponent<MeshRendererComponent>() && !object.hasComponent<GeneratedMeshComponent>())
+        {
+            continue;
+        }
+        const DrawnGeometry drawn = drawnGeometry(object, resources);
+        if (drawn.count == 0 || !object.isActiveInHierarchy())
         {
             continue;
         }
         // In the object's space the direction keeps its length relative to the world ray, so distances along it
         // stay world distances.
-        const glm::mat4 toLocal = glm::inverse(world.matrix);
+        const glm::mat4 toLocal = glm::inverse(view.get<WorldTransformComponent>(entity).matrix);
         const Ray local{
             .origin = glm::vec3(toLocal * glm::vec4(ray.origin, 1.0f)),
             .direction = glm::vec3(toLocal * glm::vec4(ray.direction, 0.0f)),
         };
-        if (!hitsBox(local, geometry->boundsMin, geometry->boundsMax, nearestDistance))
+        for (std::size_t part = 0; part < drawn.count; ++part)
         {
-            continue;
-        }
-        const std::vector<glm::vec3>& positions = geometry->positions;
-        const std::vector<uint32_t>& indices = geometry->indices;
-        for (std::size_t index = 0; index + 2 < indices.size(); index += 3)
-        {
-            const std::optional<float> distance = intersectTriangle(
-                local, positions[indices[index]], positions[indices[index + 1]], positions[indices[index + 2]]);
-            if (distance && *distance < nearestDistance)
+            const MeshGeometry& geometry = *drawn.parts[part];
+            if (!hitsBox(local, geometry.boundsMin, geometry.boundsMax, nearestDistance))
             {
-                nearestDistance = *distance;
-                nearest = PickHit{.object = object.guid(), .distance = *distance};
+                continue;
+            }
+            const std::vector<glm::vec3>& positions = geometry.positions;
+            const std::vector<uint32_t>& indices = geometry.indices;
+            for (std::size_t index = 0; index + 2 < indices.size(); index += 3)
+            {
+                const std::optional<float> distance = intersectTriangle(
+                    local, positions[indices[index]], positions[indices[index + 1]], positions[indices[index + 2]]);
+                if (distance && *distance < nearestDistance)
+                {
+                    nearestDistance = *distance;
+                    nearest = PickHit{.object = object.guid(), .distance = *distance, .slot = drawn.slots[part]};
+                }
             }
         }
     }
     return nearest;
+}
+
+std::optional<SurfaceHit> raycastObject(Scene& scene, const ResourceRegistry& resources, const Guid& id, const Ray& ray)
+{
+    const GameObject object = scene.findByGuid(id);
+    if (!object.isValid() || !object.hasComponent<WorldTransformComponent>())
+    {
+        return std::nullopt;
+    }
+    const DrawnGeometry drawn = drawnGeometry(object, resources);
+    const glm::mat4 world = object.getComponent<WorldTransformComponent>().matrix;
+    const glm::mat4 toLocal = glm::inverse(world);
+    const Ray local{
+        .origin = glm::vec3(toLocal * glm::vec4(ray.origin, 1.0f)),
+        .direction = glm::vec3(toLocal * glm::vec4(ray.direction, 0.0f)),
+    };
+    float nearestDistance = std::numeric_limits<float>::max();
+    glm::vec3 localNormal(0.0f, 1.0f, 0.0f);
+    for (std::size_t part = 0; part < drawn.count; ++part)
+    {
+        const MeshGeometry& geometry = *drawn.parts[part];
+        if (!hitsBox(local, geometry.boundsMin, geometry.boundsMax, nearestDistance))
+        {
+            continue;
+        }
+        const std::vector<glm::vec3>& positions = geometry.positions;
+        const std::vector<uint32_t>& indices = geometry.indices;
+        for (std::size_t index = 0; index + 2 < indices.size(); index += 3)
+        {
+            const glm::vec3& a = positions[indices[index]];
+            const glm::vec3& b = positions[indices[index + 1]];
+            const glm::vec3& c = positions[indices[index + 2]];
+            const std::optional<float> distance = intersectTriangle(local, a, b, c);
+            if (distance && *distance < nearestDistance)
+            {
+                nearestDistance = *distance;
+                localNormal = glm::cross(b - a, c - a);
+            }
+        }
+    }
+    if (nearestDistance == std::numeric_limits<float>::max())
+    {
+        return std::nullopt;
+    }
+    glm::vec3 normal = glm::normalize(glm::transpose(glm::inverse(glm::mat3(world))) * localNormal);
+    if (glm::dot(normal, ray.direction) > 0.0f)
+    {
+        normal = -normal;
+    }
+    return SurfaceHit{.point = ray.origin + ray.direction * nearestDistance, .normal = normal, .distance = nearestDistance};
+}
+
+std::optional<WorldBox> objectWorldBox(const GameObject& object, const ResourceRegistry& resources)
+{
+    if (object.isFolder())
+    {
+        return std::nullopt;
+    }
+    const std::optional<LocalBox> box = drawnGeometry(object, resources).bounds();
+    if (!box)
+    {
+        return std::nullopt;
+    }
+    const glm::mat4 world = object.worldMatrix();
+    WorldBox result{.min = glm::vec3(std::numeric_limits<float>::max()),
+                    .max = glm::vec3(std::numeric_limits<float>::lowest())};
+    for (int corner = 0; corner < 8; ++corner)
+    {
+        const glm::vec3 local((corner & 1) != 0 ? box->max.x : box->min.x, (corner & 2) != 0 ? box->max.y : box->min.y,
+                              (corner & 4) != 0 ? box->max.z : box->min.z);
+        const glm::vec3 point(world * glm::vec4(local, 1.0f));
+        result.min = glm::min(result.min, point);
+        result.max = glm::max(result.max, point);
+    }
+    return result;
+}
+
+std::optional<SurfacePick> pickSurface(Scene& scene, const ResourceRegistry& resources, const Ray& ray,
+                                       const std::unordered_set<Guid>& ignored)
+{
+    std::optional<SurfacePick> nearest;
+    std::vector<Guid> candidates;
+    for (const entt::entity entity : scene.registry().view<WorldTransformComponent>())
+    {
+        const GameObject object(&scene, entity);
+        if ((object.hasComponent<MeshRendererComponent>() || object.hasComponent<GeneratedMeshComponent>()) &&
+            !ignored.contains(object.guid()) && object.isActiveInHierarchy())
+        {
+            candidates.push_back(object.guid());
+        }
+    }
+    for (const Guid& id : candidates)
+    {
+        const std::optional<SurfaceHit> hit = raycastObject(scene, resources, id, ray);
+        if (hit && (!nearest || hit->distance < nearest->hit.distance))
+        {
+            nearest = SurfacePick{.object = id, .hit = *hit};
+        }
+    }
+    return nearest;
+}
+std::optional<float> axisParameter(const glm::vec3& origin, const glm::vec3& axis, const Ray& ray)
+{
+    constexpr float kParallelLimit = 1.0e-4f;
+    const glm::vec3 offset = origin - ray.origin;
+    const float b = glm::dot(axis, ray.direction);
+    const float c = glm::dot(ray.direction, ray.direction);
+    const float denominator = c - b * b;
+    if (denominator < kParallelLimit * c)
+    {
+        return std::nullopt;
+    }
+    return (b * glm::dot(ray.direction, offset) - c * glm::dot(axis, offset)) / denominator;
 }
 
 } // namespace rm::editor

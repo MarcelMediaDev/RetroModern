@@ -13,6 +13,8 @@ add_library(RetroModern::Core ALIAS rm_core)
 target_sources(rm_core PRIVATE
     Assert.h
     Assert.cpp
+    Base64.h
+    Base64.cpp
     FileLogSink.h
     FileLogSink.cpp
     FileSystem.h

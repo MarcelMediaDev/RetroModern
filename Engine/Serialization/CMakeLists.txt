@@ -11,11 +11,18 @@
 target_sources(rm_engine PRIVATE
     AssetMetaSerializer.h
     AssetMetaSerializer.cpp
+    BinaryArray.h
+    GeometrySerializer.h
+    GeometrySerializer.cpp
     JsonDocument.h
     JsonDocument.cpp
+    MaterialSerializer.h
+    MaterialSerializer.cpp
     ProjectSerializer.h
     ProjectSerializer.cpp
     SceneSerializer.h
-    SceneSerializer.cpp)
+    SceneSerializer.cpp
+    TerrainSerializer.h
+    TerrainSerializer.cpp)
 
 target_link_libraries(rm_engine PRIVATE nlohmann_json::nlohmann_json)
