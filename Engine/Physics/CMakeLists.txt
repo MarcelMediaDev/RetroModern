@@ -8,6 +8,8 @@
 # ======================================================================================================================
 
 target_sources(rm_engine PRIVATE
+    CharacterControllers.h
+    CharacterControllers.cpp
     PhysicsWorld.h
     PhysicsWorld.cpp)
 

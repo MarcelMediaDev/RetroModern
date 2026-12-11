@@ -26,6 +26,7 @@
 #include <glm/gtc/quaternion.hpp>
 #include <glm/trigonometric.hpp>
 
+#include <cmath>
 #include <optional>
 #include <vector>
 
@@ -244,4 +245,134 @@ TEST_CASE("Rays and sphere casts find the nearest solid and skip triggers and ig
     CHECK(sphere->object == ground.guid());
     CHECK(sphere->distance == Catch::Approx(4.0f).margin(0.01f));
     CHECK(sphere->normal.y == Catch::Approx(1.0f).margin(0.01f));
+}
+
+TEST_CASE("A character stands on the ground, walks, stops at walls, climbs low steps and jumps", "[physics]")
+{
+    rm::Scene scene;
+    makeGround(scene);
+    rm::GameObject player = scene.createGameObject("Player");
+    player.getTransform().position = {0.0f, 0.5f, 0.0f};
+    player.addComponent<rm::CharacterControllerComponent>();
+    const auto obstacle = [&scene](float height)
+    {
+        rm::GameObject box = scene.createGameObject("Obstacle");
+        box.getTransform().position = {0.0f, 0.5f, -3.0f};
+        box.addComponent<rm::ShapeComponent>(
+            rm::ShapeComponent{.kind = rm::geometry::ShapeKind::Box, .size = {4.0f, height, 1.0f}});
+    };
+
+    rm::PhysicsWorld physics;
+    runFor(physics, scene, 0.5f);
+    REQUIRE(physics.characterState(player.guid()).has_value());
+    CHECK(physics.characterState(player.guid())->onGround);
+    CHECK(player.getTransform().position.y == Catch::Approx(0.5f).margin(0.05f));
+
+    SECTION("it walks where it is told and stays where it stops")
+    {
+        physics.setCharacterInput(player.guid(), {0.0f, 0.0f, -2.0f});
+        runFor(physics, scene, 1.0f);
+        CHECK(player.getTransform().position.z == Catch::Approx(-2.0f).margin(0.1f));
+        physics.setCharacterInput(player.guid(), {0.0f, 0.0f, 0.0f});
+        runFor(physics, scene, 0.5f);
+        const float stopped = player.getTransform().position.z;
+        runFor(physics, scene, 0.5f);
+        CHECK(player.getTransform().position.z == Catch::Approx(stopped).margin(0.001f));
+    }
+    SECTION("it stops at a wall")
+    {
+        obstacle(2.0f);
+        physics.setCharacterInput(player.guid(), {0.0f, 0.0f, -2.0f});
+        runFor(physics, scene, 3.0f);
+        CHECK(player.getTransform().position.z == Catch::Approx(-2.1f).margin(0.1f));
+        CHECK(player.getTransform().position.y == Catch::Approx(0.5f).margin(0.05f));
+    }
+    SECTION("it climbs a step lower than its step height")
+    {
+        obstacle(0.3f);
+        physics.setCharacterInput(player.guid(), {0.0f, 0.0f, -2.0f});
+        runFor(physics, scene, 1.6f);
+        CHECK(player.getTransform().position.z < -2.8f);
+        CHECK(player.getTransform().position.y == Catch::Approx(0.8f).margin(0.05f));
+    }
+    SECTION("it jumps and lands again")
+    {
+        physics.setCharacterInput(player.guid(), {0.0f, 0.0f, 0.0f}, 4.0f);
+        runFor(physics, scene, 0.3f);
+        CHECK(player.getTransform().position.y > 0.8f);
+        CHECK_FALSE(physics.characterState(player.guid())->onGround);
+        runFor(physics, scene, 2.0f);
+        CHECK(physics.characterState(player.guid())->onGround);
+        CHECK(player.getTransform().position.y == Catch::Approx(0.5f).margin(0.05f));
+    }
+}
+
+TEST_CASE("A character stands on a gentle slope but slides down a steep one", "[physics]")
+{
+    rm::Scene scene;
+    rm::GameObject slope = makeGround(scene);
+    rm::GameObject player = scene.createGameObject("Player");
+    player.addComponent<rm::CharacterControllerComponent>();
+
+    float degrees = 0.0f;
+    SECTION("30 degrees")
+    {
+        degrees = 30.0f;
+    }
+    SECTION("70 degrees")
+    {
+        degrees = 70.0f;
+    }
+    const float radians = glm::radians(degrees);
+    slope.getTransform().rotation = glm::angleAxis(radians, glm::vec3(1.0f, 0.0f, 0.0f));
+    player.getTransform().position = {0.0f, 0.5f * std::cos(radians) + 0.1f, 0.5f * std::sin(radians)};
+
+    rm::PhysicsWorld physics;
+    const float start = player.getTransform().position.z;
+    runFor(physics, scene, 1.0f);
+    const float landed = player.getTransform().position.z;
+    runFor(physics, scene, 2.0f);
+    if (degrees < 45.0f)
+    {
+        CHECK(physics.characterState(player.guid())->onGround);
+        CHECK(player.getTransform().position.z == Catch::Approx(landed).margin(0.05f));
+    }
+    else
+    {
+        CHECK_FALSE(physics.characterState(player.guid())->onGround);
+        CHECK(player.getTransform().position.z > start + 1.0f);
+    }
+}
+
+TEST_CASE("A character enters and leaves a trigger and pushes a crate", "[physics]")
+{
+    rm::Scene scene;
+    makeGround(scene);
+    rm::GameObject player = scene.createGameObject("Player");
+    player.getTransform().position = {0.0f, 0.5f, 2.0f};
+    player.addComponent<rm::CharacterControllerComponent>();
+    rm::GameObject zone = scene.createGameObject("Zone");
+    zone.getTransform().position = {0.0f, 0.5f, 0.0f};
+    zone.addComponent<rm::ColliderComponent>(rm::ColliderComponent{.size = {2.0f, 2.0f, 2.0f}, .isTrigger = true});
+    // Higher than a step, so it is pushed rather than walked over.
+    rm::GameObject crate = makeCrate(scene, 1.01f);
+    crate.getTransform().position.z = -2.5f;
+
+    rm::PhysicsWorld physics;
+    runFor(physics, scene, 0.2f);
+    physics.setCharacterInput(player.guid(), {0.0f, 0.0f, -2.0f});
+    std::vector<rm::PhysicsEvent> triggers;
+    for (const rm::PhysicsEvent& event : runFor(physics, scene, 3.0f))
+    {
+        if (event.type == rm::PhysicsEventType::TriggerEnter || event.type == rm::PhysicsEventType::TriggerExit)
+        {
+            triggers.push_back(event);
+        }
+    }
+    REQUIRE(triggers.size() == 2);
+    CHECK(triggers[0].type == rm::PhysicsEventType::TriggerEnter);
+    CHECK(triggers[0].first == zone.guid());
+    CHECK(triggers[0].second == player.guid());
+    CHECK(triggers[1].type == rm::PhysicsEventType::TriggerExit);
+    CHECK(crate.getTransform().position.z < -3.0f);
 }

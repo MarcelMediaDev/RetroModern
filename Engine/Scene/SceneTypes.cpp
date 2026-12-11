@@ -303,6 +303,31 @@ void registerPhysicsComponents(ComponentRegistry& registry)
                   {.tooltip = "Where the middle of the collider is, in metres from the object's origin."})
         .property("isTrigger", "Is Trigger", &ColliderComponent::isTrigger,
                   {.tooltip = "Blocks nothing; reports the moving objects that enter and leave it."});
+
+    registry
+        .addComponent<CharacterControllerComponent>(
+            {.name = "CharacterController",
+             .displayName = "Character Controller",
+             .description = "An upright capsule that walks, climbs steps and slopes, falls and pushes things while "
+                            "playing. Its feet are at the object's origin.",
+             .category = "Physics",
+             .docLink = std::string(kPhysicsDocs)})
+        .property("radius", "Radius", &CharacterControllerComponent::radius,
+                  {.tooltip = "Half the width of the capsule, in metres.", .minimum = 0.05f, .maximum = 100.0f})
+        .property("height", "Height", &CharacterControllerComponent::height,
+                  {.tooltip = "From the feet to the top of the head, in metres.", .minimum = 0.1f, .maximum = 100.0f})
+        .property("stepHeight", "Step Height", &CharacterControllerComponent::stepHeight,
+                  {.tooltip = "The tallest step it walks up, in metres.", .minimum = 0.0f, .maximum = 10.0f})
+        .property("maxSlope", "Max Slope", &CharacterControllerComponent::maxSlope,
+                  {.tooltip = "The steepest ground it can stand on, in degrees; steeper ground it slides down.",
+                   .minimum = 0.0f,
+                   .maximum = 89.0f})
+        .property("gravity", "Gravity", &CharacterControllerComponent::gravity,
+                  {.tooltip = "How fast it falls, in metres per second squared.", .minimum = 0.0f, .maximum = 1000.0f})
+        .property("pushStrength", "Push Strength", &CharacterControllerComponent::pushStrength,
+                  {.tooltip = "The most force it pushes moving objects with, in newtons.",
+                   .minimum = 0.0f,
+                   .maximum = 1000000.0f});
 }
 
 void registerEnvironmentTypes(ComponentRegistry& registry)

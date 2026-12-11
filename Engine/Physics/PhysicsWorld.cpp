@@ -9,6 +9,8 @@
 
 #include "Engine/Physics/PhysicsWorld.h"
 
+#include "Engine/Physics/CharacterControllers.h"
+
 // Jolt.h comes before every other Jolt header.
 #include <Jolt/Jolt.h>
 
@@ -523,6 +525,7 @@ struct PhysicsWorld::State
     std::unordered_set<uint32_t> gone;
     std::unordered_map<uint64_t, Contact> contacts;
     std::vector<PhysicsEvent> events;
+    CharacterControllers characters{system, kMovingLayer, bodies}; // after what it uses, so it goes first
 
     State()
     {
@@ -1001,9 +1004,13 @@ void PhysicsWorld::step(Scene& scene, const GeometrySystem& geometry, const geom
                   { return state.gone.contains(entry.second.first) || state.gone.contains(entry.second.second); });
     state.gone.clear();
 
+    std::vector<PhysicsEvent> characterEvents;
+    state.characters.step(scene, state.temp, seconds, characterEvents);
+
     state.system.Update(seconds, 1, &state.temp, &state.jobs);
     state.events.clear();
     state.collectEvents();
+    state.events.insert(state.events.end(), characterEvents.begin(), characterEvents.end());
     for (const PhysicsEvent& event : state.events)
     {
         if (event.type == PhysicsEventType::TriggerEnter || event.type == PhysicsEventType::TriggerExit)
@@ -1046,6 +1053,7 @@ void PhysicsWorld::interpolate(Scene& scene, float alpha)
         State::write(object, body, glm::mix(body.previousPosition, body.currentPosition, alpha),
                      glm::slerp(body.previousRotation, body.currentRotation, alpha));
     }
+    m_state->characters.interpolate(scene, alpha);
     scene.updateWorldTransforms();
 }
 
@@ -1115,6 +1123,16 @@ std::optional<RayHit> PhysicsWorld::sphereCast(const glm::vec3& origin, const gl
         hit.object = owner->second;
     }
     return hit;
+}
+
+void PhysicsWorld::setCharacterInput(const Guid& object, const glm::vec3& wishVelocity, float jumpSpeed)
+{
+    m_state->characters.setInput(object, wishVelocity, jumpSpeed);
+}
+
+std::optional<CharacterState> PhysicsWorld::characterState(const Guid& object) const
+{
+    return m_state->characters.state(object);
 }
 
 std::size_t PhysicsWorld::bodyCount() const

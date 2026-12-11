@@ -58,6 +58,12 @@ struct RayHit
     glm::vec3 normal{0.0f, 1.0f, 0.0f}; // the way the surface faces there
 };
 
+struct CharacterState
+{
+    bool onGround = false;    // standing on ground it can stand on (not on a slope too steep or in the air)
+    glm::vec3 velocity{0.0f}; // metres per second, as of the last step
+};
+
 // What collides: an object with a ColliderComponent collides as that simple solid, or as the meshes it and the objects
 // under it draw for a Mesh collider (their convex hull when moving). Otherwise shapes, editable shapes, paths and
 // terrain collide as the geometry they are drawn with; a moving shape uses the convex hull of its corners (a ball, a
@@ -72,6 +78,11 @@ struct RayHit
 // like a scripted body. It reports the moving (simulated) bodies that come into it and leave it; static and scripted
 // bodies are not reported. Contacts between other bodies are reported as collision events; a body that falls asleep
 // stays in contact, so a crate that lands and settles gives one enter and no exit.
+//
+// Characters: an object with a CharacterControllerComponent is moved by the world, not simulated as a body. It collides
+// with everything that collides except triggers, and enters and leaves triggers like a moving body (the character is
+// the `second` of the event). Rays and sphere casts pass through it. The simulation owns its position, like a moving
+// body's: changing it from outside puts the character there at rest.
 class PhysicsWorld
 {
 public:
@@ -102,6 +113,15 @@ public:
     [[nodiscard]] std::optional<RayHit> sphereCast(const glm::vec3& origin, const glm::vec3& direction, float radius,
                                                    float maxDistance, const Guid& ignore = Guid{}) const;
 
+    // Where the character of `object` tries to go from the next steps on: `wishVelocity` (metres per second, its
+    // height ignored) holds until it is set again, and a positive `jumpSpeed` makes it jump once at that upward speed
+    // if it is standing on the ground when the next step starts. Does nothing for objects that are not characters,
+    // and for characters until the first step has made them.
+    void setCharacterInput(const Guid& object, const glm::vec3& wishVelocity, float jumpSpeed = 0.0f);
+    // Empty for objects that are not characters, and for characters until the first step has made them.
+    [[nodiscard]] std::optional<CharacterState> characterState(const Guid& object) const;
+
+    // Bodies only; characters are not counted.
     [[nodiscard]] std::size_t bodyCount() const;
 
 private:

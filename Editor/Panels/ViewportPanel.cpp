@@ -74,6 +74,38 @@ float keyAxis(ImGuiKey negative, ImGuiKey positive)
     return (ImGui::IsKeyDown(positive) ? 1.0f : 0.0f) - (ImGui::IsKeyDown(negative) ? 1.0f : 0.0f);
 }
 
+// A capsule standing along the unit vector `up`: the middles of its two ends are `halfLine` away from `centre`.
+void drawCapsule(ViewportOverlay& overlay, const glm::vec3& centre, const glm::vec3& up, const glm::vec3& right,
+                 const glm::vec3& forward, float radius, float halfLine, OverlayColor color)
+{
+    const glm::vec3 offset = up * halfLine;
+    for (const glm::vec3& end : {centre + offset, centre - offset})
+    {
+        overlay.circle(end, up, radius, color);
+        overlay.circle(end, right, radius, color);
+        overlay.circle(end, forward, radius, color);
+    }
+    for (const glm::vec3& side : {right, -right, forward, -forward})
+    {
+        overlay.line(centre + offset + side * radius, centre - offset + side * radius, color);
+    }
+}
+
+// A character is always upright and as big as it says, whatever its scale.
+void drawCharacter(ViewportOverlay& overlay, const GameObject& object)
+{
+    const auto* character = object.tryGetComponent<CharacterControllerComponent>();
+    if (character == nullptr)
+    {
+        return;
+    }
+    const float radius = std::max(character->radius, 0.01f);
+    const float height = std::max(character->height, radius * 2.0f + 0.01f);
+    const glm::vec3 feet(object.worldMatrix()[3]);
+    drawCapsule(overlay, feet + glm::vec3(0.0f, height * 0.5f, 0.0f), {0.0f, 1.0f, 0.0f}, {1.0f, 0.0f, 0.0f},
+                {0.0f, 0.0f, 1.0f}, radius, height * 0.5f - radius, OverlayColor::Muted);
+}
+
 // The object's collider, scaled the way the physics scales it; triggers are drawn translucent.
 void drawCollider(ViewportOverlay& overlay, const GameObject& object)
 {
@@ -107,18 +139,8 @@ void drawCollider(ViewportOverlay& overlay, const GameObject& object)
     }
     const float radius = collider->radius * std::max(scale.x, scale.z);
     const glm::vec3 up = glm::normalize(axes[1]);
-    const glm::vec3 halfLine = up * std::max(collider->height * scale.y * 0.5f - radius, 0.0f);
-    for (const glm::vec3& end : {centre + halfLine, centre - halfLine})
-    {
-        overlay.circle(end, up, radius, color);
-        overlay.circle(end, glm::normalize(axes[0]), radius, color);
-        overlay.circle(end, glm::normalize(axes[2]), radius, color);
-    }
-    for (const glm::vec3& side : {axes[0], -axes[0], axes[2], -axes[2]})
-    {
-        const glm::vec3 out = glm::normalize(side) * radius;
-        overlay.line(centre + halfLine + out, centre - halfLine + out, color);
-    }
+    drawCapsule(overlay, centre, up, glm::normalize(axes[0]), glm::normalize(axes[2]), radius,
+                std::max(collider->height * scale.y * 0.5f - radius, 0.0f), color);
 }
 
 } // namespace
@@ -262,6 +284,7 @@ void ViewportPanel::runTool(const glm::vec2& topLeft, bool canPress)
             !(object.hasComponent<ColliderComponent>() && object.getComponent<ColliderComponent>().isTrigger))
         {
             drawCollider(overlay, object);
+            drawCharacter(overlay, object);
         }
     }
 }
