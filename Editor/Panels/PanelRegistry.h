@@ -11,8 +11,9 @@
 
 #include "Editor/Panels/EditorPanel.h"
 
+#include <algorithm>
 #include <memory>
-#include <span>
+#include <ranges>
 #include <string_view>
 #include <utility>
 #include <vector>
@@ -43,7 +44,17 @@ public:
     void drawMenuItems();
 
     // Opens the panels with these ids and closes the others.
-    void showOnly(std::span<const std::string_view> ids);
+    template <std::ranges::input_range Ids>
+    void showOnly(const Ids& ids)
+    {
+        for (const std::unique_ptr<IEditorPanel>& panel : m_panels)
+        {
+            panel->setOpen(std::ranges::find(ids, panel->id()) != std::ranges::end(ids));
+        }
+    }
+
+    // The ids of the open panels, in the order they were added.
+    [[nodiscard]] std::vector<std::string_view> openIds() const;
 
 private:
     void add(std::unique_ptr<IEditorPanel> panel);

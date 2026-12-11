@@ -4,8 +4,8 @@
 //  Author:      Marcel Ratajewski
 //  Date:        2026-12-09
 //  File:        Editor/UI/Workspaces.h
-//  Description: Workspaces: named sets of open panels with their own dock layout, saved per user, and switching
-//               between them.
+//  Description: Workspaces: named sets of open panels with their own dock layout, saved per user with the panels that
+//               were left open, and switching between them.
 // =====================================================================================================================
 
 #pragma once
@@ -16,7 +16,9 @@
 #include <filesystem>
 #include <optional>
 #include <span>
+#include <string>
 #include <string_view>
+#include <vector>
 
 namespace rm::editor
 {
@@ -57,16 +59,25 @@ public:
     // Call after ImGui's frame ends: saves the layout when ImGui reports a change.
     void afterFrame();
 
+    // The ids of the panels to open in the current workspace: the ones left open last time, or its defaults for a
+    // workspace that was never changed. Call after initialize() and after beforeFrame() switched.
+    [[nodiscard]] std::vector<std::string> panelsToOpen();
+
+    // Call after ImGui's frame: saves which panels are open in the current workspace when that changed.
+    void rememberPanels(std::span<const std::string_view> open);
+
     // Saves the current layout and the chosen workspace.
     void save() const;
 
 private:
     [[nodiscard]] std::filesystem::path layoutFile(const Workspace& workspace) const;
+    [[nodiscard]] std::filesystem::path panelsFile(const Workspace& workspace) const;
     void saveLayout() const;
 
     std::filesystem::path m_directory;
     std::size_t m_current = 0;
     std::optional<std::size_t> m_pending;
+    std::string m_rememberedPanels; // the panel ids, one per line, as last read or written for the current workspace
 };
 
 } // namespace rm::editor

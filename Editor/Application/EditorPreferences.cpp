@@ -10,10 +10,13 @@
 
 #include "Engine/Core/FileSystem.h"
 #include "Engine/Core/Log.h"
+#include "Engine/Renderer/RenderPresets.h"
 
 #include <algorithm>
 #include <charconv>
+#include <cstddef>
 #include <format>
+#include <span>
 #include <string>
 #include <string_view>
 #include <system_error>
@@ -53,7 +56,8 @@ std::vector<std::string> split(std::string_view text)
     return ids;
 }
 
-std::string describe(const GizmoSettings& gizmo, const PlaceSettings& place, const ui::Guidance& guidance)
+std::string describe(const GizmoSettings& gizmo, const PlaceSettings& place, const ui::Guidance& guidance,
+                     std::size_t renderPreset)
 {
     return std::format("version={}\nsnap={}\nmoveStep={}\nrotateStep={}\nscaleStep={}\nlocalSpace={}\nsurfaceSnap={}\n"
                        "alignToSurface={}\nobjectSnap={}\nplaceSnapToGrid={}\nplaceGridSize={}\nmoreSettingsOpen={}\n",
@@ -61,7 +65,8 @@ std::string describe(const GizmoSettings& gizmo, const PlaceSettings& place, con
                        gizmo.space == GizmoSpace::Local ? 1 : 0, gizmo.surfaceSnap ? 1 : 0,
                        gizmo.alignToSurface ? 1 : 0, gizmo.objectSnap ? 1 : 0, place.snapToGrid ? 1 : 0, place.gridSize,
                        guidance.moreSettingsOpen ? 1 : 0) +
-           std::format("dismissedHints={}\n", joined(guidance.dismissedHints));
+           std::format("dismissedHints={}\nrenderPreset={}\n", joined(guidance.dismissedHints),
+                       renderPresets()[renderPreset].name);
 }
 
 bool readFloat(std::string_view text, float& value, float minimum, float maximum)
@@ -87,7 +92,7 @@ void readFlag(std::string_view text, bool& value)
 } // namespace
 
 void EditorPreferences::load(const std::filesystem::path& file, GizmoSettings& gizmo, PlaceSettings& place,
-                             ui::Guidance& guidance)
+                             ui::Guidance& guidance, std::size_t& renderPreset)
 {
     m_file = file;
     m_saved.clear();
@@ -102,7 +107,7 @@ void EditorPreferences::load(const std::filesystem::path& file, GizmoSettings& g
         {
             RM_LOG_WARN("Editor", "Cannot read the editor settings: {}", text.error().message);
         }
-        m_saved = describe(gizmo, place, guidance);
+        m_saved = describe(gizmo, place, guidance, renderPreset);
         return;
     }
     std::string_view rest = *text;
@@ -172,18 +177,27 @@ void EditorPreferences::load(const std::filesystem::path& file, GizmoSettings& g
         {
             guidance.dismissedHints = split(value);
         }
+        else if (name == "renderPreset")
+        {
+            // By name, so adding a preset does not change what a saved choice means.
+            const std::span<const RenderPresetInfo> presets = renderPresets();
+            if (const auto found = std::ranges::find(presets, value, &RenderPresetInfo::name); found != presets.end())
+            {
+                renderPreset = static_cast<std::size_t>(found - presets.begin());
+            }
+        }
     }
-    m_saved = describe(gizmo, place, guidance);
+    m_saved = describe(gizmo, place, guidance, renderPreset);
 }
 
 void EditorPreferences::saveIfChanged(const GizmoSettings& gizmo, const PlaceSettings& place,
-                                      const ui::Guidance& guidance)
+                                      const ui::Guidance& guidance, std::size_t renderPreset)
 {
     if (m_file.empty())
     {
         return;
     }
-    std::string text = describe(gizmo, place, guidance);
+    std::string text = describe(gizmo, place, guidance, renderPreset);
     if (text == m_saved)
     {
         return;

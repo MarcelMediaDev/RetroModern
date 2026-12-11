@@ -64,12 +64,17 @@ void PanelRegistry::drawMenuItems()
     }
 }
 
-void PanelRegistry::showOnly(std::span<const std::string_view> ids)
+std::vector<std::string_view> PanelRegistry::openIds() const
 {
+    std::vector<std::string_view> ids;
     for (const std::unique_ptr<IEditorPanel>& panel : m_panels)
     {
-        panel->setOpen(std::ranges::find(ids, panel->id()) != ids.end());
+        if (panel->isOpen())
+        {
+            ids.push_back(panel->id());
+        }
     }
+    return ids;
 }
 
 void PanelRegistry::add(std::unique_ptr<IEditorPanel> panel)

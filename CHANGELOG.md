@@ -124,6 +124,7 @@ All notable changes to RetroModern are documented here. The format follows [Keep
 
 ### Fixed
 
+- The editor forgot which panels were open (**View** menu) and the render look chosen in the Scene View every time it closed. Each workspace now reopens the panels you left open, and the chosen look is kept (for the editor, not per project).
 - Looking straight down at a terrain with a terrain tool froze the editor: the ray test never ended. It now stops below the terrain's lowest point.
 - With the Brush, Face, Path or Terrain tool active, the click that selected an object was also the tool's click: a brush stroked, a path gained a point. Selecting now only selects.
 - Pressing on a selected object with the Move tool made it jump before the pointer moved. It now stays put until the pointer moves past the drag threshold.

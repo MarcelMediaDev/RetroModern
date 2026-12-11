@@ -115,7 +115,8 @@ Result<void> EditorApplication::onInit()
     m_workspaces.initialize(userData);
     m_recent.load(userData.empty() ? std::filesystem::path() : userData / kRecentProjectsFile);
     m_preferences.load(userData.empty() ? std::filesystem::path() : userData / kPreferencesFile, m_context.gizmo,
-                       m_context.place, m_context.guidance);
+                       m_context.place, m_context.guidance, m_context.renderPreset);
+    m_context.renderSettings = renderPresets()[m_context.renderPreset].settings();
     m_welcome.emplace(platform(), m_recent);
     if (const std::filesystem::path documents = platform().documentsDirectory(); !documents.empty())
     {
@@ -131,7 +132,7 @@ Result<void> EditorApplication::onInit()
     m_panels.emplace<ConsolePanel>(m_log);
     m_panels.emplace<DiagnosticsPanel>(renderer(), m_context);
     m_panels.emplace<AssetBrowserPanel>(renderer(), m_context);
-    m_panels.showOnly(m_workspaces.current().panels);
+    m_panels.showOnly(m_workspaces.panelsToOpen());
     return {};
 }
 
@@ -152,7 +153,7 @@ void EditorApplication::onUpdate(float deltaSeconds)
 {
     m_context.play.update(deltaSeconds);
     m_context.play.interpolate(fixedStepAlpha());
-    m_preferences.saveIfChanged(m_context.gizmo, m_context.place, m_context.guidance);
+    m_preferences.saveIfChanged(m_context.gizmo, m_context.place, m_context.guidance, m_context.renderPreset);
     m_secondsSinceAssetCheck += deltaSeconds;
     if (m_project && (m_secondsSinceAssetCheck >= kAssetCheckSeconds || m_context.refreshAssetsNow))
     {
@@ -230,9 +231,9 @@ void EditorApplication::onCloseRequested()
 
 void EditorApplication::onRenderOverlay()
 {
-    if (const Workspace* switched = m_workspaces.beforeFrame())
+    if (m_workspaces.beforeFrame() != nullptr)
     {
-        m_panels.showOnly(switched->panels);
+        m_panels.showOnly(m_workspaces.panelsToOpen());
     }
     m_ui.beginFrame();
     ImGuizmo::BeginFrame();
@@ -256,6 +257,7 @@ void EditorApplication::onRenderOverlay()
     }
     m_ui.endFrame();
     m_workspaces.afterFrame();
+    m_workspaces.rememberPanels(m_panels.openIds());
     updateWindowTitle();
 }
 

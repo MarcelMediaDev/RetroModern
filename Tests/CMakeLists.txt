@@ -27,6 +27,7 @@ target_sources(rm_tests PRIVATE
     Unit/Editor/CommandTests.cpp
     Unit/Editor/EditableMeshTests.cpp
     Unit/Editor/EditorCameraTests.cpp
+    Unit/Editor/EditorPreferencesTests.cpp
     Unit/Editor/GizmoTests.cpp
     Unit/Editor/InspectorTests.cpp
     Unit/Editor/LogBufferTests.cpp
@@ -67,6 +68,7 @@ target_sources(rm_tests PRIVATE
 
 # Editor logic that does not draw UI is compiled into the tests directly (the editor itself is an executable).
 target_sources(rm_tests PRIVATE
+    ${PROJECT_SOURCE_DIR}/Editor/Application/EditorPreferences.cpp
     ${PROJECT_SOURCE_DIR}/Editor/Application/PlayMode.cpp
     ${PROJECT_SOURCE_DIR}/Editor/Assets/AssetCatalog.cpp
     ${PROJECT_SOURCE_DIR}/Editor/Assets/Thumbnails.cpp

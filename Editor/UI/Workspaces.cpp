@@ -15,9 +15,13 @@
 
 #include <imgui_internal.h>
 
+#include <algorithm>
 #include <array>
 #include <string>
+#include <string_view>
 #include <system_error>
+#include <utility>
+#include <vector>
 
 namespace rm::editor
 {
@@ -33,9 +37,10 @@ constexpr float kToolSettingsHeight = 0.3f;
 constexpr float kShapesHeight = 0.45f;
 constexpr float kTerrainToolSettingsHeight = 0.5f;
 
-constexpr std::array<std::string_view, 8> kWorldBuildingPanels{"hierarchy", "shapes",  "viewport", "game",
-                                                               "tool-settings", "inspector", "console", "assets"};
-constexpr std::array<std::string_view, 7> kTerrainPanels{"hierarchy", "viewport", "game", "tool-settings", "inspector", "console", "assets"};
+constexpr std::array<std::string_view, 8> kWorldBuildingPanels{"hierarchy",     "shapes",    "viewport", "game",
+                                                               "tool-settings", "inspector", "console",  "assets"};
+constexpr std::array<std::string_view, 7> kTerrainPanels{"hierarchy", "viewport", "game",  "tool-settings",
+                                                         "inspector", "console",  "assets"};
 constexpr std::array<std::string_view, 4> kPerformancePanels{"viewport", "game", "diagnostics", "console"};
 
 // Hierarchy left, inspector right, the Asset Browser and console below, the Scene View in the middle with the Game
@@ -216,6 +221,72 @@ std::filesystem::path WorkspaceManager::layoutFile(const Workspace& workspace) c
     // The version changes when the default layouts gain a panel, so older layouts are not loaded and the new default
     // is built instead. Version 3 added the Asset Browser.
     return m_directory / "Layouts" / (std::string(workspace.id) + ".v3.ini");
+}
+
+std::filesystem::path WorkspaceManager::panelsFile(const Workspace& workspace) const
+{
+    // Versioned with the layout: a new default layout also brings the new default panels.
+    return m_directory / "Layouts" / (std::string(workspace.id) + ".v3.panels.txt");
+}
+
+std::vector<std::string> WorkspaceManager::panelsToOpen()
+{
+    std::vector<std::string> ids;
+    bool saved = false;
+    if (!m_directory.empty())
+    {
+        if (const Result<std::string> text = readTextFile(panelsFile(current())))
+        {
+            saved = true;
+            std::string_view rest = *text;
+            while (!rest.empty())
+            {
+                const std::size_t end = std::min(rest.find('\n'), rest.size());
+                std::string_view line = rest.substr(0, end);
+                rest.remove_prefix(std::min(end + 1, rest.size()));
+                if (line.ends_with('\r'))
+                {
+                    line.remove_suffix(1);
+                }
+                if (!line.empty())
+                {
+                    ids.emplace_back(line);
+                }
+            }
+        }
+    }
+    if (!saved)
+    {
+        ids.assign(current().panels.begin(), current().panels.end());
+    }
+    m_rememberedPanels.clear();
+    for (const std::string& id : ids)
+    {
+        m_rememberedPanels += id + '\n';
+    }
+    return ids;
+}
+
+void WorkspaceManager::rememberPanels(std::span<const std::string_view> open)
+{
+    if (m_directory.empty())
+    {
+        return;
+    }
+    std::string text;
+    for (const std::string_view id : open)
+    {
+        text += std::string(id) + '\n';
+    }
+    if (text == m_rememberedPanels)
+    {
+        return;
+    }
+    if (const Result<void> written = writeTextFileAtomically(panelsFile(current()), text); !written)
+    {
+        RM_LOG_WARN("Editor", "Cannot save which panels are open: {}", written.error().message);
+    }
+    m_rememberedPanels = std::move(text); // also after a failure, so the warning is not repeated every frame
 }
 
 void WorkspaceManager::saveLayout() const

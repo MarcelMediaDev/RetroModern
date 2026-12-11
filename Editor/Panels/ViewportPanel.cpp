@@ -127,11 +127,6 @@ ViewportPanel::ViewportPanel(const Renderer& renderer, EditorContext& context)
     : m_renderer(renderer)
     , m_context(context)
 {
-    // EditorContext starts with the Modern Low-Poly preset.
-    const std::span<const RenderPresetInfo> presets = renderPresets();
-    const auto modern = std::ranges::find(presets, &modernLowPolyPreset, &RenderPresetInfo::settings);
-    RM_ASSERT(modern != presets.end(), "Modern Low-Poly is one of the render presets");
-    m_preset = static_cast<std::size_t>(modern - presets.begin());
 }
 
 const char* ViewportPanel::displayName() const
@@ -935,16 +930,16 @@ void ViewportPanel::drawFirstUseHint(const glm::vec2& topLeft, const glm::vec2& 
 void ViewportPanel::drawPresetSwitch()
 {
     const std::span<const RenderPresetInfo> presets = renderPresets();
-    const std::string preview(presets[m_preset].name);
+    const std::string preview(presets[m_context.renderPreset].name);
     ImGui::SetNextItemWidth(ImGui::GetFontSize() * 9.0f);
     if (ImGui::BeginCombo("##preset", preview.c_str()))
     {
         for (std::size_t index = 0; index < presets.size(); ++index)
         {
             const std::string name(presets[index].name);
-            if (ImGui::Selectable(name.c_str(), index == m_preset))
+            if (ImGui::Selectable(name.c_str(), index == m_context.renderPreset))
             {
-                m_preset = index;
+                m_context.renderPreset = index;
                 // The debug view is not part of a preset; keep the current one.
                 RenderSettings chosen = presets[index].settings();
                 chosen.debugView = m_context.renderSettings.debugView;

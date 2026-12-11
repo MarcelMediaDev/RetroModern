@@ -24,6 +24,7 @@
 #include "Engine/Assets/AssetDatabase.h"
 #include "Engine/Assets/ImporterRegistry.h"
 #include "Engine/Assets/ResourceRegistry.h"
+#include "Engine/Core/Assert.h"
 #include "Engine/Geometry/GeometryLibrary.h"
 #include "Engine/Geometry/TerrainLibrary.h"
 #include "Engine/Renderer/RenderPresets.h"
@@ -31,8 +32,11 @@
 #include "Engine/Scene/ComponentRegistry.h"
 #include "Engine/Scene/Scene.h"
 
+#include <algorithm>
+#include <cstddef>
 #include <filesystem>
 #include <functional>
+#include <span>
 #include <utility>
 #include <vector>
 
@@ -43,6 +47,15 @@ class Platform;
 
 namespace rm::editor
 {
+
+// The index in renderPresets() of the look a new editor starts with, Modern Low-Poly.
+[[nodiscard]] inline std::size_t defaultRenderPreset()
+{
+    const std::span<const RenderPresetInfo> presets = renderPresets();
+    const auto modern = std::ranges::find(presets, &modernLowPolyPreset, &RenderPresetInfo::settings);
+    RM_ASSERT(modern != presets.end(), "Modern Low-Poly is one of the render presets");
+    return static_cast<std::size_t>(modern - presets.begin());
+}
 
 struct EditorContext
 {
@@ -79,7 +92,10 @@ struct EditorContext
     // What the Place tool places; the Shapes panel chooses it.
     PlaceSettings place;
     ui::Guidance guidance;
-    RenderSettings renderSettings = modernLowPolyPreset();
+    // The look the Scene View and the Game View render with, and the entry of renderPresets() it was made from (the
+    // debug view aside). The editor remembers the preset between sessions.
+    std::size_t renderPreset = defaultRenderPreset();
+    RenderSettings renderSettings = renderPresets()[renderPreset].settings();
     // The aspect ratio of the Game View's image when it was last rendered; the Scene View shapes camera markers with
     // it.
     float gameAspectRatio = 16.0f / 9.0f;

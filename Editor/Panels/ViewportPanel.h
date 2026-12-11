@@ -98,7 +98,6 @@ private:
 
     const Renderer& m_renderer;
     EditorContext& m_context;
-    std::size_t m_preset = 0; // into renderPresets()
     Navigation m_navigation = Navigation::None;
     bool m_gizmoDragging = false;
     ViewFrame m_view;
