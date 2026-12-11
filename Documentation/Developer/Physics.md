@@ -15,7 +15,7 @@ Phase 8.1.1. User guide: [User/Physics](../User/Physics/README.md).
 1. `scene.updateWorldTransforms()`, then for every object with a transform: what it collides as (below), its motion and its world placement. Inactive objects and objects scaled to zero on an axis have no body.
 2. A body key hashes the solid (source and world scale) with the motion and the Rigid Body settings. A body whose key is unchanged is kept: static bodies are moved when their world matrix changes, scripted bodies get `MoveKinematic` every step (so they stop when their transform stops), and moving bodies are teleported, at rest, when their `TransformComponent` differs from the one the simulation last wrote. A changed key makes a new body.
 3. Bodies whose objects are gone (destroyed, or a cleared or reloaded scene) are removed; solids no body uses are dropped from the cache; after 64 or more new bodies the broad phase is optimised.
-4. `PhysicsSystem::Update`, then every moving body's pose is written into its transform (local to its parent, keeping its scale).
+4. `PhysicsSystem::Update`, then every moving body's pose is written into its transform (local to its parent, keeping its scale). A moving body's scale is taken from its body while its transform is the one last written: the scale read back from a turned matrix differs in the last bits, which would change the key and restart the body at rest every step.
 
 `interpolate(scene, alpha)` writes moving bodies between their poses before and after the last step; the editor and runtime call it every frame with `Application::fixedStepAlpha()`.
 
@@ -25,7 +25,7 @@ In this order:
 
 - A `ColliderComponent`: the box, sphere or capsule at the object's scale (spheres take the largest axis, capsules the largest across and the height axis; a capsule shorter than its two caps becomes a sphere), moved by `offset` times the scale.
 - Terrain: a `HeightFieldShape` of the heightfield (Jolt pads the sample count itself). Terrain cannot be moving; it is made static with one warning.
-- An editable shape (its library mesh), a shape (`generateShape`) or a path (`GeometrySystem::pathMesh`, which keeps the polygons of each built path; a path collides from the step after it is first drawn): a `MeshShape` of its triangles (`triangulateFace`), or for a moving body a `ConvexHullShape` of its corners. The unscaled solid is cached by the same content keys the geometry system uses, so identical shapes share one solid; other scales wrap it in a `ScaledShape`.
+- An editable shape (its library mesh), a shape (`generateShape`) or a path (`GeometrySystem::pathMesh`, which keeps the polygons of each built path; a path collides from the step after it is first drawn): a `MeshShape` of its triangles (`triangulateFace`), or for a moving body a `ConvexHullShape` of its corners (except a moving Sphere shape with equal sides, which collides as a true sphere so it rolls instead of tipping from face to face). The unscaled solid is cached by the same content keys the geometry system uses, so identical shapes share one solid; other scales wrap it in a `ScaledShape`.
 - Anything else does not collide; an object with a Rigid Body but nothing to collide as is reported once.
 
 ## Where it runs
@@ -39,4 +39,4 @@ In this order:
 - Resting bodies sink up to 2 cm into what they rest on (Jolt's default penetration slop).
 - Moving a static body does not wake moving bodies resting on it; use Scripted for things that move.
 - No triggers, raycasts, character controller, collision events or physics debug drawing during play yet (8.1.2, 8.1.3).
-- Tested by `Tests/Unit/Physics/PhysicsWorldTests.cpp` (a box landing on a shape and on terrain); the editor side has not been tried by hand.
+- Tested by `Tests/Unit/Physics/PhysicsWorldTests.cpp` (a box landing on a shape and on terrain, a ball rolling down a slope); the editor side has not been tried by hand.

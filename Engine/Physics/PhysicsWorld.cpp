@@ -243,7 +243,7 @@ enum class Problem : uint32_t
 struct Source
 {
     Guid key; // of the unscaled solid; nil for colliders, which are built at their scale
-    const ColliderComponent* collider = nullptr;
+    std::optional<ColliderComponent> collider;
     const ShapeComponent* shape = nullptr; // generated only when its solid is not cached yet
     const geometry::PolyMesh* mesh = nullptr;
     const geometry::Heightfield* terrain = nullptr;
@@ -378,7 +378,7 @@ struct PhysicsWorld::State
         Source source;
         if (const auto* collider = object.tryGetComponent<ColliderComponent>())
         {
-            source.collider = collider;
+            source.collider = *collider;
             return source;
         }
         if (const auto* terrain = object.tryGetComponent<TerrainComponent>())
@@ -416,6 +416,15 @@ struct PhysicsWorld::State
         }
         if (const auto* shape = object.tryGetComponent<ShapeComponent>())
         {
+            // A moving ball rolls as a true sphere; the hull of its faces would tip from face to face.
+            if (source.hull && shape->kind == geometry::ShapeKind::Sphere && shape->size.x == shape->size.y &&
+                shape->size.y == shape->size.z)
+            {
+                source.collider = ColliderComponent{.shape = ColliderShape::Sphere,
+                                                    .radius = shape->size.x * 0.5f,
+                                                    .offset = {0.0f, shape->size.y * 0.5f, 0.0f}};
+                return source;
+            }
             source.shape = shape;
             return keyed(geometry::contentKey(*shape, 1.0f));
         }
@@ -444,7 +453,7 @@ struct PhysicsWorld::State
             return found->second;
         }
         JPH::Shape::ShapeResult result;
-        if (source.collider != nullptr)
+        if (source.collider)
         {
             result = colliderSolid(*source.collider, scale);
         }
@@ -565,8 +574,15 @@ void PhysicsWorld::step(Scene& scene, const GeometrySystem& geometry, const geom
             continue;
         }
 
+        // The simulation never changes a moving body's scale, and reading it back from its turned transform differs in
+        // the last bits, which would make a new body (at rest) every step.
+        if (body != nullptr && body->motion == BodyMotion::Moving &&
+            sameTransform(object.getTransform(), body->written))
+        {
+            placement.scale = body->scale;
+        }
         geometry::ContentHasher solidKey;
-        if (source->collider != nullptr)
+        if (source->collider)
         {
             const ColliderComponent& collider = *source->collider;
             solidKey.add(static_cast<uint32_t>(collider.shape));

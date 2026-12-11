@@ -23,7 +23,7 @@ Physics makes objects behave like solid things while you play: they fall, land, 
 1. **Solid world.** Shapes, editable shapes, paths and terrain are solid on their own: they collide exactly as they look. You do not add anything to them.
 2. **Make something move.** Add a **Rigid Body** (**Add Component** in the Inspector) and pick a **Motion**:
    - **Static**: never moves. Use it for things that should stay put but need a Collider.
-   - **Moving**: falls and is pushed around. Set its **Mass** in kilograms; heavy objects push light ones away. A moving shape collides as its outer hull (as if shrink-wrapped), so the inside of an arch or a hollow is filled in.
+   - **Moving**: falls and is pushed around. Set its **Mass** in kilograms; heavy objects push light ones away. A moving shape collides as its outer hull (as if shrink-wrapped), so the inside of an arch or a hollow is filled in. A moving Sphere shape (the same size on every axis) collides as a perfectly round ball, so it rolls smoothly.
    - **Scripted**: follows its Transform and pushes moving objects out of its way, but nothing pushes it.
 3. **Friction and bounce.** **Friction** 0 slides like ice, 1 grips like rubber. **Bounciness** 0 stops dead, 1 bounces back to the height it fell from.
 4. **Simple solids.** Objects that are not shapes (models, cameras, empty objects) need a **Collider** component to collide: a **Box**, **Sphere** or **Capsule** (a cylinder with rounded ends). Click **Fit to Object** to size and centre it on what the object draws. Select the object to see the collider's outline in the Scene View. A Collider on a shape replaces the shape's own collision, which is cheaper for moving objects.
