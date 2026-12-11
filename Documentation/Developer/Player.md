@@ -20,7 +20,7 @@ Phase 8.3. User guide: [User/Player](../User/Player/README.md).
 
 ## Limitations
 
-- No crouch, head bob, ladders or swimming, no gamepad look, no rebindable keys (scripts, 8.5), no scripting access.
+- No crouch, head bob, ladders or swimming, no gamepad look, no rebindable keys (scripts, 8.4), no scripting access.
 - The standalone runtime does not drive players yet; it would build a `PlayerInput` from its `Input` and call the same function once it has a scene to run (Phase 10).
 - Third person has no collision with the camera against moving or character bodies other than what `sphereCast` sees (characters are invisible to it).
 - Tested by `Tests/Unit/Gameplay/PlayerControllersTests.cpp` with scripted input (walking, sprinting, turning, pitch and its limit, jump height, third person camera offset, body turning, a wall pulling the camera in). The mouse capture, the key handling and the feel are not tested.
