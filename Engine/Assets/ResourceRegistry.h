@@ -10,6 +10,7 @@
 
 #pragma once
 
+#include "Engine/Audio/AudioDecoder.h"
 #include "Engine/Core/Guid.h"
 #include "Engine/Core/Result.h"
 #include "Engine/Renderer/RenderTypes.h"
@@ -17,6 +18,7 @@
 #include <glm/vec3.hpp>
 
 #include <cstdint>
+#include <filesystem>
 #include <unordered_map>
 #include <vector>
 
@@ -34,8 +36,15 @@ struct MeshGeometry
     uint64_t revision = 0; // different every time a mesh is registered, so a reimported mesh is told apart
 };
 
-// Scenes refer to meshes, materials and textures by GUID; this turns them into renderer handles. Built-in resources
-// are added by registerBuiltinResources(), project assets by the AssetDatabase.
+// An imported sound: where to read it from and what it is.
+struct SoundResource
+{
+    std::filesystem::path file;
+    AudioInfo info;
+};
+
+// Scenes refer to meshes, materials, textures and sounds by GUID; this turns them into renderer handles (and sound
+// files). Built-in resources are added by registerBuiltinResources(), project assets by the AssetDatabase.
 class ResourceRegistry
 {
 public:
@@ -44,6 +53,9 @@ public:
     [[nodiscard]] Result<void> addMesh(const Guid& id, MeshHandle mesh, const MeshData& data);
     [[nodiscard]] Result<void> addMaterial(const Guid& id, MaterialHandle material);
     [[nodiscard]] Result<void> addTexture(const Guid& id, TextureHandle texture);
+
+    // Registers the sound under the GUID, replacing what was registered there (a sound imported again).
+    void setSound(const Guid& id, SoundResource sound);
 
     // Forgets whatever is registered under the GUID. The renderer resource itself stays allocated.
     void remove(const Guid& id);
@@ -54,6 +66,8 @@ public:
     [[nodiscard]] TextureHandle findTexture(const Guid& id) const;
     // Null when no mesh is registered under the GUID.
     [[nodiscard]] const MeshGeometry* findMeshGeometry(const Guid& id) const;
+    // Null when no sound is registered under the GUID.
+    [[nodiscard]] const SoundResource* findSound(const Guid& id) const;
 
 private:
     struct MeshEntry
@@ -65,6 +79,7 @@ private:
     std::unordered_map<Guid, MeshEntry> m_meshes;
     std::unordered_map<Guid, MaterialHandle> m_materials;
     std::unordered_map<Guid, TextureHandle> m_textures;
+    std::unordered_map<Guid, SoundResource> m_sounds;
     uint64_t m_meshRevisions = 0;
 };
 

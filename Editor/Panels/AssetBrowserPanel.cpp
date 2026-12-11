@@ -44,10 +44,8 @@ constexpr float kFolderWidthInFonts = 11.0f;
 
 const char* dragPayload(AssetType type)
 {
-    // Sounds are not taken by anything yet.
     switch (type)
     {
-    case AssetType::Audio:
     case AssetType::Geometry:
     case AssetType::Terrain:
         return nullptr;
@@ -55,6 +53,8 @@ const char* dragPayload(AssetType type)
         return payloadType(ResourceKind::Texture);
     case AssetType::Material:
         return payloadType(ResourceKind::Material);
+    case AssetType::Audio:
+        return payloadType(ResourceKind::Sound);
     case AssetType::Model:
         return kModelPayload;
     }
@@ -70,7 +70,7 @@ const char* dragHint(AssetType type)
     case AssetType::Model:
         return "Drag into the Scene View to add its objects to the scene.";
     case AssetType::Audio:
-        return "Sound. It can be played once audio playback is added.";
+        return "Sound. Drag it onto the Sound field of an Audio Source in the Inspector.";
     case AssetType::Geometry:
         return "Editable shape, written by the editor. Select the object in the scene to change it.";
     case AssetType::Terrain:

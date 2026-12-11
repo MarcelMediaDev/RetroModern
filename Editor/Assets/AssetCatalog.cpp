@@ -51,6 +51,8 @@ bool isRegistered(const Guid& id, ResourceKind kind, const ResourceRegistry& res
         return resources.findMaterial(id).isValid();
     case ResourceKind::Texture:
         return resources.findTexture(id).isValid();
+    case ResourceKind::Sound:
+        return resources.findSound(id) != nullptr;
     }
     return false;
 }
@@ -65,6 +67,8 @@ std::string_view keyPrefix(ResourceKind kind)
         return "material";
     case ResourceKind::Texture:
         return "texture";
+    case ResourceKind::Sound:
+        return "sound";
     }
     return "";
 }
@@ -92,6 +96,8 @@ const char* payloadType(ResourceKind kind)
         return "RM_MATERIAL";
     case ResourceKind::Texture:
         return "RM_TEXTURE";
+    case ResourceKind::Sound:
+        return "RM_SOUND";
     }
     return "RM_UNKNOWN";
 }

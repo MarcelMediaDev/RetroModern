@@ -29,6 +29,7 @@
 #include "Engine/Geometry/Shapes.h"
 #include "Engine/Geometry/TerrainLibrary.h"
 #include "Engine/Platform/Platform.h"
+#include "Engine/Scene/AudioComponents.h"
 #include "Engine/Scene/GameObject.h"
 #include "Engine/Scene/PhysicsComponents.h"
 #include "Engine/Scene/RenderComponents.h"
@@ -693,6 +694,24 @@ void drawCollider(const ComponentDrawContext& context)
     ImGui::SetItemTooltip("Size and centre the collider on the box around what the object draws.");
 }
 
+// The distances only matter to 3D sounds.
+void drawAudioSource(const ComponentDrawContext& context)
+{
+    const bool anySpatial = std::ranges::any_of(context.objects, [](const GameObject& object)
+                                                { return object.getComponent<AudioSourceComponent>().spatial; });
+    for (const PropertyInfo& property : context.component.type.properties)
+    {
+        if (property.name == "sound")
+        {
+            context.drawResourceProperty(property, ResourceKind::Sound);
+        }
+        else if (anySpatial || (property.name != "minDistance" && property.name != "maxDistance"))
+        {
+            context.drawProperty(property);
+        }
+    }
+}
+
 } // namespace
 
 void InspectorDrawers::add(std::string component, ComponentDrawer drawer)
@@ -719,6 +738,7 @@ void addBuiltinDrawers(InspectorDrawers& drawers)
     drawers.add("Path", drawPath);
     drawers.add("RigidBody", drawRigidBody);
     drawers.add("Collider", drawCollider);
+    drawers.add("AudioSource", drawAudioSource);
 }
 
 } // namespace rm::editor

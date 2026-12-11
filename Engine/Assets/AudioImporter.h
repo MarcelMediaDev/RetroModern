@@ -16,7 +16,7 @@
 namespace rm
 {
 
-// Sounds are not loaded for playback until the audio system exists (Phase 8); importing only checks the file.
+// Importing only checks the file and keeps its format; the database registers the file for AudioWorld, which plays it.
 class AudioImporter final : public IAssetImporter
 {
 public:

@@ -94,11 +94,23 @@ Result<void> ResourceRegistry::addTexture(const Guid& id, TextureHandle texture)
     return {};
 }
 
+void ResourceRegistry::setSound(const Guid& id, SoundResource sound)
+{
+    m_sounds.insert_or_assign(id, std::move(sound));
+}
+
 void ResourceRegistry::remove(const Guid& id)
 {
     m_meshes.erase(id);
     m_materials.erase(id);
     m_textures.erase(id);
+    m_sounds.erase(id);
+}
+
+const SoundResource* ResourceRegistry::findSound(const Guid& id) const
+{
+    const auto found = m_sounds.find(id);
+    return found == m_sounds.end() ? nullptr : &found->second;
 }
 
 MeshHandle ResourceRegistry::findMesh(const Guid& id) const

@@ -8,6 +8,7 @@
 # ======================================================================================================================
 
 target_sources(rm_engine PRIVATE
+    AudioComponents.h
     ComponentRegistry.h
     ComponentRegistry.cpp
     Components.h

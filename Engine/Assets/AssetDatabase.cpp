@@ -626,6 +626,7 @@ Result<void> AssetDatabase::importAsset(AssetRecord& asset, const IAssetImporter
     if (imported.audio)
     {
         m_sounds.insert_or_assign(asset.id, *imported.audio);
+        resources.setSound(asset.id, SoundResource{.file = m_root / pathFromUtf8(asset.path), .info = *imported.audio});
     }
     if (imported.geometry)
     {
@@ -674,7 +675,10 @@ void AssetDatabase::forget(const Guid& asset, ResourceRegistry& resources)
         m_imported.erase(found);
     }
     m_models.erase(asset);
-    m_sounds.erase(asset);
+    if (m_sounds.erase(asset) > 0)
+    {
+        resources.remove(asset);
+    }
     m_geometry.erase(asset);
     m_terrains.erase(asset);
 }
@@ -690,6 +694,10 @@ void AssetDatabase::unload(ResourceRegistry& resources)
     }
     m_imported.clear();
     m_models.clear();
+    for (const auto& [id, info] : m_sounds)
+    {
+        resources.remove(id);
+    }
     m_sounds.clear();
     m_geometry.clear();
     m_terrains.clear();

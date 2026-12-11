@@ -11,6 +11,7 @@
 #pragma once
 
 #include "Engine/Application/ShowcaseScene.h"
+#include "Engine/Audio/AudioWorld.h"
 #include "Engine/Core/Result.h"
 
 #include <memory>
@@ -42,8 +43,10 @@ public:
     PlayMode& operator=(const PlayMode&) = delete;
 
     // Copies `scene` through the scene file format (so the copy is what a saved and reloaded scene would be) and runs
-    // a copy of `logic` on it. Fails, without starting, when the copy cannot be loaded. Does nothing while playing.
-    [[nodiscard]] Result<void> start(const Scene& scene, const ComponentRegistry& registry, const ShowcaseScene& logic);
+    // a copy of `logic` on it, with its sounds played from `resources` (which must outlive the session). Fails,
+    // without starting, when the copy cannot be loaded. Does nothing while playing.
+    [[nodiscard]] Result<void> start(const Scene& scene, const ComponentRegistry& registry, const ShowcaseScene& logic,
+                                     const ResourceRegistry& resources, AudioOutput audio = AudioOutput::Device);
     // Discards the copy and everything that happened to it.
     void stop();
 
@@ -55,7 +58,7 @@ public:
     [[nodiscard]] Scene& scene();
     [[nodiscard]] const Scene& scene() const;
 
-    // Advances the game by one frame unless paused.
+    // Advances the game by one frame unless paused, and brings the sounds in line with the scene.
     void update(float deltaSeconds);
     // Advances the physics by one fixed step unless paused.
     void fixedUpdate(float stepSeconds, const GeometrySystem& geometry, const geometry::GeometryLibrary& library,
@@ -67,6 +70,7 @@ private:
     std::unique_ptr<Scene> m_scene;
     // Made with the copy and discarded with it, so every session starts from the scene as it was edited.
     std::unique_ptr<PhysicsWorld> m_physics;
+    std::unique_ptr<AudioWorld> m_audio;
     ShowcaseScene m_logic;
     bool m_paused = false;
 };

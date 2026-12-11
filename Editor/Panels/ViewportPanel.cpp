@@ -34,6 +34,7 @@
 #include "Engine/Core/Log.h"
 #include "Engine/Renderer/RenderPresets.h"
 #include "Engine/Renderer/Renderer.h"
+#include "Engine/Scene/AudioComponents.h"
 #include "Engine/Scene/GameObject.h"
 #include "Engine/Scene/PhysicsComponents.h"
 #include "Engine/Scene/RenderComponents.h"
@@ -104,6 +105,28 @@ void drawCharacter(ViewportOverlay& overlay, const GameObject& object)
     const glm::vec3 feet(object.worldMatrix()[3]);
     drawCapsule(overlay, feet + glm::vec3(0.0f, height * 0.5f, 0.0f), {0.0f, 1.0f, 0.0f}, {1.0f, 0.0f, 0.0f},
                 {0.0f, 0.0f, 1.0f}, radius, height * 0.5f - radius, OverlayColor::Muted);
+}
+
+// How far a 3D sound is heard: full volume inside the inner sphere, nothing outside the outer one.
+void drawAudioRange(ViewportOverlay& overlay, const GameObject& object)
+{
+    const auto* source = object.tryGetComponent<AudioSourceComponent>();
+    if (source == nullptr || !source->spatial)
+    {
+        return;
+    }
+    const glm::vec3 centre(object.worldMatrix()[3]);
+    for (const float radius : {source->minDistance, std::max(source->maxDistance, source->minDistance)})
+    {
+        if (radius > 0.0f)
+        {
+            for (const glm::vec3& axis :
+                 {glm::vec3(1.0f, 0.0f, 0.0f), glm::vec3(0.0f, 1.0f, 0.0f), glm::vec3(0.0f, 0.0f, 1.0f)})
+            {
+                overlay.circle(centre, axis, radius, OverlayColor::Muted);
+            }
+        }
+    }
 }
 
 // The object's collider, scaled the way the physics scales it; triggers are drawn translucent.
@@ -285,6 +308,7 @@ void ViewportPanel::runTool(const glm::vec2& topLeft, bool canPress)
         {
             drawCollider(overlay, object);
             drawCharacter(overlay, object);
+            drawAudioRange(overlay, object);
         }
     }
 }

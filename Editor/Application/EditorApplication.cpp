@@ -605,7 +605,8 @@ void EditorApplication::togglePlay()
         return;
     }
     m_context.history.endEdit();
-    if (Result<void> started = play.start(m_context.scene, m_context.components, m_showcase); !started)
+    if (Result<void> started = play.start(m_context.scene, m_context.components, m_showcase, m_context.resources);
+        !started)
     {
         RM_LOG_ERROR("Editor", "Could not start playing: {}", started.error().message);
         return;

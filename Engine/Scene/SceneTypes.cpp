@@ -7,6 +7,7 @@
 //  Description: Metadata of the built-in components and the scene environment's settings types.
 // =====================================================================================================================
 
+#include "Engine/Scene/AudioComponents.h"
 #include "Engine/Scene/ComponentRegistry.h"
 #include "Engine/Scene/Components.h"
 #include "Engine/Scene/PhysicsComponents.h"
@@ -29,6 +30,7 @@ constexpr std::string_view kObjectDocs = "Documentation/Developer/Scene.md#what-
 constexpr std::string_view kRenderDocs = "Documentation/Developer/Scene.md#drawing-a-scene";
 constexpr std::string_view kWorldDocs = "Documentation/Developer/WorldBuilding.md";
 constexpr std::string_view kPhysicsDocs = "Documentation/User/Physics/README.md";
+constexpr std::string_view kAudioDocs = "Documentation/User/Audio/README.md";
 constexpr float kMaxConeAngle = glm::half_pi<float>() - 0.001f;
 
 void registerObjectComponents(ComponentRegistry& registry)
@@ -330,6 +332,43 @@ void registerPhysicsComponents(ComponentRegistry& registry)
                    .maximum = 1000000.0f});
 }
 
+void registerAudioComponents(ComponentRegistry& registry)
+{
+    registry
+        .addComponent<AudioSourceComponent>(
+            {.name = "AudioSource",
+             .displayName = "Audio Source",
+             .description = "Plays a sound from the object's position while the game runs.",
+             .category = "Audio",
+             .docLink = std::string(kAudioDocs)})
+        .property("sound", "Sound", &AudioSourceComponent::sound, {.tooltip = "The WAV or OGG sound to play."})
+        .property("volume", "Volume", &AudioSourceComponent::volume,
+                  {.tooltip = "1 is the sound's own loudness.", .minimum = 0.0f, .maximum = 4.0f})
+        .property("pitch", "Pitch", &AudioSourceComponent::pitch,
+                  {.tooltip = "2 plays an octave higher and twice as fast; 0.5 an octave lower and half as fast.",
+                   .minimum = 0.1f,
+                   .maximum = 4.0f})
+        .property("loop", "Loop", &AudioSourceComponent::loop, {.tooltip = "Starts again when it ends."})
+        .property("playOnStart", "Play On Start", &AudioSourceComponent::playOnStart,
+                  {.tooltip = "Starts when the game starts. Otherwise it waits for game code to play it."})
+        .property("spatial", "3D Sound", &AudioSourceComponent::spatial,
+                  {.tooltip = "Gets quieter with distance and comes from the side the object is on. Off plays the "
+                              "same everywhere."})
+        .property(
+            "minDistance", "Min Distance", &AudioSourceComponent::minDistance,
+            {.tooltip = "Full volume up to this far from the camera, in metres.", .minimum = 0.0f, .maximum = 10000.0f})
+        .property(
+            "maxDistance", "Max Distance", &AudioSourceComponent::maxDistance,
+            {.tooltip = "Silent beyond this far from the camera, in metres.", .minimum = 0.0f, .maximum = 10000.0f})
+        .enumProperty("bus", "Bus", &AudioSourceComponent::bus,
+                      {{"Master", static_cast<int32_t>(AudioBus::Master)},
+                       {"Music", static_cast<int32_t>(AudioBus::Music)},
+                       {"Effects", static_cast<int32_t>(AudioBus::Effects)},
+                       {"Voice", static_cast<int32_t>(AudioBus::Voice)}},
+                      {.tooltip = "The volume group it belongs to, so music, effects and voices can be turned up and "
+                                  "down separately."});
+}
+
 void registerEnvironmentTypes(ComponentRegistry& registry)
 {
     registry
@@ -383,6 +422,7 @@ void registerSceneTypes(ComponentRegistry& registry)
     registerRenderComponents(registry);
     registerWorldComponents(registry);
     registerPhysicsComponents(registry);
+    registerAudioComponents(registry);
     registerEnvironmentTypes(registry);
 }
 

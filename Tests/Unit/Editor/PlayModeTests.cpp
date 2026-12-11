@@ -10,6 +10,8 @@
 
 #include "Editor/Application/PlayMode.h"
 #include "Engine/Application/ShowcaseScene.h"
+#include "Engine/Assets/ResourceRegistry.h"
+#include "Engine/Audio/AudioWorld.h"
 #include "Engine/Scene/ComponentRegistry.h"
 #include "Engine/Scene/GameObject.h"
 #include "Engine/Scene/Scene.h"
@@ -57,9 +59,10 @@ TEST_CASE("Playing runs the game on a copy and stopping discards it", "[editor][
     const rm::GameObject editedCube = findRoot(scene, "Cube");
     REQUIRE(editedCube.isValid());
 
+    const rm::ResourceRegistry resources;
     PlayMode play;
     CHECK_FALSE(play.isPlaying());
-    REQUIRE(play.start(scene, registry, showcase));
+    REQUIRE(play.start(scene, registry, showcase, resources, rm::AudioOutput::None));
     REQUIRE(play.isPlaying());
     rm::Scene& copy = play.scene();
     CHECK(&copy != &scene);
@@ -85,8 +88,9 @@ TEST_CASE("Each play session starts from the beginning and can be paused", "[edi
     showcase.create(scene);
     const rm::Guid cube = findRoot(scene, "Cube").guid();
 
+    const rm::ResourceRegistry resources;
     PlayMode play;
-    REQUIRE(play.start(scene, registry, showcase));
+    REQUIRE(play.start(scene, registry, showcase, resources, rm::AudioOutput::None));
     play.update(0.25f);
     const glm::quat first = play.scene().findByGuid(cube).getTransform().rotation;
     play.setPaused(true);
@@ -96,7 +100,7 @@ TEST_CASE("Each play session starts from the beginning and can be paused", "[edi
     play.stop();
     CHECK_FALSE(play.isPaused());
 
-    REQUIRE(play.start(scene, registry, showcase));
+    REQUIRE(play.start(scene, registry, showcase, resources, rm::AudioOutput::None));
     CHECK_FALSE(play.isPaused());
     play.update(0.25f);
     CHECK(play.scene().findByGuid(cube).getTransform().rotation == first);

@@ -833,11 +833,13 @@ TEST_CASE("Imported models register their parts under GUIDs that the .meta file 
     REQUIRE(database.assets().size() == 3);
     CHECK(database.importAll(importers, *context.renderer, resources) == 2);
 
-    // Sounds register nothing, but their format is kept.
+    // Sounds are registered with their file, and their format is kept.
     const rm::AssetRecord* step = database.findByPath("Assets/Audio/step.wav");
     REQUIRE(step != nullptr);
     REQUIRE(database.findAudio(step->id) != nullptr);
     CHECK(database.findAudio(step->id)->frameCount == 800);
+    REQUIRE(resources.findSound(step->id) != nullptr);
+    CHECK(resources.findSound(step->id)->file.filename() == "step.wav");
 
     const rm::AssetRecord* tri = database.findByPath("Assets/Models/tri.obj");
     REQUIRE(tri != nullptr);
@@ -867,6 +869,7 @@ TEST_CASE("Imported models register their parts under GUIDs that the .meta file 
     CHECK_FALSE(resources.findMesh(node.mesh).isValid());
     CHECK_FALSE(resources.findMaterial(node.material).isValid());
     CHECK(database.findAudio(step->id) == nullptr);
+    CHECK(resources.findSound(step->id) == nullptr);
     database.refresh(project.path(), importers);
     CHECK(database.importAll(importers, *context.renderer, resources) == 2);
     const rm::AssetRecord* reopened = database.findByPath("Assets/Models/tri.obj");

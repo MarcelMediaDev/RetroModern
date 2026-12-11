@@ -9,6 +9,8 @@
 
 target_sources(rm_engine PRIVATE
     AudioDecoder.h
-    AudioDecoder.cpp)
+    AudioDecoder.cpp
+    AudioWorld.h
+    AudioWorld.cpp)
 
 target_link_libraries(rm_engine PRIVATE rm_dep_miniaudio rm_dep_stb)

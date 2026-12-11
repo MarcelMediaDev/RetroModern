@@ -45,7 +45,7 @@ TEST_CASE("Built-in components and settings are registered with complete metadat
     }
     CHECK(names == std::vector<std::string>{"Metadata", "Transform", "MeshRenderer", "Camera", "Light", "Shape",
                                             "EditableMesh", "Path", "Terrain", "SurfaceMaterials", "RigidBody",
-                                            "Collider", "CharacterController"});
+                                            "Collider", "CharacterController", "AudioSource"});
     CHECK(registry.findComponent("Light") == registry.findComponent<rm::LightComponent>());
     CHECK(registry.findComponent("Missing") == nullptr);
     CHECK(registry.findComponent<rm::IdComponent>() == nullptr);

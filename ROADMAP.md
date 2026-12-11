@@ -283,7 +283,7 @@ Split into milestones on 2026-12-11 (approved; see the decision log in `ENGINE_A
 
 **8.2 — Audio playback (miniaudio)**: sources, listener, 3D audio, buses
 
-- [ ] 8.2
+- [x] 8.2 `AudioSourceComponent` (sound, volume, pitch, loop, play on start, 3D sound with min and max distance, bus; a new optional saved component); `AudioWorld` (`Engine/Audio`) owns the miniaudio engine and plays the sources of a scene during Play: listener = the first active primary camera, linear distance fade, buses Master/Music/Effects/Voice with runtime-only volumes, `play`/`stop`/`isPlaying`/`playOneShot`, sounds over 10 s streamed; sounds are registered in `ResourceRegistry` by the asset database; Inspector sound picker and drag from the Asset Browser; distance rings in the Scene View. Tested without a sound device (playing, side panning, distance fade, camera turn, buses, one-shots); the real device opened once with a muted source. Not heard by ear. Not done: an audition button in the Asset Browser, project sounds in the standalone runtime (Phase 10), Doppler, reverb and effects, formats other than WAV and OGG, saved or player-facing volume settings, scripts calling it (8.5)
 
 **8.3 — First- and third-person player controllers**
 

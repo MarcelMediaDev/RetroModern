@@ -23,7 +23,8 @@ namespace rm::editor
 PlayMode::PlayMode() = default;
 PlayMode::~PlayMode() = default;
 
-Result<void> PlayMode::start(const Scene& scene, const ComponentRegistry& registry, const ShowcaseScene& logic)
+Result<void> PlayMode::start(const Scene& scene, const ComponentRegistry& registry, const ShowcaseScene& logic,
+                             const ResourceRegistry& resources, AudioOutput audio)
 {
     if (isPlaying())
     {
@@ -37,6 +38,7 @@ Result<void> PlayMode::start(const Scene& scene, const ComponentRegistry& regist
     }
     m_scene = std::move(copy);
     m_physics = std::make_unique<PhysicsWorld>();
+    m_audio = std::make_unique<AudioWorld>(resources, audio);
     m_logic = logic;
     m_paused = false;
     RM_LOG_INFO("Editor", "Playing");
@@ -49,6 +51,7 @@ void PlayMode::stop()
     {
         return;
     }
+    m_audio.reset();
     m_physics.reset();
     m_scene.reset();
     m_paused = false;
@@ -58,6 +61,10 @@ void PlayMode::stop()
 void PlayMode::setPaused(bool paused)
 {
     m_paused = paused && isPlaying();
+    if (m_audio)
+    {
+        m_audio->setPaused(m_paused);
+    }
 }
 
 Scene& PlayMode::scene()
@@ -77,6 +84,7 @@ void PlayMode::update(float deltaSeconds)
     if (isPlaying() && !m_paused)
     {
         m_logic.update(*m_scene, deltaSeconds);
+        m_audio->update(*m_scene);
     }
 }
 

@@ -21,8 +21,8 @@ alwaysApply: false
 
 ## Audio (miniaudio)
 
-- miniaudio stays inside `Engine/Audio`. One implementation `.cpp` (`Engine/Audio/AudioDecoder.cpp`) defines `MINIAUDIO_IMPLEMENTATION` and compiles stb_vorbis, which miniaudio uses for OGG Vorbis; stb_vorbis is included nowhere else. So far the module only reads sound formats (`readAudioInfo`); playback comes in Phase 8.
-- Audio sources reference clips by asset GUID; buses (Master, Music, SFX, UI, Voice) are defined in project settings.
+- miniaudio stays inside `Engine/Audio`. One implementation `.cpp` (`Engine/Audio/AudioDecoder.cpp`) defines `MINIAUDIO_IMPLEMENTATION` and compiles stb_vorbis, which miniaudio uses for OGG Vorbis; stb_vorbis is included nowhere else. The module reads sound formats (`readAudioInfo`) and plays them (`AudioWorld`).
+- Sounds are played only by `AudioWorld` (one per Play session, made by `PlayMode`; its header has no miniaudio types). Audio sources (`AudioSourceComponent`) reference sounds by asset GUID, and the asset database registers each sound in `ResourceRegistry` (`SoundResource`), which is where `AudioWorld` finds its file. The listener is the first active primary camera; do not add a listener component or a second player. Buses are Master, Music, Effects and Voice (`AudioBus`) with runtime-only volumes (`setBusVolume`); game code plays through `play`/`stop`/`isPlaying`/`playOneShot`. Tests use `AudioOutput::None` and `mix()`. The standalone runtime does not play sounds until Phase 10 loads project assets.
 
 ## Gameplay (`Runtime/`)
 

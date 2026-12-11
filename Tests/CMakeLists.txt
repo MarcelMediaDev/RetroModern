@@ -17,6 +17,7 @@ target_sources(rm_tests PRIVATE
     Unit/Assets/AssetDatabaseTests.cpp
     Unit/Assets/AudioImporterTests.cpp
     Unit/Assets/ModelImporterTests.cpp
+    Unit/Audio/AudioWorldTests.cpp
     Unit/Core/FileTests.cpp
     Unit/Core/FrameClockTests.cpp
     Unit/Core/GuidTests.cpp
