@@ -33,7 +33,7 @@ alwaysApply: false
 - All colours, spacing, rounding, font sizes and icons come from `EditorTheme` tokens (`Editor/UI/Theme`). No raw `ImVec4(...)` colour literals or magic padding numbers inside panels.
 - Use the shared widget helpers in `Editor/UI/Widgets` (property rows, asset pickers, search fields, icon buttons). Add a helper there when a pattern repeats; do not copy widget code between panels.
 - Every interactive control has a tooltip (`ui::helpTooltip(text, docLink)`). Major panels link to their documentation page.
-- Settings most users never need go under `ui::moreSettings(editor.guidance.moreSettingsOpen)`. All folds share that one open state, which the editor preferences save. Show derived values in friendly units (a ramp's slope in degrees, detail as Low / Medium / High) instead of storing a second property.
+- Settings most users never need go under `ui::moreSettings(editor.guidance.moreSettingsOpen)`. All folds share that one open state, which the editor preferences save. Every viewport tool gets a first-use card from its `displayName()` and `tooltip()`, so the tooltip must say what the tool is for in a sentence a beginner understands; `hint()` says how to use it. User-facing text follows the word table in `WorldBuildingPlan.md` section 8.4 (shape, not mesh; height image, not heightmap). Show derived values in friendly units (a ramp's slope in degrees, detail as Low / Medium / High) instead of storing a second property.
 - Text shown to users is plain language for beginners; avoid internal jargon in labels.
 
 ## Panels and workspaces

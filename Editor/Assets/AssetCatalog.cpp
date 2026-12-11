@@ -69,7 +69,7 @@ std::string_view keyPrefix(ResourceKind kind)
     return "";
 }
 
-// "Lid" for "mesh/Lid", "mesh #2" for "mesh#2".
+// "Lid" for "mesh/Lid", "shape #2" for "mesh#2".
 std::string partName(std::string_view key, std::string_view prefix)
 {
     const std::string_view rest = key.substr(prefix.size());
@@ -77,7 +77,7 @@ std::string partName(std::string_view key, std::string_view prefix)
     {
         return std::string(rest.substr(1));
     }
-    return std::format("{} {}", prefix, rest);
+    return std::format("{} {}", prefix == "mesh" ? "shape" : prefix, rest);
 }
 
 } // namespace

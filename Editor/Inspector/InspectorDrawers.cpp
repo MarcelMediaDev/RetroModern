@@ -391,15 +391,16 @@ void drawEditableMesh(const ComponentDrawContext& context)
             context.editor.geometry.find(active.getComponent<EditableMeshComponent>().geometry);
         mesh != nullptr)
     {
-        PropertyEditor::beginRow("Mesh",
-                                 "How many faces and corners the mesh has. Meshes can have up to 20,000 faces.");
+        PropertyEditor::beginRow(
+            "Faces", "How many faces and corners this shape has. An editable shape can have up to 20,000 faces.");
         ImGui::Text("%zu faces, %zu corners", mesh->faceCount(), mesh->positions.size());
     }
     else
     {
-        PropertyEditor::beginRow("Mesh", "");
+        PropertyEditor::beginRow("Faces", "");
         ImGui::TextColored(ImVec4(1.0f, 0.5f, 0.3f, 1.0f), "Missing from the project");
-        ImGui::SetItemTooltip("The .rmgeo file of this mesh was not found. The object shows its shape instead.");
+        ImGui::SetItemTooltip(
+            "The .rmgeo file with this shape's edits was not found. The object shows its original shape instead.");
     }
     PropertyEditor::beginRow("Reset", "");
     const bool canReset = active.hasComponent<ShapeComponent>();
@@ -428,14 +429,14 @@ void importHeightmap(EditorContext& editor, const Guid& object, const std::files
     const Result<HeightmapSamples> samples = loadHeightmap(file);
     if (!samples)
     {
-        RM_LOG_ERROR("Editor", "Could not import the heightmap: {}", samples.error().message);
+        RM_LOG_ERROR("Editor", "Could not import the height image: {}", samples.error().message);
         return;
     }
     // The terrain keeps its size on the ground; the image decides how many points it has.
     const float spacing = current->sizeMetres() / static_cast<float>(samples->side - 1);
     if (spacing > geometry::kMaxTerrainSpacing)
     {
-        RM_LOG_ERROR("Editor", "Could not import the heightmap: it would spread its points more than {} m apart",
+        RM_LOG_ERROR("Editor", "Could not import the height image: it would spread its points more than {} m apart",
                      geometry::kMaxTerrainSpacing);
         return;
     }
@@ -444,15 +445,15 @@ void importHeightmap(EditorContext& editor, const Guid& object, const std::files
     geometry::copyLayers(imported, *current);
     if (const Result<void> valid = geometry::validateHeightfield(imported); !valid)
     {
-        RM_LOG_ERROR("Editor", "Could not import the heightmap: {}", valid.error().message);
+        RM_LOG_ERROR("Editor", "Could not import the height image: {}", valid.error().message);
         return;
     }
     editor.history.endEdit();
     editor.history.execute(std::make_unique<ReplaceTerrainCommand>(editor.terrains, terrain->terrain, *current,
-                                                                   std::move(imported), "Import Heightmap"));
+                                                                   std::move(imported), "Import Height Image"));
     editor.history.endEdit();
-    RM_LOG_INFO("Editor", "Imported the heightmap {} ({} x {} points, {} m to {} m)", pathToUtf8(file), samples->side,
-                samples->side, g_heightmapRange.low, g_heightmapRange.high);
+    RM_LOG_INFO("Editor", "Imported the height image {} ({} x {} points, {} m to {} m)", pathToUtf8(file),
+                samples->side, samples->side, g_heightmapRange.low, g_heightmapRange.high);
 }
 
 // Writes the terrain's heights, as a PNG for looking at and as RAW16 for other tools, into <project>/Exports.
@@ -460,7 +461,7 @@ void exportHeightmap(EditorContext& editor, const GameObject& object, const geom
 {
     if (editor.projectRoot.empty())
     {
-        RM_LOG_ERROR("Editor", "Open a project before exporting a heightmap");
+        RM_LOG_ERROR("Editor", "Open a project before exporting a height image");
         return;
     }
     const auto [lowest, highest] = std::ranges::minmax_element(field.heights);
@@ -473,12 +474,12 @@ void exportHeightmap(EditorContext& editor, const GameObject& object, const geom
     const Result<void> raw = saveHeightmapRaw(folder / pathFromUtf8(name + ".raw"), samples);
     if (!png || !raw)
     {
-        RM_LOG_ERROR("Editor", "Could not export the heightmap: {}", (!png ? png : raw).error().message);
+        RM_LOG_ERROR("Editor", "Could not export the height image: {}", (!png ? png : raw).error().message);
         return;
     }
     RM_LOG_INFO("Editor",
                 "Exported {} .png and .raw to {}. The range is {:.2f} m (black) to {:.2f} m (white); enter it "
-                "when you import the heightmap again.",
+                "when you import the height image again.",
                 name, pathToUtf8(folder), low, high);
 }
 
@@ -567,7 +568,7 @@ void drawTerrain(const ComponentDrawContext& context)
     }
     ImGui::SetItemTooltip("Level the whole terrain at height 0 and paint it with Layer 1. Undo brings it back.");
 
-    PropertyEditor::beginRow("Heightmap", "A greyscale picture of the heights, for terrain made in other programs.");
+    PropertyEditor::beginRow("Height image", "A greyscale picture of the heights, for terrain made in other programs.");
     ImGui::SetNextItemWidth(-FLT_MIN);
     ImGui::DragFloatRange2("##range", &g_heightmapRange.low, &g_heightmapRange.high, 0.5f, -geometry::kMaxTerrainHeight,
                            geometry::kMaxTerrainHeight, "Black: %.1f m", "White: %.1f m");
@@ -579,7 +580,7 @@ void drawTerrain(const ComponentDrawContext& context)
     if (ImGui::Button("Import...", ImVec2(halfWidth, 0.0f)))
     {
         const Guid object = active.guid();
-        editor.platform->showOpenFileDialog("Heightmap (PNG or RAW16)", "png;raw;r16",
+        editor.platform->showOpenFileDialog("Height image (PNG or RAW16)", "png;raw;r16",
                                             [&editor, object](const std::filesystem::path& file)
                                             { importHeightmap(editor, object, file); });
     }

@@ -91,9 +91,11 @@ All notable changes to RetroModern are documented here. The format follows [Keep
 - The `rm.geometry` file format (version 1) and a geometry importer for .rmgeo files, and a CPU-only Engine/Geometry module (polygon meshes, ear-clipping triangulation with metre-scaled texture coordinates, validation, profile sweeping).
 
 - Ramps and stairs show their **Slope** in degrees in the Inspector; changing it changes the height and keeps the length. The Resize tool gives them a slope handle on their high end (whole degrees, 5 degrees with Ctrl), and stairs a handle on the lowest step that sets how many steps there are. Platforms and planes show **Detail** as Low, Medium or High, with the exact face size under **More settings**. More settings folds now stay open or closed between sessions.
+- The first time you pick a Scene View tool, a card in the top right corner says what it does. **Got it** hides it for that tool, and the editor remembers this between sessions.
 
 ### Changed
 
+- Wording: the editor says shape instead of mesh (the editable shape's **Faces** row, model parts in the Asset Browser, save messages), **Height image** instead of heightmap, and the Face tool's **Subdivide** button is now **Split face**.
 - Your own materials (`.rmmat`) now name their image by its GUID, so an image renamed or moved together with its `.meta` file stays on the material, and they can use an image that came with an imported model. Files are `rm.material` v2; older files load with their image found through its `.meta` file. Material edits in the Asset Browser can be undone, and a colour drag is saved once, when you let go, instead of on every frame. **Make editable copy** in a model's details turns one of its materials into a `.rmmat` you can change.
 - New projects start with an empty scene, so the Scene View shows the starter card (Add Ground, Add Terrain) that the first tutorial begins with.
 - A Curved Ramp now fills its size box like every other shape: Width and Length are the box its turn fills, centred on its origin, so the Resize handles and outline fit it. **Lane Width** replaces Inner Radius. Scene files become `rm.scene` v4 and prefabs `rm.prefab` v2; older curved ramps load as the box their turn filled and look the same.

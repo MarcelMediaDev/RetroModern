@@ -348,7 +348,7 @@ bool EditorApplication::saveCurrentScene()
             saveChangedGeometry(m_project->root(), m_context.assets, m_context.geometry, m_context.scene);
         !meshes)
     {
-        reportProjectError("Could not save the editable meshes", meshes.error().message);
+        reportProjectError("Could not save the editable shapes", meshes.error().message);
         return false;
     }
     if (const Result<std::size_t> terrains =

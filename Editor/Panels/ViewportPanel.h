@@ -75,6 +75,8 @@ private:
     void drawPresetSwitch();
     void drawShortcutOverview();
     void drawStarterCard(const glm::vec2& topLeft, const glm::vec2& bottomRight);
+    // The active tool's first-use hint in the top right corner, until the user dismisses it.
+    void drawFirstUseHint(const glm::vec2& topLeft, const glm::vec2& bottomRight);
     // Align, distribute and drop to ground for the selected objects.
     void drawArrangeMenu();
     void dropSelectionToGround();

@@ -29,7 +29,7 @@ Outdoor spaces: fields, hills, paths over uneven ground. For floors, rooms and b
 
 ### Heightmaps
 
-A **heightmap** is a greyscale picture where black is low and white is high. In the Inspector's **Heightmap** row set what black and white mean in metres, then **Import...** a PNG (8 or 16 bit) or a square RAW16 file. The picture decides how many points the terrain has; the size on the ground stays. **Export** writes `Exports/Terrain-<id>.png` and `.raw` into your project and prints the height range in the Console.
+A **height image** is a greyscale picture where black is low and white is high. In the Inspector's **Height image** row set what black and white mean in metres, then **Import...** a PNG (8 or 16 bit) or a square RAW16 file. The picture decides how many points the terrain has; the size on the ground stays. **Export** writes `Exports/Terrain-<id>.png` and `.raw` into your project and prints the height range in the Console.
 
 ## Example
 

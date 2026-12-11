@@ -102,7 +102,7 @@ TEST_CASE("Resource choices list registered built-ins first, then asset parts by
 
     // Built-ins that are not registered (here every one but the cube) are left out.
     CHECK(names(editor::resourceChoices(editor::ResourceKind::Mesh, fixture.assets, fixture.resources)) ==
-          std::vector<std::string>{"Cube (built-in)", "box.obj: Lid", "box.obj: mesh #1"});
+          std::vector<std::string>{"Cube (built-in)", "box.obj: Lid", "box.obj: shape #1"});
     CHECK(names(editor::resourceChoices(editor::ResourceKind::Material, fixture.assets, fixture.resources)) ==
           std::vector<std::string>{"box.obj: Wood"});
     // The model's texture part is not registered; the texture asset is, under its own GUID.

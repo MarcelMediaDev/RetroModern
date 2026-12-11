@@ -132,7 +132,7 @@ Result<std::size_t> saveChangedGeometry(const std::filesystem::path& projectRoot
         }
         library.markSaved(id);
         ++saved;
-        RM_LOG_INFO("Editor", "Saved the editable mesh {}", pathToUtf8(*path));
+        RM_LOG_INFO("Editor", "Saved the editable shape {}", pathToUtf8(*path));
     }
     return saved;
 }

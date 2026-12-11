@@ -42,9 +42,10 @@ namespace rm::editor
 namespace
 {
 
-constexpr float kFlatAngleDegrees = 1.0f; // faces turned less than this from the clicked one count as the same flat area
-constexpr float kMinDistance = 0.005f;    // a drag shorter than this changes nothing
-constexpr float kArrowLength = 0.6f;      // metres, scaled by the object
+// Faces turned less than this from the clicked one count as the same flat area.
+constexpr float kFlatAngleDegrees = 1.0f;
+constexpr float kMinDistance = 0.005f; // a drag shorter than this changes nothing
+constexpr float kArrowLength = 0.6f;   // metres, scaled by the object
 
 using Segment = std::pair<glm::vec3, glm::vec3>; // in the object's space
 
@@ -80,7 +81,7 @@ struct Drag
     glm::vec3 axisDirection{0.0f, 1.0f, 0.0f};
     float worldScale = 1.0f; // metres in the world per unit along `normal`
     float startParameter = 0.0f;
-    float distance = 0.0f;   // in the object's space
+    float distance = 0.0f; // in the object's space
     bool extrude = false;
     bool changed = false;
 };
@@ -92,7 +93,8 @@ public:
     [[nodiscard]] const char* displayName() const override { return "Face"; }
     [[nodiscard]] const char* tooltip() const override
     {
-        return "Push, pull or extrude the faces of the selected shape, or split them into smaller ones (G).";
+        return "Push or pull the faces (flat sides) of the selected shape, build new sections out of them, or split "
+               "them into smaller ones (G).";
     }
     [[nodiscard]] const char* hint() const override
     {
@@ -222,7 +224,8 @@ public:
         if (m_drag)
         {
             const float metres = m_drag->distance * m_drag->worldScale;
-            const std::string label = std::format("{} {:+.2f} m", m_drag->extrude ? "New section" : "Push/Pull", metres);
+            const std::string label =
+                std::format("{} {:+.2f} m", m_drag->extrude ? "New section" : "Push/Pull", metres);
             overlay.text(to, label.c_str(), m_problem.empty() ? OverlayColor::AccentHover : OverlayColor::Warning);
             if (!m_problem.empty())
             {
@@ -259,7 +262,7 @@ public:
             applyTyped(editor, object, true);
         }
         ui::helpTooltip("Build a new section out of the selected face, as tall as the distance above.");
-        if (ImGui::Button("Subdivide"))
+        if (ImGui::Button("Split face"))
         {
             subdivide(editor, object);
         }
@@ -468,8 +471,8 @@ private:
         if (!object.hasComponent<EditableMeshComponent>())
         {
             editor.history.endEdit();
-            editor.history.execute(std::make_unique<MakeEditableCommand>(editor.scene, editor.geometry, object.guid(),
-                                                                         before));
+            editor.history.execute(
+                std::make_unique<MakeEditableCommand>(editor.scene, editor.geometry, object.guid(), before));
             editor.history.endEdit();
         }
         const Guid geometryId = object.getComponent<EditableMeshComponent>().geometry;
@@ -511,7 +514,7 @@ private:
         const geometry::PolyMesh before = *mesh;
         geometry::PolyMesh after = geometry::subdivideFaces(before, m_selected->faces);
         editor.history.endEdit();
-        if (commit(editor, object, before, std::move(after), "Subdivide Faces"))
+        if (commit(editor, object, before, std::move(after), "Split Faces"))
         {
             m_selected.reset(); // the faces have new numbers
             m_hover = {};

@@ -14,8 +14,10 @@
 #include <algorithm>
 #include <charconv>
 #include <format>
+#include <string>
 #include <string_view>
 #include <system_error>
+#include <vector>
 
 namespace rm::editor
 {
@@ -25,6 +27,32 @@ namespace
 
 constexpr int kVersion = 1;
 
+// Tool ids, comma separated.
+std::string joined(const std::vector<std::string>& ids)
+{
+    std::string text;
+    for (const std::string& id : ids)
+    {
+        text += text.empty() ? id : "," + id;
+    }
+    return text;
+}
+
+std::vector<std::string> split(std::string_view text)
+{
+    std::vector<std::string> ids;
+    while (!text.empty())
+    {
+        const std::size_t comma = std::min(text.find(','), text.size());
+        if (comma > 0)
+        {
+            ids.emplace_back(text.substr(0, comma));
+        }
+        text.remove_prefix(std::min(comma + 1, text.size()));
+    }
+    return ids;
+}
+
 std::string describe(const GizmoSettings& gizmo, const PlaceSettings& place, const ui::Guidance& guidance)
 {
     return std::format("version={}\nsnap={}\nmoveStep={}\nrotateStep={}\nscaleStep={}\nlocalSpace={}\nsurfaceSnap={}\n"
@@ -32,7 +60,8 @@ std::string describe(const GizmoSettings& gizmo, const PlaceSettings& place, con
                        kVersion, gizmo.snap ? 1 : 0, gizmo.moveStep, gizmo.rotateStepDegrees, gizmo.scaleStep,
                        gizmo.space == GizmoSpace::Local ? 1 : 0, gizmo.surfaceSnap ? 1 : 0,
                        gizmo.alignToSurface ? 1 : 0, gizmo.objectSnap ? 1 : 0, place.snapToGrid ? 1 : 0, place.gridSize,
-                       guidance.moreSettingsOpen ? 1 : 0);
+                       guidance.moreSettingsOpen ? 1 : 0) +
+           std::format("dismissedHints={}\n", joined(guidance.dismissedHints));
 }
 
 bool readFloat(std::string_view text, float& value, float minimum, float maximum)
@@ -138,6 +167,10 @@ void EditorPreferences::load(const std::filesystem::path& file, GizmoSettings& g
         else if (name == "moreSettingsOpen")
         {
             readFlag(value, guidance.moreSettingsOpen);
+        }
+        else if (name == "dismissedHints")
+        {
+            guidance.dismissedHints = split(value);
         }
     }
     m_saved = describe(gizmo, place, guidance);

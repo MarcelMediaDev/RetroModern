@@ -115,11 +115,15 @@ void ViewportPanel::onImGui()
         drawSelectionBoxes(topLeftPoint);
         gizmoHasMouse = drawGizmo(topLeftPoint);
     }
-    // Submitted before the input button, so the toolbar and the starter card get the clicks on them.
+    // Submitted before the input button, so the toolbar and the cards get the clicks on them.
     drawToolbar(topLeftPoint);
     if (!playing && m_context.scene.objectCount() == 0)
     {
         drawStarterCard(topLeftPoint, bottomRightPoint);
+    }
+    if (!playing)
+    {
+        drawFirstUseHint(topLeftPoint, bottomRightPoint);
     }
 
     // ImGuizmo only grabs a handle when no item was hovered in this or the previous frame, so the input button is left
@@ -827,6 +831,37 @@ void ViewportPanel::drawStarterCard(const glm::vec2& topLeft, const glm::vec2& b
         m_context.tools.setActive(kTerrainToolId, m_context);
     }
     ImGui::SetItemTooltip("A 64 metre square of ground you can sculpt and paint with the Terrain tool.");
+    ImGui::EndChild();
+}
+
+void ViewportPanel::drawFirstUseHint(const glm::vec2& topLeft, const glm::vec2& bottomRight)
+{
+    const IViewportTool& tool = m_context.tools.active();
+    std::vector<std::string>& dismissed = m_context.guidance.dismissedHints;
+    if (std::ranges::contains(dismissed, tool.id()))
+    {
+        return;
+    }
+    const float scale = uiScale();
+    const float pad = ImGui::GetStyle().WindowPadding.x;
+    const float width = std::min(300.0f * scale, bottomRight.x - topLeft.x - pad * 2.0f);
+    // Below the toolbar, so its buttons stay reachable.
+    const float top = topLeft.y + ImGui::GetFrameHeightWithSpacing() + pad * 2.0f;
+    ImGui::SetCursorScreenPos(ImVec2(bottomRight.x - width - pad, top));
+    if (!ImGui::BeginChild("##firstUse", ImVec2(width, 0.0f), ImGuiChildFlags_Borders | ImGuiChildFlags_AutoResizeY))
+    {
+        ImGui::EndChild();
+        return;
+    }
+    ImGui::TextUnformatted(tool.displayName());
+    ImGui::TextWrapped("%s", tool.tooltip());
+    ImGui::TextColored(defaultTheme().colors.textMuted, "How to use it is in the bar at the bottom of the view.");
+    if (ImGui::Button("Got it"))
+    {
+        dismissed.emplace_back(tool.id());
+    }
+    ImGui::SetItemTooltip("Hide this hint for the %s tool. It stays hidden the next time the editor opens.",
+                          tool.displayName());
     ImGui::EndChild();
 }
 

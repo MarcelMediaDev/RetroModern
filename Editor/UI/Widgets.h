@@ -10,7 +10,9 @@
 
 #pragma once
 
+#include <string>
 #include <string_view>
+#include <vector>
 
 namespace rm::editor::ui
 {
@@ -27,6 +29,8 @@ struct Guidance
 {
     // Every "More settings" fold opens and closes together.
     bool moreSettingsOpen = false;
+    // The tools whose first-use hint the user has dismissed, by tool id.
+    std::vector<std::string> dismissedHints;
 };
 
 // A fold for settings most users never need. `open` is its state, kept in Guidance. Returns whether it is open; draw

@@ -347,9 +347,9 @@ void AssetBrowserPanel::drawDetails(const AssetRecord& asset)
     {
         return;
     }
-    ImGui::TextColored(theme.colors.textMuted, "Parts: drag a mesh or material onto its field in the Inspector.");
+    ImGui::TextColored(theme.colors.textMuted, "Parts: drag a shape or material onto its field in the Inspector.");
     constexpr std::array kKinds{ResourceKind::Mesh, ResourceKind::Material, ResourceKind::Texture};
-    constexpr std::array kKindNames{"Mesh", "Material", "Texture"};
+    constexpr std::array kKindNames{"Shape", "Material", "Texture"};
     for (std::size_t kind = 0; kind < kKinds.size(); ++kind)
     {
         for (const ResourceChoice& part : assetParts(asset, kKinds[kind], m_context.resources))
