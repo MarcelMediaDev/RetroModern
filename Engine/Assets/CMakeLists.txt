@@ -18,6 +18,11 @@ target_sources(rm_engine PRIVATE
     AudioImporter.cpp
     BuiltinResources.h
     BuiltinResources.cpp
+    FontBaker.h
+    FontBaker.cpp
+    FontFace.h
+    FontImporter.h
+    FontImporter.cpp
     StarterMaterials.h
     StarterMaterials.cpp
     HeightmapIO.h

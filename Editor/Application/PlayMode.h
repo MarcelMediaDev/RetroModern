@@ -88,6 +88,9 @@ public:
     // is nothing to use.
     [[nodiscard]] const std::string& interactionPrompt() const { return m_prompt; }
 
+    // The player clicked the interface button utton: its script gets onClick. Does nothing unless the game runs.
+    void click(const Guid& button);
+
     // Draws simulated objects `alpha` (0 to 1) of the way from the last fixed step to the next.
     void interpolate(float alpha);
 

@@ -18,12 +18,14 @@
 #include "Engine/Scene/PlayerComponents.h"
 #include "Engine/Scene/RenderComponents.h"
 #include "Engine/Scene/Scene.h"
+#include "Engine/Scene/UiComponents.h"
 #include "Engine/Scene/WorldComponents.h"
 #include "Engine/Serialization/SceneSerializer.h"
 
 #include <glm/gtc/quaternion.hpp>
 #include <glm/trigonometric.hpp>
 
+#include <algorithm>
 #include <array>
 #include <memory>
 #include <string>
@@ -196,6 +198,60 @@ GameObject createPlayerObject(Scene& scene, const glm::vec3& position)
     return player;
 }
 
+std::span<const UiKindInfo> uiKinds()
+{
+    static constexpr std::array kUiKinds{
+        UiKindInfo{UiKind::Canvas, "Canvas", "The root of an interface. Panels, text, images and buttons go below it."},
+        UiKindInfo{UiKind::Panel, "Panel", "A box of one colour, for backgrounds and frames."},
+        UiKindInfo{UiKind::Text, "Text", "Words on the screen."},
+        UiKindInfo{UiKind::Button, "Button",
+                   "A box with a label that calls the onClick function of its script when it is clicked."},
+        UiKindInfo{UiKind::Image, "Image", "A picture. Choose its texture in the Inspector."},
+    };
+    return kUiKinds;
+}
+
+GameObject createUiObject(Scene& scene, UiKind kind)
+{
+    const auto info = std::ranges::find(uiKinds(), kind, &UiKindInfo::kind);
+    GameObject object = scene.createGameObject(info->label);
+    if (kind == UiKind::Canvas)
+    {
+        object.addComponent<UiCanvasComponent>();
+        return object;
+    }
+    UiRectComponent& rect = object.addComponent<UiRectComponent>();
+    switch (kind)
+    {
+    case UiKind::Canvas:
+        break;
+    case UiKind::Panel:
+        rect.width = 120.0f;
+        object.addComponent<UiPanelComponent>();
+        break;
+    case UiKind::Text:
+        rect.width = 120.0f;
+        rect.height = 16.0f;
+        object.addComponent<UiTextComponent>();
+        break;
+    case UiKind::Button:
+    {
+        rect.width = 96.0f;
+        rect.height = 24.0f;
+        object.addComponent<UiButtonComponent>();
+        GameObject label = scene.createGameObject("Label");
+        label.setParent(object, false);
+        label.addComponent<UiRectComponent>().stretch = true;
+        label.addComponent<UiTextComponent>().text = "Button";
+        break;
+    }
+    case UiKind::Image:
+        object.addComponent<UiImageComponent>();
+        break;
+    }
+    return object;
+}
+
 GameObject createPathObject(Scene& scene, geometry::PathProfile profile, const glm::vec3& position)
 {
     const geometry::PathProfileInfo& info = geometry::pathProfileInfo(profile);
@@ -227,11 +283,12 @@ GameObject createPathObject(Scene& scene, geometry::PathProfile profile, const g
     return object;
 }
 
-void addObjectFromScratch(EditorContext& editor, Scene& scratch, const Guid& id, std::string_view label)
+void addObjectFromScratch(EditorContext& editor, Scene& scratch, const Guid& id, std::string_view label,
+                          const Guid& parent)
 {
     editor.history.execute(std::make_unique<CreateObjectsCommand>(
         editor.scene, editor.components, serializeObjects(scratch, std::span(&id, 1), editor.components),
-        std::string("Create ") + std::string(label)));
+        std::string("Create ") + std::string(label), parent));
     editor.selection.select(id);
 }
 

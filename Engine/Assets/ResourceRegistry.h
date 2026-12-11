@@ -10,6 +10,7 @@
 
 #pragma once
 
+#include "Engine/Assets/FontFace.h"
 #include "Engine/Audio/AudioDecoder.h"
 #include "Engine/Core/Guid.h"
 #include "Engine/Core/Result.h"
@@ -43,8 +44,14 @@ struct SoundResource
     AudioInfo info;
 };
 
-// Scenes refer to meshes, materials, textures and sounds by GUID; this turns them into renderer handles (and sound
-// files). Built-in resources are added by registerBuiltinResources(), project assets by the AssetDatabase.
+// An imported font: the bytes of its file.
+struct FontResource
+{
+    FontData data;
+};
+
+// Scenes refer to meshes, materials, textures, sounds and fonts by GUID; this turns them into renderer handles (and
+// sound files). Built-in resources are added by registerBuiltinResources(), project assets by the AssetDatabase.
 class ResourceRegistry
 {
 public:
@@ -56,6 +63,8 @@ public:
 
     // Registers the sound under the GUID, replacing what was registered there (a sound imported again).
     void setSound(const Guid& id, SoundResource sound);
+    // Registers the font under the GUID, replacing what was registered there (a font imported again).
+    void setFont(const Guid& id, FontResource font);
 
     // Forgets whatever is registered under the GUID. The renderer resource itself stays allocated.
     void remove(const Guid& id);
@@ -68,6 +77,8 @@ public:
     [[nodiscard]] const MeshGeometry* findMeshGeometry(const Guid& id) const;
     // Null when no sound is registered under the GUID.
     [[nodiscard]] const SoundResource* findSound(const Guid& id) const;
+    // Null when no font is registered under the GUID.
+    [[nodiscard]] const FontResource* findFont(const Guid& id) const;
 
 private:
     struct MeshEntry
@@ -80,6 +91,7 @@ private:
     std::unordered_map<Guid, MaterialHandle> m_materials;
     std::unordered_map<Guid, TextureHandle> m_textures;
     std::unordered_map<Guid, SoundResource> m_sounds;
+    std::unordered_map<Guid, FontResource> m_fonts;
     uint64_t m_meshRevisions = 0;
 };
 

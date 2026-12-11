@@ -99,18 +99,30 @@ void ResourceRegistry::setSound(const Guid& id, SoundResource sound)
     m_sounds.insert_or_assign(id, std::move(sound));
 }
 
+void ResourceRegistry::setFont(const Guid& id, FontResource font)
+{
+    m_fonts.insert_or_assign(id, std::move(font));
+}
+
 void ResourceRegistry::remove(const Guid& id)
 {
     m_meshes.erase(id);
     m_materials.erase(id);
     m_textures.erase(id);
     m_sounds.erase(id);
+    m_fonts.erase(id);
 }
 
 const SoundResource* ResourceRegistry::findSound(const Guid& id) const
 {
     const auto found = m_sounds.find(id);
     return found == m_sounds.end() ? nullptr : &found->second;
+}
+
+const FontResource* ResourceRegistry::findFont(const Guid& id) const
+{
+    const auto found = m_fonts.find(id);
+    return found == m_fonts.end() ? nullptr : &found->second;
 }
 
 MeshHandle ResourceRegistry::findMesh(const Guid& id) const

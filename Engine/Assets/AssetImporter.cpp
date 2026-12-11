@@ -34,6 +34,8 @@ std::string_view toString(AssetType type)
         return "Terrain";
     case AssetType::Material:
         return "Material";
+    case AssetType::Font:
+        return "Font";
     }
     return "Unknown";
 }

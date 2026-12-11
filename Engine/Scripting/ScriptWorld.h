@@ -44,6 +44,7 @@ struct ScriptServices
 //                           after a physics step, for what happened in it (see physicsStepped())
 //   onFocus(self), onUnfocus(self), onInteract(self, interactor)
 //                           when the player starts or stops looking at the object, or uses it (see setFocus())
+//   onClick(self)           when the player clicks the object's interface button (see click())
 //   onDestroy(self)         when the object is destroyed, its script is changed or removed, or the world ends
 // `self.gameObject` is the object and `self.properties` the module's `properties` with the values of the component
 // where it overrides them. A callback that raises an error is reported with the file and line, and its instance gets
@@ -85,6 +86,8 @@ public:
     // The player pressed the use key on `target`: its script gets onInteract(self, interactor), `interactor` being the
     // player's object.
     void interact(const Guid& target, const Guid& interactor);
+    // The player clicked the interface button utton (see UiBuilder): its script gets onClick(self).
+    void click(const Guid& button);
 
 private:
     struct State;

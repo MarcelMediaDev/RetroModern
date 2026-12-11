@@ -85,8 +85,34 @@ GameObject createPlayerObject(Scene& scene, const glm::vec3& position);
 // it.
 GameObject createPathObject(Scene& scene, geometry::PathProfile profile, const glm::vec3& position);
 
+enum class UiKind : uint8_t
+{
+    Canvas,
+    Panel,
+    Text,
+    Button,
+    Image,
+};
+
+struct UiKindInfo
+{
+    UiKind kind;
+    const char* label;   // menu label and the new object's name
+    const char* tooltip; // plain-language explanation for the menu
+};
+
+// Every kind of interface object, in menu order.
+[[nodiscard]] std::span<const UiKindInfo> uiKinds();
+
+// Creates a root object of `kind` named after its label: a canvas, or an element with its UI Rect and the component
+// that draws it (a button also gets a Text below it for its label). Elements need a canvas above them; the caller
+// parents them.
+GameObject createUiObject(Scene& scene, UiKind kind);
+
 // Adds the object `id`, built in `scratch`, to the edited scene with an undoable command named "Create <label>" and
-// selects it. It is built in a scratch scene and copied in by the command, so undo and redo recreate the same object.
-void addObjectFromScratch(EditorContext& editor, Scene& scratch, const Guid& id, std::string_view label);
+// selects it, as a root or as the last child of `parent` when that is a valid object. It is built in a scratch scene
+// and copied in by the command, so undo and redo recreate the same object.
+void addObjectFromScratch(EditorContext& editor, Scene& scratch, const Guid& id, std::string_view label,
+                          const Guid& parent = {});
 
 } // namespace rm::editor

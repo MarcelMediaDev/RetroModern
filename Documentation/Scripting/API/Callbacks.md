@@ -15,6 +15,7 @@ A script file returns a table. The functions in it that have these names are cal
 | `onFocus(self)` | The player started looking at the object, which has an [Interactable](Interaction.md), within its Max Distance. | |
 | `onUnfocus(self)` | The player stopped looking at it, moved away, or it was disabled or deactivated. | |
 | `onInteract(self, interactor)` | The player pressed E while the object was the target. | `interactor`: the player's [GameObject](GameObject.md) |
+| `onClick(self)` | The mouse was pressed and released on the object's [UI Button](../../User/UI/README.md) in the game's interface. | |
 | `onDestroy(self)` | The object was destroyed, its script was changed or removed, or the game stopped. | |
 
 `self` has two fields of its own besides what the script adds:

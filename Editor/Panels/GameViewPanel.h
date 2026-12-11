@@ -13,10 +13,14 @@
 
 #include "Editor/Panels/EditorPanel.h"
 #include "Editor/Panels/ViewFrame.h"
+#include "Engine/UI/UiBuilder.h"
+
+#include <glm/vec4.hpp>
 
 #include <cstdint>
-#include <string>
+#include <optional>
 #include <utility>
+#include <vector>
 
 namespace rm
 {
@@ -50,14 +54,20 @@ public:
     // Whether the player has the mouse: hidden and held in the window, its movement steering the player.
     [[nodiscard]] bool captured() const { return m_captured; }
 
-    // What E would do for the player (its target's prompt); empty for nothing. Shown near the bottom of the view while
-    // the player has the mouse. A stand-in until the game has its own interface (Phase 8.7).
-    void setPrompt(std::string prompt) { m_prompt = std::move(prompt); }
+    // The mouse over the game's picture, in frame pixels, as of the latest UI frame; empty when it is somewhere else
+    // or the player has it. Meant for the game's interface (see UiBuilder).
+    [[nodiscard]] const std::optional<UiMouse>& mouse() const { return m_mouse; }
+    // Whether the mouse is over a button of the game's interface. A click on one is the button's, so it does not take
+    // the mouse for the player.
+    void setOverButton(bool over) { m_overButton = over; }
+    // Rectangles in frame pixels (x, y, width, height) to outline over the picture, such as the selected interface
+    // elements.
+    void setOutlines(std::vector<glm::vec4> outlines) { m_outlines = std::move(outlines); }
 
 private:
     void updateCapture();
     void drawCaptureHint() const;
-    void drawPrompt() const;
+    void drawOutlines() const;
     void release();
 
     const Renderer& m_renderer;
@@ -66,7 +76,9 @@ private:
     bool m_captureAllowed = false;
     bool m_playerRuns = false;
     bool m_captured = false;
-    std::string m_prompt;
+    std::optional<UiMouse> m_mouse;
+    bool m_overButton = false;
+    std::vector<glm::vec4> m_outlines;
 };
 
 } // namespace rm::editor

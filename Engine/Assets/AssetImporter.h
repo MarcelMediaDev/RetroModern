@@ -12,6 +12,7 @@
 #pragma once
 
 #include "Engine/Assets/AssetMeta.h"
+#include "Engine/Assets/FontFace.h"
 #include "Engine/Audio/AudioDecoder.h"
 #include "Engine/Core/Result.h"
 #include "Engine/Geometry/Heightfield.h"
@@ -45,6 +46,8 @@ enum class AssetType : uint8_t
     Terrain,
     // A user material (.rmmat).
     Material,
+    // A TrueType or OpenType font (.ttf, .otf).
+    Font,
 };
 
 [[nodiscard]] std::string_view toString(AssetType type);
@@ -99,6 +102,8 @@ struct ImportedAsset
     std::vector<ImportedNode> nodes;
     // The format of a sound asset; nothing is uploaded for it.
     std::optional<AudioInfo> audio;
+    // The file of a font asset; nothing is uploaded for it (the interface draws its characters at the sizes it needs).
+    FontData font;
     // The mesh of an editable-shape asset; nothing is uploaded for it.
     std::optional<geometry::PolyMesh> geometry;
     std::optional<geometry::Heightfield> terrain;

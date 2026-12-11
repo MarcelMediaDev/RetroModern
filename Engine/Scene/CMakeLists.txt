@@ -34,4 +34,5 @@ target_sources(rm_engine PRIVATE
     ScriptComponents.h
     TypeInfo.h
     TypeInfo.cpp
+    UiComponents.h
     WorldComponents.h)

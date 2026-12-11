@@ -292,6 +292,10 @@ Presets never set fog or a debug view, because those belong to the scene and to 
 
 `renderPresets()` lists the three with a name, a one-line description and the function, from the most retro to the most modern, for tools that offer a choice. In the runtime, **1**, **2** and **3** apply them in that order (keeping the current fog and debug view); the editor has a drop-down in the viewport toolbar ([Editor.md](Editor.md#render-preset)). Both start with Modern Low-Poly.
 
+## Interface layer
+
+`FrameView::ui` is a list of `UiQuad`s (position and size in output pixels from the top-left, an RGBA colour that is already display-encoded, an optional texture with UVs, and whether to sample it smoothly). The renderer draws them after the image has been scaled into the output, in order, with alpha blending, no depth test and sRGB writing off (the colours are already encoded), so the interface is as sharp as the output whatever the internal resolution and is not affected by retro colour depth or dithering. Consecutive quads with the same texture and filter are one draw call (counted in the statistics); a quad without a texture is a plain colour. Fonts and layout are built by `UiBuilder` (see [UI](UI.md)); the renderer only draws rectangles. The shaders are `Ui/Quad`, and the quads are one storage buffer indexed by `gl_VertexID`.
+
 ## Debug views
 
 Set `frame.settings.debugView` to see what the renderer is working with. In the runtime, **Tab** cycles through them.

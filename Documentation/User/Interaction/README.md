@@ -27,7 +27,7 @@ An **Interactable** is an object the player can use: look at it, and a prompt su
    ```
 
 5. Add a **Script** component to the box and set it to `Scripts/Lua/door.lua`.
-6. Press **Play**, click in the Game View, walk up to the box and look at it. **[E] Open** appears near the bottom of the view. Press **E**: the box disappears.
+6. Press **Play**, click in the Game View, walk up to the box and look at it. **[E] Open** appears near the bottom of the view (it is drawn by the game interface, see [UI](../UI/README.md)). Press **E**: the box disappears.
 
 ## Step-by-step workflow
 
@@ -68,7 +68,8 @@ return Script
 - **No prompt appears.** The game must be running and you must have clicked in the Game View (the prompt shows while the game has your mouse). The object needs a collision (a Shape, a Collider or a mesh collider), the **Interactable** must be enabled and close enough, and nothing solid may be in front of it. A trigger collider is never hit.
 - **The prompt shows but E does nothing.** The object needs a **Script** whose file defines `onInteract`. A script error appears in the Console and stops that script.
 - **I can use it through a wall's edge / from too far.** Max Distance is measured to the surface you look at, not to the object's centre.
-- **The prompt does not show in the exported game.** The prompt is drawn by the editor for now; the standalone runtime has no scene to run until Phase 10, and the game interface (Phase 8.7) will draw prompts in games.
+- **The prompt does not show in the exported game.** The prompt is part of the game interface, which the editor draws; the standalone runtime has no scene to run until Phase 10.
+- **I want the prompt gone or somewhere else.** Turn **Interaction Prompt** off on the **Canvas** to hide it (then draw your own with a UI Text and `onFocus` / `onUnfocus`).
 
 ## Advanced details
 

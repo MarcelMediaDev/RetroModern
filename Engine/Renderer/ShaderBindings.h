@@ -41,6 +41,11 @@ inline constexpr uint32_t kUniformBlockLights = 5;
 inline constexpr uint32_t kUniformBlockShadows = 6;
 inline constexpr uint32_t kUniformBlockShadowPass = 7;
 inline constexpr uint32_t kUniformBlockDebug = 8;
+// Ui: the frame size, read by the interface pass.
+inline constexpr uint32_t kUniformBlockUi = 9;
+
+// Storage buffers (std430). UiQuads: the interface rectangles of the frame.
+inline constexpr uint32_t kStorageBufferUiQuads = 0;
 
 // Texture units.
 inline constexpr uint32_t kTextureBaseColor = 0;
@@ -49,7 +54,7 @@ inline constexpr uint32_t kTextureSpotShadows = 2;
 // The finished scene image, read by the retro colour pass.
 inline constexpr uint32_t kTextureSceneColor = 3;
 
-inline constexpr std::array<Define, 17> kDefines = {{
+inline constexpr std::array<Define, 19> kDefines = {{
     {"RM_ATTRIB_POSITION", kAttribPosition},
     {"RM_ATTRIB_NORMAL", kAttribNormal},
     {"RM_ATTRIB_UV", kAttribUv},
@@ -63,6 +68,8 @@ inline constexpr std::array<Define, 17> kDefines = {{
     {"RM_UBO_SHADOWS", kUniformBlockShadows},
     {"RM_UBO_SHADOW_PASS", kUniformBlockShadowPass},
     {"RM_UBO_DEBUG", kUniformBlockDebug},
+    {"RM_UBO_UI", kUniformBlockUi},
+    {"RM_SSBO_UI_QUADS", kStorageBufferUiQuads},
     {"RM_TEX_BASE_COLOR", kTextureBaseColor},
     {"RM_TEX_SUN_SHADOW", kTextureSunShadow},
     {"RM_TEX_SPOT_SHADOWS", kTextureSpotShadows},

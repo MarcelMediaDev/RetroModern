@@ -64,7 +64,9 @@ private:
 class CreateObjectsCommand final : public ICommand
 {
 public:
-    CreateObjectsCommand(Scene& scene, const ComponentRegistry& registry, std::string objectsText, std::string name);
+    // The objects come back as roots, or as the last children of parent when it is a valid object.
+    CreateObjectsCommand(Scene& scene, const ComponentRegistry& registry, std::string objectsText, std::string name,
+                         Guid parent = {});
 
     [[nodiscard]] std::string name() const override { return m_name; }
     [[nodiscard]] std::size_t memoryBytes() const override { return 256 + m_text.size(); }
@@ -76,6 +78,7 @@ private:
     const ComponentRegistry& m_registry;
     std::string m_text;
     std::string m_name;
+    Guid m_parent;
     std::vector<Guid> m_roots;
 };
 

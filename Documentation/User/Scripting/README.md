@@ -52,6 +52,7 @@ Scripts can work with objects, transforms and component properties, read the key
 
 - **Keys and mouse:** `rm.input.isKeyDown("W")`, `rm.input.wasKeyPressed("Space")`, `rm.input.mouseDelta()`. Click in the Game View first: it takes the keys and the mouse while you play, and Esc gives them back.
 - **Using things:** give an object an **Interactable** component and define `onInteract(self, player)` when the player looks at it and presses E; `onFocus` and `onUnfocus` tell it when it is looked at. See [Interaction](../Interaction/README.md).
+- **Buttons:** a **UI Button** (Create > UI > Button) calls `onClick(self)` in the script on the same object when it is clicked. Change text and pictures with `setProperty`, for example `setProperty("UiText", "text", "Score 10")`. See [Game interface](../UI/README.md).
 - **Touching:** define `onTriggerEnter(self, other)` (something moved into a trigger) or `onCollisionEnter(self, other)` (two bodies touched). Both objects are told, each about the other. Mark a Collider as a trigger to use it as a zone.
 - **Looking:** `rm.physics.raycast(origin, direction, distance)` returns what is hit, or `nil`.
 - **Sound:** `rm.audio.play(object)` plays an object's Audio Source; `rm.audio.playOneShot(sound, position)` plays a sound once.

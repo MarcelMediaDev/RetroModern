@@ -42,6 +42,7 @@
 #include "Engine/Platform/Platform.h"
 #include "Engine/Platform/Window.h"
 #include "Engine/Scene/GameObject.h"
+#include "Engine/Scene/UiComponents.h"
 #include "Engine/Serialization/ProjectSerializer.h"
 #include "Engine/Serialization/SceneSerializer.h"
 
@@ -178,7 +179,7 @@ void EditorApplication::onUpdate(float deltaSeconds)
     play.update(deltaSeconds, captured ? playerInputFrom(input().state()) : PlayerInput{},
                 captured ? &input().state() : nullptr);
     play.interpolate(fixedStepAlpha());
-    m_gameView->setPrompt(play.isPlaying() ? play.interactionPrompt() : std::string());
+    updateInterface(captured);
     m_preferences.saveIfChanged(m_context.gizmo, m_context.place, m_context.guidance, m_context.renderPreset);
     m_secondsSinceAssetCheck += deltaSeconds;
     if (m_project && (m_secondsSinceAssetCheck >= kAssetCheckSeconds || m_context.refreshAssetsNow))
@@ -243,8 +244,10 @@ void EditorApplication::renderGameView(const glm::vec4& clearColor)
     }
     // The game's own camera, as in the runtime; no grid.
     const bool hasCamera = m_sceneRenderer.buildFrame(m_context.activeScene(), m_context.resources, frame);
-    m_gameView->setHasCamera(hasCamera);
-    if (hasCamera)
+    // A game with only an interface (a menu, say) has no camera, but still has something to show.
+    frame.ui = m_interfaceFrame.quads;
+    m_gameView->setHasCamera(hasCamera || !frame.ui.empty());
+    if (hasCamera || !frame.ui.empty())
     {
         renderer().render(frame);
     }
@@ -693,6 +696,67 @@ void EditorApplication::drawEditMenuItems()
                           "the hierarchy selects a range.");
 }
 
+void EditorApplication::updateInterface(bool captured)
+{
+    PlayMode& play = m_context.play;
+    UiFrameInput input{.width = m_gameView->frameWidth(), .height = m_gameView->frameHeight(), .renderer = &renderer()};
+    if (play.isPlaying() && !play.isPaused())
+    {
+        input.mouse = m_gameView->mouse();
+        // E only works while the player has the keys, so the prompt is only offered then.
+        input.prompt = captured ? std::string_view(play.interactionPrompt()) : std::string_view();
+    }
+    m_interfaceFrame = m_interface.build(m_context.activeScene(), m_context.resources, input);
+    for (const Guid& button : m_interfaceFrame.clicks)
+    {
+        play.click(button);
+    }
+    m_gameView->setOverButton(m_interfaceFrame.overButton);
+
+    std::vector<glm::vec4> outlines;
+    if (!play.isPlaying())
+    {
+        for (const Guid& selected : m_context.selection.objects())
+        {
+            const auto found = std::ranges::find(m_interfaceFrame.rects, selected, &UiElementRect::object);
+            if (found != m_interfaceFrame.rects.end())
+            {
+                outlines.push_back(found->rect);
+            }
+        }
+    }
+    m_gameView->setOutlines(std::move(outlines));
+}
+
+void EditorApplication::createInterfaceObject(UiKind kind)
+{
+    Scene scratch;
+    GameObject object = createUiObject(scratch, kind);
+    Guid parent;
+    Guid added = object.guid();
+    if (kind != UiKind::Canvas)
+    {
+        for (const Guid& root : selectedRoots(m_context.scene, m_context.selection))
+        {
+            const GameObject selected = m_context.scene.findByGuid(root);
+            if (selected.hasComponent<UiCanvasComponent>() || selected.hasComponent<UiRectComponent>())
+            {
+                parent = root;
+                break;
+            }
+        }
+        if (!parent.isValid())
+        {
+            // Without an interface object to put it in, it gets a canvas of its own.
+            GameObject canvas = createUiObject(scratch, UiKind::Canvas);
+            object.setParent(canvas, false);
+            added = canvas.guid();
+        }
+    }
+    addObjectFromScratch(m_context, scratch, added, std::ranges::find(uiKinds(), kind, &UiKindInfo::kind)->label,
+                         parent);
+}
+
 void EditorApplication::drawCreateMenuItems()
 {
     for (const ObjectKindInfo& info : objectKinds())
@@ -721,6 +785,21 @@ void EditorApplication::drawCreateMenuItems()
     ImGui::SetItemTooltip(
         "A character you walk, run and jump with the keyboard and mouse while playing, with a camera at its "
         "eyes. Switch it to third person in the Inspector.");
+
+    if (ImGui::BeginMenu("UI", !m_context.play.isPlaying()))
+    {
+        for (const UiKindInfo& info : uiKinds())
+        {
+            if (ImGui::MenuItem(info.label))
+            {
+                createInterfaceObject(info.kind);
+            }
+            ImGui::SetItemTooltip("%s", info.tooltip);
+        }
+        ImGui::EndMenu();
+    }
+    ImGui::SetItemTooltip("Text, pictures, boxes and buttons drawn over the game. They go below the selected interface "
+                          "object, or below a new canvas.");
 
     if (ImGui::BeginMenu("Shapes", !m_context.play.isPlaying()))
     {

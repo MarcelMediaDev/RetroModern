@@ -36,7 +36,9 @@ target_sources(rm_renderer PRIVATE
     Backend/OpenGL/GLShaderCompiler.h
     Backend/OpenGL/GLShaderCompiler.cpp
     Backend/OpenGL/GLShadowMaps.h
-    Backend/OpenGL/GLShadowMaps.cpp)
+    Backend/OpenGL/GLShadowMaps.cpp
+    Backend/OpenGL/GLUiPass.h
+    Backend/OpenGL/GLUiPass.cpp)
 
 rm_set_target_defaults(rm_renderer)
 

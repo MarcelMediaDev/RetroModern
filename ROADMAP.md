@@ -305,7 +305,7 @@ Split into milestones on 2026-12-11 (approved; see the decision log in `ENGINE_A
 
 **8.7 — Runtime UI**
 
-- [ ] 8.7
+- [x] 8.7 Runtime UI as saved components (not an immediate-mode API): Canvas (scale mode whole pixels or fit, reference height, sort order, interaction prompt), UI Rect (anchor, pivot, offset, size, stretch), Panel, Image, Text and Button; **Create > UI**; drawn by a new UI pass (`FrameView::ui`, `UiQuad`) after the image is scaled, at output resolution; a built-in 5x7 pixel font and TTF/OTF fonts (new `Font` asset type, `FontImporter`, stb_truetype atlases baked per pixel size); the mouse maps into the Game View, buttons hover, press and click on release and call `onClick(self)` (`ScriptWorld::click`); the interaction prompt is now drawn as interface text and replaces the ImGui stand-in; selected elements are outlined. Tested headless (layout, scale modes, sort order, buttons, text, the prompt, fonts built in memory, serialization, `onClick`) and on the GPU (the UI pass's pixels, orientation, blending, batching; fonts registered by the database). The look in the editor, the feel of clicking and real TrueType fonts are not tried by hand. Not done: layout groups, scroll views, text input, keyboard and gamepad navigation, animation, localisation, text wrapping, gizmo moving of elements, freeing old font atlases, the interface in the standalone runtime (Phase 10)
 
 ## Phase 9 — Advanced systems
 

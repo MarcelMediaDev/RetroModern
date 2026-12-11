@@ -29,6 +29,7 @@
 #include <string_view>
 #include <system_error>
 #include <unordered_map>
+#include <unordered_set>
 #include <vector>
 
 namespace rm
@@ -213,6 +214,7 @@ private:
     std::unordered_map<Guid, ImportState> m_imported;
     std::unordered_map<Guid, ModelDescription> m_models;
     std::unordered_map<Guid, AudioInfo> m_sounds;
+    std::unordered_set<Guid> m_fonts; // registered in the ResourceRegistry
     std::unordered_map<Guid, geometry::PolyMesh> m_geometry;
     std::unordered_map<Guid, geometry::Heightfield> m_terrains;
     // By material part GUID.

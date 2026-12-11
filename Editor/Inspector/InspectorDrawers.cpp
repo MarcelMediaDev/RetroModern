@@ -34,6 +34,7 @@
 #include "Engine/Scene/GameObject.h"
 #include "Engine/Scene/PhysicsComponents.h"
 #include "Engine/Scene/RenderComponents.h"
+#include "Engine/Scene/UiComponents.h"
 #include "Engine/Scene/WorldComponents.h"
 
 #include <glm/gtc/matrix_transform.hpp>
@@ -713,6 +714,50 @@ void drawAudioSource(const ComponentDrawContext& context)
     }
 }
 
+// A rectangle that fills its parent has no placement to edit.
+void drawUiRect(const ComponentDrawContext& context)
+{
+    const bool allStretch = std::ranges::all_of(context.objects, [](const GameObject& object)
+                                                { return object.getComponent<UiRectComponent>().stretch; });
+    for (const PropertyInfo& property : context.component.type.properties)
+    {
+        if (!allStretch || property.name == "stretch")
+        {
+            context.drawProperty(property);
+        }
+    }
+}
+
+void drawUiText(const ComponentDrawContext& context)
+{
+    for (const PropertyInfo& property : context.component.type.properties)
+    {
+        if (property.name == "font")
+        {
+            context.drawResourceProperty(property, ResourceKind::Font);
+        }
+        else
+        {
+            context.drawProperty(property);
+        }
+    }
+}
+
+void drawUiImage(const ComponentDrawContext& context)
+{
+    for (const PropertyInfo& property : context.component.type.properties)
+    {
+        if (property.name == "texture")
+        {
+            context.drawResourceProperty(property, ResourceKind::Texture);
+        }
+        else
+        {
+            context.drawProperty(property);
+        }
+    }
+}
+
 } // namespace
 
 void InspectorDrawers::add(std::string component, ComponentDrawer drawer)
@@ -741,6 +786,9 @@ void addBuiltinDrawers(InspectorDrawers& drawers)
     drawers.add("Collider", drawCollider);
     drawers.add("AudioSource", drawAudioSource);
     drawers.add("Script", drawScript);
+    drawers.add("UiRect", drawUiRect);
+    drawers.add("UiText", drawUiText);
+    drawers.add("UiImage", drawUiImage);
 }
 
 } // namespace rm::editor

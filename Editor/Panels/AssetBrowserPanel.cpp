@@ -55,6 +55,8 @@ const char* dragPayload(AssetType type)
         return payloadType(ResourceKind::Material);
     case AssetType::Audio:
         return payloadType(ResourceKind::Sound);
+    case AssetType::Font:
+        return payloadType(ResourceKind::Font);
     case AssetType::Model:
         return kModelPayload;
     }
@@ -71,6 +73,8 @@ const char* dragHint(AssetType type)
         return "Drag into the Scene View to add its objects to the scene.";
     case AssetType::Audio:
         return "Sound. Drag it onto the Sound field of an Audio Source in the Inspector.";
+    case AssetType::Font:
+        return "Font. Drag it onto the Font field of a UI Text in the Inspector.";
     case AssetType::Geometry:
         return "Editable shape, written by the editor. Select the object in the scene to change it.";
     case AssetType::Terrain:
@@ -467,6 +471,7 @@ uint64_t AssetBrowserPanel::thumbnail(const AssetRecord& asset)
     case AssetType::Material:
         return m_context.thumbnails.modelThumbnail(asset.id, m_renderer);
     case AssetType::Audio:
+    case AssetType::Font:
     case AssetType::Geometry:
     case AssetType::Terrain:
         return 0;

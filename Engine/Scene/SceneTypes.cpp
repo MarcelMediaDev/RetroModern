@@ -15,6 +15,7 @@
 #include "Engine/Scene/PlayerComponents.h"
 #include "Engine/Scene/RenderComponents.h"
 #include "Engine/Scene/ScriptComponents.h"
+#include "Engine/Scene/UiComponents.h"
 #include "Engine/Scene/WorldComponents.h"
 
 #include <glm/geometric.hpp>
@@ -35,6 +36,7 @@ constexpr std::string_view kWorldDocs = "Documentation/Developer/WorldBuilding.m
 constexpr std::string_view kPhysicsDocs = "Documentation/User/Physics/README.md";
 constexpr std::string_view kAudioDocs = "Documentation/User/Audio/README.md";
 constexpr std::string_view kInteractionDocs = "Documentation/User/Interaction/README.md";
+constexpr std::string_view kUiDocs = "Documentation/User/UI/README.md";
 constexpr std::string_view kPlayerDocs = "Documentation/User/Player/README.md";
 constexpr std::string_view kScriptDocs = "Documentation/User/Scripting/README.md";
 constexpr float kMaxConeAngle = glm::half_pi<float>() - 0.001f;
@@ -448,6 +450,121 @@ void registerInteractionComponents(ComponentRegistry& registry)
         .property("enabled", "Enabled", &InteractableComponent::enabled,
                   {.tooltip = "Off hides the prompt and ignores E, for an object that cannot be used right now."});
 }
+void registerUiComponents(ComponentRegistry& registry)
+{
+    registry
+        .addComponent<UiCanvasComponent>(
+            {.name = "UiCanvas",
+             .displayName = "UI Canvas",
+             .description = "The root of a game interface. Everything below it that has a UI Rect is drawn over the "
+                            "game, in canvas pixels that are scaled to fit the screen.",
+             .category = "UI",
+             .docLink = std::string(kUiDocs)})
+        .enumProperty("scaleMode", "Scale Mode", &UiCanvasComponent::scaleMode,
+                      {{"WholePixels", static_cast<int32_t>(UiScaleMode::WholePixels)},
+                       {"FitScreen", static_cast<int32_t>(UiScaleMode::FitScreen)}},
+                      {.tooltip = "Whole Pixels keeps every canvas pixel square and the same size; Fit Screen "
+                                  "stretches exactly to the screen height."})
+        .property("referenceHeight", "Reference Height", &UiCanvasComponent::referenceHeight,
+                  {.tooltip = "How many canvas pixels tall the screen is; a smaller number makes the interface "
+                              "bigger and chunkier.",
+                   .minimum = 64.0f,
+                   .maximum = 2160.0f})
+        .property("sortOrder", "Sort Order", &UiCanvasComponent::sortOrder,
+                  {.tooltip = "Canvases with a higher number are drawn over lower ones."})
+        .property("interactionPrompt", "Interaction Prompt", &UiCanvasComponent::interactionPrompt,
+                  {.tooltip = "Shows what E does for what the player looks at. Turn it off on any canvas to draw "
+                              "your own prompt instead."});
+
+    registry
+        .addComponent<UiRectComponent>(
+            {.name = "UiRect",
+             .displayName = "UI Rect",
+             .description = "Places and sizes an interface element inside its parent: where it is anchored, which "
+                            "point of it sits there, how far it is moved and how big it is.",
+             .category = "UI",
+             .docLink = std::string(kUiDocs)})
+        .property("anchorX", "Anchor X", &UiRectComponent::anchorX,
+                  {.tooltip = "Where in the parent the element attaches: 0 is its left edge, 1 its right.",
+                   .minimum = 0.0f,
+                   .maximum = 1.0f})
+        .property("anchorY", "Anchor Y", &UiRectComponent::anchorY,
+                  {.tooltip = "0 is the top edge of the parent, 1 the bottom.", .minimum = 0.0f, .maximum = 1.0f})
+        .property("pivotX", "Pivot X", &UiRectComponent::pivotX,
+                  {.tooltip = "Which point of the element sits at the anchor: 0 is its left edge, 1 its right.",
+                   .minimum = 0.0f,
+                   .maximum = 1.0f})
+        .property("pivotY", "Pivot Y", &UiRectComponent::pivotY,
+                  {.tooltip = "0 is the top edge of the element, 1 the bottom.", .minimum = 0.0f, .maximum = 1.0f})
+        .property("x", "X", &UiRectComponent::x, {.tooltip = "Canvas pixels to the right of the anchor."})
+        .property("y", "Y", &UiRectComponent::y, {.tooltip = "Canvas pixels below the anchor."})
+        .property("width", "Width", &UiRectComponent::width, {.tooltip = "Canvas pixels.", .minimum = 0.0f})
+        .property("height", "Height", &UiRectComponent::height, {.tooltip = "Canvas pixels.", .minimum = 0.0f})
+        .property("stretch", "Stretch", &UiRectComponent::stretch,
+                  {.tooltip = "Fills the whole parent; the anchor, pivot, position and size are ignored."});
+
+    registry
+        .addComponent<UiPanelComponent>({.name = "UiPanel",
+                                         .displayName = "UI Panel",
+                                         .description = "A box of one colour on an interface element.",
+                                         .category = "UI",
+                                         .docLink = std::string(kUiDocs)})
+        .property("color", "Colour", &UiPanelComponent::color, {.minimum = 0.0f, .color = true})
+        .property("opacity", "Opacity", &UiPanelComponent::opacity,
+                  {.tooltip = "0 is invisible, 1 hides what is behind.", .minimum = 0.0f, .maximum = 1.0f});
+
+    registry
+        .addComponent<UiImageComponent>({.name = "UiImage",
+                                         .displayName = "UI Image",
+                                         .description = "A picture on an interface element, scaled to its rectangle.",
+                                         .category = "UI",
+                                         .docLink = std::string(kUiDocs)})
+        .property("texture", "Texture", &UiImageComponent::texture, {.tooltip = "The picture to show."})
+        .property("tint", "Tint", &UiImageComponent::tint,
+                  {.tooltip = "Multiplied with the picture; white leaves it as it is.", .minimum = 0.0f, .color = true})
+        .property("opacity", "Opacity", &UiImageComponent::opacity, {.minimum = 0.0f, .maximum = 1.0f})
+        .property("smooth", "Smooth", &UiImageComponent::smooth,
+                  {.tooltip = "Blends between pixels when the picture is scaled instead of keeping them square."});
+
+    registry
+        .addComponent<UiTextComponent>({.name = "UiText",
+                                        .displayName = "UI Text",
+                                        .description = "Text on an interface element, placed inside its rectangle.",
+                                        .category = "UI",
+                                        .docLink = std::string(kUiDocs)})
+        .property("text", "Text", &UiTextComponent::text, {.tooltip = "What to write. A line break starts a new line."})
+        .property("font", "Font", &UiTextComponent::font,
+                  {.tooltip = "A font from the project (.ttf, .otf). Empty uses the built-in pixel font."})
+        .property("size", "Size", &UiTextComponent::size,
+                  {.tooltip = "Canvas pixels per line. The built-in font draws in multiples of 8.",
+                   .minimum = 4.0f,
+                   .maximum = 512.0f})
+        .property("color", "Colour", &UiTextComponent::color, {.minimum = 0.0f, .color = true})
+        .property("opacity", "Opacity", &UiTextComponent::opacity, {.minimum = 0.0f, .maximum = 1.0f})
+        .enumProperty("align", "Align", &UiTextComponent::align,
+                      {{"Left", static_cast<int32_t>(UiTextAlign::Left)},
+                       {"Center", static_cast<int32_t>(UiTextAlign::Center)},
+                       {"Right", static_cast<int32_t>(UiTextAlign::Right)}})
+        .property("shadow", "Shadow", &UiTextComponent::shadow,
+                  {.tooltip = "A dark copy of the text one pixel to the lower right."});
+
+    registry
+        .addComponent<UiButtonComponent>(
+            {.name = "UiButton",
+             .displayName = "UI Button",
+             .description = "A box that reacts to the mouse and calls the onClick function of the object's script when "
+                            "it is clicked.",
+             .category = "UI",
+             .docLink = std::string(kUiDocs)})
+        .property("color", "Colour", &UiButtonComponent::color, {.minimum = 0.0f, .color = true})
+        .property("hoverColor", "Hover Colour", &UiButtonComponent::hoverColor,
+                  {.tooltip = "While the mouse is over it.", .minimum = 0.0f, .color = true})
+        .property("pressedColor", "Pressed Colour", &UiButtonComponent::pressedColor,
+                  {.tooltip = "While the mouse button is held on it.", .minimum = 0.0f, .color = true})
+        .property("opacity", "Opacity", &UiButtonComponent::opacity, {.minimum = 0.0f, .maximum = 1.0f})
+        .property("interactable", "Interactable", &UiButtonComponent::interactable,
+                  {.tooltip = "Off draws it faded and ignores clicks."});
+}
 void registerEnvironmentTypes(ComponentRegistry& registry)
 {
     registry
@@ -505,6 +622,7 @@ void registerSceneTypes(ComponentRegistry& registry)
     registerPlayerComponents(registry);
     registerScriptComponents(registry);
     registerInteractionComponents(registry);
+    registerUiComponents(registry);
     registerEnvironmentTypes(registry);
 }
 

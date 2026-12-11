@@ -33,6 +33,7 @@ enum class ResourceKind : uint8_t
     Material,
     Texture,
     Sound,
+    Font,
 };
 
 struct ResourceChoice

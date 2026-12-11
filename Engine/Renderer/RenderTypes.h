@@ -266,6 +266,22 @@ enum class FrameOutput : uint8_t
              // window is left untouched.
 };
 
+// A rectangle of the game's interface (see Engine/UI), drawn over the finished image in pixels of the frame: x to the
+// right and y down from the top-left corner.
+struct UiQuad
+{
+    glm::vec2 position{0.0f}; // top-left corner
+    glm::vec2 size{0.0f};
+    // As seen on screen (display-encoded, not linear); alpha is the opacity. Multiplied with the texture.
+    glm::vec4 color{1.0f};
+    // Plain colour when invalid. The texture's stored bytes are used as they are (no sRGB conversion).
+    TextureHandle texture;
+    // Texture coordinates of the top-left and bottom-right corners; the defaults show an upright image.
+    glm::vec2 uvTopLeft{0.0f, 1.0f};
+    glm::vec2 uvBottomRight{1.0f, 0.0f};
+    bool smooth = false; // bilinear instead of nearest texture sampling
+};
+
 // Everything the renderer needs for one frame. Built by the application (later by scene systems); the renderer
 // keeps no reference to it after render() returns.
 struct FrameView
@@ -288,6 +304,9 @@ struct FrameView
     // keeps its own render targets, output texture and statistics, so several views of different sizes can render
     // every frame without resizing each other's targets.
     uint32_t target = 0;
+    // The interface, drawn in order over the image after it has been scaled into the output (so it is crisp at any
+    // internal resolution and covers the black bars). Its time counts as part of RenderPass::Present.
+    std::span<const UiQuad> ui;
 };
 
 // Parts of a frame, in drawing order. Shadows covers every shadow map; Opaque includes the wireframe overlay;
@@ -306,8 +325,8 @@ inline constexpr std::size_t kRenderPassCount = 6;
 // Measurements of the most recent Renderer::render() call for one FrameView::target.
 struct RendererStats
 {
-    uint32_t drawCalls = 0; // all passes, including shadow maps
-    uint64_t triangles = 0; // all passes
+    uint32_t drawCalls = 0;   // all passes, including shadow maps
+    uint64_t triangles = 0;   // all passes
     uint32_t culledDraws = 0; // draws the scene pass skipped because they are outside the camera's view
     uint32_t shadowMapPasses = 0;
     float cpuMilliseconds = 0.0f; // time spent inside render()

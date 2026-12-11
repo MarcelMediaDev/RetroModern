@@ -33,6 +33,7 @@
 #include "Engine/Scene/WorldComponents.h"
 #include "Engine/Serialization/AssetMetaSerializer.h"
 #include "Engine/Serialization/MaterialSerializer.h"
+#include "Tests/TestFonts.h"
 #include "Tests/TestUtilities.h"
 
 #include <catch2/catch_approx.hpp>
@@ -689,6 +690,52 @@ TEST_CASE("Frames can render into the output texture, whatever state other code 
     CHECK(capture.countAtLeast(rm::LogLevel::Warn) == 0);
 }
 
+TEST_CASE("The interface is drawn over the image in screen pixels, blended, and with textures", "[gpu][renderer][ui]")
+{
+    const rm::test::LogCapture capture;
+    GpuContext context = createContext();
+
+    // One pixel wide and two high, stored bottom to top: green on top, blue below.
+    const rm::TextureData stripes{.width = 1, .height = 2, .pixels = {0, 0, 255, 255, 0, 255, 0, 255}, .srgb = false};
+    const rm::Result<rm::TextureHandle> stripesTexture = context.renderer->createTexture(stripes);
+    REQUIRE(stripesTexture.has_value());
+
+    const std::vector<rm::UiQuad> quads{
+        rm::UiQuad{.position = {8.0f, 4.0f}, .size = {16.0f, 8.0f}, .color = {1.0f, 0.0f, 0.0f, 1.0f}},
+        rm::UiQuad{.position = {40.0f, 0.0f}, .size = {8.0f, 8.0f}, .color = {1.0f, 1.0f, 1.0f, 0.5f}},
+        rm::UiQuad{.position = {0.0f, 16.0f}, .size = {8.0f, 8.0f}, .texture = *stripesTexture},
+    };
+    context.renderer->render(rm::FrameView{.width = 64,
+                                           .height = 32,
+                                           .clearColor = {0.0f, 0.0f, 0.0f, 1.0f},
+                                           .output = rm::FrameOutput::Texture,
+                                           .ui = quads});
+    const auto texture = static_cast<GLuint>(context.renderer->outputTexture());
+    REQUIRE(texture != 0);
+    std::vector<uint8_t> image(std::size_t{64} * 32 * 4);
+    glGetTextureImage(texture, 0, GL_RGBA, GL_UNSIGNED_BYTE, static_cast<GLsizei>(image.size()), image.data());
+    // Screen pixel (x, y) counts from the top left; the image is stored from the bottom.
+    const auto pixel = [&image](std::size_t x, std::size_t y)
+    {
+        const std::size_t offset = ((31 - y) * 64 + x) * 4;
+        return std::array<int, 3>{image[offset], image[offset + 1], image[offset + 2]};
+    };
+    CHECK(pixel(10, 6) == std::array<int, 3>{255, 0, 0});
+    CHECK(pixel(10, 20) == std::array<int, 3>{0, 0, 0});
+    CHECK(pixel(7, 6) == std::array<int, 3>{0, 0, 0});  // just left of the red box
+    CHECK(pixel(24, 6) == std::array<int, 3>{0, 0, 0}); // and just right of it
+    CHECK(pixel(10, 3) == std::array<int, 3>{0, 0, 0}); // above
+    for (const int channel : pixel(44, 4))
+    {
+        CHECK(channel >= 126);
+        CHECK(channel <= 129);
+    }
+    CHECK(pixel(3, 18) == std::array<int, 3>{0, 255, 0});
+    CHECK(pixel(3, 22) == std::array<int, 3>{0, 0, 255});
+    CHECK(context.renderer->stats().drawCalls == 2); // the two plain boxes are one batch, the stripes another
+    CHECK(capture.countAtLeast(rm::LogLevel::Warn) == 0);
+}
+
 TEST_CASE("Each frame target keeps its own output texture and statistics", "[gpu][renderer]")
 {
     const rm::test::LogCapture capture;
@@ -769,6 +816,43 @@ TEST_CASE("Imported textures are uploaded and registered under their asset GUID"
     database.unload(resources);
     CHECK_FALSE(resources.findTexture(id).isValid());
     CHECK(database.assets().empty());
+}
+
+TEST_CASE("Imported fonts are registered under their asset GUID and forgotten with it", "[gpu][assets][font]")
+{
+    const rm::test::LogCapture capture;
+    GpuContext context = createContext();
+    const rm::test::TemporaryDirectory project;
+    const std::vector<uint8_t> font = rm::test::makeSquareFont();
+    writeFile(project.path() / "Assets" / "Fonts" / "broken.ttf", "not a font");
+    writeFile(project.path() / "Assets" / "Fonts" / "square.ttf",
+              std::string_view(reinterpret_cast<const char*>(font.data()), font.size()));
+
+    rm::ImporterRegistry importers;
+    rm::registerBuiltinImporters(importers);
+    rm::ResourceRegistry resources;
+    rm::AssetDatabase database;
+    database.refresh(project.path(), importers);
+    REQUIRE(database.assets().size() == 2);
+    CHECK(database.importAll(importers, *context.renderer, resources) == 1);
+
+    const rm::AssetRecord* square = database.findByPath("Assets/Fonts/square.ttf");
+    const rm::AssetRecord* broken = database.findByPath("Assets/Fonts/broken.ttf");
+    REQUIRE(square != nullptr);
+    REQUIRE(broken != nullptr);
+    CHECK(square->type == rm::AssetType::Font);
+    CHECK(square->meta.importer == "font");
+    const rm::FontResource* registered = resources.findFont(square->id);
+    REQUIRE(registered != nullptr);
+    REQUIRE(registered->data != nullptr);
+    CHECK(*registered->data == font);
+    CHECK(resources.findFont(broken->id) == nullptr);
+    REQUIRE(database.problems().size() == 1);
+    CHECK(database.problems().front().path == "Assets/Fonts/broken.ttf");
+
+    const rm::Guid id = square->id;
+    database.unload(resources);
+    CHECK(resources.findFont(id) == nullptr);
 }
 
 TEST_CASE("A material file draws the image it names by GUID and follows it when it changes", "[gpu][assets]")

@@ -39,7 +39,7 @@ alwaysApply: false
 
 ## Frame pipeline (keep stages separate)
 
-1. Shadow pass(es) → 2. Scene pass into the **internal-resolution** target → 3. Retro post (`Post/RetroColor`: colour quantisation, dithering) at internal resolution into the display-encoded post target, skipped while its settings are off → 4. Upscale/present (nearest, bilinear, integer, aspect-preserve, letterbox) of whichever target holds the image → 5. UI at **output** resolution.
+1. Shadow pass(es) → 2. Scene pass into the **internal-resolution** target → 3. Retro post (`Post/RetroColor`: colour quantisation, dithering) at internal resolution into the display-encoded post target, skipped while its settings are off → 4. Upscale/present (nearest, bilinear, integer, aspect-preserve, letterbox) of whichever target holds the image → 5. UI at **output** resolution (`FrameView::ui`, `gl::GLUiPass`: quads in output pixels, alpha blended, display-encoded colours, no depth; the renderer draws rectangles only, layout and fonts are `Engine/UI`).
 Colour quantisation happens in display (sRGB) space in the post pass only; scene shaders never quantise their output.
 Shadow maps (`Backend/OpenGL/GLShadowMaps`) are reverse-Z like the scene and fitted by the backend-neutral `ShadowFitting.h`; shadow projection math belongs there, where it is unit tested.
 UI and editor overlays never render into the internal-resolution target. Exception: depth-tested world-space helpers that need the scene depth, currently the floor grid (`FrameView::grid`), are drawn in the scene pass after the opaque draws (blended, no depth writes). Applications request them per frame; the renderer never decides on its own whether a helper is shown.

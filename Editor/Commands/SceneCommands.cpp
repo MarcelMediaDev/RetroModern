@@ -111,11 +111,12 @@ void SetPropertiesCommand::apply(bool after) const
 }
 
 CreateObjectsCommand::CreateObjectsCommand(Scene& scene, const ComponentRegistry& registry, std::string objectsText,
-                                           std::string name)
+                                           std::string name, Guid parent)
     : m_scene(scene)
     , m_registry(registry)
     , m_text(std::move(objectsText))
     , m_name(std::move(name))
+    , m_parent(parent)
 {
 }
 
@@ -129,6 +130,13 @@ void CreateObjectsCommand::execute()
         return;
     }
     m_roots = std::move(*roots);
+    if (const GameObject parent = m_scene.findByGuid(m_parent); parent.isValid())
+    {
+        for (const Guid& id : m_roots)
+        {
+            m_scene.findByGuid(id).setParent(parent, false);
+        }
+    }
 }
 
 void CreateObjectsCommand::undo()

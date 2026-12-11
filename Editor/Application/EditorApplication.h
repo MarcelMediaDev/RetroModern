@@ -26,7 +26,9 @@
 #include "Engine/Application/ShowcaseScene.h"
 #include "Engine/Scene/GeometrySystem.h"
 #include "Engine/Scene/SceneRenderer.h"
+#include "Engine/UI/UiBuilder.h"
 
+#include <cstdint>
 #include <filesystem>
 #include <functional>
 #include <optional>
@@ -35,6 +37,8 @@
 
 namespace rm::editor
 {
+
+enum class UiKind : uint8_t;
 
 class EditorApplication final : public Application
 {
@@ -71,6 +75,11 @@ private:
     void bringToFront(const IEditorPanel& panel);
     // Renders the Game View's frame when the view is visible.
     void renderGameView(const glm::vec4& clearColor);
+    // Builds the game's interface for the scene on show (the play copy while playing): lays it out, reacts to the
+    // mouse and passes button clicks on to the game. `captured` is whether the player has the mouse.
+    void updateInterface(bool captured);
+    // Creates an interface object of `kind` below the selected interface object, or below a new canvas.
+    void createInterfaceObject(UiKind kind);
     void drawEditMenuItems();
     void drawCreateMenuItems();
     void handleShortcuts();
@@ -83,6 +92,8 @@ private:
     EditorContext m_context;
     GeometrySystem m_geometry;
     SceneRenderer m_sceneRenderer;
+    UiBuilder m_interface;
+    UiFrame m_interfaceFrame;
     ShowcaseScene m_showcase;
     ImGuiLayer m_ui;
     Dockspace m_dockspace;

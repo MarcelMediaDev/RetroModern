@@ -33,17 +33,31 @@ void GameViewPanel::onImGui()
     if (!m_view.begin())
     {
         release();
+        m_mouse.reset();
         return;
     }
     if (m_hasCamera)
     {
         m_view.drawImage(m_renderer.outputTexture(view_targets::kGame));
+        const ImVec2 topLeft(m_view.topLeft().x, m_view.topLeft().y);
+        const ImVec2 bottomRight(m_view.bottomRight().x, m_view.bottomRight().y);
+        if (!m_captured && ImGui::IsWindowHovered() && ImGui::IsMouseHoveringRect(topLeft, bottomRight))
+        {
+            const ImVec2 mouse = ImGui::GetMousePos();
+            m_mouse = UiMouse{.position = {mouse.x - topLeft.x, mouse.y - topLeft.y},
+                              .down = ImGui::IsMouseDown(ImGuiMouseButton_Left)};
+        }
+        else
+        {
+            m_mouse.reset();
+        }
         updateCapture();
         drawCaptureHint();
-        drawPrompt();
+        drawOutlines();
         return;
     }
     release();
+    m_mouse.reset();
     const ImVec2 padding = ImGui::GetStyle().WindowPadding;
     ImGui::SetCursorScreenPos(ImVec2(m_view.topLeft().x + padding.x, m_view.topLeft().y + padding.y));
     ImGui::PushTextWrapPos(m_view.bottomRight().x - padding.x);
@@ -80,7 +94,7 @@ void GameViewPanel::updateCapture()
     const ImVec2 topLeft(m_view.topLeft().x, m_view.topLeft().y);
     const ImVec2 bottomRight(m_view.bottomRight().x, m_view.bottomRight().y);
     if (ImGui::IsWindowHovered() && ImGui::IsMouseHoveringRect(topLeft, bottomRight) &&
-        ImGui::IsMouseClicked(ImGuiMouseButton_Left))
+        ImGui::IsMouseClicked(ImGuiMouseButton_Left) && !m_overButton)
     {
         m_captured = true;
         // Space would press whichever button the keyboard navigation last stopped on.
@@ -118,23 +132,14 @@ void GameViewPanel::drawCaptureHint() const
     drawList.AddText(corner, ImGui::ColorConvertFloat4ToU32(defaultTheme().colors.text), hint);
 }
 
-void GameViewPanel::drawPrompt() const
+void GameViewPanel::drawOutlines() const
 {
-    if (!m_captured || m_prompt.empty())
-    {
-        return;
-    }
-    const std::string text = "[E] " + m_prompt;
-    const float pad = ImGui::GetStyle().WindowPadding.x;
-    const ImVec2 size = ImGui::CalcTextSize(text.c_str());
-    const float centre = (m_view.topLeft().x + m_view.bottomRight().x) * 0.5f;
-    const float height = m_view.bottomRight().y - m_view.topLeft().y;
-    const ImVec2 corner(centre - size.x * 0.5f, m_view.bottomRight().y - height * 0.2f - size.y);
     ImDrawList& drawList = *ImGui::GetWindowDrawList();
-    drawList.AddRectFilled(ImVec2(corner.x - pad, corner.y - pad * 0.5f),
-                           ImVec2(corner.x + size.x + pad, corner.y + size.y + pad * 0.5f),
-                           ImGui::ColorConvertFloat4ToU32(ImVec4(0.0f, 0.0f, 0.0f, 0.65f)), 3.0f * uiScale());
-    drawList.AddText(corner, ImGui::ColorConvertFloat4ToU32(defaultTheme().colors.text), text.c_str());
+    const ImU32 color = ImGui::ColorConvertFloat4ToU32(ImVec4(1.0f, 0.8f, 0.2f, 1.0f));
+    for (const glm::vec4& rect : m_outlines)
+    {
+        const ImVec2 topLeft(m_view.topLeft().x + rect.x, m_view.topLeft().y + rect.y);
+        drawList.AddRect(topLeft, ImVec2(topLeft.x + rect.z, topLeft.y + rect.w), color, 0.0f, 0, 2.0f * uiScale());
+    }
 }
-
 } // namespace rm::editor

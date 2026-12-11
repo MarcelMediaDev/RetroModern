@@ -10,9 +10,10 @@
 #include "Engine/Assets/ImporterRegistry.h"
 
 #include "Engine/Assets/AudioImporter.h"
+#include "Engine/Assets/FontImporter.h"
 #include "Engine/Assets/GeometryImporter.h"
-#include "Engine/Assets/MaterialImporter.h"
 #include "Engine/Assets/GltfImporter.h"
+#include "Engine/Assets/MaterialImporter.h"
 #include "Engine/Assets/ObjImporter.h"
 #include "Engine/Assets/TerrainImporter.h"
 #include "Engine/Assets/TextureImporter.h"
@@ -88,10 +89,12 @@ void registerBuiltinImporters(ImporterRegistry& registry)
     [[maybe_unused]] const Result<void> obj = registry.add(std::make_unique<ObjImporter>());
     [[maybe_unused]] const Result<void> gltf = registry.add(std::make_unique<GltfImporter>());
     [[maybe_unused]] const Result<void> audio = registry.add(std::make_unique<AudioImporter>());
+    [[maybe_unused]] const Result<void> font = registry.add(std::make_unique<FontImporter>());
     [[maybe_unused]] const Result<void> geometry = registry.add(std::make_unique<GeometryImporter>());
     [[maybe_unused]] const Result<void> terrain = registry.add(std::make_unique<TerrainImporter>());
     [[maybe_unused]] const Result<void> material = registry.add(std::make_unique<MaterialImporter>());
-    RM_ASSERT(texture && obj && gltf && audio && geometry && terrain && material, "The built-in importers must register");
+    RM_ASSERT(texture && obj && gltf && audio && font && geometry && terrain && material,
+              "The built-in importers must register");
 }
 
 } // namespace rm

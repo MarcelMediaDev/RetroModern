@@ -19,6 +19,7 @@
 #include "Engine/Renderer/Backend/OpenGL/GLObjects.h"
 #include "Engine/Renderer/Backend/OpenGL/GLShaderCompiler.h"
 #include "Engine/Renderer/Backend/OpenGL/GLShadowMaps.h"
+#include "Engine/Renderer/Backend/OpenGL/GLUiPass.h"
 #include "Engine/Renderer/RetroColor.h"
 #include "Engine/Renderer/ShaderBindings.h"
 #include "Engine/Renderer/Sky.h"
@@ -154,6 +155,7 @@ constexpr std::string_view kSkyShaderName = "Environment/Sky";
 constexpr std::string_view kShadowShaderName = "Shadow/Depth";
 constexpr std::string_view kDebugShaderName = "Debug/View";
 constexpr std::string_view kRetroColorShaderName = "Post/RetroColor";
+constexpr std::string_view kUiShaderName = "Ui/Quad";
 
 // Background of the data debug views (linear).
 constexpr glm::vec4 kDebugBackground{0.02f, 0.02f, 0.02f, 1.0f};
@@ -710,6 +712,8 @@ struct Renderer::Impl
     LazyShader shadowShader;
     LazyShader debugShader;
     LazyShader retroColorShader;
+    LazyShader uiShader;
+    gl::GLUiPass uiPass;
     // Colour steps per channel of the current frame's retro colour pass; 0 when it is off.
     uint32_t colorLevels = 0;
     // The current frame's validated retro vertex and depth settings (frame block uRetroVertex); while w (depth
@@ -957,6 +961,7 @@ Result<std::unique_ptr<Renderer>> Renderer::create(const RendererDesc& desc)
     impl->emptyVertexArray = gl::GLVertexArray(emptyVertexArray);
     gl::setObjectLabel(GL_VERTEX_ARRAY, emptyVertexArray, "Empty vertex array");
     impl->shadowMaps = gl::GLShadowMaps::create();
+    impl->uiPass = gl::GLUiPass::create();
 
     glGetIntegerv(GL_MAX_TEXTURE_SIZE, &impl->maxTextureSize);
     const TextureData white{.width = 1, .height = 1, .pixels = {255, 255, 255, 255}};
@@ -1060,8 +1065,8 @@ uint32_t Renderer::reloadChangedShaders()
         ++rebuilt;
         RM_LOG_INFO("Renderer", "Reloaded shader '{}'", slot.name);
     }
-    for (LazyShader* shader :
-         {&impl.gridShader, &impl.skyShader, &impl.shadowShader, &impl.debugShader, &impl.retroColorShader})
+    for (LazyShader* shader : {&impl.gridShader, &impl.skyShader, &impl.shadowShader, &impl.debugShader,
+                               &impl.retroColorShader, &impl.uiShader})
     {
         if (shader->unavailable && anyChanged(shader->missingFiles))
         {
@@ -1353,7 +1358,8 @@ void Renderer::render(const FrameView& frame)
     constexpr float kFarDepth = 0.0f;
     glClearNamedFramebufferfv(sceneFramebuffer, GL_DEPTH, 0, &kFarDepth);
 
-    impl.drawItems(frame, dataView ? debugProgram : 0, frame.camera.projectionMatrix(aspectRatio) * frame.camera.viewMatrix());
+    impl.drawItems(frame, dataView ? debugProgram : 0,
+                   frame.camera.projectionMatrix(aspectRatio) * frame.camera.viewMatrix());
     if (debugView == DebugView::Wireframe)
     {
         impl.drawWireframe(frame, debugProgram);
@@ -1407,6 +1413,25 @@ void Renderer::render(const FrameView& frame)
                            static_cast<GLint>(output.y), static_cast<GLint>(output.x + output.width),
                            static_cast<GLint>(output.y + output.height), GL_COLOR_BUFFER_BIT,
                            blitFilter(settings.upscaleFilter));
+    // The interface goes over the scaled image, in output pixels.
+    if (!frame.ui.empty() && ensureShader(impl.uiShader, kUiShaderName, "interface"))
+    {
+        glBindFramebuffer(GL_FRAMEBUFFER, outputFramebuffer);
+        const GLuint program = impl.shaders[impl.uiShader.handle.index].program.id();
+        const gl::GLUiPass::Drawn drawn = impl.uiPass.draw(
+            program, impl.emptyVertexArray.id(), impl.whiteTexture.id(), frame.ui, frame.width, frame.height,
+            [&impl](TextureHandle texture) -> GLuint
+            {
+                if (texture.index >= impl.textures.size())
+                {
+                    return 0;
+                }
+                const GLTextureSlot& slot = impl.textures[texture.index];
+                return slot.preview ? slot.preview.id() : slot.texture.id();
+            });
+        view.stats.drawCalls += drawn.drawCalls;
+        view.stats.triangles += drawn.triangles;
+    }
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
     view.frameTimer.endPass(RenderPass::Present);
 
@@ -1414,7 +1439,7 @@ void Renderer::render(const FrameView& frame)
     stats.gpuMilliseconds = view.frameTimer.frameMilliseconds();
     stats.passGpuMilliseconds = view.frameTimer.passMilliseconds();
     stats.textureBytes = impl.textureBytes + impl.shadowMaps.textureBytes();
-    stats.bufferBytes = impl.bufferBytes + impl.shadowMaps.bufferBytes();
+    stats.bufferBytes = impl.bufferBytes + impl.shadowMaps.bufferBytes() + impl.uiPass.bufferBytes();
     stats.cpuMilliseconds =
         std::chrono::duration<float, std::milli>(std::chrono::steady_clock::now() - cpuStart).count();
 }

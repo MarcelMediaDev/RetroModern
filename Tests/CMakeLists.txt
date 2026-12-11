@@ -16,6 +16,7 @@ target_sources(rm_tests PRIVATE
     TestUtilities.h
     Unit/Assets/AssetDatabaseTests.cpp
     Unit/Assets/AudioImporterTests.cpp
+    Unit/Assets/FontTests.cpp
     Unit/Assets/ModelImporterTests.cpp
     Unit/Audio/AudioWorldTests.cpp
     Unit/Core/FileTests.cpp
@@ -69,6 +70,8 @@ target_sources(rm_tests PRIVATE
     Unit/Serialization/PrefabSerializerTests.cpp
     Unit/Serialization/ProjectSerializerTests.cpp
     Unit/Serialization/SceneSerializerTests.cpp
+    Unit/UI/UiBuilderTests.cpp
+    Unit/UI/UiTextTests.cpp
     Renderer/RendererGpuTests.cpp
     Dependencies/ThirdPartyImplementations.cpp
     Dependencies/ThirdPartySmokeTests.cpp)

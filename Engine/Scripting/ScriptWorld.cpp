@@ -363,6 +363,11 @@ void ScriptWorld::interact(const Guid& target, const Guid& interactor)
     state.meet(target, "onInteract", interactor);
 }
 
+void ScriptWorld::click(const Guid& button)
+{
+    m_state->tell(button, "onClick");
+}
+
 void ScriptWorld::physicsStepped()
 {
     State& state = *m_state;

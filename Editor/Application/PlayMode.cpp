@@ -134,6 +134,14 @@ void PlayMode::update(float deltaSeconds, const PlayerInput& input, const InputS
     }
 }
 
+void PlayMode::click(const Guid& button)
+{
+    if (isPlaying() && !m_paused)
+    {
+        m_scripts->click(button);
+    }
+}
+
 void PlayMode::fixedUpdate(float stepSeconds, const GeometrySystem& geometry, const geometry::GeometryLibrary& library,
                            const geometry::TerrainLibrary& terrains, const ResourceRegistry& resources)
 {

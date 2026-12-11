@@ -16,8 +16,9 @@ An **asset** is a source file in a project's `Assets` folder that an importer ca
 | `ObjImporter` | `Engine/Assets/ObjImporter.h` | OBJ models with their MTL materials and textures (tinyobjloader). |
 | `GltfImporter` | `Engine/Assets/GltfImporter.h` | glTF and GLB models: node hierarchy, meshes, materials, textures (fastgltf). |
 | `AudioImporter` | `Engine/Assets/AudioImporter.h` | Checks WAV and OGG Vorbis sounds and reads their format, through `readAudioInfo` in `Engine/Audio/AudioDecoder.h` (miniaudio, stb_vorbis). |
+| `FontImporter` | `Engine/Assets/FontImporter.h` | Checks TrueType and OpenType fonts (`.ttf`, `.otf`) and keeps their bytes (`ImportedAsset::font`); `Engine/Assets/FontBaker.h` (stb_truetype) draws a font's characters onto an atlas at one pixel size for the game interface. |
 | `AssetDatabase` | `Engine/Assets/AssetDatabase.h` | Finds a project's assets, creates `.meta` files, reports problems, imports assets into the `ResourceRegistry`, keeps each model's object hierarchy. |
-| `ResourceRegistry` | `Engine/Assets/ResourceRegistry.h` | Turns GUIDs into renderer handles (meshes, materials, textures). |
+| `ResourceRegistry` | `Engine/Assets/ResourceRegistry.h` | Turns GUIDs into renderer handles (meshes, materials, textures, sounds, fonts). |
 
 The flow: source file → importer (CPU data) → asset database uploads it to the renderer → `ResourceRegistry` under the asset's GUID. Importers never touch the renderer or the registry, so a failed import changes nothing.
 
@@ -149,6 +150,7 @@ Model importers return keyed parts (`ImportedAsset`: textures, materials, meshes
 - **OBJ**: one object per `o`/`g` group. A group with several materials becomes an object with a child per material ("Box (Red)"), each with its own mesh. Materials take the MTL diffuse colour (`Kd`) and texture (`map_Kd`, sRGB); a texture that cannot be read is left out with a warning. Other MTL properties are ignored.
 - **glTF/GLB**: the default scene's node hierarchy with each node's translation, rotation and scale (matrices are split into those). A mesh with several primitives becomes a child object per primitive ("Wheel (2)"). Vertex positions, normals, the first texture coordinates (flipped to the engine's bottom-left origin) and vertex colours are read. Materials take the base colour factor and texture, and `doubleSided` turns off back-face culling. Primitives that are not triangles are left out with a warning; transparent materials are drawn opaque with a warning. Buffers and images may be embedded, in the GLB binary chunk or in separate files next to the model; the importer reads separate files itself (not through fastgltf) so it can record them as dependencies. A missing buffer fails the import; a missing image only leaves its texture out with a warning.
 - **WAV/OGG**: the file is opened as the format its extension names (`.ogg` must be Vorbis; Opus is refused) and its first samples are decoded, so damaged and mislabelled files fail the import. Nothing is uploaded or played: the database keeps the format (`AudioInfo`: encoding, channels, sample rate, frame count, `durationSeconds()`), returned by `findAudio(id)` for the Asset Browser. Playback comes with the audio system (Phase 8).
+- **TTF/OTF**: the file is read, its table directory is checked against the file's size and `stbtt_InitFont` must accept it and it must have at least one character from space to `~`. Nothing is uploaded: the bytes are registered with `ResourceRegistry::setFont` (`FontResource::data`, shared) and the game interface bakes an atlas per size when it needs one (see [UI](UI.md)).
 
 ## Troubleshooting
 
