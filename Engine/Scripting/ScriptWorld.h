@@ -10,6 +10,8 @@
 
 #pragma once
 
+#include "Engine/Core/Guid.h"
+
 #include <filesystem>
 #include <memory>
 
@@ -40,6 +42,8 @@ struct ScriptServices
 //   onTriggerEnter(self, other), onTriggerExit(self, other), onCollisionEnter(self, other), onCollisionExit(self,
 //   other)
 //                           after a physics step, for what happened in it (see physicsStepped())
+//   onFocus(self), onUnfocus(self), onInteract(self, interactor)
+//                           when the player starts or stops looking at the object, or uses it (see setFocus())
 //   onDestroy(self)         when the object is destroyed, its script is changed or removed, or the world ends
 // `self.gameObject` is the object and `self.properties` the module's `properties` with the values of the component
 // where it overrides them. A callback that raises an error is reported with the file and line, and its instance gets
@@ -73,6 +77,14 @@ public:
     // leaves a trigger (the trigger's script is told about the body, and the body's script about the trigger), and
     // onCollisionEnter / onCollisionExit when two bodies that are not triggers start or stop touching.
     void physicsStepped();
+
+    // Tells the scripts what the player can use (see findInteractionTarget). When it differs from the last call, the
+    // previous object's script gets onUnfocus(self) and the new one onFocus(self); rm.interaction.target() returns the
+    // new one. A nil `target` means nothing.
+    void setFocus(const Guid& target);
+    // The player pressed the use key on `target`: its script gets onInteract(self, interactor), `interactor` being the
+    // player's object.
+    void interact(const Guid& target, const Guid& interactor);
 
 private:
     struct State;

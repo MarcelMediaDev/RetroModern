@@ -9,6 +9,7 @@
 
 target_sources(rm_engine PRIVATE
     AudioComponents.h
+    InteractionComponents.h
     ComponentRegistry.h
     ComponentRegistry.cpp
     Components.h

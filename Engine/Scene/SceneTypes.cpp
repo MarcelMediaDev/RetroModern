@@ -10,6 +10,7 @@
 #include "Engine/Scene/AudioComponents.h"
 #include "Engine/Scene/ComponentRegistry.h"
 #include "Engine/Scene/Components.h"
+#include "Engine/Scene/InteractionComponents.h"
 #include "Engine/Scene/PhysicsComponents.h"
 #include "Engine/Scene/PlayerComponents.h"
 #include "Engine/Scene/RenderComponents.h"
@@ -33,6 +34,7 @@ constexpr std::string_view kRenderDocs = "Documentation/Developer/Scene.md#drawi
 constexpr std::string_view kWorldDocs = "Documentation/Developer/WorldBuilding.md";
 constexpr std::string_view kPhysicsDocs = "Documentation/User/Physics/README.md";
 constexpr std::string_view kAudioDocs = "Documentation/User/Audio/README.md";
+constexpr std::string_view kInteractionDocs = "Documentation/User/Interaction/README.md";
 constexpr std::string_view kPlayerDocs = "Documentation/User/Player/README.md";
 constexpr std::string_view kScriptDocs = "Documentation/User/Scripting/README.md";
 constexpr float kMaxConeAngle = glm::half_pi<float>() - 0.001f;
@@ -428,6 +430,24 @@ void registerScriptComponents(ComponentRegistry& registry)
                   {.tooltip = "The values this object gives the settings the script exposes."});
 }
 
+void registerInteractionComponents(ComponentRegistry& registry)
+{
+    registry
+        .addComponent<InteractableComponent>(
+            {.name = "Interactable",
+             .displayName = "Interactable",
+             .description = "Lets the player use the object by looking at it and pressing E while the game runs. The "
+                            "object (or one below it) needs a collision, and a script with an onInteract function "
+                            "decides what happens.",
+             .category = "Gameplay",
+             .docLink = std::string(kInteractionDocs)})
+        .property("prompt", "Prompt", &InteractableComponent::prompt,
+                  {.tooltip = "What pressing E does, shown to the player when they look at the object."})
+        .property("maxDistance", "Max Distance", &InteractableComponent::maxDistance,
+                  {.tooltip = "How close the player's eyes must be, in metres.", .minimum = 0.1f, .maximum = 10.0f})
+        .property("enabled", "Enabled", &InteractableComponent::enabled,
+                  {.tooltip = "Off hides the prompt and ignores E, for an object that cannot be used right now."});
+}
 void registerEnvironmentTypes(ComponentRegistry& registry)
 {
     registry
@@ -484,6 +504,7 @@ void registerSceneTypes(ComponentRegistry& registry)
     registerAudioComponents(registry);
     registerPlayerComponents(registry);
     registerScriptComponents(registry);
+    registerInteractionComponents(registry);
     registerEnvironmentTypes(registry);
 }
 

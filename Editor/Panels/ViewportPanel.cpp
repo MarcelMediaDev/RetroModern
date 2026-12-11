@@ -36,6 +36,7 @@
 #include "Engine/Renderer/Renderer.h"
 #include "Engine/Scene/AudioComponents.h"
 #include "Engine/Scene/GameObject.h"
+#include "Engine/Scene/InteractionComponents.h"
 #include "Engine/Scene/PhysicsComponents.h"
 #include "Engine/Scene/RenderComponents.h"
 #include "Engine/Scene/Scene.h"
@@ -126,6 +127,17 @@ void drawAudioRange(ViewportOverlay& overlay, const GameObject& object)
                 overlay.circle(centre, axis, radius, OverlayColor::Muted);
             }
         }
+    }
+}
+
+// How close the player must be to use an Interactable: a ring on the floor of that radius around the object. The
+// distance is really measured from the player's eyes to the surface they look at, so the ring is a guide.
+void drawInteractionRange(ViewportOverlay& overlay, const GameObject& object)
+{
+    if (const auto* interactable = object.tryGetComponent<InteractableComponent>(); interactable != nullptr)
+    {
+        overlay.circle(glm::vec3(object.worldMatrix()[3]), {0.0f, 1.0f, 0.0f}, interactable->maxDistance,
+                       OverlayColor::Muted);
     }
 }
 
@@ -309,6 +321,7 @@ void ViewportPanel::runTool(const glm::vec2& topLeft, bool canPress)
             drawCollider(overlay, object);
             drawCharacter(overlay, object);
             drawAudioRange(overlay, object);
+            drawInteractionRange(overlay, object);
         }
     }
 }

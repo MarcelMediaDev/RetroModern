@@ -178,6 +178,7 @@ void EditorApplication::onUpdate(float deltaSeconds)
     play.update(deltaSeconds, captured ? playerInputFrom(input().state()) : PlayerInput{},
                 captured ? &input().state() : nullptr);
     play.interpolate(fixedStepAlpha());
+    m_gameView->setPrompt(play.isPlaying() ? play.interactionPrompt() : std::string());
     m_preferences.saveIfChanged(m_context.gizmo, m_context.place, m_context.guidance, m_context.renderPreset);
     m_secondsSinceAssetCheck += deltaSeconds;
     if (m_project && (m_secondsSinceAssetCheck >= kAssetCheckSeconds || m_context.refreshAssetsNow))

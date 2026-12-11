@@ -297,7 +297,7 @@ Split into milestones on 2026-12-11 (approved; see the decision log in `ENGINE_A
 
 **8.5 — Interaction system** *(after scripting, so it stays a thin layer: Interactable, the look-at ray, the prompt and an `onInteract` event; swapped with scripting on 2026-12-11)*
 
-- [ ] 8.5
+- [x] 8.5 Interaction: `InteractableComponent` (prompt, max distance 0.1 to 10 m, enabled; Add Component > Interactable), a look-at ray every frame (`findInteractionTarget`: from the player's eyes along its look, nearest solid, then the nearest Interactable on it or above it, within its range; triggers do not block) and **E** (fixed) calling `onInteract(self, interactor)`; `onFocus` / `onUnfocus` when the target changes; `rm.interaction.target()`; the prompt `[E] text` drawn over the Game View while the game holds the mouse (a stand-in until 8.7); a range ring in the Scene View. `rm.player` and interaction share `playerEyes` / `playerLookDirection`. Tested headless (range, reach, facing, disabled and inactive, blockers, triggers, parent Interactables, callbacks, `rm.interaction.target`, a Play session pressing E). The overlay, the ring and the feel are not tried by hand. Not done: built-in actions (open, pick up, toggle), hold-to-use, rebinding and gamepad (Phase 10), the prompt in the standalone runtime (8.7 and Phase 10)
 
 **8.6 — Visual scripting compiled to Lua**
 

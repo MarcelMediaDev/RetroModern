@@ -9,6 +9,7 @@
 
 #include "Engine/Audio/AudioWorld.h"
 #include "Engine/Core/Guid.h"
+#include "Engine/Gameplay/PlayerControllers.h"
 #include "Engine/Input/InputNames.h"
 #include "Engine/Input/InputState.h"
 #include "Engine/Physics/PhysicsWorld.h"
@@ -286,20 +287,6 @@ void bindAudio(sol::table& rm, sol::state& lua, ScriptApiContext& context)
     rm["audio"] = audio;
 }
 
-// The first active object with a Player Controller; invalid when there is none.
-GameObject findPlayer(Scene& scene)
-{
-    for (const entt::entity entity : scene.registry().view<PlayerControllerComponent>())
-    {
-        const GameObject player(&scene, entity);
-        if (player.isActiveInHierarchy())
-        {
-            return player;
-        }
-    }
-    return {};
-}
-
 void bindPlayer(sol::table& rm, sol::state& lua, ScriptApiContext& context)
 {
     sol::table player = lua.create_table();
@@ -319,17 +306,25 @@ void bindPlayer(sol::table& rm, sol::state& lua, ScriptApiContext& context)
         {
             return sol::nullopt;
         }
-        const auto* state = found.tryGetComponent<PlayerStateComponent>();
-        if (state == nullptr || !state->started)
-        {
-            return -glm::normalize(glm::vec3(found.worldMatrix()[2]));
-        }
-        const glm::quat look = glm::angleAxis(state->yaw, glm::vec3(0.0f, 1.0f, 0.0f)) *
-                               glm::angleAxis(state->pitch, glm::vec3(1.0f, 0.0f, 0.0f));
-        return look * glm::vec3(0.0f, 0.0f, -1.0f);
+        return playerLookDirection(found);
     };
     rm["player"] = player;
 }
+
+void bindInteraction(sol::table& rm, sol::state& lua, ScriptApiContext& context)
+{
+    sol::table interaction = lua.create_table();
+    interaction["target"] = [&context]() -> sol::optional<ScriptObject>
+    {
+        if (!context.focus.isValid() || !context.scene->findByGuid(context.focus).isValid())
+        {
+            return sol::nullopt;
+        }
+        return makeScriptObject(context, context.focus);
+    };
+    rm["interaction"] = interaction;
+}
+
 } // namespace
 
 void bindGameplayApi(sol::state& lua, ScriptApiContext& context)
@@ -339,6 +334,7 @@ void bindGameplayApi(sol::state& lua, ScriptApiContext& context)
     bindPhysics(rm, lua, context);
     bindAudio(rm, lua, context);
     bindPlayer(rm, lua, context);
+    bindInteraction(rm, lua, context);
 }
 
 } // namespace rm

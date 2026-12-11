@@ -231,13 +231,23 @@ struct ScriptWorld::State
 
     [[nodiscard]] bool alive(const Guid& id) { return scene.findByGuid(id).isValid(); }
 
+    // Calls the object's callback with `arguments`, if its script can be told: it has started and receives callbacks.
+    template <typename... Arguments>
+    void tell(const Guid& id, const char* callback, const Arguments&... arguments)
+    {
+        const auto found = instances.find(id);
+        if (found != instances.end() && found->second.started && receives(id))
+        {
+            call(id, found->second, callback, arguments...);
+        }
+    }
+
     // Tells the object's script it met `other`, if it can be told.
     void meet(const Guid& id, const char* callback, const Guid& other)
     {
-        const auto found = instances.find(id);
-        if (found != instances.end() && found->second.started && receives(id) && alive(other))
+        if (alive(other))
         {
-            call(id, found->second, callback, makeScriptObject(api, other));
+            tell(id, callback, makeScriptObject(api, other));
         }
     }
 };
@@ -326,6 +336,31 @@ void ScriptWorld::fixedUpdate(float seconds)
             state.call(object.id, found->second, "onFixedUpdate", seconds);
         }
     }
+}
+
+void ScriptWorld::setFocus(const Guid& target)
+{
+    State& state = *m_state;
+    if (target == state.api.focus)
+    {
+        return;
+    }
+    const Guid previous = state.api.focus;
+    state.api.focus = target;
+    if (previous.isValid())
+    {
+        state.tell(previous, "onUnfocus");
+    }
+    if (target.isValid())
+    {
+        state.tell(target, "onFocus");
+    }
+}
+
+void ScriptWorld::interact(const Guid& target, const Guid& interactor)
+{
+    State& state = *m_state;
+    state.meet(target, "onInteract", interactor);
 }
 
 void ScriptWorld::physicsStepped()

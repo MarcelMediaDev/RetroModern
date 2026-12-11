@@ -31,6 +31,10 @@ Phase 8.4.1 (the core), 8.4.2 (the gameplay API) and 8.4.3 (spawning, the player
 - Prefabs: `PrefabLibrary` and `instantiatePrefab` exist but nothing in the editor or project loads prefabs, so spawning from a prefab is not offered; cloning a prepared object is the mechanism until prefabs are wired into the asset system.
 - Editor: `Platform::openFileWithDefaultProgram` (SDL_OpenURL with a percent-encoded file URL) behind the Script drawer's **Open in Editor**; `PlayMode::reloadScripts` behind the **Reload Scripts** toolbar button. Neither the button nor the OS hand-over is tried by hand.
 
+## Interaction callbacks (8.5)
+
+- `ScriptWorld::setFocus` and `interact` (see [Interaction](Interaction.md)) call `onFocus`, `onUnfocus` and `onInteract` through `State::tell`, the shared "call a callback if the instance is started, enabled and active" helper that `meet` (physics callbacks) now uses too. `rm.interaction.target()` is in `ScriptGameplayApi.cpp` and reads `ScriptApiContext::focus`.
+
 ## Limitations
 
 - Scripts are read once per `ScriptWorld`: a Play session, or after `PlayMode::reloadScripts()`, which replaces the world (the old one calls `onDestroy` first) and so loses all script state; the scene keeps what scripts did to it.

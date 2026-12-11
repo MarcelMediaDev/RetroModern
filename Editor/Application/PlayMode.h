@@ -18,6 +18,7 @@
 
 #include <filesystem>
 #include <memory>
+#include <string>
 
 namespace rm
 {
@@ -76,12 +77,17 @@ public:
     [[nodiscard]] bool wantsInput() const;
 
     // Advances the game by one frame unless paused: the scripts run (reading `keys`, null when nothing is pressed),
-    // the players act on `input`, and the sounds are brought in line with the scene.
+    // the players act on `input`, the player's target is found (E in `keys` uses it) and the sounds are brought in line
+    // with the scene.
     void update(float deltaSeconds, const PlayerInput& input = {}, const InputState* keys = nullptr);
     // Runs the scripts' fixed update, advances the physics by one fixed step and tells the scripts what happened in it,
     // unless paused.
     void fixedUpdate(float stepSeconds, const GeometrySystem& geometry, const geometry::GeometryLibrary& library,
                      const geometry::TerrainLibrary& terrains, const ResourceRegistry& resources);
+    // What pressing E would do for the player right now (the prompt of the Interactable it looks at); empty when there
+    // is nothing to use.
+    [[nodiscard]] const std::string& interactionPrompt() const { return m_prompt; }
+
     // Draws simulated objects `alpha` (0 to 1) of the way from the last fixed step to the next.
     void interpolate(float alpha);
 
@@ -95,6 +101,7 @@ private:
     std::filesystem::path m_projectRoot;
     ShowcaseScene m_logic;
     bool m_paused = false;
+    std::string m_prompt;
 };
 
 } // namespace rm::editor

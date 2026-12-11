@@ -178,6 +178,41 @@ void placeCamera(const PhysicsWorld& physics, const GameObject& player, const Ga
 
 } // namespace
 
+GameObject findPlayer(Scene& scene)
+{
+    for (const entt::entity entity : scene.registry().view<PlayerControllerComponent>())
+    {
+        const GameObject player(&scene, entity);
+        if (player.isActiveInHierarchy())
+        {
+            return player;
+        }
+    }
+    return {};
+}
+
+glm::vec3 playerLookDirection(const GameObject& player)
+{
+    if (const auto* state = player.tryGetComponent<PlayerStateComponent>(); state != nullptr && state->started)
+    {
+        return lookRotation(state->yaw, state->pitch) * glm::vec3(0.0f, 0.0f, -1.0f);
+    }
+    return -glm::normalize(glm::vec3(player.worldMatrix()[2]));
+}
+
+glm::vec3 playerEyes(const GameObject& player)
+{
+    const auto& controller = player.getComponent<PlayerControllerComponent>();
+    if (controller.view == PlayerView::FirstPerson)
+    {
+        if (const GameObject camera = findCamera(player); camera.isValid())
+        {
+            return glm::vec3(camera.worldMatrix()[3]);
+        }
+    }
+    return glm::vec3(player.worldMatrix()[3]) + kUp * controller.cameraHeight;
+}
+
 void updatePlayerControllers(Scene& scene, PhysicsWorld& physics, const PlayerInput& input, float seconds)
 {
     entt::registry& registry = scene.registry();

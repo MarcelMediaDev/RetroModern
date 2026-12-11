@@ -12,6 +12,9 @@ A script file returns a table. The functions in it that have these names are cal
 | `onTriggerExit(self, other)` | After a physics step in which a moving body left a trigger. | `other`: the object it met |
 | `onCollisionEnter(self, other)` | After a physics step in which two bodies that are not triggers started to touch. | `other`: the object it met |
 | `onCollisionExit(self, other)` | After a physics step in which they stopped touching. | `other`: the object it met |
+| `onFocus(self)` | The player started looking at the object, which has an [Interactable](Interaction.md), within its Max Distance. | |
+| `onUnfocus(self)` | The player stopped looking at it, moved away, or it was disabled or deactivated. | |
+| `onInteract(self, interactor)` | The player pressed E while the object was the target. | `interactor`: the player's [GameObject](GameObject.md) |
 | `onDestroy(self)` | The object was destroyed, its script was changed or removed, or the game stopped. | |
 
 `self` has two fields of its own besides what the script adds:

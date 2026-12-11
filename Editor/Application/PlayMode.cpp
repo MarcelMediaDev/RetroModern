@@ -11,6 +11,9 @@
 
 #include "Engine/Core/Assert.h"
 #include "Engine/Core/Log.h"
+#include "Engine/Gameplay/Interaction.h"
+#include "Engine/Input/InputState.h"
+#include "Engine/Input/InputTypes.h"
 #include "Engine/Physics/PhysicsWorld.h"
 #include "Engine/Scene/PlayerComponents.h"
 #include "Engine/Scene/Scene.h"
@@ -63,6 +66,7 @@ void PlayMode::stop()
     m_physics.reset();
     m_scene.reset();
     m_paused = false;
+    m_prompt.clear();
     RM_LOG_INFO("Editor", "Stopped playing; the scene is back as it was before Play");
 }
 
@@ -118,6 +122,14 @@ void PlayMode::update(float deltaSeconds, const PlayerInput& input, const InputS
         m_logic.update(*m_scene, deltaSeconds);
         m_scripts->update(deltaSeconds, keys);
         updatePlayerControllers(*m_scene, *m_physics, input, deltaSeconds);
+        // E uses what the player looks at, which is judged after the player has turned this frame.
+        const InteractionTarget target = findInteractionTarget(*m_scene, *m_physics);
+        m_prompt = target.prompt;
+        m_scripts->setFocus(target.object);
+        if (target.object.isValid() && keys != nullptr && keys->wasKeyPressed(Key::E))
+        {
+            m_scripts->interact(target.object, findPlayer(*m_scene).guid());
+        }
         m_audio->update(*m_scene);
     }
 }

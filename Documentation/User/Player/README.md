@@ -43,6 +43,6 @@ A tall, slow explorer: **Walk Speed** 2.5, **Sprint Speed** 4, **Jump Height** 0
 ## Advanced details
 
 - Movement is relative to where the player looks; diagonals are not faster than straight lines.
-- Sprinting is Shift, held. The keys and mouse are fixed for now. Scripts can read keys and the mouse too (see [Scripting](../Scripting/README.md)) but do not change the player's keys.
+- Sprinting is Shift, held, and **E** uses what the player looks at (see [Interaction](../Interaction/README.md)). The keys and mouse are fixed for now. Scripts can read keys and the mouse too (see [Scripting](../Scripting/README.md)) but do not change the player's keys.
 - The standalone player (`RetroModernRuntime.exe`) does not control the player yet: it has no project scene to run until packaging (Phase 10).
 - Details for developers: [Developer/Player.md](../../Developer/Player.md).

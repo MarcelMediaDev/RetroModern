@@ -15,6 +15,8 @@
 #include "Editor/Panels/ViewFrame.h"
 
 #include <cstdint>
+#include <string>
+#include <utility>
 
 namespace rm
 {
@@ -48,9 +50,14 @@ public:
     // Whether the player has the mouse: hidden and held in the window, its movement steering the player.
     [[nodiscard]] bool captured() const { return m_captured; }
 
+    // What E would do for the player (its target's prompt); empty for nothing. Shown near the bottom of the view while
+    // the player has the mouse. A stand-in until the game has its own interface (Phase 8.7).
+    void setPrompt(std::string prompt) { m_prompt = std::move(prompt); }
+
 private:
     void updateCapture();
     void drawCaptureHint() const;
+    void drawPrompt() const;
     void release();
 
     const Renderer& m_renderer;
@@ -59,6 +66,7 @@ private:
     bool m_captureAllowed = false;
     bool m_playerRuns = false;
     bool m_captured = false;
+    std::string m_prompt;
 };
 
 } // namespace rm::editor

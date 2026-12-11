@@ -18,7 +18,9 @@
 #include "Engine/Scene/ComponentRegistry.h"
 #include "Engine/Scene/GameObject.h"
 #include "Engine/Scene/GeometrySystem.h"
+#include "Engine/Scene/InteractionComponents.h"
 #include "Engine/Scene/PhysicsComponents.h"
+#include "Engine/Scene/PlayerComponents.h"
 #include "Engine/Scene/RenderComponents.h"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/ScriptComponents.h"
@@ -227,6 +229,75 @@ TEST_CASE("Scripts of the play copy read the keys and hear the physics", "[edito
     CHECK(log.countAtLeast(rm::LogLevel::Error) == 0);
 }
 
+TEST_CASE("E uses the object the player looks at and its prompt is offered", "[editor][play][interaction]")
+{
+    rm::test::LogCapture log;
+    const rm::test::TemporaryDirectory project;
+    std::filesystem::create_directories(project.path() / "Scripts" / "Lua");
+    std::ofstream(project.path() / "Scripts" / "Lua" / "door.lua")
+        << "local S = {}\n"
+           "function S:onInteract(who) print('used by ' .. who.name) end\n"
+           "return S\n";
+
+    const rm::ComponentRegistry registry = makeRegistry();
+    rm::Scene scene;
+    rm::GameObject ground = scene.createGameObject("Ground");
+    ground.addComponent<rm::ShapeComponent>(
+        rm::ShapeComponent{.kind = rm::geometry::ShapeKind::Box, .size = {20.0f, 0.5f, 20.0f}});
+    rm::GameObject player = scene.createGameObject("Player");
+    player.getTransform().position = {0.0f, 0.5f, 0.0f};
+    player.addComponent<rm::CharacterControllerComponent>();
+    player.addComponent<rm::PlayerControllerComponent>();
+    rm::GameObject camera = scene.createGameObject("Camera");
+    camera.addComponent<rm::CameraComponent>();
+    camera.setParent(player, false);
+    camera.getTransform().position = {0.0f, 1.6f, 0.0f};
+    rm::GameObject door = scene.createGameObject("Door");
+    door.getTransform().position = {0.0f, 1.5f, -2.0f};
+    door.addComponent<rm::ShapeComponent>(
+        rm::ShapeComponent{.kind = rm::geometry::ShapeKind::Box, .size = {3.0f, 3.0f, 0.2f}});
+    door.addComponent<rm::InteractableComponent>(rm::InteractableComponent{.prompt = "Open"});
+    door.addComponent<rm::ScriptComponent>(rm::ScriptComponent{.script = "Scripts/Lua/door.lua"});
+
+    const rm::ResourceRegistry resources;
+    const rm::ShowcaseScene showcase;
+    PlayMode play;
+    REQUIRE(play.start(scene, registry, showcase, resources, project.path(), rm::AudioOutput::None));
+    CHECK(play.interactionPrompt().empty());
+
+    const rm::GeometrySystem geometry;
+    const rm::geometry::GeometryLibrary library;
+    const rm::geometry::TerrainLibrary terrains;
+    const auto frame = [&](const rm::InputState* keys)
+    {
+        play.update(1.0f / 60.0f, {}, keys);
+        play.fixedUpdate(1.0f / 60.0f, geometry, library, terrains, resources);
+    };
+    const auto used = [&log]
+    {
+        return std::ranges::count_if(log.messages, [](const rm::test::CapturedMessage& message)
+                                     { return message.category == "Script" && message.text == "used by Player"; });
+    };
+
+    for (int step = 0; step < 10; ++step)
+    {
+        frame(nullptr);
+    }
+    CHECK(play.interactionPrompt() == "Open");
+    CHECK(used() == 0); // looking is not using
+
+    rm::InputState keys;
+    keys.setKey(rm::Key::E, true);
+    frame(&keys);
+    CHECK(used() == 1);
+    frame(nullptr); // no keys given (the mouse is not taken), so E does nothing
+    CHECK(used() == 1);
+
+    // Nothing is offered once the game is over.
+    play.stop();
+    CHECK(play.interactionPrompt().empty());
+    CHECK(log.countAtLeast(rm::LogLevel::Error) == 0);
+}
 TEST_CASE("Reloading scripts runs their changed files while the game goes on", "[editor][play][scripting]")
 {
     rm::test::LogCapture log;

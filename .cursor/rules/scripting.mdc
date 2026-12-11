@@ -26,11 +26,11 @@ alwaysApply: false
 ## Script lifecycle
 
 A behaviour script is a Lua module returning a table. Callbacks are methods of that table, called with `self` (an instance table that looks things up in the module and holds `gameObject` and `properties`), in this order:
-`onCreate` → `onStart` → (`onFixedUpdate(dt)` / `onUpdate(dt)`; later also event callbacks such as `onInteract(player)`, `onTriggerEnter(other)`) → `onDestroy`.
+`onCreate` → `onStart` → (`onFixedUpdate(dt)` / `onUpdate(dt)`; also event callbacks: `onTriggerEnter(other)` and the other physics ones, `onFocus`, `onUnfocus` and `onInteract(interactor)`) → `onDestroy`.
 
 - Exposed script fields (`properties = { speed = 5.0 }`, boolean, number or string) appear in the Inspector under the Script component and are serialized per object in `ScriptComponent::values` (property type `Table`); runtime locals are not. `self.properties` is the declared table with the object's values of the same type on top. Settings are listed in name order.
 - Every callback is invoked through a protected call with `debug.traceback` as message handler. On error, log `path:line: message` plus traceback to the console (category `Script`), disable that instance only, and continue the game.
-- Instances are made at the first update in which the object is active, ordered depth-first in hierarchy order; a destroyed object or a changed script ends its instance with `onDestroy`. Scripts are read once per Play session: there is no reload during play yet.
+- Instances are made at the first update in which the object is active, ordered depth-first in hierarchy order; a destroyed object or a changed script ends its instance with `onDestroy`. Scripts are read once per Play session or per `PlayMode::reloadScripts()`.
 
 ## Visual scripting
 

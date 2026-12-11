@@ -10,7 +10,10 @@
 
 #pragma once
 
+#include "Engine/Scene/GameObject.h"
+
 #include <glm/vec2.hpp>
+#include <glm/vec3.hpp>
 
 namespace rm
 {
@@ -36,5 +39,16 @@ struct PlayerInput
 // The camera is the first active camera below the player. A player without a character or camera is reported once
 // and does what it still can (a player without a camera still walks).
 void updatePlayerControllers(Scene& scene, PhysicsWorld& physics, const PlayerInput& input, float seconds);
+
+// The first active object with a PlayerControllerComponent; an invalid object when there is none.
+[[nodiscard]] GameObject findPlayer(Scene& scene);
+
+// Where the player looks, as a unit vector: its turn and pitch once updatePlayerControllers has run, the way the object
+// faces before that.
+[[nodiscard]] glm::vec3 playerLookDirection(const GameObject& player);
+
+// Where the player's eyes are, in the world: its camera in first person, the point the camera orbits in third person
+// (the feet raised by the controller's camera height).
+[[nodiscard]] glm::vec3 playerEyes(const GameObject& player);
 
 } // namespace rm

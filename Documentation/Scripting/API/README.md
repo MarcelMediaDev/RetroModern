@@ -12,6 +12,7 @@ Everything scripts can call. Engine functions live in the global `rm` table, gro
 | [rm.audio](Audio.md) | Audio Sources, one-shot sounds and bus volumes |
 | [rm.events](Events.md) | Named events between scripts |
 | [rm.player](Player.md) | Finding the player and where it looks |
+| [rm.interaction](Interaction.md) | What the player looks at and can use with E |
 | [rm.log](Log.md) | Console messages at Info, Warning and Error level |
 | [GameObject](GameObject.md) | An object: name, active, hierarchy, destroy, component properties |
 | [Transform](Transform.md) | Position, rotation and scale of an object |
