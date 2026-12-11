@@ -187,7 +187,7 @@ intensity.set(light.get(object), rm::PropertyValue(4.5f));
 
 ## Saving and loading scenes
 
-Scenes are saved as `.rmscene` files (`Engine/Serialization/SceneSerializer.h`): JSON with the header `{"format": "rm.scene", "version": 3, "data": ...}`. Files of versions 1 (before folders) and 2 (before prefabs) still load. The serializer reads the component registry, so every registered component and every property marked as saved is written without extra code.
+Scenes are saved as `.rmscene` files (`Engine/Serialization/SceneSerializer.h`): JSON with the header `{"format": "rm.scene", "version": 4, "data": ...}`. Files of versions 1 (before folders), 2 (before prefabs) and 3 (curved ramps with an inner radius) still load. The serializer reads the component registry, so every registered component and every property marked as saved is written without extra code.
 
 ```cpp
 #include "Engine/Serialization/SceneSerializer.h"
@@ -250,7 +250,7 @@ lamp->getTransform().position = {5.0f, 0.0f, -2.0f}; // an override
 
 - A prefab's content is a scene with **exactly one root object** (it may be a folder); its environment is ignored. `PrefabLibrary::add` refuses anything else, and prefabs inside prefabs.
 - `instantiatePrefab(prefabs, id, types, scene, parent)` copies every object of the prefab with new GUIDs, in the same order, as the last child of `parent` (or as a root object). Each copy has a `PrefabInstanceComponent` with the prefab's GUID and the GUID of the object it copies. Instances are independent: changing one changes nothing else.
-- Prefab files (`.rmprefab`) have the header `{"format": "rm.prefab", "version": 1, ...}` and list the objects like a scene file, without an environment (`savePrefab`, `loadPrefab`, `serializePrefab`, `deserializePrefab`). Example: `Tests/Data/Serialization/rm.prefab/v1.json`.
+- Prefab files (`.rmprefab`) have the header `{"format": "rm.prefab", "version": 2, ...}` and list the objects like a scene file, without an environment (`savePrefab`, `loadPrefab`, `serializePrefab`, `deserializePrefab`). Example: `Tests/Data/Serialization/rm.prefab/v1.json`.
 
 To save and load scenes with instances, pass the library: `saveScene(path, scene, types, &prefabs)` and `loadScene(path, types, scene, &prefabs)`. In the scene file each object of an instance has `"prefab": {"id": ..., "source": ...}` and only the properties that differ from the prefab's object; a component that is the same is left out entirely. Loading copies the prefab's object again and applies the stored differences. Example: `Tests/Data/Serialization/rm.scene/v3.json`.
 

@@ -71,8 +71,8 @@ constexpr std::array<ShapeInfo, 13> kShapes{{
     {ShapeKind::CurvedRamp,
      "CurvedRamp",
      "Curved Ramp",
-     "A slope that bends round a corner while it climbs. Its length comes from the radius and the angle.",
-     {.kind = ShapeKind::CurvedRamp, .size = {2.0f, 1.0f, 1.0f}, .angleDegrees = 90.0f, .innerRadius = 4.0f},
+     "A slope that bends round a corner while it climbs, filling its box. Lane Width sets how wide the slope is.",
+     {.kind = ShapeKind::CurvedRamp, .size = {6.0f, 1.0f, 6.0f}, .angleDegrees = 90.0f, .laneWidth = 2.0f},
      {"Slope", "Sides", "Bottom", nullptr}},
     {ShapeKind::Stairs,
      "Stairs",
@@ -415,18 +415,56 @@ PolyMesh generateSphere(const ShapeParams& params, const glm::vec3& size)
     return mesh;
 }
 
+// The turns at which a curved ramp has a cross-section. Its corners lie only there, so the extremes of their cosines
+// and sines decide its bounds.
+struct CurveTurns
+{
+    std::vector<float> turns;
+    float minCos = 1.0f;
+    float minSin = 0.0f;
+    float maxSin = 0.0f;
+};
+
+CurveTurns curveTurns(float angleDegrees)
+{
+    CurveTurns result;
+    const int pieces = std::max(2, static_cast<int>(std::ceil(angleDegrees / 15.0f)));
+    const float angle = angleDegrees * kPi / 180.0f;
+    for (int k = 0; k <= pieces; ++k)
+    {
+        const float turn = angle * static_cast<float>(k) / static_cast<float>(pieces);
+        result.turns.push_back(turn);
+        result.minCos = std::min(result.minCos, std::cos(turn));
+        result.minSin = std::min(result.minSin, std::sin(turn));
+        result.maxSin = std::max(result.maxSin, std::sin(turn));
+    }
+    return result;
+}
+
+// The ramp turns along an ellipse whose start lies on +X of its centre and which heads towards -Z. The outer edge's
+// half-axes are chosen so that the outer and inner edges together exactly fill the box; the inner edge lies the
+// lane width inside the outer one along both axes.
 PolyMesh generateCurvedRamp(const ShapeParams& params, const glm::vec3& size)
 {
-    const float width = size.x;
     const float rise = size.y;
-    const float inner = params.innerRadius;
-    const float angle = params.angleDegrees * kPi / 180.0f;
-    const int pieces = std::max(2, static_cast<int>(std::ceil(params.angleDegrees / 15.0f)));
-    // The centre of the turn is to the left of the start; the ramp leaves the start edge heading towards -Z.
-    const glm::vec3 centre{-width * 0.5f - inner, 0.0f, 0.0f};
-    const auto point = [&](float radius, float turn, float y)
-    { return centre + glm::vec3(radius * std::cos(turn), y, -radius * std::sin(turn)); };
+    const CurveTurns curve = curveTurns(params.angleDegrees);
+    const float minCos = curve.minCos;
+    const float outerZ = size.z / (curve.maxSin - curve.minSin);
+    // The inner edge keeps this part of the outer edge's size, so it never collapses to a point or a line.
+    constexpr float kInnerShare = 0.01f;
+    const float laneLimitX = minCos < 0.0f ? (1.0f - kInnerShare) * size.x / (1.0f - minCos)
+                                           : (1.0f - kInnerShare) * size.x / (1.0f - kInnerShare * minCos);
+    const float lane = std::min({params.laneWidth, laneLimitX, (1.0f - kInnerShare) * outerZ});
+    const float outerX = (size.x - lane * std::max(minCos, 0.0f)) / (1.0f - minCos);
+    const float innerX = outerX - lane;
+    const float innerZ = outerZ - lane;
 
+    const float leftmost = minCos < 0.0f ? outerX * minCos : innerX * minCos;
+    const glm::vec3 centre{-(outerX + leftmost) * 0.5f, 0.0f, outerZ * (curve.maxSin + curve.minSin) * 0.5f};
+    const auto point = [&](float halfX, float halfZ, float turn, float y)
+    { return centre + glm::vec3(halfX * std::cos(turn), y, -halfZ * std::sin(turn)); };
+
+    const int pieces = static_cast<int>(curve.turns.size()) - 1;
     PolyMesh mesh;
     struct Cross
     {
@@ -439,11 +477,12 @@ PolyMesh generateCurvedRamp(const ShapeParams& params, const glm::vec3& size)
     for (int k = 0; k <= pieces; ++k)
     {
         const float fraction = static_cast<float>(k) / static_cast<float>(pieces);
-        const float turn = angle * fraction;
-        Cross cross{mesh.addVertex(point(inner, turn, 0.0f)), mesh.addVertex(point(inner + width, turn, 0.0f)), 0, 0};
+        const float turn = curve.turns[static_cast<std::size_t>(k)];
+        Cross cross{mesh.addVertex(point(innerX, innerZ, turn, 0.0f)),
+                    mesh.addVertex(point(outerX, outerZ, turn, 0.0f)), 0, 0};
         // The ramp starts at the ground, so its start edge has no height: the top shares the bottom's vertices.
-        cross.innerTop = k == 0 ? cross.innerBottom : mesh.addVertex(point(inner, turn, rise * fraction));
-        cross.outerTop = k == 0 ? cross.outerBottom : mesh.addVertex(point(inner + width, turn, rise * fraction));
+        cross.innerTop = k == 0 ? cross.innerBottom : mesh.addVertex(point(innerX, innerZ, turn, rise * fraction));
+        cross.outerTop = k == 0 ? cross.outerBottom : mesh.addVertex(point(outerX, outerZ, turn, rise * fraction));
         crosses.push_back(cross);
     }
     for (int k = 0; k < pieces; ++k)
@@ -458,10 +497,11 @@ PolyMesh generateCurvedRamp(const ShapeParams& params, const glm::vec3& size)
         addOutward(mesh, {a.innerBottom, a.innerTop, b.innerTop, b.innerBottom}, -outward, SurfaceSlot::Sides);
         addOutward(mesh, {a.outerBottom, a.outerTop, b.outerTop, b.outerBottom}, outward, SurfaceSlot::Sides);
     }
+    const float end = curve.turns.back();
     addOutward(
         mesh,
         {crosses.back().innerBottom, crosses.back().outerBottom, crosses.back().outerTop, crosses.back().innerTop},
-        {-std::sin(angle), 0.0f, -std::cos(angle)}, SurfaceSlot::Sides);
+        glm::normalize(glm::vec3(-outerX * std::sin(end), 0.0f, -outerZ * std::cos(end))), SurfaceSlot::Sides);
     return mesh;
 }
 
@@ -627,7 +667,7 @@ ShapeParams sanitized(const ShapeParams& params)
     result.openingHeight = std::clamp(params.openingHeight, 0.1f, kMaxShapeSize);
     result.openingSill = std::clamp(params.openingSill, 0.0f, kMaxShapeSize);
     result.angleDegrees = std::clamp(params.angleDegrees, 10.0f, 270.0f);
-    result.innerRadius = std::clamp(params.innerRadius, 0.05f, kMaxShapeSize);
+    result.laneWidth = std::clamp(params.laneWidth, kMinShapeSize, kMaxShapeSize);
     result.segments = std::clamp(params.segments, 3, 48);
     result.detail = std::clamp(params.detail, 0.05f, kMaxShapeSize);
     return result;
@@ -665,7 +705,7 @@ bool usesParameter(ShapeKind kind, ShapeParameter parameter)
     case ShapeParameter::OpeningSize:
         return kind == ShapeKind::Wall || kind == ShapeKind::Arch;
     case ShapeParameter::CurveAngle:
-    case ShapeParameter::InnerRadius:
+    case ShapeParameter::LaneWidth:
         return kind == ShapeKind::CurvedRamp;
     case ShapeParameter::Segments:
         return kind == ShapeKind::Sphere || kind == ShapeKind::Cylinder || kind == ShapeKind::Pillar;
@@ -712,6 +752,13 @@ PolyMesh generateShape(const ShapeParams& requested)
         return generateWall(params, OpeningKind::Arch, size);
     }
     return generateBox(size);
+}
+
+glm::vec2 circularCurvedRampFootprint(float angleDegrees, float outerRadius, float laneWidth)
+{
+    const CurveTurns curve = curveTurns(sanitized({.angleDegrees = angleDegrees}).angleDegrees);
+    return {outerRadius * (1.0f - curve.minCos) + laneWidth * std::max(curve.minCos, 0.0f),
+            outerRadius * (curve.maxSin - curve.minSin)};
 }
 
 } // namespace rm::geometry

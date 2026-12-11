@@ -41,7 +41,7 @@ struct PathParams
     float height = 2.5f;      // metres: a wall's, fence's or boundary's height (roads ignore it)
     float postSpacing = 2.0f; // metres between a fence's posts, about
     bool closed = false;      // the last point joins the first
-    bool followGround = true; // lie on the terrain below instead of at the points' own heights
+    bool followGround = true; // lie on the ground below (see GeometrySystem) instead of at the points' own heights
 
     bool operator==(const PathParams&) const = default;
 };

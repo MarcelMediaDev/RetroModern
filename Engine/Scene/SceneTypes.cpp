@@ -143,7 +143,9 @@ void registerWorldComponents(ComponentRegistry& registry)
                    .minimum = geometry::kMinShapeSize,
                    .maximum = geometry::kMaxShapeSize})
         .property("steps", "Steps", &ShapeComponent::steps,
-                  {.tooltip = "How many steps there are. More steps make each one smaller.", .minimum = 1.0f, .maximum = 64.0f})
+                  {.tooltip = "How many steps there are. More steps make each one smaller.",
+                   .minimum = 1.0f,
+                   .maximum = 64.0f})
         .property("thickness", "Step Thickness", &ShapeComponent::thickness,
                   {.tooltip = "How thick each floating step is, in metres.", .minimum = 0.02f, .maximum = 2.0f})
         .enumProperty("opening", "Opening", &ShapeComponent::opening,
@@ -152,22 +154,27 @@ void registerWorldComponents(ComponentRegistry& registry)
                        {"Window", static_cast<int32_t>(geometry::OpeningKind::Window)},
                        {"Arch", static_cast<int32_t>(geometry::OpeningKind::Arch)}},
                       {.tooltip = "What is cut into the wall."})
-        .property("openingWidth", "Opening Width", &ShapeComponent::openingWidth,
-                  {.tooltip = "The width of the opening in metres.", .minimum = 0.1f, .maximum = geometry::kMaxShapeSize})
+        .property(
+            "openingWidth", "Opening Width", &ShapeComponent::openingWidth,
+            {.tooltip = "The width of the opening in metres.", .minimum = 0.1f, .maximum = geometry::kMaxShapeSize})
         .property("openingHeight", "Opening Height", &ShapeComponent::openingHeight,
                   {.tooltip = "The height of the top of the opening in metres, the curve of an arch included.",
                    .minimum = 0.1f,
                    .maximum = geometry::kMaxShapeSize})
         .property("openingSill", "Window Height Above Ground", &ShapeComponent::openingSill,
-                  {.tooltip = "How high the lower edge of a window is, in metres.", .minimum = 0.0f, .maximum = geometry::kMaxShapeSize})
+                  {.tooltip = "How high the lower edge of a window is, in metres.",
+                   .minimum = 0.0f,
+                   .maximum = geometry::kMaxShapeSize})
         .property("angleDegrees", "Turn Angle", &ShapeComponent::angleDegrees,
                   {.tooltip = "How far the ramp turns, in degrees.", .minimum = 10.0f, .maximum = 270.0f})
-        .property("innerRadius", "Inner Radius", &ShapeComponent::innerRadius,
-                  {.tooltip = "The radius of the ramp's inner edge in metres. Larger is a gentler bend.",
-                   .minimum = 0.05f,
+        .property("laneWidth", "Lane Width", &ShapeComponent::laneWidth,
+                  {.tooltip = "How wide the slope is in metres. It stays a little narrower than the ramp's box.",
+                   .minimum = geometry::kMinShapeSize,
                    .maximum = geometry::kMaxShapeSize})
         .property("segments", "Sides", &ShapeComponent::segments,
-                  {.tooltip = "How many sides round shapes have. More sides look smoother.", .minimum = 3.0f, .maximum = 48.0f})
+                  {.tooltip = "How many sides round shapes have. More sides look smoother.",
+                   .minimum = 3.0f,
+                   .maximum = 48.0f})
         .property("detail", "Face Size", &ShapeComponent::detail,
                   {.tooltip = "The size of the faces on the top in metres. Smaller faces can be shaped in more detail.",
                    .minimum = 0.05f,
@@ -195,29 +202,35 @@ void registerWorldComponents(ComponentRegistry& registry)
         .addComponent<PathComponent>(
             {.name = "Path",
              .displayName = "Path",
-             .description = "A road, wall, fence or boundary that follows the path's child objects, which are its points.",
+             .description =
+                 "A road, wall, fence or boundary that follows the path's child objects, which are its points.",
              .category = "World",
              .docLink = std::string(kWorldDocs)})
         .enumProperty("profile", "Kind", &PathComponent::profile, std::move(profiles),
                       {.tooltip = "What the path is made into. Changing it keeps the points."})
         .property("width", "Width", &PathComponent::width,
-                  {.tooltip = "A road's width or a wall's thickness, in metres.", .minimum = 0.02f, .maximum = geometry::kMaxPathSize})
+                  {.tooltip = "A road's width or a wall's thickness, in metres.",
+                   .minimum = 0.02f,
+                   .maximum = geometry::kMaxPathSize})
         .property("height", "Height", &PathComponent::height,
-                  {.tooltip = "How tall a wall, fence or boundary is, in metres.", .minimum = 0.05f, .maximum = geometry::kMaxPathSize})
+                  {.tooltip = "How tall a wall, fence or boundary is, in metres.",
+                   .minimum = 0.05f,
+                   .maximum = geometry::kMaxPathSize})
         .property("postSpacing", "Post Spacing", &PathComponent::postSpacing,
                   {.tooltip = "About how far apart a fence's posts are, in metres.", .minimum = 0.2f, .maximum = 20.0f})
         .property("closed", "Closed", &PathComponent::closed,
                   {.tooltip = "Join the last point to the first, for a loop."})
         .property("followGround", "Follow the Ground", &PathComponent::followGround,
-                  {.tooltip = "Lie on the terrain below the path instead of keeping the height of its points."});
+                  {.tooltip = "Lie on the terrain and shapes below the path instead of keeping the height of its "
+                              "points. Shapes count up to 1 m above the path, so it passes under bridges."});
 
     registry
-        .addComponent<TerrainComponent>(
-            {.name = "Terrain",
-             .displayName = "Terrain",
-             .description = "Ground that can be raised, lowered, smoothed and painted. Its heights are saved in a file under Assets/World.",
-             .category = "World",
-             .docLink = std::string(kWorldDocs)})
+        .addComponent<TerrainComponent>({.name = "Terrain",
+                                         .displayName = "Terrain",
+                                         .description = "Ground that can be raised, lowered, smoothed and painted. Its "
+                                                        "heights are saved in a file under Assets/World.",
+                                         .category = "World",
+                                         .docLink = std::string(kWorldDocs)})
         .property("terrain", "Terrain", &TerrainComponent::terrain,
                   {.tooltip = "The GUID of the .rmterrain asset that holds this object's heights."});
 
@@ -228,7 +241,8 @@ void registerWorldComponents(ComponentRegistry& registry)
              .description = "The materials of a shape's surfaces. Nothing selected uses the default material.",
              .category = "World",
              .docLink = std::string(kWorldDocs)})
-        .property("top", "Top", &SurfaceMaterialsComponent::top, {.tooltip = "The upper surface (the slope of a ramp)."})
+        .property("top", "Top", &SurfaceMaterialsComponent::top,
+                  {.tooltip = "The upper surface (the slope of a ramp)."})
         .property("sides", "Sides", &SurfaceMaterialsComponent::sides)
         .property("bottom", "Bottom", &SurfaceMaterialsComponent::bottom)
         .property("trim", "Trim", &SurfaceMaterialsComponent::trim,

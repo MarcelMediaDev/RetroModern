@@ -37,13 +37,13 @@ The `Projects/Sandbox` sample project has a platform with a ramp, stairs, a curv
 
 ## Paths
 
-A path is one object whose **child objects** are its points, so you can also select, move and delete points in the Hierarchy. The order in the Hierarchy is the order along the path. The Inspector shows the kind, width, height (walls, fences, boundaries), post spacing (fences), **Closed** (join the last point back to the first) and **Follow the Ground** (the path rises and falls with the terrain under it; ordinary shapes do not count as ground). A path with fewer than two points draws nothing. **Edit Points** switches to the Path tool (P).
+A path is one object whose **child objects** are its points, so you can also select, move and delete points in the Hierarchy. The order in the Hierarchy is the order along the path. The Inspector shows the kind, width, height (walls, fences, boundaries), post spacing (fences), **Closed** (join the last point back to the first) and **Follow the Ground** (the path lies on the terrain and shapes under it; a shape counts when its top is at most 1 metre above the path, so a road passes under a bridge). A path with fewer than two points draws nothing. **Edit Points** switches to the Path tool (P).
 
 ## Troubleshooting
 
 - **A shape does not appear where I click.** The Place tool puts shapes on the surface under the pointer; click on the ground or another shape, not on empty sky.
 - **A key does nothing.** Tool keys only work while the pointer is over the Scene View and no Ctrl or Alt is held.
-- **My road floats or sinks into a platform.** Follow the Ground only follows terrain. On a platform, put the path object at the platform's top height.
+- **My road climbs over a small object standing on it.** With Follow the Ground on, shapes less than 1 metre above the road count as ground. Move the object off the road, or turn Follow the Ground off and place the points at the height you want.
 - **Resizing a shape I brushed does nothing.** After the first brush stroke a shape is editable and no longer follows its sizes; use **Reset to Shape** to get a shape back (the edits can be undone).
 - **The console says an editable mesh is missing.** The `.rmgeo` file in `Assets/World` was removed; the object shows its plain shape until the file is back.
 

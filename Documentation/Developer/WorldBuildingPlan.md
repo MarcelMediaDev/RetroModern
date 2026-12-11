@@ -162,7 +162,7 @@ multi-editing work without new code.
 
 - **Every shape lives in a box**: `size` (width X, height Y, length Z) is common to all kinds. Kind-specific
   properties add the rest: `steps`, `thickness`, `opening` (none, door, window, arch) with its width and height,
-  `angle` and `innerRadius` for curved ramps, `roundness` (segments) for round shapes, `detail`. Because the box is
+  `angle` and `laneWidth` for curved ramps, `roundness` (segments) for round shapes, `detail`. Because the box is
   shared, **changing the kind keeps the size**: a platform can be turned into a ramp of the same footprint in one
   click. The final instruction of the brief ("create a platform, turn it into a ramp") is a direct use case.
 - **Derived values are not stored.** A ramp's slope is shown and edited in degrees but stored as its height and
@@ -593,7 +593,7 @@ The interface avoids engine and modelling terms. Code and developer documentatio
 | Cube | 1 × 1 × 1 m, Concrete |
 | Platform | 8 × 0.5 × 8 m, Medium detail (1 m faces on the top), Grass top, Dirt sides |
 | Ramp / Wedge | 2 m wide, 4 m long, 1 m high (about 14°), Concrete |
-| Curved Ramp | 2 m wide, 4 m inner radius, 90°, 1 m rise |
+| Curved Ramp | 6 × 1 × 6 m box, 2 m lane, 90° |
 | Stairs / Steps | 1.2 m wide, 8 steps of 18 cm rise and 28 cm depth (comfortable real stairs), Concrete / Wood |
 | Wall | 4 m long, 3 m high, 0.25 m thick, Brick, no opening |
 | Pillar | 0.5 m diameter, 3 m high, round, base and cap on |

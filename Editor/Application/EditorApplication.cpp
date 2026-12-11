@@ -29,8 +29,8 @@
 #include "Editor/Tools/PathTool.h"
 #include "Editor/Tools/PlaceTool.h"
 #include "Editor/Tools/RepeatTool.h"
-#include "Editor/Tools/TerrainTool.h"
 #include "Editor/Tools/ResizeTool.h"
+#include "Editor/Tools/TerrainTool.h"
 #include "Editor/Tools/TransformTools.h"
 #include "Editor/UI/Theme.h"
 #include "Editor/Viewport/Picking.h"
@@ -175,8 +175,7 @@ void EditorApplication::onUpdate(float deltaSeconds)
 void EditorApplication::onRender(FrameView& frame)
 {
     // Shapes get their meshes before anything is drawn from the scene.
-    m_geometry.update(m_context.activeScene(), renderer(), m_context.resources, m_context.geometry,
-                      m_context.terrains);
+    m_geometry.update(m_context.activeScene(), renderer(), m_context.resources, m_context.geometry, m_context.terrains);
     // Rendered first: the scene renderer's draw lists are reused for the Scene View's frame below.
     renderGameView(frame.clearColor);
     m_context.thumbnails.renderNext(renderer(), m_context.assets, m_context.resources);
@@ -266,9 +265,8 @@ void EditorApplication::handleWelcomeRequest(const WelcomeRequest& request)
         return;
     case WelcomeRequest::Kind::Create:
     {
-        // New projects start with the sample objects, so there is something to look at and play.
-        Scene starter;
-        m_showcase.create(starter);
+        // New projects start empty, so the Scene View offers its starter card.
+        const Scene starter;
         const Result<std::filesystem::path> created =
             createProject(request.path, request.name, starter, m_context.components);
         if (!created)
@@ -723,7 +721,8 @@ void EditorApplication::drawCreateMenuItems()
             if (ImGui::MenuItem(size.label))
             {
                 Scene scratch;
-                const Guid id = createTerrainObject(scratch, m_context.terrains, size.cells, 1.0f, m_context.camera.pivot()).guid();
+                const Guid id =
+                    createTerrainObject(scratch, m_context.terrains, size.cells, 1.0f, m_context.camera.pivot()).guid();
                 addObjectFromScratch(m_context, scratch, id, "Terrain");
                 m_context.tools.setActive(kTerrainToolId, m_context);
             }
@@ -810,9 +809,8 @@ void EditorApplication::duplicateSelection()
     const std::string name = roots.size() == 1 ? "Duplicate " + m_context.scene.findByGuid(roots[0]).name()
                                                : std::format("Duplicate {} Objects", roots.size());
     // With Snap to objects on, the copy stands beside the original instead of inside it.
-    const glm::mat4 delta = m_context.gizmo.objectSnap
-                                ? glm::translate(glm::mat4(1.0f), besideOffset(m_context, roots))
-                                : glm::mat4(1.0f);
+    const glm::mat4 delta =
+        m_context.gizmo.objectSnap ? glm::translate(glm::mat4(1.0f), besideOffset(m_context, roots)) : glm::mat4(1.0f);
     std::vector<std::unique_ptr<ICommand>> commands;
     std::vector<Guid> copies;
     appendCopyCommands(m_context, roots, delta, name, commands, copies);

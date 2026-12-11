@@ -14,6 +14,7 @@
 #include "Engine/Scene/GameObject.h"
 #include "Engine/Scene/RenderComponents.h"
 #include "Engine/Scene/Scene.h"
+#include "Engine/Scene/WorldComponents.h"
 #include "Engine/Serialization/SceneSerializer.h"
 #include "Tests/TestUtilities.h"
 
@@ -169,7 +170,7 @@ TEST_CASE("Scene files are readable and deterministic", "[serialization]")
     fillScene(scene);
     const std::string text = rm::serializeScene(scene, registry);
     CHECK(text == rm::serializeScene(scene, registry));
-    CHECK(text.starts_with("{\n  \"format\": \"rm.scene\",\n  \"version\": 3,"));
+    CHECK(text.starts_with("{\n  \"format\": \"rm.scene\",\n  \"version\": 4,"));
     CHECK(text.find("\"folder\"") == std::string::npos);
     CHECK(text.find("\"type\": \"Spot\"") != std::string::npos);
     CHECK(text.find("0.1,") != std::string::npos);
@@ -223,6 +224,19 @@ TEST_CASE("Version 2 scene files with folders load", "[serialization]")
     const rm::GameObject torch = lighting.children()[1];
     CHECK_FALSE(torch.isFolder());
     CHECK(glm::vec3(torch.worldMatrix()[3]) == glm::vec3(1.0f, 2.0f, 3.0f));
+}
+
+TEST_CASE("Version 4 scene files with curved ramps load", "[serialization]")
+{
+    const rm::ComponentRegistry registry = makeRegistry();
+    rm::Scene scene;
+    REQUIRE(rm::loadScene(fixture(4), registry, scene).has_value());
+    REQUIRE(scene.objectCount() == 1);
+    const auto& shape = scene.findByGuid(scene.rootObjects()[0]).getComponent<rm::ShapeComponent>();
+    CHECK(shape.kind == rm::geometry::ShapeKind::CurvedRamp);
+    CHECK(shape.size == glm::vec3(5.0f, 1.5f, 3.0f));
+    CHECK(shape.angleDegrees == 180.0f);
+    CHECK(shape.laneWidth == 1.5f);
 }
 
 TEST_CASE("Folders are saved and loaded", "[serialization]")

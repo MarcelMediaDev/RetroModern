@@ -1,0 +1,21 @@
+{
+  "format": "rm.scene",
+  "version": 4,
+  "data": {
+    "environment": {
+      "sky": null,
+      "fog": null
+    },
+    "objects": [
+      {
+        "id": "0000000000000004000000000000000d",
+        "parent": null,
+        "components": {
+          "Metadata": { "name": "Corner Ramp", "active": true },
+          "Transform": { "position": [2.0, 0.0, -1.0], "rotation": [0.0, 0.0, 0.0, 1.0], "scale": [1.0, 1.0, 1.0] },
+          "Shape": { "kind": "CurvedRamp", "size": [5.0, 1.5, 3.0], "angleDegrees": 180.0, "laneWidth": 1.5 }
+        }
+      }
+    ]
+  }
+}

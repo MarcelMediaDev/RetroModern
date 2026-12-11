@@ -14,10 +14,12 @@
 #include "Engine/Scene/PrefabLibrary.h"
 #include "Engine/Scene/RenderComponents.h"
 #include "Engine/Scene/Scene.h"
+#include "Engine/Scene/WorldComponents.h"
 #include "Engine/Serialization/SceneSerializer.h"
 #include "Tests/TestUtilities.h"
 
 #include <catch2/catch_test_macros.hpp>
+#include <glm/geometric.hpp>
 
 #include <filesystem>
 #include <memory>
@@ -73,7 +75,7 @@ TEST_CASE("Prefab files load back identically", "[serialization][prefab]")
     const rm::ComponentRegistry types = makeTypes();
     const std::unique_ptr<rm::Scene> original = makeLamp(5.0f);
     const std::string text = rm::serializePrefab(*original, types);
-    CHECK(text.starts_with("{\n  \"format\": \"rm.prefab\",\n  \"version\": 1,"));
+    CHECK(text.starts_with("{\n  \"format\": \"rm.prefab\",\n  \"version\": 2,"));
     CHECK(text.find("\"environment\"") == std::string::npos);
 
     rm::Scene loaded;
@@ -99,6 +101,17 @@ TEST_CASE("Version 1 prefab files load", "[serialization][prefab]")
     CHECK(post.getTransform().scale == glm::vec3(0.2f, 4.0f, 0.2f));
     REQUIRE(post.children().size() == 1);
     CHECK(post.children()[0].getComponent<rm::LightComponent>().intensity == 5.0f);
+}
+
+TEST_CASE("Version 2 prefab files with curved ramps load", "[serialization][prefab]")
+{
+    const rm::ComponentRegistry types = makeTypes();
+    rm::Scene content;
+    REQUIRE(rm::loadPrefab(fixture("rm.prefab", 2), types, content).has_value());
+    REQUIRE(content.rootObjects().size() == 1);
+    const auto& shape = content.findByGuid(content.rootObjects()[0]).getComponent<rm::ShapeComponent>();
+    CHECK(shape.size == glm::vec3(4.0f, 1.0f, 4.0f));
+    CHECK(shape.laneWidth == 2.0f);
 }
 
 TEST_CASE("Scenes save only what differs from the prefab", "[serialization][prefab]")
@@ -167,7 +180,7 @@ TEST_CASE("Version 3 scene files with prefab instances load", "[serialization][p
 
     rm::Scene scene;
     REQUIRE(rm::loadScene(fixture("rm.scene", 3), types, scene, &prefabs).has_value());
-    REQUIRE(scene.objectCount() == 3);
+    REQUIRE(scene.objectCount() == 4);
     rm::GameObject lamp = scene.findByGuid(scene.rootObjects()[0]);
     CHECK(lamp.name() == "Lamp A");
     CHECK(lamp.isActive());
@@ -179,6 +192,11 @@ TEST_CASE("Version 3 scene files with prefab instances load", "[serialization][p
     CHECK(light.intensity == 9.0f);
     CHECK(light.range == 8.0f);
     CHECK(scene.findByGuid(scene.rootObjects()[1]).isFolder());
+
+    // Curved ramps of version 3 turned along a circle; they load as the box that turn filled.
+    const auto& ramp = scene.findByGuid(scene.rootObjects()[2]).getComponent<rm::ShapeComponent>();
+    CHECK(ramp.laneWidth == 2.0f);
+    CHECK(glm::length(ramp.size - glm::vec3(6.0f, 1.0f, 6.0f)) < 1e-4f);
 }
 
 TEST_CASE("Prefab problems in files report where they are and leave the scene unchanged", "[serialization][prefab]")

@@ -31,6 +31,14 @@
         "components": {
           "Metadata": { "name": "Empty", "active": true }
         }
+      },
+      {
+        "id": "0000000000000004000000000000000d",
+        "parent": null,
+        "components": {
+          "Metadata": { "name": "Corner Ramp", "active": true },
+          "Shape": { "kind": "CurvedRamp", "size": [2.0, 1.0, 1.0], "angleDegrees": 90.0, "innerRadius": 4.0 }
+        }
       }
     ]
   }

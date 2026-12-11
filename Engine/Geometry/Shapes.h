@@ -13,6 +13,7 @@
 
 #include "Engine/Geometry/PolyMesh.h"
 
+#include <glm/vec2.hpp>
 #include <glm/vec3.hpp>
 
 #include <cstdint>
@@ -60,18 +61,18 @@ struct ShapeParams
     ShapeKind kind = ShapeKind::Box;
     glm::vec3 size{1.0f};
 
-    int32_t steps = 8;                      // Stairs, Steps
-    float thickness = 0.12f;                // Steps: the height of each slab
+    int32_t steps = 8;                       // Stairs, Steps
+    float thickness = 0.12f;                 // Steps: the height of each slab
     OpeningKind opening = OpeningKind::None; // Wall
-    float openingWidth = 1.0f;              // Wall, Arch
-    float openingHeight = 2.0f;             // Wall, Arch: the top of the opening, arch included
-    float openingSill = 0.9f;               // Wall with a window: height of the window's lower edge
-    float angleDegrees = 90.0f;             // CurvedRamp: how far it turns
-    float innerRadius = 4.0f;               // CurvedRamp: radius of its inner edge
-    int32_t segments = 12;                  // Sphere, Cylinder, Pillar: sides around
-    float detail = 1.0f;                    // Plane, Platform: the size of a face on the top, in metres
-    bool square = false;                    // Pillar: square instead of round
-    bool baseAndCap = true;                 // Pillar: a wider base and cap
+    float openingWidth = 1.0f;               // Wall, Arch
+    float openingHeight = 2.0f;              // Wall, Arch: the top of the opening, arch included
+    float openingSill = 0.9f;                // Wall with a window: height of the window's lower edge
+    float angleDegrees = 90.0f;              // CurvedRamp: how far it turns
+    float laneWidth = 2.0f;                  // CurvedRamp: how wide the slope is, across its turn
+    int32_t segments = 12;                   // Sphere, Cylinder, Pillar: sides around
+    float detail = 1.0f;                     // Plane, Platform: the size of a face on the top, in metres
+    bool square = false;                     // Pillar: square instead of round
+    bool baseAndCap = true;                  // Pillar: a wider base and cap
 
     bool operator==(const ShapeParams&) const = default;
 };
@@ -84,7 +85,7 @@ enum class ShapeParameter : uint8_t
     Opening,
     OpeningSize,
     CurveAngle,
-    InnerRadius,
+    LaneWidth,
     Segments,
     Detail,
     Square,
@@ -95,11 +96,12 @@ enum class ShapeParameter : uint8_t
 struct ShapeInfo
 {
     ShapeKind kind;
-    const char* name;    // the key in files, e.g. "Ramp"
-    const char* label;   // shown to users
-    const char* tooltip; // plain-language explanation
+    const char* name;     // the key in files, e.g. "Ramp"
+    const char* label;    // shown to users
+    const char* tooltip;  // plain-language explanation
     ShapeParams defaults; // a new shape of this kind
-    // Names of the four surface slots for this shape (Top, Sides, Bottom, Trim); null for a slot the shape does not use.
+    // Names of the four surface slots for this shape (Top, Sides, Bottom, Trim); null for a slot the shape does not
+    // use.
     const char* slotNames[kSurfaceSlotCount];
 };
 
@@ -111,5 +113,10 @@ struct ShapeInfo
 // The shape's faces. Size components outside [kMinShapeSize, kMaxShapeSize] are clamped, so the result is always
 // valid for finite sizes.
 [[nodiscard]] PolyMesh generateShape(const ShapeParams& params);
+
+// The width (X) and length (Z) of the box that a curved ramp turning through `angleDegrees` with a lane `laneWidth`
+// wide fills when its outer edge is a circle of `outerRadius`. Scene files before version 4 stored curved ramps that
+// way.
+[[nodiscard]] glm::vec2 circularCurvedRampFootprint(float angleDegrees, float outerRadius, float laneWidth);
 
 } // namespace rm::geometry

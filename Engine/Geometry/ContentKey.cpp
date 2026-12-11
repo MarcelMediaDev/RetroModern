@@ -86,7 +86,7 @@ Guid contentKey(const ShapeParams& params, float metresPerTextureRepeat)
     hasher.add(params.openingHeight);
     hasher.add(params.openingSill);
     hasher.add(params.angleDegrees);
-    hasher.add(params.innerRadius);
+    hasher.add(params.laneWidth);
     hasher.add(static_cast<uint32_t>(params.segments));
     hasher.add(params.detail);
     hasher.add(static_cast<uint32_t>(params.square));

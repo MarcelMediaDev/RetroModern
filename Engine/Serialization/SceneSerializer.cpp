@@ -12,6 +12,7 @@
 #include "Engine/Core/Assert.h"
 #include "Engine/Core/FileSystem.h"
 #include "Engine/Core/Log.h"
+#include "Engine/Geometry/Shapes.h"
 #include "Engine/Scene/ComponentRegistry.h"
 #include "Engine/Scene/GameObject.h"
 #include "Engine/Scene/PrefabLibrary.h"
@@ -50,9 +51,52 @@ void migrateSceneVersion2To3(Json& /*data*/)
 {
 }
 
-constexpr std::array<Migration, kSceneFormatVersion - 1> kSceneMigrations{&migrateSceneVersion1To2,
-                                                                          &migrateSceneVersion2To3};
-constexpr std::array<Migration, kPrefabFormatVersion - 1> kPrefabMigrations{};
+// Scene version 4 and prefab version 2 made a curved ramp fill its size box. Before, its turn was a circle: size X was
+// the lane's width, size Z was unused and "innerRadius" set the bend; now size X and Z are the box the turn fills and
+// "laneWidth" is the lane's width. An object of a prefab instance that stores only some Shape values cannot be told
+// apart from other shapes and is left as it is.
+void convertCurvedRamps(Json& data)
+{
+    const auto objects = data.find("objects");
+    if (objects == data.end() || !objects->is_array())
+    {
+        return;
+    }
+    for (Json& entry : *objects)
+    {
+        if (!entry.is_object() || !entry.contains("components") || !entry["components"].is_object())
+        {
+            continue;
+        }
+        Json& components = entry["components"];
+        const auto shape = components.find("Shape");
+        if (shape == components.end() || !shape->is_object())
+        {
+            continue;
+        }
+        const auto kind = shape->find("kind");
+        const auto size = shape->find("size");
+        const auto radius = shape->find("innerRadius");
+        const auto angle = shape->find("angleDegrees");
+        if (kind == shape->end() || *kind != "CurvedRamp" || size == shape->end() || !size->is_array() ||
+            size->size() != 3 || !(*size)[0].is_number() || radius == shape->end() || !radius->is_number())
+        {
+            continue;
+        }
+        const float lane = (*size)[0].get<float>();
+        const float angleDegrees = angle != shape->end() && angle->is_number() ? angle->get<float>() : 90.0f;
+        const glm::vec2 footprint =
+            geometry::circularCurvedRampFootprint(angleDegrees, radius->get<float>() + lane, lane);
+        (*size)[0] = footprint.x;
+        (*size)[2] = footprint.y;
+        (*shape)["laneWidth"] = lane;
+        shape->erase("innerRadius");
+    }
+}
+
+constexpr std::array<Migration, kSceneFormatVersion - 1> kSceneMigrations{
+    &migrateSceneVersion1To2, &migrateSceneVersion2To3, &convertCurvedRamps};
+constexpr std::array<Migration, kPrefabFormatVersion - 1> kPrefabMigrations{&convertCurvedRamps};
 
 constexpr FileFormat kSceneFile{kSceneFormat, kSceneFormatVersion, kSceneMigrations};
 constexpr FileFormat kPrefabFile{kPrefabFormat, kPrefabFormatVersion, kPrefabMigrations};

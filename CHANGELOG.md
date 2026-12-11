@@ -92,6 +92,9 @@ All notable changes to RetroModern are documented here. The format follows [Keep
 
 ### Changed
 
+- New projects start with an empty scene, so the Scene View shows the starter card (Add Ground, Add Terrain) that the first tutorial begins with.
+- A Curved Ramp now fills its size box like every other shape: Width and Length are the box its turn fills, centred on its origin, so the Resize handles and outline fit it. **Lane Width** replaces Inner Radius. Scene files become `rm.scene` v4 and prefabs `rm.prefab` v2; older curved ramps load as the box their turn filled and look the same.
+- Paths with **Follow the Ground** now lie on shapes as well as terrain: a road drawn on a platform stays on it instead of sinking to the terrain below. A shape counts when its top is at most 1 m above the path, so a road passes under a bridge.
 - `WindowDesc` sizes are now sizes at 100% display scaling: windows open at that size times the primary display's scale (at most 90% of the screen) and centred, so the editor and runtime no longer open small on high-DPI screens.
 - The renderer takes one frame description per frame (`Renderer::render(FrameView)`) instead of separate `beginFrame`/`draw` calls; `Application::onRender` now fills in that frame.
 - Vertices carry a normal and texture coordinates in addition to position and colour.

@@ -1,6 +1,6 @@
 {
   "format": "rm.scene",
-  "version": 3,
+  "version": 4,
   "data": {
     "environment": {
       "sky": {
@@ -17,7 +17,7 @@
     },
     "objects": [
       {
-        "id": "d1f2ac590a2a49ebb5e7c360da1a1987",
+        "id": "4a55d9d69e8f4dbea4c74c52f1a20b5e",
         "parent": null,
         "components": {
           "Metadata": {
@@ -58,7 +58,7 @@
         }
       },
       {
-        "id": "c92ccd34b75c48529e04874cd05b9329",
+        "id": "da2f9cea914941d7a7ea4aa548756d2f",
         "parent": null,
         "components": {
           "Metadata": {
@@ -97,7 +97,7 @@
             "openingHeight": 2.0,
             "openingSill": 0.9,
             "angleDegrees": 90.0,
-            "innerRadius": 4.0,
+            "laneWidth": 2.0,
             "segments": 12,
             "detail": 1.0,
             "square": false,
@@ -113,7 +113,7 @@
         }
       },
       {
-        "id": "d27a0e4b504d4c4685e231c73489b8a7",
+        "id": "757a365a0aca43c08ae14c4da9de237b",
         "parent": null,
         "components": {
           "Metadata": {
@@ -152,7 +152,7 @@
             "openingHeight": 2.0,
             "openingSill": 0.9,
             "angleDegrees": 90.0,
-            "innerRadius": 4.0,
+            "laneWidth": 2.0,
             "segments": 12,
             "detail": 1.0,
             "square": false,
@@ -168,7 +168,7 @@
         }
       },
       {
-        "id": "c845eba39122479d911f001392461039",
+        "id": "e29e67bacfde4ffabe72d24492aaefcb",
         "parent": null,
         "components": {
           "Metadata": {
@@ -207,7 +207,7 @@
             "openingHeight": 2.0,
             "openingSill": 0.9,
             "angleDegrees": 90.0,
-            "innerRadius": 4.0,
+            "laneWidth": 2.0,
             "segments": 12,
             "detail": 1.0,
             "square": false,
@@ -223,7 +223,7 @@
         }
       },
       {
-        "id": "04ef4355bef34f21b41173869686fe18",
+        "id": "94ead64348734c38bfd7aeabf67232db",
         "parent": null,
         "components": {
           "Metadata": {
@@ -232,7 +232,7 @@
           },
           "Transform": {
             "position": [
-              -8.0,
+              -9.0,
               0.5,
               -3.0
             ],
@@ -251,9 +251,9 @@
           "Shape": {
             "kind": "CurvedRamp",
             "size": [
-              2.0,
+              4.0,
               1.0,
-              1.0
+              4.0
             ],
             "steps": 8,
             "thickness": 0.12,
@@ -262,7 +262,7 @@
             "openingHeight": 2.0,
             "openingSill": 0.9,
             "angleDegrees": 90.0,
-            "innerRadius": 4.0,
+            "laneWidth": 2.0,
             "segments": 12,
             "detail": 1.0,
             "square": false,
@@ -278,7 +278,7 @@
         }
       },
       {
-        "id": "f6aaa4cc1e594f6a8ea75ae9c0dd24fb",
+        "id": "58f80d44189746a798a12e78815879ef",
         "parent": null,
         "components": {
           "Metadata": {
@@ -317,7 +317,7 @@
             "openingHeight": 2.8,
             "openingSill": 0.9,
             "angleDegrees": 90.0,
-            "innerRadius": 4.0,
+            "laneWidth": 2.0,
             "segments": 12,
             "detail": 1.0,
             "square": false,
@@ -333,7 +333,7 @@
         }
       },
       {
-        "id": "9a452c95e4fe47e681a79617546d537a",
+        "id": "f3b85bc5ad7b46b7b58195ed15f7bd01",
         "parent": null,
         "components": {
           "Metadata": {
@@ -372,7 +372,7 @@
             "openingHeight": 2.2,
             "openingSill": 0.9,
             "angleDegrees": 90.0,
-            "innerRadius": 4.0,
+            "laneWidth": 2.0,
             "segments": 12,
             "detail": 1.0,
             "square": false,
@@ -388,7 +388,7 @@
         }
       },
       {
-        "id": "6ed80166c72c4dc5b28a7d6915c144f2",
+        "id": "d9b1b66e26944e19b425ca998691ba9b",
         "parent": null,
         "components": {
           "Metadata": {
@@ -427,7 +427,7 @@
             "openingHeight": 2.2,
             "openingSill": 0.9,
             "angleDegrees": 90.0,
-            "innerRadius": 4.0,
+            "laneWidth": 2.0,
             "segments": 12,
             "detail": 1.0,
             "square": false,
@@ -443,7 +443,7 @@
         }
       },
       {
-        "id": "cf2a7ef545c74410b79e4d93f8e8f78e",
+        "id": "fde528ab50374e1c9b42708304e2da3b",
         "parent": null,
         "components": {
           "Metadata": {
@@ -482,7 +482,7 @@
             "openingHeight": 2.2,
             "openingSill": 0.9,
             "angleDegrees": 90.0,
-            "innerRadius": 4.0,
+            "laneWidth": 2.0,
             "segments": 12,
             "detail": 1.0,
             "square": false,
@@ -498,7 +498,7 @@
         }
       },
       {
-        "id": "1bc74b91e54f4de2bea9759522618aa1",
+        "id": "ee65fc0c6af94295b433c4aa38b31b56",
         "parent": null,
         "components": {
           "Metadata": {
@@ -537,7 +537,7 @@
             "openingHeight": 2.2,
             "openingSill": 0.9,
             "angleDegrees": 90.0,
-            "innerRadius": 4.0,
+            "laneWidth": 2.0,
             "segments": 12,
             "detail": 1.0,
             "square": false,
@@ -553,7 +553,7 @@
         }
       },
       {
-        "id": "2e6e06a445d34fc380b1e700f05d086a",
+        "id": "6a5522e04f0541cc83dd7d3fabb65e90",
         "parent": null,
         "components": {
           "Metadata": {
@@ -596,8 +596,8 @@
         }
       },
       {
-        "id": "cf02d218862245fd98061ecfc79d5217",
-        "parent": "2e6e06a445d34fc380b1e700f05d086a",
+        "id": "f6ef1cac78aa407b88e723908220ac61",
+        "parent": "6a5522e04f0541cc83dd7d3fabb65e90",
         "components": {
           "Metadata": {
             "name": "Point 1",
@@ -624,8 +624,8 @@
         }
       },
       {
-        "id": "7e974050504d46b9ad1209a3026e0f30",
-        "parent": "2e6e06a445d34fc380b1e700f05d086a",
+        "id": "207900a1a284415ea02d927035d1cd9e",
+        "parent": "6a5522e04f0541cc83dd7d3fabb65e90",
         "components": {
           "Metadata": {
             "name": "Point 2",
@@ -652,8 +652,8 @@
         }
       },
       {
-        "id": "d63bd63635c04df4ac5f69f20d6801b2",
-        "parent": "2e6e06a445d34fc380b1e700f05d086a",
+        "id": "b017dd886cdf48a7b4705f0d4d55b1a0",
+        "parent": "6a5522e04f0541cc83dd7d3fabb65e90",
         "components": {
           "Metadata": {
             "name": "Point 3",
@@ -680,8 +680,8 @@
         }
       },
       {
-        "id": "fb33123bf0024766a5853b839284e99a",
-        "parent": "2e6e06a445d34fc380b1e700f05d086a",
+        "id": "2e048f9c94394372bba717e7b89dbff1",
+        "parent": "6a5522e04f0541cc83dd7d3fabb65e90",
         "components": {
           "Metadata": {
             "name": "Point 4",
@@ -708,7 +708,7 @@
         }
       },
       {
-        "id": "5cfa41ab23264ed0aad60561aaad35da",
+        "id": "040fac1894ec4510a9619f36c83ab9a2",
         "parent": null,
         "components": {
           "Metadata": {
@@ -751,8 +751,8 @@
         }
       },
       {
-        "id": "1e722a0ddb164b52a9331688c076d901",
-        "parent": "5cfa41ab23264ed0aad60561aaad35da",
+        "id": "83eed3fc702b4c028c875259ccc7632f",
+        "parent": "040fac1894ec4510a9619f36c83ab9a2",
         "components": {
           "Metadata": {
             "name": "Point 1",
@@ -779,8 +779,8 @@
         }
       },
       {
-        "id": "a132101c226f4b6bb6ef9dbe70f905c4",
-        "parent": "5cfa41ab23264ed0aad60561aaad35da",
+        "id": "a743aa7b3810435ca34c1ddd3eebac79",
+        "parent": "040fac1894ec4510a9619f36c83ab9a2",
         "components": {
           "Metadata": {
             "name": "Point 2",
@@ -807,8 +807,8 @@
         }
       },
       {
-        "id": "eaaf16910fce499094b251eebdad2031",
-        "parent": "5cfa41ab23264ed0aad60561aaad35da",
+        "id": "3524e6c3a4f1430e8223ab2324147655",
+        "parent": "040fac1894ec4510a9619f36c83ab9a2",
         "components": {
           "Metadata": {
             "name": "Point 3",
@@ -835,8 +835,8 @@
         }
       },
       {
-        "id": "64617da9a6944884863e4e0a46fe409d",
-        "parent": "5cfa41ab23264ed0aad60561aaad35da",
+        "id": "f580396bc21043558e9637695594cecc",
+        "parent": "040fac1894ec4510a9619f36c83ab9a2",
         "components": {
           "Metadata": {
             "name": "Point 4",
@@ -863,7 +863,7 @@
         }
       },
       {
-        "id": "f618892aa5f644cea82feb3393e69697",
+        "id": "2dc9d5dadedf4d26ae8698e9cd1b02a1",
         "parent": null,
         "components": {
           "Metadata": {
@@ -889,7 +889,7 @@
             ]
           },
           "Terrain": {
-            "terrain": "abd25f05aeb449659d50cef54dc2bcc9"
+            "terrain": "5353465105ee46a182c6ff46c175ff28"
           },
           "SurfaceMaterials": {
             "top": "726d6275696c7400000000000000006e",
@@ -901,7 +901,7 @@
         }
       },
       {
-        "id": "4f7c9988f78e434e91c23d203c77407d",
+        "id": "11704505ae4c491c95c2a721ef1cf9d2",
         "parent": null,
         "components": {
           "Metadata": {
@@ -944,8 +944,8 @@
         }
       },
       {
-        "id": "87d509d74a684eaaa638cd61a492820e",
-        "parent": "4f7c9988f78e434e91c23d203c77407d",
+        "id": "876ab356ddc84b8b96039348710a2981",
+        "parent": "11704505ae4c491c95c2a721ef1cf9d2",
         "components": {
           "Metadata": {
             "name": "Point 1",
@@ -972,8 +972,8 @@
         }
       },
       {
-        "id": "2ced4cc47646419f83fcad5da7da1334",
-        "parent": "4f7c9988f78e434e91c23d203c77407d",
+        "id": "a167eb36e2834766ae45d8d998761f14",
+        "parent": "11704505ae4c491c95c2a721ef1cf9d2",
         "components": {
           "Metadata": {
             "name": "Point 2",
@@ -1000,8 +1000,8 @@
         }
       },
       {
-        "id": "4cf702bca1114b3dbda4d3f35b43d214",
-        "parent": "4f7c9988f78e434e91c23d203c77407d",
+        "id": "fdd8192dda11467fa6020c15aefc2247",
+        "parent": "11704505ae4c491c95c2a721ef1cf9d2",
         "components": {
           "Metadata": {
             "name": "Point 3",
@@ -1028,8 +1028,8 @@
         }
       },
       {
-        "id": "dd1f64af94714ca5a0b0fd8b109e3605",
-        "parent": "4f7c9988f78e434e91c23d203c77407d",
+        "id": "1bde769c78e940af99563a82f852aeca",
+        "parent": "11704505ae4c491c95c2a721ef1cf9d2",
         "components": {
           "Metadata": {
             "name": "Point 4",

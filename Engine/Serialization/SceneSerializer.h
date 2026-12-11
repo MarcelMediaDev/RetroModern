@@ -29,11 +29,12 @@ class Scene;
 
 inline constexpr std::string_view kSceneFormat = "rm.scene";
 // Increment when the shape or meaning of scene files changes, and add a migration from the previous version.
-// Version 2 added folders, version 3 prefab instances.
-inline constexpr uint32_t kSceneFormatVersion = 3;
+// Version 2 added folders, version 3 prefab instances, version 4 curved ramps that fill their size box.
+inline constexpr uint32_t kSceneFormatVersion = 4;
 
 inline constexpr std::string_view kPrefabFormat = "rm.prefab";
-inline constexpr uint32_t kPrefabFormatVersion = 1;
+// Version 2 made curved ramps fill their size box.
+inline constexpr uint32_t kPrefabFormatVersion = 2;
 
 // The scene as rm.scene JSON text: the environment and every object in hierarchy order, with its registered
 // components (serialized properties only) and any unknown components it was loaded with. Objects of prefab instances

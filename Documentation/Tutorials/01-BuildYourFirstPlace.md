@@ -30,7 +30,7 @@ In about ten minutes you will make a small place: a platform with a ramp and sta
 ## 5. A hill
 
 1. Choose **Create > Terrain > Small (64 m)**. Use **Raise** to drag out a hill and **Paint** with **Layer 3** for rock on top.
-2. Select the road, tick **Follow the Ground** and drag its points onto the hill. The road climbs it.
+2. Select the road and drag its points onto the hill. **Follow the Ground** is on, so the road climbs it.
 
 ## 6. Save and come back
 

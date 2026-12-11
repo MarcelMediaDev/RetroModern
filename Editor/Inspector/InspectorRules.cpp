@@ -98,9 +98,9 @@ bool shapePropertyApplies(std::string_view property, geometry::ShapeKind kind, g
     {
         return usesParameter(kind, ShapeParameter::CurveAngle);
     }
-    if (property == "innerRadius")
+    if (property == "laneWidth")
     {
-        return usesParameter(kind, ShapeParameter::InnerRadius);
+        return usesParameter(kind, ShapeParameter::LaneWidth);
     }
     if (property == "segments")
     {

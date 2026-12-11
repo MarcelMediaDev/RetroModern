@@ -312,6 +312,27 @@ TEST_CASE("Extruding an outline makes a closed solid of the right volume", "[geo
     CHECK(validate(mesh));
 }
 
+TEST_CASE("A curved ramp fills its box at every angle", "[geometry][shapes]")
+{
+    for (const float angle : {10.0f, 45.0f, 100.0f, 180.0f, 270.0f})
+    {
+        for (const float lane : {0.05f, 2.0f, 50.0f})
+        {
+            INFO(angle << " degrees, lane " << lane);
+            const PolyMesh mesh = generateShape(
+                {.kind = ShapeKind::CurvedRamp, .size = {3.0f, 1.0f, 5.0f}, .angleDegrees = angle, .laneWidth = lane});
+            REQUIRE(validate(mesh));
+            CHECK(isClosed(mesh));
+            CHECK(signedVolume(mesh) > 0.0);
+            const Bounds bounds = boundsOf(mesh);
+            CHECK(bounds.size().x == Approx(3.0f));
+            CHECK(bounds.size().z == Approx(5.0f));
+            CHECK((bounds.min.x + bounds.max.x) == Approx(0.0f).margin(1e-5f));
+            CHECK((bounds.min.z + bounds.max.z) == Approx(0.0f).margin(1e-5f));
+        }
+    }
+}
+
 TEST_CASE("Every shape is valid, closed, outward facing and sits on its origin", "[geometry][shapes]")
 {
     const std::array<float, 3> samples{0.05f, 1.0f, 37.5f};
@@ -329,13 +350,6 @@ TEST_CASE("Every shape is valid, closed, outward facing and sits on its origin",
                     REQUIRE(validate(mesh));
                     CHECK(isClosed(mesh));
                     CHECK(signedVolume(mesh) > 0.0);
-                    if (info.kind == ShapeKind::CurvedRamp)
-                    {
-                        // Its footprint comes from the radius and the angle; only width and rise follow the size.
-                        CHECK(boundsOf(mesh).size().y == Approx(height));
-                        continue;
-                    }
-
                     const Bounds bounds = boundsOf(mesh);
                     CHECK(bounds.min.y == Approx(0.0f).margin(1e-6f));
                     CHECK(bounds.size().x == Approx(width));

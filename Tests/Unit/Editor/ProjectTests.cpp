@@ -180,7 +180,9 @@ TEST_CASE("Generate the Sandbox sample project", "[.][sample][editor][project]")
 
     rm::editor::createShapeObject(scene, ShapeKind::Ramp, {-8.0f, kTop, -8.0f});
     rm::editor::createShapeObject(scene, ShapeKind::Stairs, {-4.0f, kTop, -8.0f});
-    rm::editor::createShapeObject(scene, ShapeKind::CurvedRamp, {-8.0f, kTop, -3.0f});
+    rm::editor::createShapeObject(scene, ShapeKind::CurvedRamp, {-9.0f, kTop, -3.0f})
+        .getComponent<rm::ShapeComponent>()
+        .size = {4.0f, 1.0f, 4.0f};
     rm::editor::createShapeObject(scene, ShapeKind::Arch, {-4.0f, kTop, -3.0f});
 
     // A small building out of four walls; the south one has a door.

@@ -1,0 +1,17 @@
+{
+  "format": "rm.prefab",
+  "version": 2,
+  "data": {
+    "objects": [
+      {
+        "id": "0000000000000003000000000000000c",
+        "parent": null,
+        "components": {
+          "Metadata": { "name": "Corner Ramp", "active": true },
+          "Transform": { "position": [0.0, 0.0, 0.0], "rotation": [0.0, 0.0, 0.0, 1.0], "scale": [1.0, 1.0, 1.0] },
+          "Shape": { "kind": "CurvedRamp", "size": [4.0, 1.0, 4.0], "angleDegrees": 90.0, "laneWidth": 2.0 }
+        }
+      }
+    ]
+  }
+}

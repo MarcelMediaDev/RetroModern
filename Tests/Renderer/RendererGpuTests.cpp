@@ -48,6 +48,7 @@
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
+#include <limits>
 #include <optional>
 
 namespace
@@ -1574,6 +1575,49 @@ TEST_CASE("Scenes that share a registry share the shape meshes of one geometry s
         CHECK(frame.draws.size() == 3);
     }
     CHECK(geometry.stats().meshes == 3);
+    CHECK(countErrors(capture, "Geometry") == 0);
+}
+
+TEST_CASE("A road that follows the ground lies on the shape below it and passes under a bridge", "[gpu][scene][world]")
+{
+    const rm::test::LogCapture capture;
+    GpuContext context = createContext();
+    rm::ResourceRegistry resources;
+    REQUIRE(rm::registerBuiltinResources(*context.renderer, resources).has_value());
+
+    rm::Scene scene;
+    scene.createGameObject("Platform")
+        .addComponent<rm::ShapeComponent>(
+            rm::ShapeComponent{.kind = rm::geometry::ShapeKind::Box, .size = {8.0f, 1.0f, 8.0f}});
+    rm::GameObject bridge = scene.createGameObject("Bridge");
+    bridge.getTransform().position = {0.0f, 4.0f, 0.0f};
+    bridge.addComponent<rm::ShapeComponent>(
+        rm::ShapeComponent{.kind = rm::geometry::ShapeKind::Box, .size = {8.0f, 0.5f, 2.0f}});
+    rm::GameObject road = scene.createGameObject("Road");
+    road.addComponent<rm::PathComponent>();
+    for (const float x : {-3.0f, 3.0f})
+    {
+        rm::GameObject point = scene.createGameObject("Point");
+        REQUIRE(point.setParent(road, false));
+        point.getTransform().position = {x, 0.9f, 0.0f};
+    }
+
+    rm::GeometrySystem geometry;
+    const rm::geometry::GeometryLibrary library;
+    const rm::geometry::TerrainLibrary terrains;
+    geometry.update(scene, *context.renderer, resources, library, terrains);
+    const auto* generated = road.tryGetComponent<rm::GeneratedMeshComponent>();
+    REQUIRE(generated != nullptr);
+    REQUIRE_FALSE(generated->parts.empty());
+    float top = std::numeric_limits<float>::lowest();
+    for (const rm::GeneratedPart& part : generated->parts)
+    {
+        const rm::MeshGeometry* mesh = resources.findMeshGeometry(part.mesh);
+        REQUIRE(mesh != nullptr);
+        top = std::max(top, mesh->boundsMax.y);
+    }
+    CHECK(top > 1.0f);
+    CHECK(top < 1.2f);
     CHECK(countErrors(capture, "Geometry") == 0);
 }
 
