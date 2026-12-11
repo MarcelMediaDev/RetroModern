@@ -16,8 +16,19 @@
 namespace rm
 {
 
+class AudioWorld;
 class ComponentRegistry;
+class InputState;
+class PhysicsWorld;
 class Scene;
+
+// The parts of the game scripts can reach besides the scene. A part that is null makes its rm.* functions raise an
+// error that says so. They must outlive the world.
+struct ScriptServices
+{
+    PhysicsWorld* physics = nullptr; // rm.physics, and the trigger and collision callbacks
+    AudioWorld* audio = nullptr;     // rm.audio
+};
 
 // A script is a Lua file in the project's Scripts/Lua folder that returns a table (the module). For every active
 // object with a ScriptComponent there is one instance of it, a table that looks things up in the module. Its callbacks
@@ -25,7 +36,10 @@ class Scene;
 //   onCreate(self)          when the instance is made
 //   onStart(self)           once, before its first update
 //   onUpdate(self, dt)      every frame; dt in seconds
-//   onFixedUpdate(self, dt) every fixed step
+//   onFixedUpdate(self, dt) every fixed step, before the physics step
+//   onTriggerEnter(self, other), onTriggerExit(self, other), onCollisionEnter(self, other), onCollisionExit(self,
+//   other)
+//                           after a physics step, for what happened in it (see physicsStepped())
 //   onDestroy(self)         when the object is destroyed, its script is changed or removed, or the world ends
 // `self.gameObject` is the object and `self.properties` the module's `properties` with the values of the component
 // where it overrides them. A callback that raises an error is reported with the file and line, and its instance gets
@@ -40,7 +54,8 @@ class ScriptWorld
 public:
     // Runs the scripts of `scene` (which must outlive the world) from the project in `projectRoot`; scripts cannot be
     // found when it is empty. Component and property names in scripts are those of `registry`.
-    ScriptWorld(Scene& scene, const ComponentRegistry& registry, std::filesystem::path projectRoot);
+    ScriptWorld(Scene& scene, const ComponentRegistry& registry, std::filesystem::path projectRoot,
+                ScriptServices services = {});
     // Calls onDestroy for the instances that are left.
     ~ScriptWorld();
     ScriptWorld(const ScriptWorld&) = delete;
@@ -49,9 +64,15 @@ public:
     ScriptWorld& operator=(ScriptWorld&&) = delete;
 
     // Makes and starts the instances that are new, calls onUpdate and ends the ones whose object or script is gone.
-    void update(float seconds);
+    // `input` is what rm.input reads during this frame (and the fixed steps after it); null means nothing is pressed.
+    void update(float seconds, const InputState* input = nullptr);
     // Calls onFixedUpdate.
     void fixedUpdate(float seconds);
+    // After each physics step: calls the callbacks for the step's events (PhysicsWorld::events()). The two objects of
+    // an event each get `other`, the object they met: onTriggerEnter / onTriggerExit when a moving body comes into or
+    // leaves a trigger (the trigger's script is told about the body, and the body's script about the trigger), and
+    // onCollisionEnter / onCollisionExit when two bodies that are not triggers start or stop touching.
+    void physicsStepped();
 
 private:
     struct State;

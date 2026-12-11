@@ -164,16 +164,19 @@ void EditorApplication::onFixedUpdate(float stepSeconds)
 
 void EditorApplication::onUpdate(float deltaSeconds)
 {
-    // A click in the Game View takes the mouse for the player, which is only offered while a player is running.
+    // A click in the Game View takes the keys and the mouse for the game, which is only offered while a player or a
+    // script is running.
     PlayMode& play = m_context.play;
-    m_gameView->setCaptureAllowed(play.isPlaying() && !play.isPaused() && play.hasPlayer());
+    const bool running = play.isPlaying() && !play.isPaused();
+    m_gameView->setCaptureAllowed(running && play.wantsInput(), running && play.hasPlayer());
     const bool captured = m_gameView->captured();
     if (captured != m_mouseCaptured)
     {
         m_mouseCaptured = captured;
         window().setMouseCaptured(captured);
     }
-    play.update(deltaSeconds, captured ? playerInputFrom(input().state()) : PlayerInput{});
+    play.update(deltaSeconds, captured ? playerInputFrom(input().state()) : PlayerInput{},
+                captured ? &input().state() : nullptr);
     play.interpolate(fixedStepAlpha());
     m_preferences.saveIfChanged(m_context.gizmo, m_context.place, m_context.guidance, m_context.renderPreset);
     m_secondsSinceAssetCheck += deltaSeconds;

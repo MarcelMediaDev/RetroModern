@@ -14,6 +14,7 @@
 #include "Engine/Scene/GameObject.h"
 #include "Engine/Scene/RenderComponents.h"
 #include "Engine/Scene/Scene.h"
+#include "Tests/TestSounds.h"
 #include "Tests/TestUtilities.h"
 
 #include <catch2/catch_approx.hpp>
@@ -33,56 +34,8 @@
 namespace
 {
 
-constexpr uint32_t kRate = 48000;
+constexpr uint32_t kRate = rm::test::kToneRate;
 constexpr std::size_t kBlockFrames = 4800; // 0.1 s
-
-void put32(std::string& bytes, uint32_t value)
-{
-    for (int shift = 0; shift < 32; shift += 8)
-    {
-        bytes.push_back(static_cast<char>((value >> shift) & 0xFFU));
-    }
-}
-
-void put16(std::string& bytes, uint16_t value)
-{
-    bytes.push_back(static_cast<char>(value & 0xFFU));
-    bytes.push_back(static_cast<char>(value >> 8U));
-}
-
-// A mono 16-bit WAV file of a 440 Hz tone at half scale.
-rm::Guid addTone(rm::ResourceRegistry& resources, const std::filesystem::path& folder, const std::string& name,
-                 double seconds)
-{
-    const auto frames = static_cast<uint32_t>(seconds * kRate);
-    std::string bytes = "RIFF";
-    put32(bytes, 36 + frames * 2);
-    bytes += "WAVEfmt ";
-    put32(bytes, 16);
-    put16(bytes, 1);
-    put16(bytes, 1);
-    put32(bytes, kRate);
-    put32(bytes, kRate * 2);
-    put16(bytes, 2);
-    put16(bytes, 16);
-    bytes += "data";
-    put32(bytes, frames * 2);
-    for (uint32_t frame = 0; frame < frames; ++frame)
-    {
-        const double sample = 0.5 * std::sin(2.0 * std::numbers::pi * 440.0 * frame / kRate);
-        put16(bytes, static_cast<uint16_t>(static_cast<int16_t>(sample * 32767.0)));
-    }
-    const std::filesystem::path file = folder / name;
-    std::ofstream(file, std::ios::binary) << bytes;
-
-    const rm::Guid id = rm::Guid::generate();
-    resources.setSound(
-        id,
-        rm::SoundResource{
-            .file = file,
-            .info = {.encoding = rm::AudioEncoding::Wav, .channels = 1, .sampleRate = kRate, .frameCount = frames}});
-    return id;
-}
 
 struct Loudness
 {
@@ -123,7 +76,7 @@ struct Stage
 
     explicit Stage(bool loop = true)
     {
-        tone = addTone(resources, folder.path(), "tone.wav", 1.0);
+        tone = rm::test::addTone(resources, folder.path(), "tone.wav", 1.0);
         camera = scene.createGameObject("Camera");
         camera.addComponent<rm::CameraComponent>();
         source = scene.createGameObject("Source");
@@ -226,7 +179,7 @@ TEST_CASE("Bus volumes scale the sources on them, and one-shots play once", "[au
     audio.update(stage.scene);
     CHECK(listenSettled(audio).left < 0.001f);
 
-    const rm::Guid blip = addTone(stage.resources, stage.folder.path(), "blip.wav", 0.2);
+    const rm::Guid blip = rm::test::addTone(stage.resources, stage.folder.path(), "blip.wav", 0.2);
     audio.playOneShot(blip, {0.0f, 0.0f, -1.0f}, 1.0f, rm::AudioBus::Effects);
     CHECK(listen(audio).left > 0.01f);
     listen(audio); // 0.2 s are over after this block

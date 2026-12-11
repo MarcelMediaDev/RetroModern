@@ -370,6 +370,11 @@ ScriptObject makeScriptObject(ScriptApiContext& context, const Guid& id)
     return ScriptObject{&context, id};
 }
 
+GameObject resolveScriptObject(const ScriptObject& object)
+{
+    return resolve(object);
+}
+
 void bindScriptApi(sol::state& lua, ScriptApiContext& context)
 {
     bindVectors(lua);

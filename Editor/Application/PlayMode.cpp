@@ -14,6 +14,7 @@
 #include "Engine/Physics/PhysicsWorld.h"
 #include "Engine/Scene/PlayerComponents.h"
 #include "Engine/Scene/Scene.h"
+#include "Engine/Scene/ScriptComponents.h"
 #include "Engine/Serialization/SceneSerializer.h"
 
 #include <string>
@@ -41,7 +42,8 @@ Result<void> PlayMode::start(const Scene& scene, const ComponentRegistry& regist
     m_scene = std::move(copy);
     m_physics = std::make_unique<PhysicsWorld>();
     m_audio = std::make_unique<AudioWorld>(resources, audio);
-    m_scripts = std::make_unique<ScriptWorld>(*m_scene, registry, std::move(projectRoot));
+    m_scripts = std::make_unique<ScriptWorld>(*m_scene, registry, std::move(projectRoot),
+                                              ScriptServices{m_physics.get(), m_audio.get()});
     m_logic = logic;
     m_paused = false;
     RM_LOG_INFO("Editor", "Playing");
@@ -89,12 +91,18 @@ bool PlayMode::hasPlayer() const
     return !m_scene->registry().view<PlayerControllerComponent>().empty();
 }
 
-void PlayMode::update(float deltaSeconds, const PlayerInput& input)
+bool PlayMode::wantsInput() const
+{
+    RM_ASSERT(isPlaying(), "PlayMode::wantsInput() called while not playing");
+    return hasPlayer() || !m_scene->registry().view<ScriptComponent>().empty();
+}
+
+void PlayMode::update(float deltaSeconds, const PlayerInput& input, const InputState* keys)
 {
     if (isPlaying() && !m_paused)
     {
         m_logic.update(*m_scene, deltaSeconds);
-        m_scripts->update(deltaSeconds);
+        m_scripts->update(deltaSeconds, keys);
         updatePlayerControllers(*m_scene, *m_physics, input, deltaSeconds);
         m_audio->update(*m_scene);
     }
@@ -107,6 +115,7 @@ void PlayMode::fixedUpdate(float stepSeconds, const GeometrySystem& geometry, co
     {
         m_scripts->fixedUpdate(stepSeconds);
         m_physics->step(*m_scene, geometry, library, terrains, resources, stepSeconds);
+        m_scripts->physicsStepped();
     }
 }
 

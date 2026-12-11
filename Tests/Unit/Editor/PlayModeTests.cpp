@@ -12,10 +12,17 @@
 #include "Engine/Application/ShowcaseScene.h"
 #include "Engine/Assets/ResourceRegistry.h"
 #include "Engine/Audio/AudioWorld.h"
+#include "Engine/Geometry/GeometryLibrary.h"
+#include "Engine/Geometry/TerrainLibrary.h"
+#include "Engine/Input/InputState.h"
 #include "Engine/Scene/ComponentRegistry.h"
 #include "Engine/Scene/GameObject.h"
+#include "Engine/Scene/GeometrySystem.h"
+#include "Engine/Scene/PhysicsComponents.h"
+#include "Engine/Scene/RenderComponents.h"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/ScriptComponents.h"
+#include "Engine/Scene/WorldComponents.h"
 #include "Engine/Serialization/SceneSerializer.h"
 #include "Tests/TestUtilities.h"
 
@@ -169,4 +176,53 @@ TEST_CASE("Playing without a project reports the missing script and keeps playin
     play.update(0.5f);
     CHECK(play.isPlaying());
     CHECK(log.countAtLeast(rm::LogLevel::Error) == 1);
+}
+
+TEST_CASE("Scripts of the play copy read the keys and hear the physics", "[editor][play][scripting]")
+{
+    rm::test::LogCapture log;
+    const rm::test::TemporaryDirectory project;
+    std::filesystem::create_directories(project.path() / "Scripts" / "Lua");
+    std::ofstream(project.path() / "Scripts" / "Lua" / "crate.lua")
+        << "local S = {}\n"
+           "function S:onUpdate(dt) if rm.input.isKeyDown('Space') then print('space') end end\n"
+           "function S:onCollisionEnter(other) print('landed on ' .. other.name) end\n"
+           "return S\n";
+
+    const rm::ComponentRegistry registry = makeRegistry();
+    rm::Scene scene;
+    rm::GameObject ground = scene.createGameObject("Ground");
+    ground.addComponent<rm::ShapeComponent>(
+        rm::ShapeComponent{.kind = rm::geometry::ShapeKind::Box, .size = {8.0f, 0.5f, 8.0f}});
+    rm::GameObject crate = scene.createGameObject("Crate");
+    crate.getTransform().position = {0.0f, 2.0f, 0.0f};
+    crate.addComponent<rm::ColliderComponent>();
+    crate.addComponent<rm::RigidBodyComponent>();
+    crate.addComponent<rm::ScriptComponent>(rm::ScriptComponent{.script = "Scripts/Lua/crate.lua"});
+
+    const rm::ResourceRegistry resources;
+    const rm::ShowcaseScene showcase;
+    PlayMode play;
+    REQUIRE(play.start(scene, registry, showcase, resources, project.path(), rm::AudioOutput::None));
+    CHECK(play.wantsInput());
+    CHECK_FALSE(play.hasPlayer());
+
+    const rm::GeometrySystem geometry;
+    const rm::geometry::GeometryLibrary library;
+    const rm::geometry::TerrainLibrary terrains;
+    rm::InputState keys;
+    keys.setKey(rm::Key::Space, true);
+    for (int frame = 0; frame < 180; ++frame)
+    {
+        play.update(1.0f / 60.0f, {}, frame == 0 ? &keys : nullptr);
+        play.fixedUpdate(1.0f / 60.0f, geometry, library, terrains, resources);
+    }
+    const auto printed = [&log](const std::string& text)
+    {
+        return std::ranges::count_if(log.messages, [&text](const rm::test::CapturedMessage& message)
+                                     { return message.category == "Script" && message.text == text; });
+    };
+    CHECK(printed("space") == 1);
+    CHECK(printed("landed on Ground") == 1);
+    CHECK(log.countAtLeast(rm::LogLevel::Error) == 0);
 }

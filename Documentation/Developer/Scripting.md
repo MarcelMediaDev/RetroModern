@@ -1,6 +1,6 @@
 # Scripting (developer notes)
 
-Phase 8.4.1 (the core). User guide: [User/Scripting](../User/Scripting/README.md). Reference of what scripts can call: [Scripting/API](../Scripting/API/README.md).
+Phase 8.4.1 (the core) and 8.4.2 (the gameplay API). User guide: [User/Scripting](../User/Scripting/README.md). Reference of what scripts can call: [Scripting/API](../Scripting/API/README.md).
 
 ## Pieces
 
@@ -15,6 +15,15 @@ Phase 8.4.1 (the core). User guide: [User/Scripting](../User/Scripting/README.md
 - `Editor/Application/PlayMode`: owns one `ScriptWorld` per session, made after the play copy with `EditorContext::projectRoot`; `update` runs it after the showcase logic and before the player controllers; `fixedUpdate` runs its fixed callbacks before the physics step; `stop` destroys it first, while the objects it works on still exist.
 - `Editor/Inspector/ScriptDrawer`: the Script component's drawer. The picker lists `Scripts/Lua/**/*.lua`; choosing sets `script` and clears `values` in one `SetPropertiesCommand` (a `CommandGroup` for several objects). **New Script...** writes a template and chooses it. Settings rows exist for one inspected object (a table is replaced as a whole; a continuous edit merges into one undo step as for other properties). The info is cached by file modification time; a failure shows its message.
 
+## Gameplay API (8.4.2)
+
+- `ScriptWorld(scene, registry, projectRoot, ScriptServices{physics, audio})`: the services are plain pointers that must outlive the world; a null one makes the matching `rm.*` area raise `physics is not running` / `audio is not running`. `ScriptApiContext` (internal) carries them with the scene, registry, the frame's `const InputState*` and the times. `update(dt, input)` sets the input for that frame and the fixed steps after it.
+- `ScriptGameplayApi.cpp` binds `rm.input`, `rm.physics` and `rm.audio` with `bindGameplayApi`; arguments are checked before the engine is called (finite numbers, rays with a direction and distance, volumes, bus and key names) and failures are Lua errors with a message that says what to change. Key and mouse names are `Engine/Input/InputNames` (`keyFromName`, `mouseButtonFromName`; case-insensitive; the tables are checked against `enumCount` by `static_assert`, so a new key must be named).
+- Physics callbacks: `PlayMode::fixedUpdate` runs `ScriptWorld::fixedUpdate`, `PhysicsWorld::step`, then `ScriptWorld::physicsStepped()`, which walks `PhysicsWorld::events()` and calls `onTriggerEnter/Exit` and `onCollisionEnter/Exit` for both objects of each event (for a trigger event `first` is the trigger and `second` the mover). An instance is called only if it is started, works, is active in the hierarchy, and the other object is still alive.
+- `ScriptEvents` (`rm.events`): listeners are stored with the owning instance's GUID (the instance whose callback was running when `on` was called, set by a `Scope` in `ScriptWorld::call`). `emit` snapshots the listener ids, skips removed or non-receiving owners, calls each with the traceback handler, and reports a failure through the world, which disables the owner and removes its listeners. Depth limit 8.
+- Input capture: `EditorApplication` allows the Game View to capture the mouse for a play copy that has a player or a script (`PlayMode::wantsInput`), and passes the input state to `PlayMode::update` only while captured.
+- A character with a PlayerController is set by `updatePlayerControllers` after the scripts every frame, which overrides `setCharacterInput` from scripts.
+
 ## Limitations
 
 - Scripts are read once per Play session; there is no reload during play.
@@ -23,4 +32,6 @@ Phase 8.4.1 (the core). User guide: [User/Scripting](../User/Scripting/README.md
 - No debugger, no breakpoints, no coroutine scheduler; coroutines exist in the language but the engine does not drive them.
 - The time limit counts wall-clock time and is checked every 10,000 instructions, so a very slow C function called from a script is not interrupted.
 - Output of `print` is the log's Info level; there is no `rm.log` yet.
+- Gameplay API tests: `Tests/Unit/Scripting/ScriptGameplayTests.cpp` (shared setup in `ScriptStage.h`, `Tests/TestSounds.h`), `Tests/Unit/Input/InputNamesTests.cpp`, and a Play session in `PlayModeTests.cpp`. Keys in the Game View and real audio output are not tried by hand.
+- No named input actions or rebinding, no gamepad, no `rm.log`.
 - Tested headless by `Tests/Unit/Scripting/ScriptWorldTests.cpp` (callback order, world end, inactive objects, an error disabling one instance, load failures, sandbox and `require`, path rules, settings and overrides, scene round trip, moving an object, finding and destroying, properties and their checks, the time limit, a changed script) and `Tests/Unit/Editor/PlayModeTests.cpp` (a script running on the play copy only, paused, ending on stop; no project). The Inspector drawer and the Console output have not been tried by hand.

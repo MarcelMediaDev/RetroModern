@@ -8,6 +8,10 @@ A script file returns a table. The functions in it that have these names are cal
 | `onStart(self)` | Once, after every new instance of this frame was created and before its first update. | |
 | `onUpdate(self, dt)` | Every frame. | `dt`: seconds since the last frame (number) |
 | `onFixedUpdate(self, dt)` | Every fixed physics step, before the physics runs. | `dt`: the step in seconds (number) |
+| `onTriggerEnter(self, other)` | After a physics step in which a moving body came into a trigger. | `other`: the [GameObject](GameObject.md) it met |
+| `onTriggerExit(self, other)` | After a physics step in which a moving body left a trigger. | `other`: the object it met |
+| `onCollisionEnter(self, other)` | After a physics step in which two bodies that are not triggers started to touch. | `other`: the object it met |
+| `onCollisionExit(self, other)` | After a physics step in which they stopped touching. | `other`: the object it met |
 | `onDestroy(self)` | The object was destroyed, its script was changed or removed, or the game stopped. | |
 
 `self` has two fields of its own besides what the script adds:
@@ -32,3 +36,7 @@ return Script
 If a callback raises an error, the Console shows the file, the line and a traceback, and this object gets no more callbacks. A callback that runs for more than 250 milliseconds is stopped with an error.
 
 Objects are visited depth-first in hierarchy order. Inactive objects get no callbacks.
+
+## Physics callbacks
+
+Both objects of an event are told: for a trigger, the trigger's script hears about the body (`other` is the body) and the body's script hears about the trigger. Only scripts that define the function are called. A trigger reports moving bodies, never still objects. Two still objects never collide, so a collision needs a Rigid Body on at least one of the two; a body resting on the ground gives one `onCollisionEnter` when it lands, not one per frame. An object that is destroyed in the step is left out. The callbacks run once per physics step, after it, in the order the events happened; see [rm.physics](Physics.md) for queries.

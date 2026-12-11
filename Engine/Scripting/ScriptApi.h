@@ -4,8 +4,8 @@
 //  Author:      Marcel Ratajewski
 //  Date:        2026-12-11
 //  File:        Engine/Scripting/ScriptApi.h
-//  Description: The `rm` table and the types scripts work with (Vec3, Quat, GameObject, Transform). Private to the
-//               scripting module.
+//  Description: The `rm` table and the types scripts work with (Vec3, Quat, GameObject, Transform), and the gameplay
+//               functions (input, physics, audio). Private to the scripting module.
 // =====================================================================================================================
 
 #pragma once
@@ -17,7 +17,11 @@
 namespace rm
 {
 
+class AudioWorld;
 class ComponentRegistry;
+class GameObject;
+class InputState;
+class PhysicsWorld;
 class Scene;
 
 // What the bound functions work on; owned by the ScriptWorld and valid as long as the Lua state it binds.
@@ -25,9 +29,12 @@ struct ScriptApiContext
 {
     Scene* scene = nullptr;
     const ComponentRegistry* registry = nullptr;
-    float delta = 0.0f;      // seconds of the frame being updated
-    float fixedDelta = 0.0f; // seconds of the fixed step being run
-    double elapsed = 0.0;    // seconds since the game started
+    PhysicsWorld* physics = nullptr;   // null: rm.physics raises an error
+    AudioWorld* audio = nullptr;       // null: rm.audio raises an error
+    const InputState* input = nullptr; // null: nothing is pressed
+    float delta = 0.0f;                // seconds of the frame being updated
+    float fixedDelta = 0.0f;           // seconds of the fixed step being run
+    double elapsed = 0.0;              // seconds since the game started
 };
 
 // What a script holds for an object: its GUID, so it never refers to an object that has been destroyed; using it then
@@ -38,10 +45,17 @@ struct ScriptObject
     Guid id;
 };
 
-// Adds `rm` and the types to `lua`. `context` must outlive it.
+// Adds `rm` (scene and time) and the types to `lua`. `context` must outlive it.
 void bindScriptApi(sol::state& lua, ScriptApiContext& context);
+
+// Adds rm.input, rm.physics and rm.audio.
+void bindGameplayApi(sol::state& lua, ScriptApiContext& context);
 
 // An object's wrapper for a script.
 [[nodiscard]] ScriptObject makeScriptObject(ScriptApiContext& context, const Guid& id);
+
+// The object a wrapper holds. Throws std::runtime_error("the object was destroyed") when it is gone, which Lua sees as
+// an error.
+[[nodiscard]] GameObject resolveScriptObject(const ScriptObject& object);
 
 } // namespace rm

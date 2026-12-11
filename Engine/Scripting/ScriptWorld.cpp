@@ -9,13 +9,16 @@
 
 #include "Engine/Scripting/ScriptWorld.h"
 
+#include "Engine/Core/Assert.h"
 #include "Engine/Core/Guid.h"
 #include "Engine/Core/Log.h"
+#include "Engine/Physics/PhysicsWorld.h"
 #include "Engine/Scene/Components.h"
 #include "Engine/Scene/GameObject.h"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/ScriptComponents.h"
 #include "Engine/Scripting/ScriptApi.h"
+#include "Engine/Scripting/ScriptEvents.h"
 #include "Engine/Scripting/ScriptSandbox.h"
 
 #include <algorithm>
@@ -56,17 +59,53 @@ struct ScriptWorld::State
     Scene& scene;
     ScriptSandbox sandbox;
     ScriptApiContext api;
+    ScriptEvents events;
     // What each script file returned, or nothing for a file that failed (reported once).
     std::unordered_map<std::string, std::optional<sol::table>> modules;
     std::unordered_map<Guid, Instance> instances;
 
-    State(Scene& world, const ComponentRegistry& registry, std::filesystem::path projectRoot)
+    State(Scene& world, const ComponentRegistry& registry, std::filesystem::path projectRoot, ScriptServices services)
         : scene(world)
         , sandbox(std::move(projectRoot))
+        , events(
+              sandbox, [this](const Guid& owner) { return receives(owner); },
+              [this](const Guid& owner, const std::string& event, const std::string& message)
+              {
+                  RM_LOG_ERROR("Script",
+                               "A listener of the event '{}' on '{}' failed, so it gets no more callbacks:\n{}", event,
+                               nameOf(owner), message);
+                  disable(owner);
+              })
     {
         api.scene = &world;
         api.registry = &registry;
+        api.physics = services.physics;
+        api.audio = services.audio;
         bindScriptApi(sandbox.lua(), api);
+        bindGameplayApi(sandbox.lua(), api);
+        events.bind(sandbox.lua());
+    }
+
+    // Whether the instance may be called: it exists, works and its object is active.
+    [[nodiscard]] bool receives(const Guid& id) const
+    {
+        const auto found = instances.find(id);
+        if (found == instances.end() || found->second.disabled)
+        {
+            return false;
+        }
+        const GameObject object = scene.findByGuid(id);
+        return object.isValid() && object.isActiveInHierarchy();
+    }
+
+    // Stops the instance's callbacks and takes its listeners away.
+    void disable(const Guid& id)
+    {
+        if (const auto found = instances.find(id); found != instances.end())
+        {
+            found->second.disabled = true;
+        }
+        events.removeOwner(id);
     }
 
     // Depth-first in hierarchy order, including inactive objects (flagged), which keep their instances.
@@ -119,13 +158,14 @@ struct ScriptWorld::State
         sol::protected_function function = found.as<sol::protected_function>();
         function.set_error_handler(sandbox.traceback());
         sandbox.startBudget();
+        const ScriptEvents::Scope scope(events, id);
         const sol::protected_function_result result = function(instance.self, arguments...);
         if (!result.valid())
         {
             const sol::error error = result;
             RM_LOG_ERROR("Script", "{} of '{}' failed, so it gets no more callbacks:\n{}", callback, nameOf(id),
                          error.what());
-            instance.disabled = true;
+            disable(id);
         }
     }
 
@@ -184,15 +224,27 @@ struct ScriptWorld::State
         if (found != instances.end())
         {
             call(id, found->second, "onDestroy");
+            events.removeOwner(id);
             instances.erase(found);
         }
     }
 
     [[nodiscard]] bool alive(const Guid& id) { return scene.findByGuid(id).isValid(); }
+
+    // Tells the object's script it met `other`, if it can be told.
+    void meet(const Guid& id, const char* callback, const Guid& other)
+    {
+        const auto found = instances.find(id);
+        if (found != instances.end() && found->second.started && receives(id) && alive(other))
+        {
+            call(id, found->second, callback, makeScriptObject(api, other));
+        }
+    }
 };
 
-ScriptWorld::ScriptWorld(Scene& scene, const ComponentRegistry& registry, std::filesystem::path projectRoot)
-    : m_state(std::make_unique<State>(scene, registry, std::move(projectRoot)))
+ScriptWorld::ScriptWorld(Scene& scene, const ComponentRegistry& registry, std::filesystem::path projectRoot,
+                         ScriptServices services)
+    : m_state(std::make_unique<State>(scene, registry, std::move(projectRoot), services))
 {
 }
 
@@ -210,10 +262,11 @@ ScriptWorld::~ScriptWorld()
     }
 }
 
-void ScriptWorld::update(float seconds)
+void ScriptWorld::update(float seconds, const InputState* input)
 {
     State& state = *m_state;
     state.api.delta = seconds;
+    state.api.input = input;
     state.api.elapsed += seconds;
     const std::vector<ScriptedObject> objects = state.scripted();
 
@@ -270,6 +323,37 @@ void ScriptWorld::fixedUpdate(float seconds)
         {
             state.call(object.id, found->second, "onFixedUpdate", seconds);
         }
+    }
+}
+
+void ScriptWorld::physicsStepped()
+{
+    State& state = *m_state;
+    if (state.api.physics == nullptr)
+    {
+        return;
+    }
+    for (const PhysicsEvent& event : state.api.physics->events())
+    {
+        const char* callback = nullptr;
+        switch (event.type)
+        {
+        case PhysicsEventType::TriggerEnter:
+            callback = "onTriggerEnter";
+            break;
+        case PhysicsEventType::TriggerExit:
+            callback = "onTriggerExit";
+            break;
+        case PhysicsEventType::CollisionEnter:
+            callback = "onCollisionEnter";
+            break;
+        case PhysicsEventType::CollisionExit:
+            callback = "onCollisionExit";
+            break;
+        }
+        RM_ASSERT(callback != nullptr, "A physics event has a type");
+        state.meet(event.first, callback, event.second);
+        state.meet(event.second, callback, event.first);
     }
 }
 

@@ -11,6 +11,8 @@ target_sources(rm_platform PRIVATE
     Input.h
     InputMap.h
     InputMap.cpp
+    InputNames.h
+    InputNames.cpp
     InputState.h
     InputState.cpp
     InputTypes.h

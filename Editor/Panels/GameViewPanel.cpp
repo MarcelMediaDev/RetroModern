@@ -52,9 +52,10 @@ void GameViewPanel::onImGui()
     ImGui::PopTextWrapPos();
 }
 
-void GameViewPanel::setCaptureAllowed(bool allowed)
+void GameViewPanel::setCaptureAllowed(bool allowed, bool player)
 {
     m_captureAllowed = allowed;
+    m_playerRuns = player;
     if (!allowed)
     {
         release();
@@ -101,8 +102,10 @@ void GameViewPanel::drawCaptureHint() const
     {
         return;
     }
-    const char* hint = m_captured ? "WASD to move, Space to jump, Shift to sprint, Esc to give the mouse back"
-                                  : "Click here to control the player";
+    const char* hint = m_playerRuns
+                           ? (m_captured ? "WASD to move, Space to jump, Shift to sprint, Esc to give the mouse back"
+                                         : "Click here to control the player")
+                           : (m_captured ? "Esc to give the mouse back" : "Click here to use the keys and the mouse");
     const float pad = ImGui::GetStyle().WindowPadding.x;
     const ImVec2 size = ImGui::CalcTextSize(hint);
     const ImVec2 corner(m_view.topLeft().x + pad, m_view.bottomRight().y - size.y - pad * 2.0f);

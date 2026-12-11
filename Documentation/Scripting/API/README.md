@@ -7,12 +7,16 @@ Everything scripts can call. Engine functions live in the global `rm` table, gro
 | [Callbacks](Callbacks.md) | The functions a script defines and when they run |
 | [rm.scene](Scene.md) | Finding objects |
 | [rm.time](Time.md) | Frame time and total time |
+| [rm.input](Input.md) | Keys and mouse |
+| [rm.physics](Physics.md) | Rays, sphere casts and character control |
+| [rm.audio](Audio.md) | Audio Sources, one-shot sounds and bus volumes |
+| [rm.events](Events.md) | Named events between scripts |
 | [GameObject](GameObject.md) | An object: name, active, hierarchy, destroy, component properties |
 | [Transform](Transform.md) | Position, rotation and scale of an object |
 | [Vec3](Vec3.md) | A 3D vector |
 | [Quat](Quat.md) | A rotation |
 
-Not there yet (the gameplay API part of Phase 8.4): `rm.input`, `rm.physics`, `rm.audio`, `rm.events` and the trigger and collision callbacks. `print(...)` writes to the Console; there is no `rm.log`.
+`print(...)` writes to the Console; there is no `rm.log`.
 
 Conventions:
 

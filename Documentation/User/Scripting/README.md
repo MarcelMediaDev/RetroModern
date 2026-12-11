@@ -10,7 +10,7 @@ A **script** is a small Lua program that gives an object behaviour: move it, rea
 - Giving the same script different settings on different objects (a fast lift and a slow one).
 - Looking things up in the scene by name and changing them.
 
-This first version covers objects, transforms, component properties and time. Input, physics queries, audio and events arrive with the next part of scripting; the full list of what scripts can call is in [Scripting/API](../../Scripting/API/README.md).
+Scripts can work with objects, transforms and component properties, read the keys and the mouse, ask physics what is in the way, steer characters, play sounds, react when things touch, and send events to each other. The full list of what scripts can call is in [Scripting/API](../../Scripting/API/README.md).
 
 ## Beginner tutorial
 
@@ -48,6 +48,14 @@ This first version covers objects, transforms, component properties and time. In
 5. **Share code** with `require("name")`, which loads `Scripts/Lua/name.lua` (use dots for folders: `require("lib.math")`).
 6. **Print** with `print(...)`; it appears in the Console.
 
+## Reacting to the game
+
+- **Keys and mouse:** `rm.input.isKeyDown("W")`, `rm.input.wasKeyPressed("Space")`, `rm.input.mouseDelta()`. Click in the Game View first: it takes the keys and the mouse while you play, and Esc gives them back.
+- **Touching:** define `onTriggerEnter(self, other)` (something moved into a trigger) or `onCollisionEnter(self, other)` (two bodies touched). Both objects are told, each about the other. Mark a Collider as a trigger to use it as a zone.
+- **Looking:** `rm.physics.raycast(origin, direction, distance)` returns what is hit, or `nil`.
+- **Sound:** `rm.audio.play(object)` plays an object's Audio Source; `rm.audio.playOneShot(sound, position)` plays a sound once.
+- **Messages:** `rm.events.on("name", function ... end)` in `onStart`, and `rm.events.emit("name", ...)` anywhere.
+
 ## Example
 
 A light that flickers, with its own rate per object:
@@ -68,6 +76,9 @@ return Script
 - **The Console shows `onUpdate of 'Lift' failed ...` with a file and line.** The script raised an error. That object stops getting callbacks for the rest of the game (everything else keeps running). Fix the line shown and press Play again.
 - **The Inspector shows a red message under Script.** The file could not be read or has an error at its top level; the message gives the file and line. It is checked again when you save the file.
 - **A script I changed has no effect.** Scripts are read when you press Play; stop and play again. Changing a script while the game runs is not supported yet.
+- **`rm.input` says nothing is pressed.** The Game View only passes keys on after you click it while the game runs. Names are like `"W"`, `"Space"`, `"LeftShift"`, `"Num1"`; an unknown name is an error that says so.
+- **`rm.physics`, `rm.audio` ... "is not running".** The game has no physics or audio at that moment (for example in a test that runs scripts alone).
+- **A character with a Player Controller ignores `setCharacterInput`.** The controller steers it every frame after the scripts; use one or the other.
 - **"the object was destroyed".** A variable still holds an object that was destroyed. Check `object:isValid()` before using it.
 - **"ran for more than 250 ms".** A callback looped for too long (for example `while true do end`) and was stopped.
 - **`os`, `io` or `dofile` is nil.** Scripts run in a sandbox: they cannot touch files or run programs, and `require` only reads the `Scripts/Lua` folder.
@@ -81,5 +92,7 @@ return Script
 - Objects run in hierarchy order, top to bottom, parents before their children, so the order is the same every time.
 - Inactive objects get no callbacks; they keep their script state and carry on when active again.
 - Every callback has 250 milliseconds before it is stopped.
+- `onUpdate` sees `wasKeyPressed` and mouse movement of its frame; `onFixedUpdate` can miss a key press that begins and ends between two physics steps, so read `isKeyDown` there.
+- Physics callbacks run after each physics step, in the order things happened, even if a script destroyed one of the objects meanwhile (those are skipped).
 - The standalone player (`RetroModernRuntime.exe`) does not run scripts yet; that comes with packaging (Phase 10).
 - Details for developers: [Developer/Scripting.md](../../Developer/Scripting.md).

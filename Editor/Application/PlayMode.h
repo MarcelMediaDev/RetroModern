@@ -23,6 +23,7 @@ namespace rm
 {
 class ComponentRegistry;
 class GeometrySystem;
+class InputState;
 class PhysicsWorld;
 class ResourceRegistry;
 class Scene;
@@ -65,11 +66,15 @@ public:
 
     // Whether the running copy has a player that takes input. Only valid while playing.
     [[nodiscard]] bool hasPlayer() const;
+    // Whether the running copy does something with the keys and the mouse: it has a player, or an object with a script
+    // (which may read them). Only valid while playing.
+    [[nodiscard]] bool wantsInput() const;
 
-    // Advances the game by one frame unless paused: the scripts run, the players act on `input`, and the sounds are
-    // brought in line with the scene.
-    void update(float deltaSeconds, const PlayerInput& input = {});
-    // Runs the scripts' fixed update and advances the physics by one fixed step unless paused.
+    // Advances the game by one frame unless paused: the scripts run (reading `keys`, null when nothing is pressed),
+    // the players act on `input`, and the sounds are brought in line with the scene.
+    void update(float deltaSeconds, const PlayerInput& input = {}, const InputState* keys = nullptr);
+    // Runs the scripts' fixed update, advances the physics by one fixed step and tells the scripts what happened in it,
+    // unless paused.
     void fixedUpdate(float stepSeconds, const GeometrySystem& geometry, const geometry::GeometryLibrary& library,
                      const geometry::TerrainLibrary& terrains, const ResourceRegistry& resources);
     // Draws simulated objects `alpha` (0 to 1) of the way from the last fixed step to the next.

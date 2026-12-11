@@ -18,87 +18,18 @@
 #include "Engine/Scripting/ScriptWorld.h"
 #include "Engine/Serialization/SceneSerializer.h"
 #include "Tests/TestUtilities.h"
+#include "Tests/Unit/Scripting/ScriptStage.h"
 
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
 #include <glm/vec3.hpp>
 
 #include <filesystem>
-#include <fstream>
-#include <memory>
 #include <string>
-#include <vector>
-
-namespace
-{
-
-// A project folder with scripts in it, a scene and a script world that runs them.
-struct Stage
-{
-    rm::test::LogCapture log;
-    rm::test::TemporaryDirectory project;
-    rm::ComponentRegistry registry;
-    rm::Scene scene;
-    std::unique_ptr<rm::ScriptWorld> world;
-
-    Stage()
-    {
-        rm::registerSceneTypes(registry);
-        std::filesystem::create_directories(project.path() / "Scripts" / "Lua");
-    }
-
-    void write(const std::string& name, const std::string& source) const
-    {
-        std::ofstream file(project.path() / "Scripts" / "Lua" / name, std::ios::binary);
-        file << source;
-    }
-
-    // An object that runs Scripts/Lua/<script>.
-    rm::GameObject object(const std::string& name, const std::string& script, rm::ValueTable values = {})
-    {
-        rm::GameObject created = scene.createGameObject(name);
-        created.addComponent<rm::ScriptComponent>(
-            rm::ScriptComponent{.script = "Scripts/Lua/" + script, .values = std::move(values)});
-        return created;
-    }
-
-    void start() { world = std::make_unique<rm::ScriptWorld>(scene, registry, project.path()); }
-
-    // What scripts printed, in order, and the errors.
-    [[nodiscard]] std::vector<std::string> printed() const
-    {
-        std::vector<std::string> lines;
-        for (const rm::test::CapturedMessage& message : log.messages)
-        {
-            if (message.category == "Script" && message.level == rm::LogLevel::Info)
-            {
-                lines.push_back(message.text);
-            }
-        }
-        return lines;
-    }
-
-    [[nodiscard]] std::string errors() const
-    {
-        std::string text;
-        for (const rm::test::CapturedMessage& message : log.messages)
-        {
-            if (message.level >= rm::LogLevel::Error)
-            {
-                text += message.text + "\n";
-            }
-        }
-        return text;
-    }
-};
-
-using Lines = std::vector<std::string>;
-
-} // namespace
 
 TEST_CASE("Callbacks run in order: create, start, update, fixed update, destroy", "[scripting]")
 {
-    Stage stage;
+    rm::test::ScriptStage stage;
     stage.write("trace.lua", R"(
 local S = {}
 function S:onCreate() print("create") end
@@ -115,7 +46,7 @@ return S)");
     stage.world->update(0.1f);
     stage.world->update(0.1f);
     stage.world->fixedUpdate(0.02f);
-    CHECK(stage.printed() == Lines{"create", "start", "update", "update", "fixed"});
+    CHECK(stage.printed() == rm::test::Lines{"create", "start", "update", "update", "fixed"});
 
     thing.destroy();
     stage.world->update(0.1f);
@@ -127,7 +58,7 @@ return S)");
 
 TEST_CASE("The scripts end when the world does", "[scripting]")
 {
-    Stage stage;
+    rm::test::ScriptStage stage;
     stage.write("trace.lua", R"(
 local S = {}
 function S:onDestroy() print("destroy " .. self.gameObject.name) end
@@ -143,7 +74,7 @@ return S)");
 
 TEST_CASE("An inactive object gets no callbacks, and gets them again when it is active", "[scripting]")
 {
-    Stage stage;
+    rm::test::ScriptStage stage;
     stage.write("trace.lua", "local S = {}\nfunction S:onUpdate(dt) print('update') end\nreturn S");
     rm::GameObject thing = stage.object("Thing", "trace.lua");
     thing.setActive(false);
@@ -152,12 +83,12 @@ TEST_CASE("An inactive object gets no callbacks, and gets them again when it is 
     CHECK(stage.printed().empty());
     thing.setActive(true);
     stage.world->update(0.1f);
-    CHECK(stage.printed() == Lines{"update"});
+    CHECK(stage.printed() == rm::test::Lines{"update"});
 }
 
 TEST_CASE("An error disables only the instance that raised it", "[scripting]")
 {
-    Stage stage;
+    rm::test::ScriptStage stage;
     stage.write("bad.lua", R"(
 local S = {}
 function S:onUpdate(dt)
@@ -172,7 +103,7 @@ return S)");
     stage.world->update(0.1f);
     stage.world->update(0.1f);
 
-    CHECK(stage.printed() == Lines{"bad update", "good update", "good update"});
+    CHECK(stage.printed() == rm::test::Lines{"bad update", "good update", "good update"});
     const std::string errors = stage.errors();
     CHECK(errors.find("boom") != std::string::npos);
     CHECK(errors.find("bad.lua:5") != std::string::npos);
@@ -182,7 +113,7 @@ return S)");
 
 TEST_CASE("A script that cannot be loaded is reported once and leaves the rest running", "[scripting]")
 {
-    Stage stage;
+    rm::test::ScriptStage stage;
     stage.write("syntax.lua", "local S = {\nreturn S");
     stage.write("notatable.lua", "return 5");
     stage.write("good.lua", "local S = {}\nfunction S:onUpdate(dt) print('good') end\nreturn S");
@@ -194,7 +125,7 @@ TEST_CASE("A script that cannot be loaded is reported once and leaves the rest r
     stage.start();
     stage.world->update(0.1f);
     stage.world->update(0.1f);
-    CHECK(stage.printed() == Lines{"good", "good"});
+    CHECK(stage.printed() == rm::test::Lines{"good", "good"});
     CHECK(stage.log.countAtLeast(rm::LogLevel::Error) == 3);
     CHECK(stage.errors().find("syntax.lua") != std::string::npos);
     CHECK(stage.errors().find("must return a table") != std::string::npos);
@@ -202,7 +133,7 @@ TEST_CASE("A script that cannot be loaded is reported once and leaves the rest r
 
 TEST_CASE("The sandbox has no os, io or file loading, and require reads only the scripts folder", "[scripting]")
 {
-    Stage stage;
+    rm::test::ScriptStage stage;
     stage.write("helper.lua", "return { value = 42 }");
     stage.write("probe.lua", R"(
 local S = {}
@@ -219,7 +150,7 @@ return S)");
     stage.object("Probe", "probe.lua");
     stage.start();
     stage.world->update(0.1f);
-    CHECK(stage.printed() == Lines{"nil nil nil nil nil", "42", "false", "false", "false", "true", "7"});
+    CHECK(stage.printed() == rm::test::Lines{"nil nil nil nil nil", "42", "false", "false", "false", "true", "7"});
     CHECK(stage.errors().empty());
 }
 
@@ -237,7 +168,7 @@ TEST_CASE("A script path cannot leave the scripts folder", "[scripting]")
 
 TEST_CASE("Settings come from the script and are overridden by the object", "[scripting]")
 {
-    Stage stage;
+    rm::test::ScriptStage stage;
     stage.write("door.lua", R"(
 local S = { properties = { speed = 5.0, label = "x", open = false } }
 function S:onStart()
@@ -251,7 +182,7 @@ return S)");
     stage.object("Wrong", "door.lua", {{"label", 3.0}, {"unknown", true}});
     stage.start();
     stage.world->update(0.1f);
-    CHECK(stage.printed() == Lines{"5.0 x false", "8.0 x true", "5.0 x false"});
+    CHECK(stage.printed() == rm::test::Lines{"5.0 x false", "8.0 x true", "5.0 x false"});
 
     const rm::Result<rm::ScriptInfo> info = rm::readScriptInfo(stage.project.path(), "Scripts/Lua/door.lua");
     REQUIRE(info);
@@ -266,7 +197,7 @@ return S)");
 
 TEST_CASE("A script and its settings are saved with the scene and loaded back", "[scripting][serialization]")
 {
-    Stage stage;
+    rm::test::ScriptStage stage;
     stage.object("Door", "door.lua", {{"speed", 8.5}, {"label", "front"}, {"open", true}});
     const std::string text = rm::serializeScene(stage.scene, stage.registry);
 
@@ -285,7 +216,7 @@ TEST_CASE("A script and its settings are saved with the scene and loaded back", 
 
 TEST_CASE("A script moves its object and reads its name", "[scripting]")
 {
-    Stage stage;
+    rm::test::ScriptStage stage;
     stage.write("move.lua", R"(
 local S = {}
 function S:onStart()
@@ -304,7 +235,7 @@ return S)");
     rm::GameObject thing = stage.object("Thing", "move.lua");
     stage.start();
     stage.world->update(0.5f);
-    CHECK(stage.printed() == Lines{"Thing Vec3(1, 2, 3)"});
+    CHECK(stage.printed() == rm::test::Lines{"Thing Vec3(1, 2, 3)"});
     CHECK(thing.name() == "Moved");
     const glm::vec3 position = thing.getTransform().position;
     CHECK(position.x == Catch::Approx(1.0f));
@@ -317,7 +248,7 @@ return S)");
 
 TEST_CASE("Scripts find and destroy objects through GUID-backed references", "[scripting]")
 {
-    Stage stage;
+    rm::test::ScriptStage stage;
     stage.write("seek.lua", R"(
 local S = {}
 function S:onStart()
@@ -337,13 +268,14 @@ return S)");
     stage.scene.createGameObject("Target");
     stage.start();
     stage.world->update(0.1f);
-    CHECK(stage.printed() == Lines{"GameObject(Target) nil", "true", "false", "false the object was destroyed"});
+    CHECK(stage.printed() ==
+          rm::test::Lines{"GameObject(Target) nil", "true", "false", "false the object was destroyed"});
     CHECK(stage.errors().empty());
 }
 
 TEST_CASE("Component properties are read and set by name and checked like in the editor", "[scripting]")
 {
-    Stage stage;
+    rm::test::ScriptStage stage;
     stage.write("props.lua", R"(
 local S = {}
 function S:onStart()
@@ -363,14 +295,14 @@ return S)");
     thing.addComponent<rm::LightComponent>();
     stage.start();
     stage.world->update(0.1f);
-    CHECK(stage.printed() == Lines{"true false", "2.5", "false", "2.5", "false", "false", "false", "false"});
+    CHECK(stage.printed() == rm::test::Lines{"true false", "2.5", "false", "2.5", "false", "false", "false", "false"});
     CHECK(thing.getComponent<rm::LightComponent>().intensity == Catch::Approx(2.5f));
     CHECK(stage.errors().empty());
 }
 
 TEST_CASE("A callback that runs too long is stopped", "[scripting]")
 {
-    Stage stage;
+    rm::test::ScriptStage stage;
     stage.write("spin.lua", "local S = {}\nfunction S:onUpdate(dt) while true do end end\nreturn S");
     stage.write("good.lua", "local S = {}\nfunction S:onUpdate(dt) print('good') end\nreturn S");
     stage.object("Spin", "spin.lua");
@@ -378,13 +310,13 @@ TEST_CASE("A callback that runs too long is stopped", "[scripting]")
     stage.start();
     stage.world->update(0.1f);
     stage.world->update(0.1f);
-    CHECK(stage.printed() == Lines{"good", "good"});
+    CHECK(stage.printed() == rm::test::Lines{"good", "good"});
     CHECK(stage.errors().find("without finishing") != std::string::npos);
 }
 
 TEST_CASE("A loop that catches the time limit error is stopped too", "[scripting]")
 {
-    Stage stage;
+    rm::test::ScriptStage stage;
     stage.write("stubborn.lua", "local S = {}\nfunction S:onUpdate(dt) while true do pcall(function() while true do "
                                 "end end) end end\nreturn S");
     stage.object("Stubborn", "stubborn.lua");
@@ -395,7 +327,7 @@ TEST_CASE("A loop that catches the time limit error is stopped too", "[scripting
 
 TEST_CASE("Changing the script of an object ends the old instance and makes a new one", "[scripting]")
 {
-    Stage stage;
+    rm::test::ScriptStage stage;
     stage.write(
         "a.lua",
         "local S = {}\nfunction S:onStart() print('start a') end\nfunction S:onDestroy() print('end a') end\nreturn S");
@@ -405,5 +337,5 @@ TEST_CASE("Changing the script of an object ends the old instance and makes a ne
     stage.world->update(0.1f);
     thing.getComponent<rm::ScriptComponent>().script = "Scripts/Lua/b.lua";
     stage.world->update(0.1f);
-    CHECK(stage.printed() == Lines{"start a", "end a", "start b"});
+    CHECK(stage.printed() == rm::test::Lines{"start a", "end a", "start b"});
 }

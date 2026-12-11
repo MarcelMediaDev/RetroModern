@@ -35,7 +35,7 @@ A tall, slow explorer: **Walk Speed** 2.5, **Sprint Speed** 4, **Jump Height** 0
 
 ## Troubleshooting
 
-- **Nothing happens when I click the Game View.** The game must be running, the scene must have an object with a Player Controller, and the Game View must show a camera. A hint at the bottom of the Game View says "Click here to control the player" when it is ready.
+- **Nothing happens when I click the Game View.** The game must be running, the scene must have an object with a Player Controller, and the Game View must show a camera. A hint at the bottom of the Game View says "Click here to control the player" when it is ready (a game with scripts but no player shows "Click here to use the keys and the mouse").
 - **The player does not move.** It needs a **Character Controller** (the Console says if it is missing), and the player has to be above or on ground it can stand on.
 - **The view does not turn.** The player needs a Camera below it, and the game must be seen through it: the camera needs **Primary** ticked and no other active primary camera may come first in the hierarchy.
 - **Keys do nothing in the editor.** Click the Game View first so it has the keyboard; Esc takes you back out.
@@ -43,6 +43,6 @@ A tall, slow explorer: **Walk Speed** 2.5, **Sprint Speed** 4, **Jump Height** 0
 ## Advanced details
 
 - Movement is relative to where the player looks; diagonals are not faster than straight lines.
-- Sprinting is Shift, held. The keys and mouse are fixed for now; rebinding comes with scripting.
+- Sprinting is Shift, held. The keys and mouse are fixed for now. Scripts can read keys and the mouse too (see [Scripting](../Scripting/README.md)) but do not change the player's keys.
 - The standalone player (`RetroModernRuntime.exe`) does not control the player yet: it has no project scene to run until packaging (Phase 10).
 - Details for developers: [Developer/Player.md](../../Developer/Player.md).

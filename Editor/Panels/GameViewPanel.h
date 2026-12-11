@@ -42,9 +42,9 @@ public:
     // empty instead of showing an image.
     void setHasCamera(bool hasCamera) { m_hasCamera = hasCamera; }
 
-    // Whether a click in the view may take the mouse for the player (the game is running and has a player). When it
-    // is not, a taken mouse is given back.
-    void setCaptureAllowed(bool allowed);
+    // Whether a click in the view may take the keys and the mouse for the game (it is running and has a player or
+    // scripts). When it is not, a taken mouse is given back. `player` tells the hint which keys steer the game.
+    void setCaptureAllowed(bool allowed, bool player = false);
     // Whether the player has the mouse: hidden and held in the window, its movement steering the player.
     [[nodiscard]] bool captured() const { return m_captured; }
 
@@ -57,6 +57,7 @@ private:
     ViewFrame m_view;
     bool m_hasCamera = false;
     bool m_captureAllowed = false;
+    bool m_playerRuns = false;
     bool m_captured = false;
 };
 
