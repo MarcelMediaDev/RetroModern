@@ -90,6 +90,8 @@ All notable changes to RetroModern are documented here. The format follows [Keep
 - Scene View tools: Select, Move, Rotate and Scale are now tools with a hint bar at the bottom of the view and a Tool Settings panel; the undo history has a 256 MB memory budget.
 - The `rm.geometry` file format (version 1) and a geometry importer for .rmgeo files, and a CPU-only Engine/Geometry module (polygon meshes, ear-clipping triangulation with metre-scaled texture coordinates, validation, profile sweeping).
 
+- Ramps and stairs show their **Slope** in degrees in the Inspector; changing it changes the height and keeps the length. The Resize tool gives them a slope handle on their high end (whole degrees, 5 degrees with Ctrl), and stairs a handle on the lowest step that sets how many steps there are. Platforms and planes show **Detail** as Low, Medium or High, with the exact face size under **More settings**. More settings folds now stay open or closed between sessions.
+
 ### Changed
 
 - New projects start with an empty scene, so the Scene View shows the starter card (Add Ground, Add Terrain) that the first tutorial begins with.

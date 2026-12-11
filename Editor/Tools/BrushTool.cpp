@@ -164,7 +164,7 @@ public:
         ui::helpTooltip("0 changes everything inside the circle equally; 1 fades out from the centre.");
         ImGui::Checkbox("Opposite", &m_opposite);
         ui::helpTooltip("Dig instead of raise, shrink instead of inflate. Holding Ctrl does the same.");
-        if (ui::moreSettings("Detail of shapes that become editable."))
+        if (ui::moreSettings(editor.guidance.moreSettingsOpen, "Detail of shapes that become editable."))
         {
             if (ImGui::BeginCombo("Face size", kDetails[m_detail].label))
             {
@@ -181,7 +181,6 @@ public:
                             "faces allow smoother hills but make the shape heavier.");
         }
         ImGui::TextWrapped("A shape becomes editable the first time you use a brush on it. Undo goes back.");
-        (void)editor;
     }
 
 private:

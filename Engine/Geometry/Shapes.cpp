@@ -13,6 +13,7 @@
 
 #include <glm/common.hpp>
 #include <glm/geometric.hpp>
+#include <glm/trigonometric.hpp>
 #include <glm/vec2.hpp>
 
 #include <algorithm>
@@ -716,6 +717,21 @@ bool usesParameter(ShapeKind kind, ShapeParameter parameter)
         return kind == ShapeKind::Pillar;
     }
     return false;
+}
+
+bool hasSlope(ShapeKind kind)
+{
+    return kind == ShapeKind::Ramp || kind == ShapeKind::Stairs || kind == ShapeKind::Steps;
+}
+
+float slopeDegrees(const glm::vec3& size)
+{
+    return glm::degrees(std::atan2(size.y, size.z));
+}
+
+float heightForSlope(float length, float degrees)
+{
+    return std::clamp(length * std::tan(glm::radians(degrees)), kMinShapeSize, kMaxShapeSize);
 }
 
 PolyMesh generateShape(const ShapeParams& requested)

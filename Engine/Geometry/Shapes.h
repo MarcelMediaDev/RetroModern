@@ -110,6 +110,13 @@ struct ShapeInfo
 [[nodiscard]] const ShapeInfo& shapeInfo(ShapeKind kind);
 // Whether `kind` uses `parameter`.
 [[nodiscard]] bool usesParameter(ShapeKind kind, ShapeParameter parameter);
+
+// Whether `kind` climbs in a straight line from its back (+Z) up to its front (-Z). Its slope is not stored: it is
+// the angle of height over length.
+[[nodiscard]] bool hasSlope(ShapeKind kind);
+[[nodiscard]] float slopeDegrees(const glm::vec3& size);
+// The height that gives a shape `length` long a slope of `degrees`, within the size limits.
+[[nodiscard]] float heightForSlope(float length, float degrees);
 // The shape's faces. Size components outside [kMinShapeSize, kMaxShapeSize] are clamped, so the result is always
 // valid for finite sizes.
 [[nodiscard]] PolyMesh generateShape(const ShapeParams& params);

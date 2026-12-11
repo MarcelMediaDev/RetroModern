@@ -52,9 +52,10 @@ bool toolButton(const char* label, bool active, const char* tooltip, std::string
     return pressed;
 }
 
-bool moreSettings(const char* tooltip)
+bool moreSettings(bool& open, const char* tooltip)
 {
-    const bool open = ImGui::CollapsingHeader("More settings");
+    ImGui::SetNextItemOpen(open, ImGuiCond_Always);
+    open = ImGui::CollapsingHeader("More settings", ImGuiTreeNodeFlags_SpanAllColumns);
     helpTooltip(tooltip);
     return open;
 }

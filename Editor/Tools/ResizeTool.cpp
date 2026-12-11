@@ -41,28 +41,75 @@ namespace
 
 constexpr float kHandleRadiusPixels = 5.0f;
 constexpr float kGrabRadiusPixels = 12.0f;
-// One face of the shape's box. Dragging it changes the size along `axis`; `shift` is the part of the change the
-// object's origin moves by, so the opposite face stays where it is (the origin is at the bottom centre).
+constexpr float kSlopeSnapDegrees = 5.0f;
+
+enum class HandleKind : uint8_t
+{
+    Size,  // a face of the box: changes the size along `component`
+    Slope, // the top of a ramp's or stairs' high end: changes the height in whole degrees of slope
+    Steps, // the edge of the lowest step: dragged along the slope, it sets how many steps fit
+};
+
+// `shift` is the part of a size change the object's origin moves by, so the opposite face stays where it is (the
+// origin is at the bottom centre).
 struct Handle
 {
-    glm::vec3 outward; // local direction of the face's normal
+    HandleKind kind;
+    glm::vec3 outward; // local direction the handle is dragged in, before scaling
     int component;     // 0 = X, 1 = Y, 2 = Z
     float shift;
     const char* name;
 };
 
-constexpr std::array<Handle, 6> kHandles{{
-    {{1.0f, 0.0f, 0.0f}, 0, 0.5f, "Width"},
-    {{-1.0f, 0.0f, 0.0f}, 0, 0.5f, "Width"},
-    {{0.0f, 1.0f, 0.0f}, 1, 0.0f, "Height"},
-    {{0.0f, -1.0f, 0.0f}, 1, 1.0f, "Height"},
-    {{0.0f, 0.0f, 1.0f}, 2, 0.5f, "Length"},
-    {{0.0f, 0.0f, -1.0f}, 2, 0.5f, "Length"},
+constexpr std::array<Handle, 8> kHandles{{
+    {HandleKind::Size, {1.0f, 0.0f, 0.0f}, 0, 0.5f, "Width"},
+    {HandleKind::Size, {-1.0f, 0.0f, 0.0f}, 0, 0.5f, "Width"},
+    {HandleKind::Size, {0.0f, 1.0f, 0.0f}, 1, 0.0f, "Height"},
+    {HandleKind::Size, {0.0f, -1.0f, 0.0f}, 1, 1.0f, "Height"},
+    {HandleKind::Size, {0.0f, 0.0f, 1.0f}, 2, 0.5f, "Length"},
+    {HandleKind::Size, {0.0f, 0.0f, -1.0f}, 2, 0.5f, "Length"},
+    {HandleKind::Slope, {0.0f, 1.0f, 0.0f}, 1, 0.0f, "Slope"},
+    {HandleKind::Steps, {0.0f, 0.0f, 0.0f}, 2, 0.0f, "Steps"},
 }};
 
-// The centre of the face in the shape's local space.
-glm::vec3 handlePoint(const Handle& handle, const glm::vec3& size)
+bool handleShown(const Handle& handle, geometry::ShapeKind kind)
 {
+    switch (handle.kind)
+    {
+    case HandleKind::Size:
+        return true;
+    case HandleKind::Slope:
+        return geometry::hasSlope(kind);
+    case HandleKind::Steps:
+        return geometry::usesParameter(kind, geometry::ShapeParameter::Steps);
+    }
+    return false;
+}
+
+// The stairs climb from the bottom of the back (+Z) to the top of the front (-Z).
+glm::vec3 slopeStart(const glm::vec3& size)
+{
+    return {0.0f, 0.0f, size.z * 0.5f};
+}
+
+glm::vec3 slopeLine(const glm::vec3& size)
+{
+    return {0.0f, size.y, -size.z};
+}
+
+// Where the handle is in the shape's local space.
+glm::vec3 handlePoint(const Handle& handle, const ShapeComponent& shape)
+{
+    const glm::vec3& size = shape.size;
+    switch (handle.kind)
+    {
+    case HandleKind::Slope:
+        return {0.0f, size.y, -size.z * 0.5f};
+    case HandleKind::Steps:
+        return slopeStart(size) + slopeLine(size) / static_cast<float>(std::max(shape.steps, 1));
+    case HandleKind::Size:
+        break;
+    }
     glm::vec3 point(0.0f, size.y * 0.5f, 0.0f);
     if (handle.component == 1)
     {
@@ -73,6 +120,20 @@ glm::vec3 handlePoint(const Handle& handle, const glm::vec3& size)
         point[handle.component] = handle.outward[handle.component] * size[handle.component] * 0.5f;
     }
     return point;
+}
+
+std::string handleLabel(const Handle& handle, const ShapeComponent& shape)
+{
+    switch (handle.kind)
+    {
+    case HandleKind::Slope:
+        return std::format("Slope {:.1f} degrees", geometry::slopeDegrees(shape.size));
+    case HandleKind::Steps:
+        return std::format("{} steps", shape.steps);
+    case HandleKind::Size:
+        break;
+    }
+    return std::format("{} {:.2f} m", handle.name, shape.size[handle.component]);
 }
 
 glm::vec3 transformPoint(const glm::mat4& matrix, const glm::vec3& point)
@@ -109,8 +170,9 @@ public:
     }
     [[nodiscard]] const char* hint() const override
     {
-        return "Select one shape, then drag a dot on one of its faces. The opposite face stays put. Hold Ctrl to "
-               "resize in steps.";
+        return "Select one shape, then drag a dot on one of its faces. The opposite face stays put. Ramps and stairs "
+               "also have a slope dot on their high end, and stairs a dot on the lowest step that sets how many "
+               "steps there are. Hold Ctrl to resize in steps.";
     }
     [[nodiscard]] char shortcut() const override { return 'T'; }
     // A click on a handle belongs to the tool, not to the object behind it.
@@ -146,11 +208,15 @@ public:
         {
             return;
         }
-        const glm::vec3& size = object.getComponent<ShapeComponent>().size;
+        const auto& shape = object.getComponent<ShapeComponent>();
         float nearestFraction = 1.0f; // how far the pointer is from a handle, as a part of its grab radius
         for (std::size_t index = 0; index < kHandles.size(); ++index)
         {
-            const glm::vec3 point = transformPoint(world, handlePoint(kHandles[index], size));
+            if (!handleShown(kHandles[index], shape.kind))
+            {
+                continue;
+            }
+            const glm::vec3 point = transformPoint(world, handlePoint(kHandles[index], shape));
             const float along = glm::dot(point - input.ray->origin, input.ray->direction);
             if (along <= 0.0f)
             {
@@ -178,20 +244,23 @@ public:
             return;
         }
         const glm::mat4 world = object.worldMatrix();
-        const glm::vec3& size = object.getComponent<ShapeComponent>().size;
+        const auto& shape = object.getComponent<ShapeComponent>();
+        const glm::vec3& size = shape.size;
         overlay.box(glm::vec3(-size.x * 0.5f, 0.0f, -size.z * 0.5f), glm::vec3(size.x * 0.5f, size.y, size.z * 0.5f),
                     world, OverlayColor::Muted);
         for (std::size_t index = 0; index < kHandles.size(); ++index)
         {
+            if (!handleShown(kHandles[index], shape.kind))
+            {
+                continue;
+            }
             const bool active = (m_drag && m_drag->handle == index) || (!m_drag && m_hovered == index);
-            const glm::vec3 point = transformPoint(world, handlePoint(kHandles[index], size));
+            const glm::vec3 point = transformPoint(world, handlePoint(kHandles[index], shape));
             overlay.dot(point, active ? kHandleRadiusPixels + 2.0f : kHandleRadiusPixels,
                         active ? OverlayColor::AccentHover : OverlayColor::Accent);
             if (active)
             {
-                const Handle& handle = kHandles[index];
-                const std::string label = std::format("{} {:.2f} m", handle.name, size[handle.component]);
-                overlay.text(point, label.c_str(), OverlayColor::AccentHover);
+                overlay.text(point, handleLabel(kHandles[index], shape).c_str(), OverlayColor::AccentHover);
             }
         }
     }
@@ -237,14 +306,17 @@ private:
     {
         const Handle& handle = kHandles[handleIndex];
         const GameObject parent = object.parent();
+        const auto& shape = object.getComponent<ShapeComponent>();
         Drag drag;
         drag.handle = handleIndex;
         drag.object = object.guid();
-        drag.startSize = object.getComponent<ShapeComponent>().size;
+        drag.startSize = shape.size;
         drag.startPosition = object.getTransform().position;
         drag.parentInverse = glm::inverse(parent.isValid() ? parent.worldMatrix() : glm::mat4(1.0f));
-        drag.axisOrigin = transformPoint(world, handlePoint(handle, drag.startSize));
-        const glm::vec3 axis = transformDirection(world, handle.outward);
+        // The steps handle measures from the foot of the stairs, along their whole slope.
+        const bool steps = handle.kind == HandleKind::Steps;
+        drag.axisOrigin = transformPoint(world, steps ? slopeStart(shape.size) : handlePoint(handle, shape));
+        const glm::vec3 axis = transformDirection(world, steps ? slopeLine(shape.size) : handle.outward);
         drag.worldScale = glm::length(axis);
         if (drag.worldScale < 1.0e-6f)
         {
@@ -270,10 +342,34 @@ private:
         {
             return;
         }
+        const GizmoSettings& settings = editor.gizmo;
+        const bool snapping = settings.snap || ImGui::GetIO().KeyCtrl;
+        if (handle.kind == HandleKind::Steps)
+        {
+            // The handle follows the pointer to where the lowest step ends; as many steps fit as that size allows.
+            const float firstStep = std::max(*parameter, 1.0e-3f);
+            const auto steps =
+                static_cast<int32_t>(std::clamp(std::round(m_drag->worldScale / firstStep), 1.0f, 64.0f));
+            const int32_t current = object.getComponent<ShapeComponent>().steps;
+            if (steps != current)
+            {
+                std::vector<std::unique_ptr<ICommand>> commands;
+                commands.push_back(
+                    std::make_unique<SetPropertiesCommand>(editor.scene, editor.components, object.guid(), "Shape",
+                                                           std::vector{PropertyChange{"steps", current, steps}}));
+                editor.history.execute(std::make_unique<CommandGroup>("Change Steps", std::move(commands)));
+            }
+            return;
+        }
         const float start = m_drag->startSize[handle.component];
         float size = start + (*parameter - m_drag->startParameter) / m_drag->worldScale;
-        const GizmoSettings& settings = editor.gizmo;
-        if ((settings.snap || ImGui::GetIO().KeyCtrl) && settings.moveStep > 0.0f)
+        if (handle.kind == HandleKind::Slope)
+        {
+            const float step = snapping ? kSlopeSnapDegrees : 1.0f;
+            const float degrees = std::round(geometry::slopeDegrees({0.0f, size, m_drag->startSize.z}) / step) * step;
+            size = geometry::heightForSlope(m_drag->startSize.z, std::clamp(degrees, 1.0f, 80.0f));
+        }
+        else if (snapping && settings.moveStep > 0.0f)
         {
             size = std::round(size / settings.moveStep) * settings.moveStep;
         }
@@ -292,9 +388,9 @@ private:
             return;
         }
         std::vector<std::unique_ptr<ICommand>> commands;
-        commands.push_back(std::make_unique<SetPropertiesCommand>(
-            editor.scene, editor.components, object.guid(), "Shape",
-            std::vector{PropertyChange{"size", current.size, newSize}}));
+        commands.push_back(
+            std::make_unique<SetPropertiesCommand>(editor.scene, editor.components, object.guid(), "Shape",
+                                                   std::vector{PropertyChange{"size", current.size, newSize}}));
         commands.push_back(std::make_unique<SetPropertiesCommand>(
             editor.scene, editor.components, object.guid(), "Transform",
             std::vector{PropertyChange{"position", currentPosition, newPosition}}));

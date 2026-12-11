@@ -4,11 +4,13 @@
 //  Author:      Marcel Ratajewski
 //  Date:        2026-12-10
 //  File:        Editor/Application/EditorPreferences.h
-//  Description: The editor settings that stay between sessions: snapping and the grid for placing shapes.
+//  Description: The editor settings that stay between sessions: snapping, the grid for placing shapes and what the
+//  guidance remembers.
 // =====================================================================================================================
 #pragma once
 
 #include "Editor/Tools/PlaceSettings.h"
+#include "Editor/UI/Widgets.h"
 #include "Editor/Viewport/Gizmo.h"
 
 #include <filesystem>
@@ -24,9 +26,9 @@ class EditorPreferences
 public:
     // Reads the file into the settings; missing or unreadable values keep what the settings already hold. An empty
     // path keeps everything in memory only.
-    void load(const std::filesystem::path& file, GizmoSettings& gizmo, PlaceSettings& place);
+    void load(const std::filesystem::path& file, GizmoSettings& gizmo, PlaceSettings& place, ui::Guidance& guidance);
     // Writes the file when a setting differs from what was last read or written.
-    void saveIfChanged(const GizmoSettings& gizmo, const PlaceSettings& place);
+    void saveIfChanged(const GizmoSettings& gizmo, const PlaceSettings& place, const ui::Guidance& guidance);
 
 private:
     std::filesystem::path m_file;

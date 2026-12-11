@@ -22,8 +22,15 @@ void helpTooltip(const char* text, std::string_view docLink = {});
 // A button that looks pressed while `active`; returns true when it was clicked. Has a help tooltip.
 [[nodiscard]] bool toolButton(const char* label, bool active, const char* tooltip, std::string_view docLink = {});
 
-// A fold for settings most users never need, closed by default. Returns whether it is open; draw the settings only
-// then.
-[[nodiscard]] bool moreSettings(const char* tooltip = "Settings for when you want more control.");
+// What the editor's guidance remembers for the user between sessions (saved with the editor preferences).
+struct Guidance
+{
+    // Every "More settings" fold opens and closes together.
+    bool moreSettingsOpen = false;
+};
+
+// A fold for settings most users never need. `open` is its state, kept in Guidance. Returns whether it is open; draw
+// the settings only then. Inside a property table, start a row first: the fold spans the table's columns.
+[[nodiscard]] bool moreSettings(bool& open, const char* tooltip = "Settings for when you want more control.");
 
 } // namespace rm::editor::ui

@@ -174,7 +174,7 @@ public:
             ui::helpTooltip("Moving with the arrows, the sides of the selection snap to the sides of nearby objects, "
                             "so walls and floors meet exactly. Duplicating puts the copy beside the original.");
         }
-        if (ui::moreSettings("The size of the steps."))
+        if (ui::moreSettings(editor.guidance.moreSettingsOpen, "The size of the steps."))
         {
             ImGui::DragFloat("Move step (m)", &settings.moveStep, 0.01f, 0.001f, 1000.0f, "%.3f",
                              ImGuiSliderFlags_AlwaysClamp);

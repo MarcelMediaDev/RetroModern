@@ -115,7 +115,7 @@ Result<void> EditorApplication::onInit()
     m_workspaces.initialize(userData);
     m_recent.load(userData.empty() ? std::filesystem::path() : userData / kRecentProjectsFile);
     m_preferences.load(userData.empty() ? std::filesystem::path() : userData / kPreferencesFile, m_context.gizmo,
-                       m_context.place);
+                       m_context.place, m_context.guidance);
     m_welcome.emplace(platform(), m_recent);
     if (const std::filesystem::path documents = platform().documentsDirectory(); !documents.empty())
     {
@@ -146,7 +146,7 @@ void EditorApplication::onShutdown()
 void EditorApplication::onUpdate(float deltaSeconds)
 {
     m_context.play.update(deltaSeconds);
-    m_preferences.saveIfChanged(m_context.gizmo, m_context.place);
+    m_preferences.saveIfChanged(m_context.gizmo, m_context.place, m_context.guidance);
     m_secondsSinceAssetCheck += deltaSeconds;
     if (m_project && (m_secondsSinceAssetCheck >= kAssetCheckSeconds || m_context.refreshAssetsNow))
     {

@@ -25,14 +25,14 @@ namespace
 
 constexpr int kVersion = 1;
 
-std::string describe(const GizmoSettings& gizmo, const PlaceSettings& place)
+std::string describe(const GizmoSettings& gizmo, const PlaceSettings& place, const ui::Guidance& guidance)
 {
     return std::format("version={}\nsnap={}\nmoveStep={}\nrotateStep={}\nscaleStep={}\nlocalSpace={}\nsurfaceSnap={}\n"
-                       "alignToSurface={}\nobjectSnap={}\nplaceSnapToGrid={}\nplaceGridSize={}\n",
+                       "alignToSurface={}\nobjectSnap={}\nplaceSnapToGrid={}\nplaceGridSize={}\nmoreSettingsOpen={}\n",
                        kVersion, gizmo.snap ? 1 : 0, gizmo.moveStep, gizmo.rotateStepDegrees, gizmo.scaleStep,
                        gizmo.space == GizmoSpace::Local ? 1 : 0, gizmo.surfaceSnap ? 1 : 0,
-                       gizmo.alignToSurface ? 1 : 0, gizmo.objectSnap ? 1 : 0, place.snapToGrid ? 1 : 0,
-                       place.gridSize);
+                       gizmo.alignToSurface ? 1 : 0, gizmo.objectSnap ? 1 : 0, place.snapToGrid ? 1 : 0, place.gridSize,
+                       guidance.moreSettingsOpen ? 1 : 0);
 }
 
 bool readFloat(std::string_view text, float& value, float minimum, float maximum)
@@ -57,7 +57,8 @@ void readFlag(std::string_view text, bool& value)
 
 } // namespace
 
-void EditorPreferences::load(const std::filesystem::path& file, GizmoSettings& gizmo, PlaceSettings& place)
+void EditorPreferences::load(const std::filesystem::path& file, GizmoSettings& gizmo, PlaceSettings& place,
+                             ui::Guidance& guidance)
 {
     m_file = file;
     m_saved.clear();
@@ -72,7 +73,7 @@ void EditorPreferences::load(const std::filesystem::path& file, GizmoSettings& g
         {
             RM_LOG_WARN("Editor", "Cannot read the editor settings: {}", text.error().message);
         }
-        m_saved = describe(gizmo, place);
+        m_saved = describe(gizmo, place, guidance);
         return;
     }
     std::string_view rest = *text;
@@ -134,17 +135,22 @@ void EditorPreferences::load(const std::filesystem::path& file, GizmoSettings& g
         {
             readFloat(value, place.gridSize, 0.01f, 1000.0f);
         }
+        else if (name == "moreSettingsOpen")
+        {
+            readFlag(value, guidance.moreSettingsOpen);
+        }
     }
-    m_saved = describe(gizmo, place);
+    m_saved = describe(gizmo, place, guidance);
 }
 
-void EditorPreferences::saveIfChanged(const GizmoSettings& gizmo, const PlaceSettings& place)
+void EditorPreferences::saveIfChanged(const GizmoSettings& gizmo, const PlaceSettings& place,
+                                      const ui::Guidance& guidance)
 {
     if (m_file.empty())
     {
         return;
     }
-    std::string text = describe(gizmo, place);
+    std::string text = describe(gizmo, place, guidance);
     if (text == m_saved)
     {
         return;

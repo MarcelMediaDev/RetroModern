@@ -18,6 +18,7 @@
 #include "Editor/Scene/Selection.h"
 #include "Editor/Tools/PlaceSettings.h"
 #include "Editor/Tools/ToolManager.h"
+#include "Editor/UI/Widgets.h"
 #include "Editor/Viewport/EditorCamera.h"
 #include "Editor/Viewport/Gizmo.h"
 #include "Engine/Assets/AssetDatabase.h"
@@ -77,6 +78,7 @@ struct EditorContext
     ToolManager tools;
     // What the Place tool places; the Shapes panel chooses it.
     PlaceSettings place;
+    ui::Guidance guidance;
     RenderSettings renderSettings = modernLowPolyPreset();
     // The aspect ratio of the Game View's image when it was last rendered; the Scene View shapes camera markers with
     // it.

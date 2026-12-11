@@ -82,19 +82,22 @@ Result<void> validateHeightfield(const Heightfield& field)
     }
     if (!(field.spacing > 0.0f && field.spacing <= kMaxTerrainSpacing))
     {
-        return makeError(ErrorCode::InvalidArgument, "The distance between terrain points must be above 0 and at most {} m",
-                         kMaxTerrainSpacing);
+        return makeError(ErrorCode::InvalidArgument,
+                         "The distance between terrain points must be above 0 and at most {} m", kMaxTerrainSpacing);
     }
     const std::size_t points = field.points();
-    if (field.heights.size() != points * points || field.layers.size() != static_cast<std::size_t>(field.cells) * field.cells)
+    if (field.heights.size() != points * points ||
+        field.layers.size() != static_cast<std::size_t>(field.cells) * field.cells)
     {
-        return makeError(ErrorCode::InvalidArgument, "The terrain's heights or layers do not fit {} cells", field.cells);
+        return makeError(ErrorCode::InvalidArgument, "The terrain's heights or layers do not fit {} cells",
+                         field.cells);
     }
     for (const float height : field.heights)
     {
         if (!std::isfinite(height) || std::abs(height) > kMaxTerrainHeight)
         {
-            return makeError(ErrorCode::InvalidArgument, "A terrain height is not a number or beyond {} m", kMaxTerrainHeight);
+            return makeError(ErrorCode::InvalidArgument, "A terrain height is not a number or beyond {} m",
+                             kMaxTerrainHeight);
         }
     }
     if (std::ranges::any_of(field.layers, [](uint8_t layer) { return layer >= kTerrainLayers; }))
@@ -152,7 +155,8 @@ std::vector<SurfaceMesh> buildChunkMeshes(const Heightfield& field, uint32_t cx,
         for (uint32_t x = firstX; x < lastX; ++x)
         {
             TriangleMesh& mesh = perLayer[std::min<uint8_t>(field.layer(x, z), kTerrainLayers - 1)];
-            const std::array<std::pair<uint32_t, uint32_t>, 4> corners{{{x, z}, {x, z + 1}, {x + 1, z + 1}, {x + 1, z}}};
+            const std::array<std::pair<uint32_t, uint32_t>, 4> corners{
+                {{x, z}, {x, z + 1}, {x + 1, z + 1}, {x + 1, z}}};
             const auto first = static_cast<uint32_t>(mesh.positions.size());
             for (const auto& [px, pz] : corners)
             {
@@ -192,8 +196,12 @@ PointRect brushRect(const Heightfield& field, const TerrainBrush& brush, const g
     const auto lowest = [&](float metres)
     { return static_cast<uint32_t>(std::clamp(std::floor(toIndex(field, metres) - radiusPoints), 0.0f, last + 1.0f)); };
     const auto highest = [&](float metres)
-    { return static_cast<uint32_t>(std::clamp(std::ceil(toIndex(field, metres) + radiusPoints) + 1.0f, 0.0f, last + 1.0f)); };
-    const PointRect rect{.x0 = lowest(centre.x), .z0 = lowest(centre.y), .x1 = highest(centre.x), .z1 = highest(centre.y)};
+    {
+        return static_cast<uint32_t>(
+            std::clamp(std::ceil(toIndex(field, metres) + radiusPoints) + 1.0f, 0.0f, last + 1.0f));
+    };
+    const PointRect rect{
+        .x0 = lowest(centre.x), .z0 = lowest(centre.y), .x1 = highest(centre.x), .z1 = highest(centre.y)};
     return rect.empty() ? PointRect{} : rect;
 }
 
@@ -207,9 +215,7 @@ PointRect applyTerrainBrush(Heightfield& field, const TerrainBrush& brush, const
         return {};
     }
     const auto distanceTo = [&](uint32_t x, uint32_t z)
-    {
-        return std::hypot(static_cast<float>(x) - cx, static_cast<float>(z) - cz) * field.spacing;
-    };
+    { return std::hypot(static_cast<float>(x) - cx, static_cast<float>(z) - cz) * field.spacing; };
 
     if (brush.kind == TerrainBrushKind::Paint)
     {
@@ -218,7 +224,8 @@ PointRect applyTerrainBrush(Heightfield& field, const TerrainBrush& brush, const
         {
             for (uint32_t x = rect.x0; x < std::min(rect.x1, field.cells); ++x)
             {
-                const float distance = std::hypot(static_cast<float>(x) + kHalf - cx, static_cast<float>(z) + kHalf - cz) * field.spacing;
+                const float distance =
+                    std::hypot(static_cast<float>(x) + kHalf - cx, static_cast<float>(z) + kHalf - cz) * field.spacing;
                 uint8_t& layer = field.layers[static_cast<std::size_t>(z) * field.cells + x];
                 if (distance <= brush.radius && layer != brush.layer)
                 {
@@ -274,12 +281,14 @@ PointRect applyTerrainBrush(Heightfield& field, const TerrainBrush& brush, const
                 const int ix = static_cast<int>(x);
                 const int iz = static_cast<int>(z);
                 const float average = (previous(ix - 1, iz) + previous(ix + 1, iz) + previous(ix, iz - 1) +
-                                       previous(ix, iz + 1) + previous(ix, iz) * 2.0f) / 6.0f;
+                                       previous(ix, iz + 1) + previous(ix, iz) * 2.0f) /
+                                      6.0f;
                 target = glm::mix(height, average, std::clamp(brush.strength * seconds * weight * 2.0f, 0.0f, 1.0f));
                 break;
             }
             case TerrainBrushKind::Flatten:
-                target = glm::mix(height, brush.height, std::clamp(brush.strength * seconds * weight * 4.0f, 0.0f, 1.0f));
+                target =
+                    glm::mix(height, brush.height, std::clamp(brush.strength * seconds * weight * 4.0f, 0.0f, 1.0f));
                 break;
             case TerrainBrushKind::SetHeight:
                 target = glm::mix(height, brush.height, std::clamp(weight * 4.0f, 0.0f, 1.0f));
@@ -393,8 +402,14 @@ void copyLayers(Heightfield& target, const Heightfield& source)
     {
         for (uint32_t x = 0; x < target.cells; ++x)
         {
-            const auto sourceX = std::min(static_cast<uint32_t>(((static_cast<float>(x) + kHalf) / static_cast<float>(target.cells)) * static_cast<float>(source.cells)), source.cells - 1);
-            const auto sourceZ = std::min(static_cast<uint32_t>(((static_cast<float>(z) + kHalf) / static_cast<float>(target.cells)) * static_cast<float>(source.cells)), source.cells - 1);
+            const auto sourceX =
+                std::min(static_cast<uint32_t>(((static_cast<float>(x) + kHalf) / static_cast<float>(target.cells)) *
+                                               static_cast<float>(source.cells)),
+                         source.cells - 1);
+            const auto sourceZ =
+                std::min(static_cast<uint32_t>(((static_cast<float>(z) + kHalf) / static_cast<float>(target.cells)) *
+                                               static_cast<float>(source.cells)),
+                         source.cells - 1);
             target.layers[static_cast<std::size_t>(z) * target.cells + x] = source.layer(sourceX, sourceZ);
         }
     }

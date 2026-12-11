@@ -429,6 +429,11 @@ TEST_CASE("Box and ramp volumes and the ramp's slope", "[geometry][shapes]")
             CHECK(normal.z > 0.0f);
         }
     }
+
+    // The slope shown to users is height over length, and setting it keeps the length.
+    CHECK(slopeDegrees(size) == Approx(14.04).margin(0.01));
+    CHECK(heightForSlope(6.0f, 45.0f) == Approx(6.0f));
+    CHECK(heightForSlope(6.0f, 89.9f) == Approx(kMaxShapeSize));
 }
 
 TEST_CASE("Sizes outside the limits are clamped", "[geometry][shapes]")
