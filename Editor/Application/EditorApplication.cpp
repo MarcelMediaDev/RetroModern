@@ -37,6 +37,8 @@
 #include "Engine/Assets/BuiltinResources.h"
 #include "Engine/Core/FileSystem.h"
 #include "Engine/Core/Log.h"
+#include "Engine/Gameplay/PlayerControllers.h"
+#include "Engine/Input/InputState.h"
 #include "Engine/Platform/Platform.h"
 #include "Engine/Platform/Window.h"
 #include "Engine/Scene/GameObject.h"
@@ -66,6 +68,17 @@ namespace
 constexpr const char* kRecentProjectsFile = "RecentProjects.txt";
 constexpr const char* kPreferencesFile = "Preferences.txt";
 constexpr float kAssetCheckSeconds = 0.5f;
+
+// W, A, S and D walk, Space jumps, Shift sprints and the mouse looks.
+PlayerInput playerInputFrom(const InputState& state)
+{
+    const auto axis = [&state](Key negative, Key positive)
+    { return (state.isKeyDown(positive) ? 1.0f : 0.0f) - (state.isKeyDown(negative) ? 1.0f : 0.0f); };
+    return PlayerInput{.move = {axis(Key::A, Key::D), axis(Key::S, Key::W)},
+                       .look = state.mouseDelta(),
+                       .jump = state.isKeyDown(Key::Space),
+                       .sprint = state.isKeyDown(Key::LeftShift) || state.isKeyDown(Key::RightShift)};
+}
 
 ApplicationDesc editorDesc()
 {
@@ -151,8 +164,17 @@ void EditorApplication::onFixedUpdate(float stepSeconds)
 
 void EditorApplication::onUpdate(float deltaSeconds)
 {
-    m_context.play.update(deltaSeconds);
-    m_context.play.interpolate(fixedStepAlpha());
+    // A click in the Game View takes the mouse for the player, which is only offered while a player is running.
+    PlayMode& play = m_context.play;
+    m_gameView->setCaptureAllowed(play.isPlaying() && !play.isPaused() && play.hasPlayer());
+    const bool captured = m_gameView->captured();
+    if (captured != m_mouseCaptured)
+    {
+        m_mouseCaptured = captured;
+        window().setMouseCaptured(captured);
+    }
+    play.update(deltaSeconds, captured ? playerInputFrom(input().state()) : PlayerInput{});
+    play.interpolate(fixedStepAlpha());
     m_preferences.saveIfChanged(m_context.gizmo, m_context.place, m_context.guidance, m_context.renderPreset);
     m_secondsSinceAssetCheck += deltaSeconds;
     if (m_project && (m_secondsSinceAssetCheck >= kAssetCheckSeconds || m_context.refreshAssetsNow))
@@ -678,6 +700,16 @@ void EditorApplication::drawCreateMenuItems()
     }
 
     ImGui::Separator();
+    if (ImGui::MenuItem("Player", nullptr, false, !m_context.play.isPlaying()))
+    {
+        Scene scratch;
+        const Guid id = createPlayerObject(scratch, m_context.camera.pivot()).guid();
+        addObjectFromScratch(m_context, scratch, id, "Player");
+    }
+    ImGui::SetItemTooltip(
+        "A character you walk, run and jump with the keyboard and mouse while playing, with a camera at its "
+        "eyes. Switch it to third person in the Inspector.");
+
     if (ImGui::BeginMenu("Shapes", !m_context.play.isPlaying()))
     {
         for (const geometry::ShapeInfo& info : geometry::shapeKinds())

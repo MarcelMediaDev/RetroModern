@@ -20,6 +20,7 @@ target_sources(rm_engine PRIVATE
     GeometrySystem.h
     GeometrySystem.cpp
     PhysicsComponents.h
+    PlayerComponents.h
     PrefabLibrary.h
     PrefabLibrary.cpp
     RenderComponents.h

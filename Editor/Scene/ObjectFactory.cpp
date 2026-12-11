@@ -14,6 +14,8 @@
 #include "Engine/Assets/BuiltinResources.h"
 #include "Engine/Assets/StarterMaterials.h"
 #include "Engine/Geometry/TerrainLibrary.h"
+#include "Engine/Scene/PhysicsComponents.h"
+#include "Engine/Scene/PlayerComponents.h"
 #include "Engine/Scene/RenderComponents.h"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/WorldComponents.h"
@@ -135,9 +137,9 @@ GameObject createShapeObject(Scene& scene, geometry::ShapeKind kind, const glm::
     object.addComponent<ShapeComponent>(info.defaults);
     // New shapes start as plain concrete, which shows their form better than flat white.
     object.addComponent<SurfaceMaterialsComponent>(SurfaceMaterialsComponent{.top = builtin::kConcreteMaterial,
-                                                                              .sides = builtin::kConcreteMaterial,
-                                                                              .bottom = builtin::kConcreteMaterial,
-                                                                              .trim = builtin::kConcreteMaterial});
+                                                                             .sides = builtin::kConcreteMaterial,
+                                                                             .bottom = builtin::kConcreteMaterial,
+                                                                             .trim = builtin::kConcreteMaterial});
     object.getTransform().position = position;
     return object;
 }
@@ -150,11 +152,12 @@ GameObject createTerrainObject(Scene& scene, geometry::TerrainLibrary& terrains,
     GameObject object = scene.createGameObject("Terrain");
     object.addComponent<TerrainComponent>(TerrainComponent{id});
     constexpr float kMetresPerTextureRepeat = 4.0f;
-    object.addComponent<SurfaceMaterialsComponent>(SurfaceMaterialsComponent{.top = builtin::kGrassMaterial,
-                                                                              .sides = builtin::kDirtMaterial,
-                                                                              .bottom = builtin::kRockMaterial,
-                                                                              .trim = builtin::kSandMaterial,
-                                                                              .metresPerTextureRepeat = kMetresPerTextureRepeat});
+    object.addComponent<SurfaceMaterialsComponent>(
+        SurfaceMaterialsComponent{.top = builtin::kGrassMaterial,
+                                  .sides = builtin::kDirtMaterial,
+                                  .bottom = builtin::kRockMaterial,
+                                  .trim = builtin::kSandMaterial,
+                                  .metresPerTextureRepeat = kMetresPerTextureRepeat});
     object.getTransform().position = position;
     return object;
 }
@@ -170,6 +173,27 @@ GameObject createGroundObject(Scene& scene, const glm::vec3& position)
     materials.bottom = builtin::kDirtMaterial;
     materials.trim = builtin::kDirtMaterial;
     return object;
+}
+
+GameObject createPlayerObject(Scene& scene, const glm::vec3& position)
+{
+    GameObject player = scene.createGameObject("Player");
+    player.addComponent<CharacterControllerComponent>();
+    player.addComponent<PlayerControllerComponent>();
+    player.getTransform().position = position;
+
+    const CharacterControllerComponent& character = player.getComponent<CharacterControllerComponent>();
+    GameObject camera = scene.createGameObject("Camera");
+    camera.addComponent<CameraComponent>();
+    camera.setParent(player, false);
+    // The eyes sit a little below the top of the head.
+    camera.getTransform().position = {0.0f, character.height - 0.2f, 0.0f};
+
+    GameObject body = createMeshObject(scene, "Body", builtin::kCylinderMesh);
+    body.setParent(player, false);
+    body.getTransform().position = {0.0f, character.height * 0.5f, 0.0f};
+    body.getTransform().scale = {character.radius * 2.0f, character.height, character.radius * 2.0f};
+    return player;
 }
 
 GameObject createPathObject(Scene& scene, geometry::PathProfile profile, const glm::vec3& position)
@@ -193,11 +217,12 @@ GameObject createPathObject(Scene& scene, geometry::PathProfile profile, const g
         break;
     }
     constexpr float kMetresPerTextureRepeat = 2.0f;
-    object.addComponent<SurfaceMaterialsComponent>(SurfaceMaterialsComponent{.top = material,
-                                                                              .sides = material,
-                                                                              .bottom = material,
-                                                                              .trim = material,
-                                                                              .metresPerTextureRepeat = kMetresPerTextureRepeat});
+    object.addComponent<SurfaceMaterialsComponent>(
+        SurfaceMaterialsComponent{.top = material,
+                                  .sides = material,
+                                  .bottom = material,
+                                  .trim = material,
+                                  .metresPerTextureRepeat = kMetresPerTextureRepeat});
     object.getTransform().position = position;
     return object;
 }

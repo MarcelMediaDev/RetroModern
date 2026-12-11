@@ -12,6 +12,7 @@
 #include "Engine/Core/Assert.h"
 #include "Engine/Core/Log.h"
 #include "Engine/Physics/PhysicsWorld.h"
+#include "Engine/Scene/PlayerComponents.h"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Serialization/SceneSerializer.h"
 
@@ -79,11 +80,18 @@ const Scene& PlayMode::scene() const
     return *m_scene;
 }
 
-void PlayMode::update(float deltaSeconds)
+bool PlayMode::hasPlayer() const
+{
+    RM_ASSERT(isPlaying(), "PlayMode::hasPlayer() called while not playing");
+    return !m_scene->registry().view<PlayerControllerComponent>().empty();
+}
+
+void PlayMode::update(float deltaSeconds, const PlayerInput& input)
 {
     if (isPlaying() && !m_paused)
     {
         m_logic.update(*m_scene, deltaSeconds);
+        updatePlayerControllers(*m_scene, *m_physics, input, deltaSeconds);
         m_audio->update(*m_scene);
     }
 }

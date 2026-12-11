@@ -32,13 +32,17 @@ void GameViewPanel::onImGui()
 {
     if (!m_view.begin())
     {
+        release();
         return;
     }
     if (m_hasCamera)
     {
         m_view.drawImage(m_renderer.outputTexture(view_targets::kGame));
+        updateCapture();
+        drawCaptureHint();
         return;
     }
+    release();
     const ImVec2 padding = ImGui::GetStyle().WindowPadding;
     ImGui::SetCursorScreenPos(ImVec2(m_view.topLeft().x + padding.x, m_view.topLeft().y + padding.y));
     ImGui::PushTextWrapPos(m_view.bottomRight().x - padding.x);
@@ -48,4 +52,64 @@ void GameViewPanel::onImGui()
     ImGui::PopTextWrapPos();
 }
 
+void GameViewPanel::setCaptureAllowed(bool allowed)
+{
+    m_captureAllowed = allowed;
+    if (!allowed)
+    {
+        release();
+    }
+}
+
+void GameViewPanel::updateCapture()
+{
+    if (!m_captureAllowed)
+    {
+        return;
+    }
+    if (m_captured)
+    {
+        if (ImGui::IsKeyPressed(ImGuiKey_Escape, false))
+        {
+            release();
+        }
+        return;
+    }
+    const ImVec2 topLeft(m_view.topLeft().x, m_view.topLeft().y);
+    const ImVec2 bottomRight(m_view.bottomRight().x, m_view.bottomRight().y);
+    if (ImGui::IsWindowHovered() && ImGui::IsMouseHoveringRect(topLeft, bottomRight) &&
+        ImGui::IsMouseClicked(ImGuiMouseButton_Left))
+    {
+        m_captured = true;
+        // Space would press whichever button the keyboard navigation last stopped on.
+        ImGui::GetIO().ConfigFlags &= ~ImGuiConfigFlags_NavEnableKeyboard;
+    }
+}
+
+void GameViewPanel::release()
+{
+    if (m_captured)
+    {
+        m_captured = false;
+        ImGui::GetIO().ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
+    }
+}
+
+void GameViewPanel::drawCaptureHint() const
+{
+    if (!m_captureAllowed)
+    {
+        return;
+    }
+    const char* hint = m_captured ? "WASD to move, Space to jump, Shift to sprint, Esc to give the mouse back"
+                                  : "Click here to control the player";
+    const float pad = ImGui::GetStyle().WindowPadding.x;
+    const ImVec2 size = ImGui::CalcTextSize(hint);
+    const ImVec2 corner(m_view.topLeft().x + pad, m_view.bottomRight().y - size.y - pad * 2.0f);
+    ImDrawList& drawList = *ImGui::GetWindowDrawList();
+    drawList.AddRectFilled(ImVec2(corner.x - pad * 0.5f, corner.y - pad * 0.5f),
+                           ImVec2(corner.x + size.x + pad * 0.5f, corner.y + size.y + pad * 0.5f),
+                           ImGui::ColorConvertFloat4ToU32(ImVec4(0.0f, 0.0f, 0.0f, 0.55f)), 3.0f * uiScale());
+    drawList.AddText(corner, ImGui::ColorConvertFloat4ToU32(defaultTheme().colors.text), hint);
+}
 } // namespace rm::editor

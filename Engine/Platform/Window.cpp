@@ -138,6 +138,11 @@ void Window::swapBuffers()
     SDL_GL_SwapWindow(m_window);
 }
 
+void Window::setMouseCaptured(bool captured)
+{
+    SDL_SetWindowRelativeMouseMode(m_window, captured);
+}
+
 void* Window::getGLProcAddress(const char* name)
 {
     return reinterpret_cast<void*>(SDL_GL_GetProcAddress(name));

@@ -90,6 +90,7 @@ private:
     PanelRegistry m_panels;
     ViewportPanel* m_viewport = nullptr;
     GameViewPanel* m_gameView = nullptr;
+    bool m_mouseCaptured = false; // the window has the mouse captured for the player
     RecentProjects m_recent;
     EditorPreferences m_preferences;
     std::optional<WelcomeScreen> m_welcome;

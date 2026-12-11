@@ -1,6 +1,6 @@
 ---
 description: Platform, input, physics, audio, animation, runtime UI and gameplay systems (player, interaction, smartphone, computer)
-globs: Engine/Platform/**,Engine/Input/**,Engine/Physics/**,Engine/Audio/**,Engine/Animation/**,Engine/UI/**,Runtime/**
+globs: Engine/Platform/**,Engine/Input/**,Engine/Physics/**,Engine/Audio/**,Engine/Gameplay/**,Engine/Animation/**,Engine/UI/**,Runtime/**
 alwaysApply: false
 ---
 
@@ -27,6 +27,7 @@ alwaysApply: false
 ## Gameplay (`Runtime/`)
 
 - Player controllers, interaction, smartphone and computer systems are built from engine components, systems and the script API. They must not reach into renderer/physics internals.
+- The player is a `PlayerControllerComponent` on an object with a Character Controller, driven only by `updatePlayerControllers` (`Engine/Gameplay`) from a `PlayerInput` that the host builds from its devices (the editor from the Game View while it holds the mouse; the runtime from `Input` once it has a scene to run). It steers the character through `PhysicsWorld::setCharacterInput` and writes only rotations and the camera's placement; do not move a player's position from outside and do not add a second player mover or camera rig. The camera is the first active camera below the player.
 - Interaction: an `InteractionComponent` defines prompt text, distance and enabled state; a single interaction system performs the look-at query and dispatches `onInteract` to C++ handlers or scripts. Do not write per-object raycast logic.
 - Smartphone and computer screens render through the runtime UI system into a render target texture shown on the in-world mesh. Applications are data/script-defined, not hard-coded C++ per app.
 

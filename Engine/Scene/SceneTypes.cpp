@@ -11,6 +11,7 @@
 #include "Engine/Scene/ComponentRegistry.h"
 #include "Engine/Scene/Components.h"
 #include "Engine/Scene/PhysicsComponents.h"
+#include "Engine/Scene/PlayerComponents.h"
 #include "Engine/Scene/RenderComponents.h"
 #include "Engine/Scene/WorldComponents.h"
 
@@ -31,6 +32,7 @@ constexpr std::string_view kRenderDocs = "Documentation/Developer/Scene.md#drawi
 constexpr std::string_view kWorldDocs = "Documentation/Developer/WorldBuilding.md";
 constexpr std::string_view kPhysicsDocs = "Documentation/User/Physics/README.md";
 constexpr std::string_view kAudioDocs = "Documentation/User/Audio/README.md";
+constexpr std::string_view kPlayerDocs = "Documentation/User/Player/README.md";
 constexpr float kMaxConeAngle = glm::half_pi<float>() - 0.001f;
 
 void registerObjectComponents(ComponentRegistry& registry)
@@ -369,6 +371,46 @@ void registerAudioComponents(ComponentRegistry& registry)
                                   "down separately."});
 }
 
+void registerPlayerComponents(ComponentRegistry& registry)
+{
+    registry
+        .addComponent<PlayerControllerComponent>(
+            {.name = "PlayerController",
+             .displayName = "Player Controller",
+             .description = "Makes the object the player: it walks, sprints, jumps and looks around from the keyboard "
+                            "and mouse while the game runs. Needs a Character Controller and a Camera below it.",
+             .category = "Gameplay",
+             .docLink = std::string(kPlayerDocs)})
+        .enumProperty("view", "View", &PlayerControllerComponent::view,
+                      {{"First Person", static_cast<int32_t>(PlayerView::FirstPerson)},
+                       {"Third Person", static_cast<int32_t>(PlayerView::ThirdPerson)}},
+                      {.tooltip = "First person looks out of the camera where you placed it, at the player's eyes. "
+                                  "Third person puts the camera behind the player."})
+        .property("walkSpeed", "Walk Speed", &PlayerControllerComponent::walkSpeed,
+                  {.tooltip = "Metres per second.", .minimum = 0.0f, .maximum = 100.0f})
+        .property("sprintSpeed", "Sprint Speed", &PlayerControllerComponent::sprintSpeed,
+                  {.tooltip = "Metres per second while Shift is held.", .minimum = 0.0f, .maximum = 100.0f})
+        .property("jumpHeight", "Jump Height", &PlayerControllerComponent::jumpHeight,
+                  {.tooltip = "How high a jump reaches, in metres.", .minimum = 0.0f, .maximum = 100.0f})
+        .property("lookSensitivity", "Look Sensitivity", &PlayerControllerComponent::lookSensitivity,
+                  {.tooltip = "Degrees turned for every pixel the mouse moves.", .minimum = 0.001f, .maximum = 10.0f})
+        .property("minPitch", "Look Down Limit", &PlayerControllerComponent::minPitch,
+                  {.tooltip = "How far down the player can look, in degrees (negative looks down).",
+                   .minimum = -89.0f,
+                   .maximum = 0.0f})
+        .property("maxPitch", "Look Up Limit", &PlayerControllerComponent::maxPitch,
+                  {.tooltip = "How far up the player can look, in degrees.", .minimum = 0.0f, .maximum = 89.0f})
+        .property("cameraDistance", "Camera Distance", &PlayerControllerComponent::cameraDistance,
+                  {.tooltip = "Third person: how far behind the player the camera is, in metres. It moves closer "
+                              "when a wall is in the way.",
+                   .minimum = 0.1f,
+                   .maximum = 100.0f})
+        .property("cameraHeight", "Camera Height", &PlayerControllerComponent::cameraHeight,
+                  {.tooltip = "Third person: the height above the feet the camera turns around, in metres.",
+                   .minimum = 0.0f,
+                   .maximum = 100.0f});
+}
+
 void registerEnvironmentTypes(ComponentRegistry& registry)
 {
     registry
@@ -423,6 +465,7 @@ void registerSceneTypes(ComponentRegistry& registry)
     registerWorldComponents(registry);
     registerPhysicsComponents(registry);
     registerAudioComponents(registry);
+    registerPlayerComponents(registry);
     registerEnvironmentTypes(registry);
 }
 

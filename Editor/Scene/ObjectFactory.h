@@ -72,12 +72,17 @@ GameObject createShapeObject(Scene& scene, geometry::ShapeKind kind, const glm::
 // Creates a root object with a flat terrain of `cells` x `cells` cells `spacing` metres wide, stored in `terrains`
 // under a new GUID, centred on `position`. Its four layers start as grass, dirt, rock and sand.
 GameObject createTerrainObject(Scene& scene, geometry::TerrainLibrary& terrains, uint32_t cells, float spacing,
-                             const glm::vec3& position);
+                               const glm::vec3& position);
 
 // Creates the starter ground: an 8 by 8 metre grass platform with dirt sides.
 GameObject createGroundObject(Scene& scene, const glm::vec3& position);
 
-// Creates a root object with a Path of `profile` at its default size, no points yet, and surface materials that suit it.
+// Creates a player standing at `position`: a root object with a Character Controller and a first person Player
+// Controller, a Camera at its eyes and a plain cylinder for a body, both as its children.
+GameObject createPlayerObject(Scene& scene, const glm::vec3& position);
+
+// Creates a root object with a Path of `profile` at its default size, no points yet, and surface materials that suit
+// it.
 GameObject createPathObject(Scene& scene, geometry::PathProfile profile, const glm::vec3& position);
 
 // Adds the object `id`, built in `scratch`, to the edited scene with an undoable command named "Create <label>" and

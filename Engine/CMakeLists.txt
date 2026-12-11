@@ -25,6 +25,7 @@ target_link_libraries(rm_engine PUBLIC
 add_subdirectory(Application)
 add_subdirectory(Assets)
 add_subdirectory(Audio)
+add_subdirectory(Gameplay)
 add_subdirectory(Geometry)
 add_subdirectory(Physics)
 add_subdirectory(Scene)

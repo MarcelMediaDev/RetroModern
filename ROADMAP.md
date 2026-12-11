@@ -287,7 +287,7 @@ Split into milestones on 2026-12-11 (approved; see the decision log in `ENGINE_A
 
 **8.3 — First- and third-person player controllers**
 
-- [ ] 8.3
+- [x] 8.3 `PlayerControllerComponent` (first or third person; walk, sprint, jump height, look sensitivity and limits, camera distance and height; a new optional saved component) steers an object's Character Controller from `PlayerInput` (`updatePlayerControllers` in `Engine/Gameplay`, run every frame in Play after the game logic): relative to where it looks, the first active camera below it pitches (first person) or orbits and is pulled in by walls (third person, the body turns to face where it walks). The Game View takes the mouse on a click while a player runs (W, A, S, D, Space, Shift, Esc to release; `Window::setMouseCaptured`); **Create > Player** builds a player with a camera and a body. Tested by scripted input (walking, sprinting, turning, pitch limit, jump height, third person camera and body, a wall pulling the camera in). The mouse capture, the keys and the feel are not tried by hand. Not done: crouch, head bob, gamepad look, rebindable keys and scripting access (8.5), the standalone runtime driving a player (Phase 10), a smoothing property for the third person camera (it eases back out at a fixed rate)
 
 **8.4 — Interaction system**
 

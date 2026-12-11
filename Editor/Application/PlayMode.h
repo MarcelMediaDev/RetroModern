@@ -13,6 +13,7 @@
 #include "Engine/Application/ShowcaseScene.h"
 #include "Engine/Audio/AudioWorld.h"
 #include "Engine/Core/Result.h"
+#include "Engine/Gameplay/PlayerControllers.h"
 
 #include <memory>
 
@@ -58,8 +59,12 @@ public:
     [[nodiscard]] Scene& scene();
     [[nodiscard]] const Scene& scene() const;
 
-    // Advances the game by one frame unless paused, and brings the sounds in line with the scene.
-    void update(float deltaSeconds);
+    // Whether the running copy has a player that takes input. Only valid while playing.
+    [[nodiscard]] bool hasPlayer() const;
+
+    // Advances the game by one frame unless paused: the players act on `input`, and the sounds are brought in line
+    // with the scene.
+    void update(float deltaSeconds, const PlayerInput& input = {});
     // Advances the physics by one fixed step unless paused.
     void fixedUpdate(float stepSeconds, const GeometrySystem& geometry, const geometry::GeometryLibrary& library,
                      const geometry::TerrainLibrary& terrains, const ResourceRegistry& resources);

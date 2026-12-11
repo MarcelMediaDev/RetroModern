@@ -71,6 +71,10 @@ public:
     void show();
     void swapBuffers();
 
+    // While captured the mouse cursor is hidden and held in the window, and only its movement is reported (see
+    // InputState::mouseDelta), so the player can turn without limit.
+    void setMouseCaptured(bool captured);
+
     // The SDL_Window and its SDL_GLContext, for libraries that need them (the editor's UI backends).
     [[nodiscard]] void* nativeWindow() const { return m_window; }
     [[nodiscard]] void* nativeGLContext() const { return m_context; }

@@ -5,7 +5,8 @@
 //  Date:        2026-12-09
 //  File:        Editor/Panels/GameViewPanel.h
 //  Description: The Game View: shows the scene through its primary camera, as the runtime would, both while editing
-//               and while playing. The editor renders its frame only while the panel is visible.
+//               and while playing. While the game runs a click in it takes the mouse and keyboard for the player until
+//               Esc. The editor renders its frame only while the panel is visible.
 // =====================================================================================================================
 
 #pragma once
@@ -41,10 +42,22 @@ public:
     // empty instead of showing an image.
     void setHasCamera(bool hasCamera) { m_hasCamera = hasCamera; }
 
+    // Whether a click in the view may take the mouse for the player (the game is running and has a player). When it
+    // is not, a taken mouse is given back.
+    void setCaptureAllowed(bool allowed);
+    // Whether the player has the mouse: hidden and held in the window, its movement steering the player.
+    [[nodiscard]] bool captured() const { return m_captured; }
+
 private:
+    void updateCapture();
+    void drawCaptureHint() const;
+    void release();
+
     const Renderer& m_renderer;
     ViewFrame m_view;
     bool m_hasCamera = false;
+    bool m_captureAllowed = false;
+    bool m_captured = false;
 };
 
 } // namespace rm::editor
