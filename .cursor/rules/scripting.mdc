@@ -10,7 +10,8 @@ alwaysApply: false
 
 - One Lua VM per running scene (edit-mode tools excluded). Lua scripts and compiled visual graphs run in the same VM through the same API. Do not add a second scripting language or a separate graph interpreter.
 - Lua binding code (sol2/Lua C API) lives only in `Engine/Scripting/`. Other modules expose C++ APIs; Scripting binds them.
-- Scripts run in a sandboxed environment: no `os.execute`, `io.popen`, `loadlib`, or unrestricted `io`; file access only through engine APIs scoped to the project.
+- Scripts run in a sandboxed environment (`ScriptSandbox`): no `os`, `io`, `debug`, `dofile` or `loadfile`, `load` reads text only, `require` reads only the project's `Scripts/Lua` folder, `print` writes to the log (category `Script`). A protected call that runs over 250 ms is stopped by a count hook. File access beyond that is only through engine APIs scoped to the project.
+- Today (8.4.1): `ScriptWorld` (one per Play session, made by `PlayMode`) runs the `ScriptComponent`s of the play copy; the standalone runtime does not run scripts until Phase 10. A script is a project-relative `Scripts/Lua/*.lua` path (not an asset GUID), one per object. `ScriptInfo.h` (`resolveScriptPath`, `readScriptInfo`) is the only public header of the module besides `ScriptWorld.h`; sol2 types never appear in headers other than the internal `ScriptSandbox.h` and `ScriptApi.h`.
 
 ## Gameplay API conventions
 
@@ -18,15 +19,16 @@ alwaysApply: false
 - Lua names use camelCase functions and PascalCase types, mirroring C++ (`self.gameObject:getTransform().position`).
 - Object references held by scripts are GUID-backed wrappers that report "object was destroyed" instead of crashing when the object is gone.
 - Every exposed function has a doc entry (signature, description, example) in `Documentation/Scripting/API/`. An undocumented binding is not complete.
+- Bound in 8.4.1: `rm.scene.find/findByGuid`, `rm.time.delta/fixedDelta/elapsed` (functions), `Vec3`, `Quat`, `GameObject` (name, guid, active, isValid, getTransform, getParent, getChildren, destroy, hasComponent, getProperty, setProperty) and `Transform` (position, rotation, scale, worldPosition, forward). Component properties go through `ComponentRegistry` and are checked with `TypeInfo::check` after a set (the old value is restored on failure); do not add per-component bindings for what the registry already exposes. There is no `rm.log`; use `print`.
 
 ## Script lifecycle
 
-A behaviour script is a Lua module returning a table. Supported callbacks, called by the engine in this order:
-`onCreate` → `onStart` → (`onFixedUpdate(dt)` / `onUpdate(dt)` / event callbacks such as `onInteract(player)`, `onTriggerEnter(other)`) → `onDestroy`.
+A behaviour script is a Lua module returning a table. Callbacks are methods of that table, called with `self` (an instance table that looks things up in the module and holds `gameObject` and `properties`), in this order:
+`onCreate` → `onStart` → (`onFixedUpdate(dt)` / `onUpdate(dt)`; later also event callbacks such as `onInteract(player)`, `onTriggerEnter(other)`) → `onDestroy`.
 
-- Exposed script fields (`properties = { speed = 5.0 }`) appear in the Inspector and are serialized; runtime locals are not.
-- Every callback is invoked through a protected call. On error, log `path:line: message` plus traceback to the console, disable that behaviour instance, and continue the game.
-- Script reload in the editor recreates instances and restores serialized properties.
+- Exposed script fields (`properties = { speed = 5.0 }`, boolean, number or string) appear in the Inspector under the Script component and are serialized per object in `ScriptComponent::values` (property type `Table`); runtime locals are not. `self.properties` is the declared table with the object's values of the same type on top. Settings are listed in name order.
+- Every callback is invoked through a protected call with `debug.traceback` as message handler. On error, log `path:line: message` plus traceback to the console (category `Script`), disable that instance only, and continue the game.
+- Instances are made at the first update in which the object is active, ordered depth-first in hierarchy order; a destroyed object or a changed script ends its instance with `onDestroy`. Scripts are read once per Play session: there is no reload during play yet.
 
 ## Visual scripting
 

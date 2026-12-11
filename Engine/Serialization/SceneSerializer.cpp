@@ -152,6 +152,15 @@ Json valueToJson(const PropertyInfo& property, const PropertyValue& value)
         return Json(std::get<std::string>(value));
     case PropertyType::Guid:
         return Json(std::get<Guid>(value).toString());
+    case PropertyType::Table:
+    {
+        Json table = Json::object();
+        for (const auto& [name, entry] : std::get<ValueTable>(value))
+        {
+            table[name] = std::visit([](const auto& item) { return Json(item); }, entry);
+        }
+        return table;
+    }
     case PropertyType::Enum:
     {
         const EnumOption* option = property.findEnumOption(std::get<int32_t>(value));
@@ -694,6 +703,34 @@ private:
                 return fail(pointer, "must be a GUID string of 32 hex digits");
             }
             return PropertyValue(*id);
+        }
+        case PropertyType::Table:
+        {
+            if (!value.is_object())
+            {
+                return fail(pointer, "must be an object of named values");
+            }
+            ValueTable table;
+            for (const auto& [name, entry] : value.items())
+            {
+                if (entry.is_boolean())
+                {
+                    table.emplace(name, entry.get<bool>());
+                }
+                else if (entry.is_number())
+                {
+                    table.emplace(name, entry.get<double>());
+                }
+                else if (entry.is_string())
+                {
+                    table.emplace(name, entry.get<std::string>());
+                }
+                else
+                {
+                    return fail(pointer + "/" + name, "must be true or false, a number or a string");
+                }
+            }
+            return PropertyValue(std::move(table));
         }
         case PropertyType::Enum:
         {

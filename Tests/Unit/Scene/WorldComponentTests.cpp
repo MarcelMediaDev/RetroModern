@@ -66,6 +66,7 @@ rm::PropertyValue changed(const rm::PropertyInfo& property, const rm::PropertyVa
     case rm::PropertyType::Quat:
     case rm::PropertyType::String:
     case rm::PropertyType::Guid:
+    case rm::PropertyType::Table:
         break;
     }
     FAIL_CHECK("The test cannot change a property of this type: " << property.name);

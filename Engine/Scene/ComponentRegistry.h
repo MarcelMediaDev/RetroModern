@@ -139,6 +139,10 @@ private:
         {
             return PropertyType::String;
         }
+        else if constexpr (std::is_same_v<Member, ValueTable>)
+        {
+            return PropertyType::Table;
+        }
         else
         {
             static_assert(std::is_same_v<Member, Guid>, "Unsupported property type");

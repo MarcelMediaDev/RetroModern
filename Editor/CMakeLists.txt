@@ -41,6 +41,8 @@ target_sources(RetroModernEditor PRIVATE
     Inspector/InspectorDrawers.cpp
     Inspector/InspectorRules.h
     Inspector/InspectorRules.cpp
+    Inspector/ScriptDrawer.h
+    Inspector/ScriptDrawer.cpp
     Inspector/PropertyEditor.h
     Inspector/PropertyEditor.cpp
     Panels/AssetBrowserPanel.h

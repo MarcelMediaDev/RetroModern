@@ -15,11 +15,16 @@
 #include "Engine/Scene/ComponentRegistry.h"
 #include "Engine/Scene/GameObject.h"
 #include "Engine/Scene/Scene.h"
+#include "Engine/Scene/ScriptComponents.h"
 #include "Engine/Serialization/SceneSerializer.h"
 #include "Tests/TestUtilities.h"
 
+#include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
 
+#include <algorithm>
+#include <filesystem>
+#include <fstream>
 #include <string>
 
 using rm::editor::PlayMode;
@@ -62,7 +67,7 @@ TEST_CASE("Playing runs the game on a copy and stopping discards it", "[editor][
     const rm::ResourceRegistry resources;
     PlayMode play;
     CHECK_FALSE(play.isPlaying());
-    REQUIRE(play.start(scene, registry, showcase, resources, rm::AudioOutput::None));
+    REQUIRE(play.start(scene, registry, showcase, resources, {}, rm::AudioOutput::None));
     REQUIRE(play.isPlaying());
     rm::Scene& copy = play.scene();
     CHECK(&copy != &scene);
@@ -90,7 +95,7 @@ TEST_CASE("Each play session starts from the beginning and can be paused", "[edi
 
     const rm::ResourceRegistry resources;
     PlayMode play;
-    REQUIRE(play.start(scene, registry, showcase, resources, rm::AudioOutput::None));
+    REQUIRE(play.start(scene, registry, showcase, resources, {}, rm::AudioOutput::None));
     play.update(0.25f);
     const glm::quat first = play.scene().findByGuid(cube).getTransform().rotation;
     play.setPaused(true);
@@ -100,7 +105,7 @@ TEST_CASE("Each play session starts from the beginning and can be paused", "[edi
     play.stop();
     CHECK_FALSE(play.isPaused());
 
-    REQUIRE(play.start(scene, registry, showcase, resources, rm::AudioOutput::None));
+    REQUIRE(play.start(scene, registry, showcase, resources, {}, rm::AudioOutput::None));
     CHECK_FALSE(play.isPaused());
     play.update(0.25f);
     CHECK(play.scene().findByGuid(cube).getTransform().rotation == first);
@@ -111,4 +116,57 @@ TEST_CASE("Pausing does nothing while not playing", "[editor][play]")
     PlayMode play;
     play.setPaused(true);
     CHECK_FALSE(play.isPaused());
+}
+TEST_CASE("Scripts run on the play copy only and end when playing stops", "[editor][play][scripting]")
+{
+    rm::test::LogCapture log;
+    const rm::test::TemporaryDirectory project;
+    std::filesystem::create_directories(project.path() / "Scripts" / "Lua");
+    std::ofstream(project.path() / "Scripts" / "Lua" / "rise.lua") << "local S = {}\n"
+                                                                      "function S:onUpdate(dt)\n"
+                                                                      "    local t = self.gameObject:getTransform()\n"
+                                                                      "    t.position = t.position + Vec3(0, dt, 0)\n"
+                                                                      "end\n"
+                                                                      "function S:onDestroy() print('stopped') end\n"
+                                                                      "return S\n";
+
+    const rm::ComponentRegistry registry = makeRegistry();
+    rm::Scene scene;
+    rm::GameObject lift = scene.createGameObject("Lift");
+    lift.addComponent<rm::ScriptComponent>(rm::ScriptComponent{.script = "Scripts/Lua/rise.lua"});
+    const std::string before = rm::serializeScene(scene, registry);
+
+    const rm::ResourceRegistry resources;
+    const rm::ShowcaseScene showcase;
+    PlayMode play;
+    REQUIRE(play.start(scene, registry, showcase, resources, project.path(), rm::AudioOutput::None));
+    play.update(0.5f);
+    play.update(0.5f);
+    CHECK(play.scene().findByGuid(lift.guid()).getTransform().position.y == Catch::Approx(1.0f));
+    CHECK(lift.getTransform().position.y == 0.0f);
+
+    play.setPaused(true);
+    play.update(0.5f);
+    CHECK(play.scene().findByGuid(lift.guid()).getTransform().position.y == Catch::Approx(1.0f));
+
+    play.stop();
+    CHECK(rm::serializeScene(scene, registry) == before);
+    CHECK(std::ranges::any_of(log.messages, [](const rm::test::CapturedMessage& message)
+                              { return message.category == "Script" && message.text == "stopped"; }));
+}
+
+TEST_CASE("Playing without a project reports the missing script and keeps playing", "[editor][play][scripting]")
+{
+    rm::test::LogCapture log;
+    const rm::ComponentRegistry registry = makeRegistry();
+    rm::Scene scene;
+    scene.createGameObject("Lift").addComponent<rm::ScriptComponent>(
+        rm::ScriptComponent{.script = "Scripts/Lua/rise.lua"});
+    const rm::ResourceRegistry resources;
+    const rm::ShowcaseScene showcase;
+    PlayMode play;
+    REQUIRE(play.start(scene, registry, showcase, resources, {}, rm::AudioOutput::None));
+    play.update(0.5f);
+    CHECK(play.isPlaying());
+    CHECK(log.countAtLeast(rm::LogLevel::Error) == 1);
 }

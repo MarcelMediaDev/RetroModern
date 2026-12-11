@@ -1,0 +1,276 @@
+// =====================================================================================================================
+//  RetroModern Engine
+// ---------------------------------------------------------------------------------------------------------------------
+//  Author:      Marcel Ratajewski
+//  Date:        2026-12-11
+//  File:        Engine/Scripting/ScriptWorld.cpp
+//  Description: Implementation of the script world: the instances of a scene's scripts and their callbacks.
+// =====================================================================================================================
+
+#include "Engine/Scripting/ScriptWorld.h"
+
+#include "Engine/Core/Guid.h"
+#include "Engine/Core/Log.h"
+#include "Engine/Scene/Components.h"
+#include "Engine/Scene/GameObject.h"
+#include "Engine/Scene/Scene.h"
+#include "Engine/Scene/ScriptComponents.h"
+#include "Engine/Scripting/ScriptApi.h"
+#include "Engine/Scripting/ScriptSandbox.h"
+
+#include <algorithm>
+#include <optional>
+#include <string>
+#include <unordered_map>
+#include <utility>
+#include <variant>
+#include <vector>
+
+namespace rm
+{
+
+namespace
+{
+
+// An object with a script, as the hierarchy lists it.
+struct ScriptedObject
+{
+    Guid id;
+    bool active = true; // the object and everything above it is active
+    std::string script;
+};
+
+} // namespace
+
+struct ScriptWorld::State
+{
+    struct Instance
+    {
+        sol::table self;
+        sol::table module;
+        std::string script;
+        bool started = false;
+        bool disabled = false; // failed to load or raised an error: no more callbacks
+    };
+
+    Scene& scene;
+    ScriptSandbox sandbox;
+    ScriptApiContext api;
+    // What each script file returned, or nothing for a file that failed (reported once).
+    std::unordered_map<std::string, std::optional<sol::table>> modules;
+    std::unordered_map<Guid, Instance> instances;
+
+    State(Scene& world, const ComponentRegistry& registry, std::filesystem::path projectRoot)
+        : scene(world)
+        , sandbox(std::move(projectRoot))
+    {
+        api.scene = &world;
+        api.registry = &registry;
+        bindScriptApi(sandbox.lua(), api);
+    }
+
+    // Depth-first in hierarchy order, including inactive objects (flagged), which keep their instances.
+    [[nodiscard]] std::vector<ScriptedObject> scripted()
+    {
+        std::vector<ScriptedObject> found;
+        std::vector<std::pair<Guid, bool>> pending;
+        for (auto root = scene.rootObjects().rbegin(); root != scene.rootObjects().rend(); ++root)
+        {
+            pending.emplace_back(*root, true);
+        }
+        while (!pending.empty())
+        {
+            const auto [id, parentActive] = pending.back();
+            pending.pop_back();
+            const GameObject object = scene.findByGuid(id);
+            const bool active = parentActive && object.isActive();
+            if (const auto* component = object.tryGetComponent<ScriptComponent>())
+            {
+                found.push_back({id, active, component->script});
+            }
+            const auto& children = object.getComponent<HierarchyComponent>().children;
+            for (auto child = children.rbegin(); child != children.rend(); ++child)
+            {
+                pending.emplace_back(*child, active);
+            }
+        }
+        return found;
+    }
+
+    [[nodiscard]] std::string nameOf(const Guid& id)
+    {
+        const GameObject object = scene.findByGuid(id);
+        return object.isValid() ? object.name() : std::string("(destroyed object)");
+    }
+
+    // Calls the callback if the script has it. An error is reported and disables the instance.
+    template <typename... Arguments>
+    void call(const Guid& id, Instance& instance, const char* callback, const Arguments&... arguments)
+    {
+        if (instance.disabled)
+        {
+            return;
+        }
+        const sol::object found = instance.self[callback];
+        if (found.get_type() != sol::type::function)
+        {
+            return;
+        }
+        sol::protected_function function = found.as<sol::protected_function>();
+        function.set_error_handler(sandbox.traceback());
+        sandbox.startBudget();
+        const sol::protected_function_result result = function(instance.self, arguments...);
+        if (!result.valid())
+        {
+            const sol::error error = result;
+            RM_LOG_ERROR("Script", "{} of '{}' failed, so it gets no more callbacks:\n{}", callback, nameOf(id),
+                         error.what());
+            instance.disabled = true;
+        }
+    }
+
+    [[nodiscard]] const std::optional<sol::table>& moduleOf(const std::string& script)
+    {
+        auto found = modules.find(script);
+        if (found == modules.end())
+        {
+            Result<sol::table> module = sandbox.loadModule(script);
+            if (!module)
+            {
+                RM_LOG_ERROR("Script", "The script could not be used: {}", module.error().message);
+            }
+            found = modules.emplace(script, module ? std::optional<sol::table>(*module) : std::nullopt).first;
+        }
+        return found->second;
+    }
+
+    // Makes the instance of an object's script and calls onCreate. A script that cannot be used leaves a disabled
+    // instance, so it is not tried every frame.
+    void create(const Guid& id, const ScriptComponent& component)
+    {
+        Instance& instance = instances[id];
+        instance.script = component.script;
+        const std::optional<sol::table>& module = moduleOf(component.script);
+        if (!module)
+        {
+            instance.disabled = true;
+            return;
+        }
+        sol::state& lua = sandbox.lua();
+        sol::table properties = lua.create_table();
+        for (const ScriptProperty& declared : ScriptSandbox::declaredProperties(*module))
+        {
+            TableValue value = declared.defaultValue;
+            if (const auto given = component.values.find(declared.name);
+                given != component.values.end() && given->second.index() == value.index())
+            {
+                value = given->second;
+            }
+            std::visit([&](const auto& item) { properties[declared.name] = item; }, value);
+        }
+        sol::table lookup = lua.create_table();
+        lookup[sol::meta_function::index] = *module;
+        instance.module = *module;
+        instance.self = lua.create_table();
+        instance.self[sol::metatable_key] = lookup;
+        instance.self["gameObject"] = makeScriptObject(api, id);
+        instance.self["properties"] = properties;
+        call(id, instance, "onCreate");
+    }
+
+    void end(const Guid& id)
+    {
+        const auto found = instances.find(id);
+        if (found != instances.end())
+        {
+            call(id, found->second, "onDestroy");
+            instances.erase(found);
+        }
+    }
+
+    [[nodiscard]] bool alive(const Guid& id) { return scene.findByGuid(id).isValid(); }
+};
+
+ScriptWorld::ScriptWorld(Scene& scene, const ComponentRegistry& registry, std::filesystem::path projectRoot)
+    : m_state(std::make_unique<State>(scene, registry, std::move(projectRoot)))
+{
+}
+
+ScriptWorld::~ScriptWorld()
+{
+    State& state = *m_state;
+    std::vector<Guid> remaining;
+    for (const auto& [id, instance] : state.instances)
+    {
+        remaining.push_back(id);
+    }
+    for (const Guid& id : remaining)
+    {
+        state.end(id);
+    }
+}
+
+void ScriptWorld::update(float seconds)
+{
+    State& state = *m_state;
+    state.api.delta = seconds;
+    state.api.elapsed += seconds;
+    const std::vector<ScriptedObject> objects = state.scripted();
+
+    // Instances whose object is gone or whose script changed end first.
+    std::vector<Guid> ending;
+    for (const auto& [id, instance] : state.instances)
+    {
+        const auto still = std::ranges::find(objects, id, &ScriptedObject::id);
+        if (still == objects.end() || still->script != instance.script)
+        {
+            ending.push_back(id);
+        }
+    }
+    for (const Guid& id : ending)
+    {
+        state.end(id);
+    }
+
+    std::vector<Guid> created;
+    for (const ScriptedObject& object : objects)
+    {
+        if (object.active && !object.script.empty() && !state.instances.contains(object.id))
+        {
+            state.create(object.id, state.scene.findByGuid(object.id).getComponent<ScriptComponent>());
+            created.push_back(object.id);
+        }
+    }
+    for (const Guid& id : created)
+    {
+        if (const auto found = state.instances.find(id); found != state.instances.end() && state.alive(id))
+        {
+            found->second.started = true;
+            state.call(id, found->second, "onStart");
+        }
+    }
+    for (const ScriptedObject& object : objects)
+    {
+        const auto found = state.instances.find(object.id);
+        if (object.active && found != state.instances.end() && found->second.started && state.alive(object.id))
+        {
+            state.call(object.id, found->second, "onUpdate", seconds);
+        }
+    }
+}
+
+void ScriptWorld::fixedUpdate(float seconds)
+{
+    State& state = *m_state;
+    state.api.fixedDelta = seconds;
+    for (const ScriptedObject& object : state.scripted())
+    {
+        const auto found = state.instances.find(object.id);
+        if (object.active && found != state.instances.end() && found->second.started && state.alive(object.id))
+        {
+            state.call(object.id, found->second, "onFixedUpdate", seconds);
+        }
+    }
+}
+
+} // namespace rm

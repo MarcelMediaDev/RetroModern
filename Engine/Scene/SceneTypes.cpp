@@ -13,6 +13,7 @@
 #include "Engine/Scene/PhysicsComponents.h"
 #include "Engine/Scene/PlayerComponents.h"
 #include "Engine/Scene/RenderComponents.h"
+#include "Engine/Scene/ScriptComponents.h"
 #include "Engine/Scene/WorldComponents.h"
 
 #include <glm/geometric.hpp>
@@ -33,6 +34,7 @@ constexpr std::string_view kWorldDocs = "Documentation/Developer/WorldBuilding.m
 constexpr std::string_view kPhysicsDocs = "Documentation/User/Physics/README.md";
 constexpr std::string_view kAudioDocs = "Documentation/User/Audio/README.md";
 constexpr std::string_view kPlayerDocs = "Documentation/User/Player/README.md";
+constexpr std::string_view kScriptDocs = "Documentation/User/Scripting/README.md";
 constexpr float kMaxConeAngle = glm::half_pi<float>() - 0.001f;
 
 void registerObjectComponents(ComponentRegistry& registry)
@@ -411,6 +413,21 @@ void registerPlayerComponents(ComponentRegistry& registry)
                    .maximum = 100.0f});
 }
 
+void registerScriptComponents(ComponentRegistry& registry)
+{
+    registry
+        .addComponent<ScriptComponent>(
+            {.name = "Script",
+             .displayName = "Script",
+             .description = "Gives the object behaviour from a Lua script of the project while the game runs.",
+             .category = "Scripting",
+             .docLink = std::string(kScriptDocs)})
+        .property("script", "Script", &ScriptComponent::script,
+                  {.tooltip = "The script file, as a path from the project folder."})
+        .property("values", "Settings", &ScriptComponent::values,
+                  {.tooltip = "The values this object gives the settings the script exposes."});
+}
+
 void registerEnvironmentTypes(ComponentRegistry& registry)
 {
     registry
@@ -466,6 +483,7 @@ void registerSceneTypes(ComponentRegistry& registry)
     registerPhysicsComponents(registry);
     registerAudioComponents(registry);
     registerPlayerComponents(registry);
+    registerScriptComponents(registry);
     registerEnvironmentTypes(registry);
 }
 

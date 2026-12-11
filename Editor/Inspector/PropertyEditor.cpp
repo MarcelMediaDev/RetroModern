@@ -201,6 +201,10 @@ void PropertyEditor::draw(const TypeInfo& type, const PropertyInfo& property, st
         ImGui::TextDisabled("%s", std::get<Guid>(shown).toString().c_str());
         note = "A reference by GUID, set by the editor.";
         break;
+    case PropertyType::Table:
+        ImGui::TextDisabled("%zu values", std::get<ValueTable>(shown).size());
+        note = "Named values, edited by the component's own section.";
+        break;
     case PropertyType::Enum:
     {
         const int32_t current = std::get<int32_t>(shown);

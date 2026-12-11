@@ -30,6 +30,7 @@ target_sources(rm_engine PRIVATE
     SceneRenderer.h
     SceneRenderer.cpp
     SceneTypes.cpp
+    ScriptComponents.h
     TypeInfo.h
     TypeInfo.cpp
     WorldComponents.h)

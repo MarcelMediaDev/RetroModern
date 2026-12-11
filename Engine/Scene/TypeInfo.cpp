@@ -69,6 +69,16 @@ Result<void> checkProperty(const TypeInfo& type, const PropertyInfo& property, c
         }
         return {};
     }
+    case PropertyType::Table:
+        for (const auto& [name, entry] : std::get<ValueTable>(value))
+        {
+            if (const double* number = std::get_if<double>(&entry); number != nullptr && !std::isfinite(*number))
+            {
+                return makeError(ErrorCode::InvalidArgument, "{}.{}[{}] is not a finite number", type.name,
+                                 property.name, name);
+            }
+        }
+        return {};
     case PropertyType::Enum:
         if (property.findEnumOption(std::get<int32_t>(value)) == nullptr)
         {
@@ -102,6 +112,8 @@ bool holdsType(const PropertyValue& value, PropertyType type)
         return std::holds_alternative<std::string>(value);
     case PropertyType::Guid:
         return std::holds_alternative<Guid>(value);
+    case PropertyType::Table:
+        return std::holds_alternative<ValueTable>(value);
     }
     return false;
 }

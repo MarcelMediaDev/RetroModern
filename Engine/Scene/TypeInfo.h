@@ -18,6 +18,7 @@
 
 #include <cstdint>
 #include <functional>
+#include <map>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -39,12 +40,18 @@ enum class PropertyType : uint8_t
     Quat,
     String,
     Guid,
-    Enum, // stored as its underlying value in an int32_t
+    Enum,  // stored as its underlying value in an int32_t
+    Table, // named values (a script's settings), stored as a ValueTable
 };
 
+// One value of a Table property.
+using TableValue = std::variant<bool, double, std::string>;
+// The entries of a Table property by name.
+using ValueTable = std::map<std::string, TableValue>;
+
 // The alternative a property type uses: Bool -> bool, Int and Enum -> int32_t, Float -> float, Vec3 and Color ->
-// glm::vec3, Quat -> glm::quat, String -> std::string, Guid -> Guid.
-using PropertyValue = std::variant<bool, int32_t, float, glm::vec3, glm::quat, std::string, Guid>;
+// glm::vec3, Quat -> glm::quat, String -> std::string, Guid -> Guid, Table -> ValueTable.
+using PropertyValue = std::variant<bool, int32_t, float, glm::vec3, glm::quat, std::string, Guid, ValueTable>;
 
 [[nodiscard]] bool holdsType(const PropertyValue& value, PropertyType type);
 

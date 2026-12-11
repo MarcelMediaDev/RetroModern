@@ -16,6 +16,7 @@
 #include "Editor/Commands/TerrainCommands.h"
 #include "Editor/Inspector/InspectorRules.h"
 #include "Editor/Inspector/PropertyEditor.h"
+#include "Editor/Inspector/ScriptDrawer.h"
 #include "Editor/Tools/PathTool.h"
 #include "Editor/Tools/TerrainTool.h"
 #include "Editor/UI/Widgets.h"
@@ -739,6 +740,7 @@ void addBuiltinDrawers(InspectorDrawers& drawers)
     drawers.add("RigidBody", drawRigidBody);
     drawers.add("Collider", drawCollider);
     drawers.add("AudioSource", drawAudioSource);
+    drawers.add("Script", drawScript);
 }
 
 } // namespace rm::editor

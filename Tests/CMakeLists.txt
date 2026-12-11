@@ -40,6 +40,7 @@ target_sources(rm_tests PRIVATE
     Unit/Editor/SelectionTests.cpp
     Unit/Editor/ToolManagerTests.cpp
     Unit/Gameplay/PlayerControllersTests.cpp
+    Unit/Scripting/ScriptWorldTests.cpp
     Unit/Geometry/GeometryTests.cpp
     Unit/Input/InputMapTests.cpp
     Unit/Input/InputStateTests.cpp

@@ -14,7 +14,9 @@
 #include "Engine/Audio/AudioWorld.h"
 #include "Engine/Core/Result.h"
 #include "Engine/Gameplay/PlayerControllers.h"
+#include "Engine/Scripting/ScriptWorld.h"
 
+#include <filesystem>
 #include <memory>
 
 namespace rm
@@ -44,10 +46,12 @@ public:
     PlayMode& operator=(const PlayMode&) = delete;
 
     // Copies `scene` through the scene file format (so the copy is what a saved and reloaded scene would be) and runs
-    // a copy of `logic` on it, with its sounds played from `resources` (which must outlive the session). Fails,
+    // a copy of `logic` on it, with its sounds played from `resources` (which must outlive the session) and its scripts
+    // read from the project in `projectRoot` (empty when no project is open, so scripts cannot be found). Fails,
     // without starting, when the copy cannot be loaded. Does nothing while playing.
     [[nodiscard]] Result<void> start(const Scene& scene, const ComponentRegistry& registry, const ShowcaseScene& logic,
-                                     const ResourceRegistry& resources, AudioOutput audio = AudioOutput::Device);
+                                     const ResourceRegistry& resources, std::filesystem::path projectRoot,
+                                     AudioOutput audio = AudioOutput::Device);
     // Discards the copy and everything that happened to it.
     void stop();
 
@@ -62,10 +66,10 @@ public:
     // Whether the running copy has a player that takes input. Only valid while playing.
     [[nodiscard]] bool hasPlayer() const;
 
-    // Advances the game by one frame unless paused: the players act on `input`, and the sounds are brought in line
-    // with the scene.
+    // Advances the game by one frame unless paused: the scripts run, the players act on `input`, and the sounds are
+    // brought in line with the scene.
     void update(float deltaSeconds, const PlayerInput& input = {});
-    // Advances the physics by one fixed step unless paused.
+    // Runs the scripts' fixed update and advances the physics by one fixed step unless paused.
     void fixedUpdate(float stepSeconds, const GeometrySystem& geometry, const geometry::GeometryLibrary& library,
                      const geometry::TerrainLibrary& terrains, const ResourceRegistry& resources);
     // Draws simulated objects `alpha` (0 to 1) of the way from the last fixed step to the next.
@@ -76,6 +80,7 @@ private:
     // Made with the copy and discarded with it, so every session starts from the scene as it was edited.
     std::unique_ptr<PhysicsWorld> m_physics;
     std::unique_ptr<AudioWorld> m_audio;
+    std::unique_ptr<ScriptWorld> m_scripts;
     ShowcaseScene m_logic;
     bool m_paused = false;
 };

@@ -17,6 +17,7 @@
 #include "Engine/Serialization/SceneSerializer.h"
 
 #include <string>
+#include <utility>
 
 namespace rm::editor
 {
@@ -25,7 +26,7 @@ PlayMode::PlayMode() = default;
 PlayMode::~PlayMode() = default;
 
 Result<void> PlayMode::start(const Scene& scene, const ComponentRegistry& registry, const ShowcaseScene& logic,
-                             const ResourceRegistry& resources, AudioOutput audio)
+                             const ResourceRegistry& resources, std::filesystem::path projectRoot, AudioOutput audio)
 {
     if (isPlaying())
     {
@@ -40,6 +41,7 @@ Result<void> PlayMode::start(const Scene& scene, const ComponentRegistry& regist
     m_scene = std::move(copy);
     m_physics = std::make_unique<PhysicsWorld>();
     m_audio = std::make_unique<AudioWorld>(resources, audio);
+    m_scripts = std::make_unique<ScriptWorld>(*m_scene, registry, std::move(projectRoot));
     m_logic = logic;
     m_paused = false;
     RM_LOG_INFO("Editor", "Playing");
@@ -52,6 +54,7 @@ void PlayMode::stop()
     {
         return;
     }
+    m_scripts.reset(); // ends the scripts while the objects they work on still exist
     m_audio.reset();
     m_physics.reset();
     m_scene.reset();
@@ -91,6 +94,7 @@ void PlayMode::update(float deltaSeconds, const PlayerInput& input)
     if (isPlaying() && !m_paused)
     {
         m_logic.update(*m_scene, deltaSeconds);
+        m_scripts->update(deltaSeconds);
         updatePlayerControllers(*m_scene, *m_physics, input, deltaSeconds);
         m_audio->update(*m_scene);
     }
@@ -101,6 +105,7 @@ void PlayMode::fixedUpdate(float stepSeconds, const GeometrySystem& geometry, co
 {
     if (isPlaying() && !m_paused)
     {
+        m_scripts->fixedUpdate(stepSeconds);
         m_physics->step(*m_scene, geometry, library, terrains, resources, stepSeconds);
     }
 }
