@@ -57,6 +57,9 @@ struct ColliderComponent
     float radius = 0.5f;    // sphere and capsule, metres
     float height = 2.0f;    // capsule: from the bottom of its lower cap to the top of its upper cap, metres
     glm::vec3 offset{0.0f}; // the centre, from the object's origin
+    // A trigger blocks nothing; it reports the moving bodies inside it. It never moves by itself but follows its
+    // Transform, whatever its Rigid Body says.
+    bool isTrigger = false;
 };
 
 // Runtime only, never serialized: the object's body in the PhysicsWorld that made it.

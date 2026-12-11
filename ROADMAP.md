@@ -278,7 +278,7 @@ Split into milestones on 2026-12-11 (approved; see the decision log in `ENGINE_A
 **8.1 — Physics (Jolt)**
 
 - [x] 8.1.1 Bodies and colliders: `RigidBodyComponent` (Static, Moving, Scripted; mass, friction, bounciness) and `ColliderComponent` (box, sphere, capsule, centre, **Fit to Object**; or mesh, the model's own triangles when still and their hull when moving); shapes, editable shapes, paths and terrain collide as their geometry without a component; simulated in Play and the runtime at 60 Hz with interpolated drawing; selected colliders outlined in the Scene View. Tested by a falling box on a shape and on terrain. Not tried by hand. Resting bodies sink up to 2 cm into what they rest on (Jolt's default penetration slop)
-- [ ] 8.1.2 Triggers and raycasts
+- [x] 8.1.2 Triggers and raycasts: **Is Trigger** on `ColliderComponent` (a sensor that follows its Transform and reports moving bodies); `PhysicsWorld::events()` (`TriggerEnter/Exit`, `CollisionEnter/Exit` with object GUIDs; a body that falls asleep stays in contact); `raycast` and `sphereCast` (skip triggers and an ignored object); trigger volumes always drawn in the Scene View; trigger events logged to the Console. Tested by a body falling through a trigger, a settling crate and ray and sphere casts. Not tried by hand. Not done: drawing rays and contacts (nothing casts rays yet; with 8.4), forwarding events to scripts (8.5), triggers that see static or scripted bodies
 - [ ] 8.1.3 Character controller
 
 **8.2 — Audio playback (miniaudio)**: sources, listener, 3D audio, buses

@@ -28,7 +28,8 @@ Physics makes objects behave like solid things while you play: they fall, land, 
 3. **Friction and bounce.** **Friction** 0 slides like ice, 1 grips like rubber. **Bounciness** 0 stops dead, 1 bounces back to the height it fell from.
 4. **Simple solids.** Objects that are not shapes (models, cameras, empty objects) need a **Collider** component to collide: a **Box**, **Sphere** or **Capsule** (a cylinder with rounded ends). Click **Fit to Object** to size and centre it on what the object draws. Select the object to see the collider's outline in the Scene View. A Collider on a shape replaces the shape's own collision, which is cheaper for moving objects.
 5. **Collide as the model itself.** Set the Collider's shape to **Mesh** to make a model collide as its own surface, including every part under it in the Hierarchy (parts with their own Rigid Body or Collider are left out). When the model is Static or Scripted it collides exactly as it looks: things can pass between a statue's legs or under its arms. When it is Moving it collides as its outer hull (as if shrink-wrapped), so those gaps are filled in. For a character that walks around, use a **Capsule**.
-6. **Play.** Press **Play** to try it. Changes made while playing are thrown away on **Stop**.
+6. **Triggers.** Turn on **Is Trigger** on a Collider to make an invisible zone that blocks nothing but notices moving objects that enter and leave it. Triggers are always drawn in the Scene View as a translucent outline, so you can find them. A trigger follows its Transform and never moves by itself, whatever its Rigid Body says. It only notices **Moving** objects, not static or scripted ones. While playing, the Console lists each entering and leaving (for example `'Crate' entered trigger 'Door Zone'`). Scripts will be able to react to these in a later milestone.
+7. **Play.** Press **Play** to try it. Changes made while playing are thrown away on **Stop**.
 
 ## Example
 
@@ -47,4 +48,5 @@ A ball rolling down a ramp: place a **Ramp** shape, then place a **Sphere** shap
 - The simulation runs 60 times a second, whatever the frame rate; moving objects are drawn between their last two positions so motion stays smooth.
 - Moving a Moving object's Transform from outside the simulation puts it there at rest.
 - Objects scaled to zero on an axis do not collide. Spheres use the largest scale axis; capsules use the largest across and the height axis.
-- Not yet available: triggers, raycasts, a character controller, collision events and scripts. They come in the next Phase 8 milestones (see `ROADMAP.md`). Details for developers: [Developer/Physics.md](../../Developer/Physics.md).
+- The engine also tells game code when objects start and stop touching, and can ask what lies along a line (a ray) or a swept ball. Nothing in the editor uses these yet; the interaction system and scripts will.
+- Not yet available: a character controller and scripts. They come in the next Phase 8 milestones (see `ROADMAP.md`). Details for developers: [Developer/Physics.md](../../Developer/Physics.md).

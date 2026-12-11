@@ -300,7 +300,9 @@ void registerPhysicsComponents(ComponentRegistry& registry)
                    .minimum = 0.02f,
                    .maximum = 10000.0f})
         .property("offset", "Centre", &ColliderComponent::offset,
-                  {.tooltip = "Where the middle of the collider is, in metres from the object's origin."});
+                  {.tooltip = "Where the middle of the collider is, in metres from the object's origin."})
+        .property("isTrigger", "Is Trigger", &ColliderComponent::isTrigger,
+                  {.tooltip = "Blocks nothing; reports the moving objects that enter and leave it."});
 }
 
 void registerEnvironmentTypes(ComponentRegistry& registry)

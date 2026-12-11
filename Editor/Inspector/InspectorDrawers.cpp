@@ -615,6 +615,10 @@ void drawRigidBody(const ComponentDrawContext& context)
 
 bool colliderPropertyApplies(std::string_view property, ColliderShape shape)
 {
+    if (property == "isTrigger")
+    {
+        return true;
+    }
     if (shape == ColliderShape::Mesh)
     {
         return property == "shape";

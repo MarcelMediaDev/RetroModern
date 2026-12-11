@@ -16,9 +16,15 @@
 #include <Jolt/Core/JobSystemThreadPool.h>
 #include <Jolt/Core/TempAllocator.h>
 #include <Jolt/Physics/Body/BodyCreationSettings.h>
+#include <Jolt/Physics/Body/BodyFilter.h>
 #include <Jolt/Physics/Body/BodyInterface.h>
+#include <Jolt/Physics/Body/BodyLock.h>
 #include <Jolt/Physics/Collision/BroadPhase/BroadPhaseLayer.h>
+#include <Jolt/Physics/Collision/CastResult.h>
+#include <Jolt/Physics/Collision/CollisionCollectorImpl.h>
+#include <Jolt/Physics/Collision/ContactListener.h>
 #include <Jolt/Physics/Collision/ObjectLayer.h>
+#include <Jolt/Physics/Collision/RayCast.h>
 #include <Jolt/Physics/Collision/Shape/BoxShape.h>
 #include <Jolt/Physics/Collision/Shape/CapsuleShape.h>
 #include <Jolt/Physics/Collision/Shape/ConvexHullShape.h>
@@ -27,6 +33,7 @@
 #include <Jolt/Physics/Collision/Shape/RotatedTranslatedShape.h>
 #include <Jolt/Physics/Collision/Shape/ScaledShape.h>
 #include <Jolt/Physics/Collision/Shape/SphereShape.h>
+#include <Jolt/Physics/Collision/ShapeCast.h>
 #include <Jolt/Physics/PhysicsSystem.h>
 #include <Jolt/RegisterTypes.h>
 
@@ -64,6 +71,7 @@
 #include <thread>
 #include <unordered_map>
 #include <unordered_set>
+#include <utility>
 #include <vector>
 
 namespace rm
@@ -118,6 +126,89 @@ public:
     {
         return first == kMovingLayer || second == kMovingLayer;
     }
+};
+
+// A contact starting or ending, as Jolt reports it from its worker threads.
+struct RawContact
+{
+    bool added = false;
+    uint32_t first = 0;
+    uint32_t second = 0;
+    bool firstIsSensor = false; // added contacts only
+    bool secondIsSensor = false;
+};
+
+// Keeps the contacts of a step until the (single) thread that stepped can turn them into events.
+class ContactCollector final : public JPH::ContactListener
+{
+public:
+    void OnContactAdded(const JPH::Body& first, const JPH::Body& second, const JPH::ContactManifold&,
+                        JPH::ContactSettings&) override
+    {
+        const std::scoped_lock lock(m_mutex);
+        m_contacts.push_back({.added = true,
+                              .first = first.GetID().GetIndexAndSequenceNumber(),
+                              .second = second.GetID().GetIndexAndSequenceNumber(),
+                              .firstIsSensor = first.IsSensor(),
+                              .secondIsSensor = second.IsSensor()});
+    }
+
+    void OnContactRemoved(const JPH::SubShapeIDPair& pair) override
+    {
+        const std::scoped_lock lock(m_mutex);
+        m_contacts.push_back({.added = false,
+                              .first = pair.GetBody1ID().GetIndexAndSequenceNumber(),
+                              .second = pair.GetBody2ID().GetIndexAndSequenceNumber()});
+    }
+
+    std::vector<RawContact> take()
+    {
+        const std::scoped_lock lock(m_mutex);
+        return std::exchange(m_contacts, {});
+    }
+
+private:
+    std::mutex m_mutex;
+    std::vector<RawContact> m_contacts;
+};
+
+// Two bodies touching, or a body inside a trigger. Jolt reports one contact per pair of sub shapes, so a body on a
+// mesh touches it in many places at once; `count` is how many.
+struct Contact
+{
+    uint32_t first = 0; // the trigger for triggers
+    uint32_t second = 0;
+    int count = 0;
+    bool trigger = false;
+    bool asleep = false; // touching, but a body went to sleep, which Jolt reports as the contact ending
+};
+
+uint64_t pairKey(uint32_t first, uint32_t second)
+{
+    return (static_cast<uint64_t>(std::min(first, second)) << 32U) | std::max(first, second);
+}
+
+// Skips triggers and the bodies of one object.
+class RayFilter final : public JPH::BodyFilter
+{
+public:
+    RayFilter(const std::unordered_map<uint32_t, Guid>& owners, const Guid& ignore)
+        : m_owners(owners)
+        , m_ignore(ignore)
+    {
+    }
+
+    [[nodiscard]] bool ShouldCollide(const JPH::BodyID& body) const override
+    {
+        const auto owner = m_owners.find(body.GetIndexAndSequenceNumber());
+        return !m_ignore.isValid() || owner == m_owners.end() || owner->second != m_ignore;
+    }
+
+    [[nodiscard]] bool ShouldCollideLocked(const JPH::Body& body) const override { return !body.IsSensor(); }
+
+private:
+    const std::unordered_map<uint32_t, Guid>& m_owners;
+    const Guid& m_ignore;
 };
 
 void traceToLog(const char* format, ...)
@@ -419,24 +510,31 @@ struct PhysicsWorld::State
     BroadPhaseLayers broadPhaseLayers;
     ObjectVsBroadPhase objectVsBroadPhase;
     ObjectPairs objectPairs;
+    ContactCollector collector; // before `system`, which calls it until it is gone
     JPH::TempAllocatorImpl temp{kTempMemoryBytes};
     JPH::JobSystemThreadPool jobs{JPH::cMaxPhysicsJobs, JPH::cMaxPhysicsBarriers, workerThreads()};
     JPH::PhysicsSystem system;
     // Solids by key: unscaled ones by their source's key, and the ones bodies use by that key and the scale.
     std::unordered_map<Guid, JPH::RefConst<JPH::Shape>> solids;
-    std::unordered_set<uint32_t> bodies;
+    // Every body, by its Jolt ID, with the object it belongs to.
+    std::unordered_map<uint32_t, Guid> bodies;
     std::unordered_set<Guid> reported;
+    // Bodies removed since the last step, whose contacts are forgotten without events.
+    std::unordered_set<uint32_t> gone;
+    std::unordered_map<uint64_t, Contact> contacts;
+    std::vector<PhysicsEvent> events;
 
     State()
     {
         system.Init(kMaxBodies, 0, kMaxBodyPairs, kMaxContactConstraints, broadPhaseLayers, objectVsBroadPhase,
                     objectPairs);
+        system.SetContactListener(&collector);
     }
 
     ~State()
     {
         JPH::BodyInterface& bodyInterface = system.GetBodyInterface();
-        for (const uint32_t body : bodies)
+        for (const auto& [body, owner] : bodies)
         {
             bodyInterface.RemoveBody(JPH::BodyID(body));
             bodyInterface.DestroyBody(JPH::BodyID(body));
@@ -608,6 +706,81 @@ struct PhysicsWorld::State
         bodyInterface.RemoveBody(JPH::BodyID(body));
         bodyInterface.DestroyBody(JPH::BodyID(body));
         bodies.erase(body);
+        gone.insert(body);
+    }
+
+    // Turns the contacts the last update reported into events.
+    void collectEvents()
+    {
+        JPH::BodyInterface& bodyInterface = system.GetBodyInterface();
+        const auto asleep = [&bodyInterface](uint32_t body)
+        {
+            const JPH::BodyID id(body);
+            return bodyInterface.GetMotionType(id) != JPH::EMotionType::Static && !bodyInterface.IsActive(id);
+        };
+        const auto emit = [this](bool enter, const Contact& contact)
+        {
+            const auto first = bodies.find(contact.first);
+            const auto second = bodies.find(contact.second);
+            if (first == bodies.end() || second == bodies.end())
+            {
+                return;
+            }
+            const PhysicsEventType type =
+                contact.trigger ? (enter ? PhysicsEventType::TriggerEnter : PhysicsEventType::TriggerExit)
+                                : (enter ? PhysicsEventType::CollisionEnter : PhysicsEventType::CollisionExit);
+            events.push_back(PhysicsEvent{.type = type, .first = first->second, .second = second->second});
+        };
+
+        for (const RawContact& raw : collector.take())
+        {
+            if (!bodies.contains(raw.first) || !bodies.contains(raw.second))
+            {
+                continue;
+            }
+            const uint64_t key = pairKey(raw.first, raw.second);
+            if (raw.added)
+            {
+                const auto [entry, isNew] = contacts.try_emplace(key);
+                Contact& contact = entry->second;
+                ++contact.count;
+                contact.asleep = false;
+                if (isNew)
+                {
+                    contact.trigger = raw.firstIsSensor || raw.secondIsSensor;
+                    const bool secondFirst = raw.secondIsSensor && !raw.firstIsSensor;
+                    contact.first = secondFirst ? raw.second : raw.first;
+                    contact.second = secondFirst ? raw.first : raw.second;
+                    emit(true, contact);
+                }
+                continue;
+            }
+            const auto found = contacts.find(key);
+            if (found == contacts.end() || --found->second.count > 0)
+            {
+                continue;
+            }
+            const Contact& contact = found->second;
+            if (!contact.trigger && (asleep(contact.first) || asleep(contact.second)))
+            {
+                found->second.asleep = true;
+                continue;
+            }
+            emit(false, contact);
+            contacts.erase(found);
+        }
+        // Bodies that woke up and are not touching any more: Jolt reports nothing for them.
+        std::erase_if(contacts,
+                      [&](const auto& entry)
+                      {
+                          const Contact& contact = entry.second;
+                          if (contact.count > 0 || asleep(contact.first) || asleep(contact.second))
+                          {
+                              return false;
+                          }
+                          emit(false, contact);
+                          return true;
+                      });
     }
 
     // Writes a moving body's pose into the object's transform, keeping its scale.
@@ -651,6 +824,12 @@ void PhysicsWorld::step(Scene& scene, const GeometrySystem& geometry, const geom
         PhysicsBodyComponent* body = object.tryGetComponent<PhysicsBodyComponent>();
         const auto* settings = object.tryGetComponent<RigidBodyComponent>();
         BodyMotion motion = settings != nullptr ? settings->motion : BodyMotion::Static;
+        const auto* colliderSettings = object.tryGetComponent<ColliderComponent>();
+        const bool trigger = colliderSettings != nullptr && colliderSettings->isTrigger;
+        if (trigger)
+        {
+            motion = BodyMotion::Scripted; // kinematic bodies never sleep, so they keep seeing what rests in them
+        }
         std::optional<Source> source;
         if (object.isActiveInHierarchy() &&
             registry.any_of<ColliderComponent, RigidBodyComponent, ShapeComponent, EditableMeshComponent,
@@ -704,6 +883,7 @@ void PhysicsWorld::step(Scene& scene, const GeometrySystem& geometry, const geom
         bodyKey.add(solid.high());
         bodyKey.add(solid.low());
         bodyKey.add(static_cast<uint32_t>(motion));
+        bodyKey.add(trigger ? 1U : 0U);
         if (settings != nullptr)
         {
             bodyKey.add(settings->mass);
@@ -770,6 +950,7 @@ void PhysicsWorld::step(Scene& scene, const GeometrySystem& geometry, const geom
                 creation.mMassPropertiesOverride.mMass = settings->mass;
             }
         }
+        creation.mIsSensor = trigger;
         const JPH::Body* created = bodyInterface.CreateBody(creation);
         if (created == nullptr)
         {
@@ -781,7 +962,7 @@ void PhysicsWorld::step(Scene& scene, const GeometrySystem& geometry, const geom
         const JPH::BodyID id = created->GetID();
         bodyInterface.AddBody(id, motion == BodyMotion::Static ? JPH::EActivation::DontActivate
                                                                : JPH::EActivation::Activate);
-        state.bodies.insert(id.GetIndexAndSequenceNumber());
+        state.bodies.emplace(id.GetIndexAndSequenceNumber(), object.guid());
         kept.insert(id.GetIndexAndSequenceNumber());
         ++added;
 
@@ -798,7 +979,7 @@ void PhysicsWorld::step(Scene& scene, const GeometrySystem& geometry, const geom
 
     // Bodies of objects that were destroyed, or of a scene that was cleared or loaded.
     std::vector<uint32_t> orphans;
-    for (const uint32_t body : state.bodies)
+    for (const auto& [body, owner] : state.bodies)
     {
         if (!kept.contains(body))
         {
@@ -816,7 +997,22 @@ void PhysicsWorld::step(Scene& scene, const GeometrySystem& geometry, const geom
     // Solids no body uses any more are only held here.
     std::erase_if(state.solids, [](const auto& entry) { return entry.second->GetRefCount() == 1; });
 
+    std::erase_if(state.contacts, [&state](const auto& entry)
+                  { return state.gone.contains(entry.second.first) || state.gone.contains(entry.second.second); });
+    state.gone.clear();
+
     state.system.Update(seconds, 1, &state.temp, &state.jobs);
+    state.events.clear();
+    state.collectEvents();
+    for (const PhysicsEvent& event : state.events)
+    {
+        if (event.type == PhysicsEventType::TriggerEnter || event.type == PhysicsEventType::TriggerExit)
+        {
+            RM_LOG_INFO("Physics", "'{}' {} trigger '{}'", scene.findByGuid(event.second).name(),
+                        event.type == PhysicsEventType::TriggerEnter ? "entered" : "left",
+                        scene.findByGuid(event.first).name());
+        }
+    }
 
     for (auto [entity, body] : registry.view<PhysicsBodyComponent>().each())
     {
@@ -851,6 +1047,74 @@ void PhysicsWorld::interpolate(Scene& scene, float alpha)
                      glm::slerp(body.previousRotation, body.currentRotation, alpha));
     }
     scene.updateWorldTransforms();
+}
+
+std::span<const PhysicsEvent> PhysicsWorld::events() const
+{
+    return m_state->events;
+}
+
+std::optional<RayHit> PhysicsWorld::raycast(const glm::vec3& origin, const glm::vec3& direction, float maxDistance,
+                                            const Guid& ignore) const
+{
+    if (!(maxDistance > 0.0f) || glm::length(direction) < 1e-6f)
+    {
+        return std::nullopt;
+    }
+    State& state = *m_state;
+    const glm::vec3 unit = glm::normalize(direction);
+    JPH::RayCastResult result;
+    if (!state.system.GetNarrowPhaseQuery().CastRay(JPH::RRayCast(toJolt(origin), toJolt(unit * maxDistance)), result,
+                                                    JPH::BroadPhaseLayerFilter(), JPH::ObjectLayerFilter(),
+                                                    RayFilter(state.bodies, ignore)))
+    {
+        return std::nullopt;
+    }
+    RayHit hit;
+    hit.distance = result.mFraction * maxDistance;
+    hit.point = origin + unit * hit.distance;
+    if (const auto owner = state.bodies.find(result.mBodyID.GetIndexAndSequenceNumber()); owner != state.bodies.end())
+    {
+        hit.object = owner->second;
+    }
+    const JPH::BodyLockRead lock(state.system.GetBodyLockInterface(), result.mBodyID);
+    if (lock.Succeeded())
+    {
+        hit.normal = fromJolt(lock.GetBody().GetWorldSpaceSurfaceNormal(result.mSubShapeID2, toJolt(hit.point)));
+    }
+    return hit;
+}
+
+std::optional<RayHit> PhysicsWorld::sphereCast(const glm::vec3& origin, const glm::vec3& direction, float radius,
+                                               float maxDistance, const Guid& ignore) const
+{
+    if (!(maxDistance > 0.0f) || !(radius > 0.0f) || glm::length(direction) < 1e-6f)
+    {
+        return std::nullopt;
+    }
+    State& state = *m_state;
+    const glm::vec3 unit = glm::normalize(direction);
+    const JPH::RefConst<JPH::Shape> sphere = new JPH::SphereShape(radius);
+    const JPH::RShapeCast cast = JPH::RShapeCast::sFromWorldTransform(
+        sphere, JPH::Vec3::sReplicate(1.0f), JPH::RMat44::sTranslation(toJolt(origin)), toJolt(unit * maxDistance));
+    JPH::ClosestHitCollisionCollector<JPH::CastShapeCollector> collector;
+    state.system.GetNarrowPhaseQuery().CastShape(cast, JPH::ShapeCastSettings(), JPH::RVec3::sZero(), collector,
+                                                 JPH::BroadPhaseLayerFilter(), JPH::ObjectLayerFilter(),
+                                                 RayFilter(state.bodies, ignore));
+    if (!collector.HadHit())
+    {
+        return std::nullopt;
+    }
+    const JPH::ShapeCastResult& found = collector.mHit;
+    RayHit hit;
+    hit.distance = found.mFraction * maxDistance;
+    hit.point = fromJolt(found.mContactPointOn2);
+    hit.normal = -glm::normalize(fromJolt(found.mPenetrationAxis));
+    if (const auto owner = state.bodies.find(found.mBodyID2.GetIndexAndSequenceNumber()); owner != state.bodies.end())
+    {
+        hit.object = owner->second;
+    }
+    return hit;
 }
 
 std::size_t PhysicsWorld::bodyCount() const

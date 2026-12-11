@@ -74,7 +74,7 @@ float keyAxis(ImGuiKey negative, ImGuiKey positive)
     return (ImGui::IsKeyDown(positive) ? 1.0f : 0.0f) - (ImGui::IsKeyDown(negative) ? 1.0f : 0.0f);
 }
 
-// The object's collider, scaled the way the physics scales it.
+// The object's collider, scaled the way the physics scales it; triggers are drawn translucent.
 void drawCollider(ViewportOverlay& overlay, const GameObject& object)
 {
     const auto* collider = object.tryGetComponent<ColliderComponent>();
@@ -82,11 +82,11 @@ void drawCollider(ViewportOverlay& overlay, const GameObject& object)
     {
         return; // a mesh collider is the drawn mesh itself
     }
+    const OverlayColor color = collider->isTrigger ? OverlayColor::Preview : OverlayColor::Muted;
     const glm::mat4 world = object.worldMatrix();
     if (collider->shape == ColliderShape::Box)
     {
-        overlay.box(collider->offset - collider->size * 0.5f, collider->offset + collider->size * 0.5f, world,
-                    OverlayColor::Muted);
+        overlay.box(collider->offset - collider->size * 0.5f, collider->offset + collider->size * 0.5f, world, color);
         return;
     }
     const glm::vec3 centre(world * glm::vec4(collider->offset, 1.0f));
@@ -101,7 +101,7 @@ void drawCollider(ViewportOverlay& overlay, const GameObject& object)
         const float radius = collider->radius * std::max({scale.x, scale.y, scale.z});
         for (const glm::vec3& axis : axes)
         {
-            overlay.circle(centre, glm::normalize(axis), radius, OverlayColor::Muted);
+            overlay.circle(centre, glm::normalize(axis), radius, color);
         }
         return;
     }
@@ -110,14 +110,14 @@ void drawCollider(ViewportOverlay& overlay, const GameObject& object)
     const glm::vec3 halfLine = up * std::max(collider->height * scale.y * 0.5f - radius, 0.0f);
     for (const glm::vec3& end : {centre + halfLine, centre - halfLine})
     {
-        overlay.circle(end, up, radius, OverlayColor::Muted);
-        overlay.circle(end, glm::normalize(axes[0]), radius, OverlayColor::Muted);
-        overlay.circle(end, glm::normalize(axes[2]), radius, OverlayColor::Muted);
+        overlay.circle(end, up, radius, color);
+        overlay.circle(end, glm::normalize(axes[0]), radius, color);
+        overlay.circle(end, glm::normalize(axes[2]), radius, color);
     }
     for (const glm::vec3& side : {axes[0], -axes[0], axes[2], -axes[2]})
     {
         const glm::vec3 out = glm::normalize(side) * radius;
-        overlay.line(centre + halfLine + out, centre - halfLine + out, OverlayColor::Muted);
+        overlay.line(centre + halfLine + out, centre - halfLine + out, color);
     }
 }
 
@@ -252,9 +252,19 @@ void ViewportPanel::runTool(const glm::vec2& topLeft, bool canPress)
     ViewportOverlay overlay(*ImGui::GetWindowDrawList(), topLeft, m_context.camera.camera(), m_context.renderSettings,
                             m_view.width(), m_view.height());
     tool.drawOverlay(context, overlay);
+    // Trigger volumes are always shown, since nothing else shows where they are; other colliders only when selected.
+    for (const auto [entity, collider] : m_context.scene.registry().view<ColliderComponent>().each())
+    {
+        if (const GameObject object(&m_context.scene, entity); collider.isTrigger && object.isActiveInHierarchy())
+        {
+            drawCollider(overlay, object);
+        }
+    }
     for (const Guid& id : m_context.selection.objects())
     {
-        if (const GameObject object = m_context.scene.findByGuid(id); object.isValid())
+        if (const GameObject object = m_context.scene.findByGuid(id);
+            object.isValid() &&
+            !(object.hasComponent<ColliderComponent>() && object.getComponent<ColliderComponent>().isTrigger))
         {
             drawCollider(overlay, object);
         }

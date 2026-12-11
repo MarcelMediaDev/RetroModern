@@ -5,7 +5,7 @@
 //  Date:        2026-12-11
 //  File:        Tests/Unit/Physics/PhysicsWorldTests.cpp
 //  Description: Unit tests for the physics world: moving bodies fall onto shapes and terrain and come to rest there,
-//               balls roll, and Mesh colliders follow their model's meshes.
+//               balls roll, Mesh colliders follow their model's meshes, and triggers, events and raycasts.
 // =====================================================================================================================
 
 #include "Engine/Assets/ResourceRegistry.h"
@@ -25,6 +25,9 @@
 #include <catch2/catch_test_macros.hpp>
 #include <glm/gtc/quaternion.hpp>
 #include <glm/trigonometric.hpp>
+
+#include <optional>
+#include <vector>
 
 TEST_CASE("A moving body falls onto what is below it and comes to rest on top", "[physics]")
 {
@@ -130,4 +133,115 @@ TEST_CASE("A still Mesh collider collides as the exact meshes of its model", "[p
     }
     CHECK(physics.bodyCount() == 2);
     CHECK(crate.getTransform().position.y < -1.0f);
+}
+
+namespace
+{
+
+// Steps for `seconds` and returns every event of the steps.
+std::vector<rm::PhysicsEvent> runFor(rm::PhysicsWorld& physics, rm::Scene& scene, float seconds)
+{
+    rm::GeometrySystem geometry;
+    rm::geometry::GeometryLibrary library;
+    rm::geometry::TerrainLibrary terrains;
+    rm::ResourceRegistry resources;
+    std::vector<rm::PhysicsEvent> events;
+    for (int step = 0; step < static_cast<int>(seconds * 60.0f); ++step)
+    {
+        physics.step(scene, geometry, library, terrains, resources, 1.0f / 60.0f);
+        events.insert(events.end(), physics.events().begin(), physics.events().end());
+    }
+    return events;
+}
+
+rm::GameObject makeGround(rm::Scene& scene)
+{
+    rm::GameObject ground = scene.createGameObject("Ground");
+    ground.addComponent<rm::ShapeComponent>(
+        rm::ShapeComponent{.kind = rm::geometry::ShapeKind::Box, .size = {8.0f, 0.5f, 8.0f}});
+    return ground;
+}
+
+rm::GameObject makeCrate(rm::Scene& scene, float height)
+{
+    rm::GameObject crate = scene.createGameObject("Crate");
+    crate.getTransform().position = {0.0f, height, 0.0f};
+    crate.addComponent<rm::ColliderComponent>();
+    crate.addComponent<rm::RigidBodyComponent>();
+    return crate;
+}
+
+} // namespace
+
+TEST_CASE("A trigger reports a body that falls through it and blocks nothing", "[physics]")
+{
+    rm::Scene scene;
+    makeGround(scene);
+    rm::GameObject zone = scene.createGameObject("Zone");
+    zone.getTransform().position = {0.0f, 3.0f, 0.0f};
+    zone.addComponent<rm::ColliderComponent>(rm::ColliderComponent{.size = {4.0f, 2.0f, 4.0f}, .isTrigger = true});
+    rm::GameObject crate = makeCrate(scene, 8.0f);
+
+    rm::PhysicsWorld physics;
+    std::vector<rm::PhysicsEvent> triggers;
+    for (const rm::PhysicsEvent& event : runFor(physics, scene, 3.0f))
+    {
+        if (event.type == rm::PhysicsEventType::TriggerEnter || event.type == rm::PhysicsEventType::TriggerExit)
+        {
+            triggers.push_back(event);
+        }
+    }
+    REQUIRE(triggers.size() == 2);
+    CHECK(triggers[0].type == rm::PhysicsEventType::TriggerEnter);
+    CHECK(triggers[0].first == zone.guid());
+    CHECK(triggers[0].second == crate.guid());
+    CHECK(triggers[1].type == rm::PhysicsEventType::TriggerExit);
+    CHECK(crate.getTransform().position.y == Catch::Approx(1.0f).margin(0.025f));
+}
+
+TEST_CASE("A crate that lands and settles gives one collision enter and no exit", "[physics]")
+{
+    rm::Scene scene;
+    rm::GameObject ground = makeGround(scene);
+    rm::GameObject crate = makeCrate(scene, 3.0f);
+
+    rm::PhysicsWorld physics;
+    int enters = 0;
+    int exits = 0;
+    for (const rm::PhysicsEvent& event : runFor(physics, scene, 6.0f))
+    {
+        enters += event.type == rm::PhysicsEventType::CollisionEnter ? 1 : 0;
+        exits += event.type == rm::PhysicsEventType::CollisionExit ? 1 : 0;
+        CHECK(((event.first == ground.guid() && event.second == crate.guid()) ||
+               (event.first == crate.guid() && event.second == ground.guid())));
+    }
+    CHECK(enters == 1);
+    CHECK(exits == 0);
+}
+
+TEST_CASE("Rays and sphere casts find the nearest solid and skip triggers and ignored objects", "[physics]")
+{
+    rm::Scene scene;
+    rm::GameObject ground = makeGround(scene);
+    rm::GameObject zone = scene.createGameObject("Zone");
+    zone.getTransform().position = {0.0f, 2.0f, 0.0f};
+    zone.addComponent<rm::ColliderComponent>(rm::ColliderComponent{.isTrigger = true});
+
+    rm::PhysicsWorld physics;
+    runFor(physics, scene, 0.1f);
+
+    const std::optional<rm::RayHit> ray = physics.raycast({0.0f, 5.0f, 0.0f}, {0.0f, -2.0f, 0.0f}, 10.0f);
+    REQUIRE(ray.has_value());
+    CHECK(ray->object == ground.guid());
+    CHECK(ray->distance == Catch::Approx(4.5f));
+    CHECK(ray->point.y == Catch::Approx(0.5f));
+    CHECK(ray->normal.y == Catch::Approx(1.0f));
+    CHECK_FALSE(physics.raycast({0.0f, 5.0f, 0.0f}, {0.0f, -1.0f, 0.0f}, 3.0f).has_value());
+    CHECK_FALSE(physics.raycast({0.0f, 5.0f, 0.0f}, {0.0f, -1.0f, 0.0f}, 10.0f, ground.guid()).has_value());
+
+    const std::optional<rm::RayHit> sphere = physics.sphereCast({0.0f, 5.0f, 0.0f}, {0.0f, -1.0f, 0.0f}, 0.5f, 10.0f);
+    REQUIRE(sphere.has_value());
+    CHECK(sphere->object == ground.guid());
+    CHECK(sphere->distance == Catch::Approx(4.0f).margin(0.01f));
+    CHECK(sphere->normal.y == Catch::Approx(1.0f).margin(0.01f));
 }
