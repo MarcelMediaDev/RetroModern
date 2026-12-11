@@ -18,7 +18,15 @@
 namespace rm
 {
 class ComponentRegistry;
+class GeometrySystem;
+class PhysicsWorld;
 class Scene;
+
+namespace geometry
+{
+class GeometryLibrary;
+class TerrainLibrary;
+} // namespace geometry
 } // namespace rm
 
 namespace rm::editor
@@ -48,9 +56,16 @@ public:
 
     // Advances the game by one frame unless paused.
     void update(float deltaSeconds);
+    // Advances the physics by one fixed step unless paused.
+    void fixedUpdate(float stepSeconds, const GeometrySystem& geometry, const geometry::GeometryLibrary& library,
+                     const geometry::TerrainLibrary& terrains);
+    // Draws simulated objects `alpha` (0 to 1) of the way from the last fixed step to the next.
+    void interpolate(float alpha);
 
 private:
     std::unique_ptr<Scene> m_scene;
+    // Made with the copy and discarded with it, so every session starts from the scene as it was edited.
+    std::unique_ptr<PhysicsWorld> m_physics;
     ShowcaseScene m_logic;
     bool m_paused = false;
 };

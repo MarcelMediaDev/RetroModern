@@ -43,6 +43,7 @@ public:
 
 protected:
     Result<void> onInit() override;
+    void onFixedUpdate(float stepSeconds) override;
     void onUpdate(float deltaSeconds) override;
     void onRender(FrameView& frame) override;
     void onRenderOverlay() override;

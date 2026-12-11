@@ -41,6 +41,7 @@ target_sources(rm_tests PRIVATE
     Unit/Input/InputMapTests.cpp
     Unit/Input/InputStateTests.cpp
     Unit/Input/SdlInputTranslationTests.cpp
+    Unit/Physics/PhysicsWorldTests.cpp
     Unit/Renderer/CameraTests.cpp
     Unit/Renderer/PrimitivesTests.cpp
     Unit/Renderer/RenderPresetsTests.cpp

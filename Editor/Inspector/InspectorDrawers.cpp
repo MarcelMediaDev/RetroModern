@@ -20,6 +20,7 @@
 #include "Editor/Tools/TerrainTool.h"
 #include "Editor/UI/Widgets.h"
 #include "Editor/Viewport/Gizmo.h"
+#include "Editor/Viewport/Picking.h"
 #include "Engine/Assets/HeightmapIO.h"
 #include "Engine/Core/Assert.h"
 #include "Engine/Core/FileSystem.h"
@@ -29,6 +30,7 @@
 #include "Engine/Geometry/TerrainLibrary.h"
 #include "Engine/Platform/Platform.h"
 #include "Engine/Scene/GameObject.h"
+#include "Engine/Scene/PhysicsComponents.h"
 #include "Engine/Scene/RenderComponents.h"
 #include "Engine/Scene/WorldComponents.h"
 
@@ -596,6 +598,83 @@ void drawTerrain(const ComponentDrawContext& context)
     ImGui::SetItemTooltip("Write the heights as an 8-bit PNG and a 16-bit RAW file in the project's Exports folder.");
 }
 
+// Mass only matters to moving bodies.
+void drawRigidBody(const ComponentDrawContext& context)
+{
+    const bool anyMoving =
+        std::ranges::any_of(context.objects, [](const GameObject& object)
+                            { return object.getComponent<RigidBodyComponent>().motion == BodyMotion::Moving; });
+    for (const PropertyInfo& property : context.component.type.properties)
+    {
+        if (property.name != "mass" || anyMoving)
+        {
+            context.drawProperty(property);
+        }
+    }
+}
+
+bool colliderPropertyApplies(std::string_view property, ColliderShape shape)
+{
+    if (property == "size")
+    {
+        return shape == ColliderShape::Box;
+    }
+    if (property == "radius")
+    {
+        return shape != ColliderShape::Box;
+    }
+    if (property == "height")
+    {
+        return shape == ColliderShape::Capsule;
+    }
+    return true;
+}
+
+// Sizes and centres every inspected collider on the box around what its object draws.
+void fitColliders(const ComponentDrawContext& context)
+{
+    EditorContext& editor = context.editor;
+    runForObjects(
+        context, "Fit Collider", "Fit Colliders",
+        [&editor](const GameObject& object) { return drawnGeometry(object, editor.resources).bounds().has_value(); },
+        [&editor](const GameObject& object) -> std::unique_ptr<ICommand>
+        {
+            const LocalBox box = *drawnGeometry(object, editor.resources).bounds();
+            const ColliderComponent& before = object.getComponent<ColliderComponent>();
+            const glm::vec3 size = glm::max(box.max - box.min, glm::vec3(0.01f));
+            const float across = std::max(size.x, size.z) * 0.5f;
+            return std::make_unique<SetPropertiesCommand>(
+                editor.scene, editor.components, object.guid(), "Collider",
+                std::vector{PropertyChange{"size", before.size, size},
+                            PropertyChange{"radius", before.radius,
+                                           before.shape == ColliderShape::Sphere
+                                               ? std::max({size.x, size.y, size.z}) * 0.5f
+                                               : across},
+                            PropertyChange{"height", before.height, std::max(size.y, across * 2.0f)},
+                            PropertyChange{"offset", before.offset, (box.min + box.max) * 0.5f}});
+        });
+}
+
+void drawCollider(const ComponentDrawContext& context)
+{
+    for (const PropertyInfo& property : context.component.type.properties)
+    {
+        const bool applies = std::ranges::any_of(
+            context.objects, [&property](const GameObject& object)
+            { return colliderPropertyApplies(property.name, object.getComponent<ColliderComponent>().shape); });
+        if (applies)
+        {
+            context.drawProperty(property);
+        }
+    }
+    PropertyEditor::beginRow("Fit", "");
+    if (ImGui::Button("Fit to Object", ImVec2(-FLT_MIN, 0.0f)))
+    {
+        fitColliders(context);
+    }
+    ImGui::SetItemTooltip("Size and centre the collider on the box around what the object draws.");
+}
+
 } // namespace
 
 void InspectorDrawers::add(std::string component, ComponentDrawer drawer)
@@ -620,6 +699,8 @@ void addBuiltinDrawers(InspectorDrawers& drawers)
     drawers.add("EditableMesh", drawEditableMesh);
     drawers.add("Terrain", drawTerrain);
     drawers.add("Path", drawPath);
+    drawers.add("RigidBody", drawRigidBody);
+    drawers.add("Collider", drawCollider);
 }
 
 } // namespace rm::editor

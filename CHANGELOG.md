@@ -91,6 +91,7 @@ All notable changes to RetroModern are documented here. The format follows [Keep
 - The `rm.geometry` file format (version 1) and a geometry importer for .rmgeo files, and a CPU-only Engine/Geometry module (polygon meshes, ear-clipping triangulation with metre-scaled texture coordinates, validation, profile sweeping).
 
 - Ramps and stairs show their **Slope** in degrees in the Inspector; changing it changes the height and keeps the length. The Resize tool gives them a slope handle on their high end (whole degrees, 5 degrees with Ctrl), and stairs a handle on the lowest step that sets how many steps there are. Platforms and planes show **Detail** as Low, Medium or High, with the exact face size under **More settings**. More settings folds now stay open or closed between sessions.
+- Physics (Jolt): **Rigid Body** (Static, Moving or Scripted, with mass, friction and bounciness) and **Collider** (box, sphere or capsule, with **Fit to Object**) components. Shapes, editable shapes, paths and terrain are solid without any setup. The simulation runs while playing, in the editor and the standalone player, and everything is back as it was on Stop. Selected colliders are outlined in the Scene View.
 - The first time you pick a Scene View tool, a card in the top right corner says what it does. **Got it** hides it for that tool, and the editor remembers this between sessions.
 
 ### Changed

@@ -9,6 +9,7 @@
 
 #include "Engine/Scene/ComponentRegistry.h"
 #include "Engine/Scene/Components.h"
+#include "Engine/Scene/PhysicsComponents.h"
 #include "Engine/Scene/RenderComponents.h"
 #include "Engine/Scene/WorldComponents.h"
 
@@ -27,6 +28,7 @@ namespace
 constexpr std::string_view kObjectDocs = "Documentation/Developer/Scene.md#what-every-object-has";
 constexpr std::string_view kRenderDocs = "Documentation/Developer/Scene.md#drawing-a-scene";
 constexpr std::string_view kWorldDocs = "Documentation/Developer/WorldBuilding.md";
+constexpr std::string_view kPhysicsDocs = "Documentation/User/Physics/README.md";
 constexpr float kMaxConeAngle = glm::half_pi<float>() - 0.001f;
 
 void registerObjectComponents(ComponentRegistry& registry)
@@ -251,6 +253,55 @@ void registerWorldComponents(ComponentRegistry& registry)
                   {.tooltip = "How many metres one repeat of a texture covers.", .minimum = 0.05f, .maximum = 100.0f});
 }
 
+void registerPhysicsComponents(ComponentRegistry& registry)
+{
+    registry
+        .addComponent<RigidBodyComponent>({.name = "RigidBody",
+                                           .displayName = "Rigid Body",
+                                           .description = "Makes the object fall, slide and collide while playing.",
+                                           .category = "Physics",
+                                           .docLink = std::string(kPhysicsDocs)})
+        .enumProperty("motion", "Motion", &RigidBodyComponent::motion,
+                      {{"Static", static_cast<int32_t>(BodyMotion::Static)},
+                       {"Moving", static_cast<int32_t>(BodyMotion::Moving)},
+                       {"Scripted", static_cast<int32_t>(BodyMotion::Scripted)}},
+                      {.tooltip = "Static never moves. Moving falls and is pushed around. Scripted follows its "
+                                  "Transform and pushes moving objects, but nothing pushes it."})
+        .property(
+            "mass", "Mass", &RigidBodyComponent::mass,
+            {.tooltip = "In kilograms. Heavy objects push light ones away.", .minimum = 0.01f, .maximum = 100000.0f})
+        .property("friction", "Friction", &RigidBodyComponent::friction,
+                  {.tooltip = "0 slides like ice; 1 grips like rubber.", .minimum = 0.0f, .maximum = 1.0f})
+        .property(
+            "bounciness", "Bounciness", &RigidBodyComponent::bounciness,
+            {.tooltip = "0 stops dead; 1 bounces back to the height it fell from.", .minimum = 0.0f, .maximum = 1.0f});
+
+    registry
+        .addComponent<ColliderComponent>(
+            {.name = "Collider",
+             .displayName = "Collider",
+             .description = "The simple solid the object collides as. Shapes and terrain collide without one.",
+             .category = "Physics",
+             .docLink = std::string(kPhysicsDocs)})
+        .enumProperty("shape", "Shape", &ColliderComponent::shape,
+                      {{"Box", static_cast<int32_t>(ColliderShape::Box)},
+                       {"Sphere", static_cast<int32_t>(ColliderShape::Sphere)},
+                       {"Capsule", static_cast<int32_t>(ColliderShape::Capsule)}},
+                      {.tooltip = "A capsule is a cylinder with rounded ends, standing upright."})
+        .property("size", "Size", &ColliderComponent::size,
+                  {.tooltip = "Width (X), height (Y) and length (Z) of the box in metres.",
+                   .minimum = 0.01f,
+                   .maximum = 10000.0f})
+        .property("radius", "Radius", &ColliderComponent::radius,
+                  {.tooltip = "In metres.", .minimum = 0.01f, .maximum = 10000.0f})
+        .property("height", "Height", &ColliderComponent::height,
+                  {.tooltip = "The capsule's full height in metres, rounded ends included.",
+                   .minimum = 0.02f,
+                   .maximum = 10000.0f})
+        .property("offset", "Centre", &ColliderComponent::offset,
+                  {.tooltip = "Where the middle of the collider is, in metres from the object's origin."});
+}
+
 void registerEnvironmentTypes(ComponentRegistry& registry)
 {
     registry
@@ -303,6 +354,7 @@ void registerSceneTypes(ComponentRegistry& registry)
     registerObjectComponents(registry);
     registerRenderComponents(registry);
     registerWorldComponents(registry);
+    registerPhysicsComponents(registry);
     registerEnvironmentTypes(registry);
 }
 

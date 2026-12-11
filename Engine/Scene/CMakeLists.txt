@@ -18,6 +18,7 @@ target_sources(rm_engine PRIVATE
     GeometryConversion.cpp
     GeometrySystem.h
     GeometrySystem.cpp
+    PhysicsComponents.h
     PrefabLibrary.h
     PrefabLibrary.cpp
     RenderComponents.h

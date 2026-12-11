@@ -74,6 +74,8 @@ protected:
     [[nodiscard]] Renderer& renderer() { return *m_renderer; }
     [[nodiscard]] Input& input() { return m_input; }
     [[nodiscard]] const FrameClock& clock() const { return m_clock; }
+    // How far this frame is between the last fixed step and the next, in [0, 1), to draw simulated objects in between.
+    [[nodiscard]] float fixedStepAlpha() const { return m_fixedStep.interpolationAlpha(); }
 
     // Linear colour (convert display colours with glm::convertSRGBToLinear).
     void setClearColor(const glm::vec4& color) { m_clearColor = color; }

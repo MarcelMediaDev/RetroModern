@@ -11,6 +11,7 @@
 
 #include "Engine/Core/Assert.h"
 #include "Engine/Core/Log.h"
+#include "Engine/Physics/PhysicsWorld.h"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Serialization/SceneSerializer.h"
 
@@ -35,6 +36,7 @@ Result<void> PlayMode::start(const Scene& scene, const ComponentRegistry& regist
         return loaded;
     }
     m_scene = std::move(copy);
+    m_physics = std::make_unique<PhysicsWorld>();
     m_logic = logic;
     m_paused = false;
     RM_LOG_INFO("Editor", "Playing");
@@ -47,6 +49,7 @@ void PlayMode::stop()
     {
         return;
     }
+    m_physics.reset();
     m_scene.reset();
     m_paused = false;
     RM_LOG_INFO("Editor", "Stopped playing; the scene is back as it was before Play");
@@ -74,6 +77,23 @@ void PlayMode::update(float deltaSeconds)
     if (isPlaying() && !m_paused)
     {
         m_logic.update(*m_scene, deltaSeconds);
+    }
+}
+
+void PlayMode::fixedUpdate(float stepSeconds, const GeometrySystem& geometry, const geometry::GeometryLibrary& library,
+                           const geometry::TerrainLibrary& terrains)
+{
+    if (isPlaying() && !m_paused)
+    {
+        m_physics->step(*m_scene, geometry, library, terrains, stepSeconds);
+    }
+}
+
+void PlayMode::interpolate(float alpha)
+{
+    if (isPlaying() && !m_paused)
+    {
+        m_physics->interpolate(*m_scene, alpha);
     }
 }
 

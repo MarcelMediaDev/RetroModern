@@ -35,13 +35,16 @@
 #include "Engine/Renderer/RenderPresets.h"
 #include "Engine/Renderer/Renderer.h"
 #include "Engine/Scene/GameObject.h"
+#include "Engine/Scene/PhysicsComponents.h"
 #include "Engine/Scene/RenderComponents.h"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneRenderer.h"
 #include "Engine/Serialization/SceneSerializer.h"
 
+#include <glm/geometric.hpp>
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/type_ptr.hpp>
+#include <glm/vector_relational.hpp>
 #include <imgui.h>
 #include <imgui_internal.h>
 
@@ -69,6 +72,53 @@ namespace
 float keyAxis(ImGuiKey negative, ImGuiKey positive)
 {
     return (ImGui::IsKeyDown(positive) ? 1.0f : 0.0f) - (ImGui::IsKeyDown(negative) ? 1.0f : 0.0f);
+}
+
+// The object's collider, scaled the way the physics scales it.
+void drawCollider(ViewportOverlay& overlay, const GameObject& object)
+{
+    const auto* collider = object.tryGetComponent<ColliderComponent>();
+    if (collider == nullptr)
+    {
+        return;
+    }
+    const glm::mat4 world = object.worldMatrix();
+    if (collider->shape == ColliderShape::Box)
+    {
+        overlay.box(collider->offset - collider->size * 0.5f, collider->offset + collider->size * 0.5f, world,
+                    OverlayColor::Muted);
+        return;
+    }
+    const glm::vec3 centre(world * glm::vec4(collider->offset, 1.0f));
+    const std::array axes{glm::vec3(world[0]), glm::vec3(world[1]), glm::vec3(world[2])};
+    const glm::vec3 scale(glm::length(axes[0]), glm::length(axes[1]), glm::length(axes[2]));
+    if (glm::any(glm::lessThan(scale, glm::vec3(1e-4f))))
+    {
+        return;
+    }
+    if (collider->shape == ColliderShape::Sphere)
+    {
+        const float radius = collider->radius * std::max({scale.x, scale.y, scale.z});
+        for (const glm::vec3& axis : axes)
+        {
+            overlay.circle(centre, glm::normalize(axis), radius, OverlayColor::Muted);
+        }
+        return;
+    }
+    const float radius = collider->radius * std::max(scale.x, scale.z);
+    const glm::vec3 up = glm::normalize(axes[1]);
+    const glm::vec3 halfLine = up * std::max(collider->height * scale.y * 0.5f - radius, 0.0f);
+    for (const glm::vec3& end : {centre + halfLine, centre - halfLine})
+    {
+        overlay.circle(end, up, radius, OverlayColor::Muted);
+        overlay.circle(end, glm::normalize(axes[0]), radius, OverlayColor::Muted);
+        overlay.circle(end, glm::normalize(axes[2]), radius, OverlayColor::Muted);
+    }
+    for (const glm::vec3& side : {axes[0], -axes[0], axes[2], -axes[2]})
+    {
+        const glm::vec3 out = glm::normalize(side) * radius;
+        overlay.line(centre + halfLine + out, centre - halfLine + out, OverlayColor::Muted);
+    }
 }
 
 } // namespace
@@ -202,6 +252,13 @@ void ViewportPanel::runTool(const glm::vec2& topLeft, bool canPress)
     ViewportOverlay overlay(*ImGui::GetWindowDrawList(), topLeft, m_context.camera.camera(), m_context.renderSettings,
                             m_view.width(), m_view.height());
     tool.drawOverlay(context, overlay);
+    for (const Guid& id : m_context.selection.objects())
+    {
+        if (const GameObject object = m_context.scene.findByGuid(id); object.isValid())
+        {
+            drawCollider(overlay, object);
+        }
+    }
 }
 
 void ViewportPanel::drawHintBar(const glm::vec2& topLeft, const glm::vec2& bottomRight)

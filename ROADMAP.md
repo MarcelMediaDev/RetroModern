@@ -2,7 +2,7 @@
 
 Checkboxes are ticked only for functionality that is implemented, built and verified.
 
-**Current milestone: Phase 7 — World Building & Geometry Tools** (Phases 0–6 complete, Phase 5 pending the sandbox checklist above; Phase 7 re-planned on 2026-12-10, in progress: all essential slices are built, but most are unticked until they are tried by hand and tested; an audit on 2026-12-11 found the problems noted on each slice).
+**Current milestone: Phase 8 — Runtime and gameplay, milestone 8.1 Physics** (Phases 0–6 complete, Phase 5 pending the sandbox checklist above; Phase 7's essential slices are built and ticked, with the open items noted on each slice: the beginner usability check, memory checks across project open/close cycles, and the stroke-frame measurements).
 
 ## First functional milestone: The Sandbox
 
@@ -273,13 +273,37 @@ Why it changed: it covered landscapes but not the pieces most game spaces are bu
 
 ## Phase 8 — Runtime and gameplay
 
-- [ ] Jolt physics: bodies, colliders, triggers, raycasts, character controller
-- [ ] miniaudio: sources, listener, 3D audio, buses
-- [ ] First- and third-person player controllers
-- [ ] Interaction system
-- [ ] Lua scripting with lifecycle and gameplay API
-- [ ] Visual scripting compiled to Lua
-- [ ] Runtime UI
+Split into milestones on 2026-12-11 (approved; see the decision log in `ENGINE_ARCHITECTURE.md`).
+
+**8.1 — Physics (Jolt)**
+
+- [x] 8.1.1 Bodies and colliders: `RigidBodyComponent` (Static, Moving, Scripted; mass, friction, bounciness) and `ColliderComponent` (box, sphere, capsule, centre, **Fit to Object**); shapes, editable shapes, paths and terrain collide as their geometry without a component; simulated in Play and the runtime at 60 Hz with interpolated drawing; selected colliders outlined in the Scene View. Tested by a falling box on a shape and on terrain. Not tried by hand. Resting bodies sink up to 2 cm into what they rest on (Jolt's default penetration slop)
+- [ ] 8.1.2 Triggers and raycasts
+- [ ] 8.1.3 Character controller
+
+**8.2 — Audio playback (miniaudio)**: sources, listener, 3D audio, buses
+
+- [ ] 8.2
+
+**8.3 — First- and third-person player controllers**
+
+- [ ] 8.3
+
+**8.4 — Interaction system**
+
+- [ ] 8.4
+
+**8.5 — Lua scripting with lifecycle and gameplay API**
+
+- [ ] 8.5
+
+**8.6 — Visual scripting compiled to Lua**
+
+- [ ] 8.6
+
+**8.7 — Runtime UI**
+
+- [ ] 8.7
 
 ## Phase 9 — Advanced systems
 

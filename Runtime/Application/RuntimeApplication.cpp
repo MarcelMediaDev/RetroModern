@@ -178,9 +178,15 @@ Result<void> RuntimeApplication::onInit()
     return {};
 }
 
+void RuntimeApplication::onFixedUpdate(float stepSeconds)
+{
+    m_physics.step(m_scene, m_geometry, m_geometryLibrary, m_terrainLibrary, stepSeconds);
+}
+
 void RuntimeApplication::onUpdate(float deltaSeconds)
 {
     m_showcase.update(m_scene, deltaSeconds);
+    m_physics.interpolate(m_scene, fixedStepAlpha());
     RenderSettings& settings = m_settings;
     SceneEnvironment& environment = m_scene.environment();
     if (input().wasActionPressed("Quit"))

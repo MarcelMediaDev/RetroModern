@@ -85,6 +85,9 @@ public:
 
     [[nodiscard]] GeometryStats stats() const;
 
+    // The polygons of the path drawn with this GeneratedMeshComponent key, while the system keeps it; null otherwise.
+    [[nodiscard]] const geometry::PolyMesh* pathMesh(const Guid& key) const;
+
 private:
     struct Part
     {
@@ -138,6 +141,7 @@ private:
     [[nodiscard]] MeshHandle acquireSlot(Renderer& renderer, const MeshData& data);
 
     std::unordered_map<Guid, Entry> m_entries;
+    std::unordered_map<Guid, geometry::PolyMesh> m_pathMeshes; // by entry key, for collision
     std::unordered_set<Guid> m_missing;                        // library meshes already reported as missing
     std::unordered_map<Guid, std::vector<Guid>> m_shownChunks; // per terrain: the key each chunk was last drawn with
     std::size_t m_chunkBudget = 0;

@@ -153,6 +153,7 @@ void GeometrySystem::update(std::span<Scene* const> scenes, Renderer& renderer, 
         if (m_updateCount - it->second.lastUsed > kReleaseDelay)
         {
             releaseEntry(it->second, renderer, resources);
+            m_pathMeshes.erase(it->first);
             it = m_entries.erase(it);
         }
         else
@@ -421,7 +422,7 @@ void GeometrySystem::updatePath(Scene& scene, entt::entity entity, const geometr
             }
             return (pathInverse * glm::vec4(world.x, *best, world.z, 1.0f)).y;
         };
-        const geometry::PolyMesh mesh = geometry::buildPath(path, points, height);
+        geometry::PolyMesh mesh = geometry::buildPath(path, points, height);
         if (mesh.faces.empty())
         {
             registry.remove<GeneratedMeshComponent>(entity);
@@ -429,6 +430,7 @@ void GeometrySystem::updatePath(Scene& scene, entt::entity entity, const geometr
         }
         entry = &buildEntry(key, mesh, repeat, std::format("A '{}' path", geometry::pathProfileInfo(path.profile).name),
                             renderer, resources);
+        m_pathMeshes.insert_or_assign(key, std::move(mesh));
     }
     GeneratedMeshComponent& generated = registry.get_or_emplace<GeneratedMeshComponent>(entity);
     generated.key = key;
@@ -612,6 +614,12 @@ GeometryStats GeometrySystem::stats() const
     stats.pooledSlots = m_freeSlots.size();
     stats.slotsCreated = m_slotsCreated;
     return stats;
+}
+
+const geometry::PolyMesh* GeometrySystem::pathMesh(const Guid& key) const
+{
+    const auto found = m_pathMeshes.find(key);
+    return found != m_pathMeshes.end() ? &found->second : nullptr;
 }
 
 } // namespace rm

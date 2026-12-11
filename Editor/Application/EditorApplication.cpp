@@ -143,9 +143,15 @@ void EditorApplication::onShutdown()
     m_ui.shutdown();
 }
 
+void EditorApplication::onFixedUpdate(float stepSeconds)
+{
+    m_context.play.fixedUpdate(stepSeconds, m_geometry, m_context.geometry, m_context.terrains);
+}
+
 void EditorApplication::onUpdate(float deltaSeconds)
 {
     m_context.play.update(deltaSeconds);
+    m_context.play.interpolate(fixedStepAlpha());
     m_preferences.saveIfChanged(m_context.gizmo, m_context.place, m_context.guidance);
     m_secondsSinceAssetCheck += deltaSeconds;
     if (m_project && (m_secondsSinceAssetCheck >= kAssetCheckSeconds || m_context.refreshAssetsNow))
