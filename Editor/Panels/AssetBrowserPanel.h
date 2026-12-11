@@ -27,6 +27,7 @@ namespace rm::editor
 {
 
 struct EditorContext;
+struct ResourceChoice;
 
 class AssetBrowserPanel final : public IEditorPanel
 {
@@ -42,8 +43,11 @@ private:
     void drawTiles();
     void drawTile(const AssetRecord& asset, float size);
     void drawDetails(const AssetRecord& asset);
-    // The colour, image and sidedness of a user material; a change is written to its file at once.
+    // The colour, image and sidedness of a user material; a change is written to its file as one undo step once the
+    // control is let go.
     void drawMaterialEditor(const AssetRecord& asset);
+    // Writes a .rmmat file with what the imported material `part` was made from and selects it once imported.
+    void makeEditableCopy(const ResourceChoice& part);
     // The texture shown on an asset's tile, or 0 for a placeholder.
     [[nodiscard]] uint64_t thumbnail(const AssetRecord& asset);
     [[nodiscard]] bool failed(const AssetRecord& asset) const;
@@ -55,9 +59,12 @@ private:
     Guid m_selected;
     // A new material file to select once it is imported (project-relative path); empty for none.
     std::string m_selectWhenImported;
-    // The material file being edited and what it held when it was selected.
+    // The material file being edited: what the controls show, what the file holds, and the content hash it was read
+    // at.
     Guid m_editedMaterial;
     MaterialFile m_material;
+    MaterialFile m_savedMaterial;
+    uint64_t m_editedHash = 0;
     bool m_materialReadable = false;
 };
 

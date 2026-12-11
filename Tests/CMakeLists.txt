@@ -56,6 +56,7 @@ target_sources(rm_tests PRIVATE
     Unit/Scene/WorldComponentTests.cpp
     Unit/Serialization/AssetMetaSerializerTests.cpp
     Unit/Serialization/GeometrySerializerTests.cpp
+    Unit/Serialization/MaterialSerializerTests.cpp
     Unit/Serialization/PrefabSerializerTests.cpp
     Unit/Serialization/ProjectSerializerTests.cpp
     Unit/Serialization/SceneSerializerTests.cpp

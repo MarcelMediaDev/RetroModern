@@ -29,6 +29,8 @@ target_sources(RetroModernEditor PRIVATE
     Commands/CommandHistory.cpp
     Commands/GeometryCommands.h
     Commands/GeometryCommands.cpp
+    Commands/MaterialCommands.h
+    Commands/MaterialCommands.cpp
     Commands/TerrainCommands.h
     Commands/TerrainCommands.cpp
     Commands/SceneCommands.h

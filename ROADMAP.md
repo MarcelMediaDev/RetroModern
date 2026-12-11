@@ -209,7 +209,7 @@ Revised on 2026-12-10 (previously "Terrain", kept below). The full specification
 - [x] 7.2.2 Shapes panel with live pictures and the Place tool (surface and grid snapping, continuous placing)
 - [x] 7.2.3 Contextual shape settings, change kind keeping the size, viewport dimension handles (per-kind settings, kind change keeping the size, six box handles, the derived Slope of ramps and stairs with a slope handle, a step-count handle, Detail as Low / Medium / High with the face size under More settings, whose open state is saved. Not tried by hand. Since 2026-12-11 the Curved Ramp fills its box, turning along an ellipse, with a Lane Width setting (rm.scene v4, rm.prefab v2 convert older ramps))
 - [x] 7.2.4 Surface slots and built-in starter materials; dragging materials onto surfaces
-- [ ] 7.2.5 User materials (`rm.material`, `.rmmat`), texture-to-material by dragging. Not done: editable copies of imported materials (the importer keeps no source data of imported materials; left for a later slice); `.rmmat` stores a texture path instead of a GUID, material edits are not undoable and reimport every frame, no format or importer tests
+- [x] 7.2.5 User materials (`rm.material` v2, `.rmmat`, the texture by GUID), texture-to-material by dragging, undoable material edits saved when a control is let go, **Make editable copy** of imported materials (not tried by hand)
 
 **7.3 — Shaping tools**
 

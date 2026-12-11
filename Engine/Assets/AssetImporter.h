@@ -63,6 +63,9 @@ struct ImportedMaterial
     glm::vec4 baseColor{1.0f}; // linear
     // Index into ImportedAsset::textures.
     std::optional<std::size_t> baseColorTexture;
+    // A texture registered by another asset (an image, or a model's part), when baseColorTexture is empty. The
+    // material shows the missing texture while it is not registered, and is imported again when it is.
+    Guid textureAsset;
     // The file names a base colour texture that could not be read; the material shows the missing texture.
     bool missingTexture = false;
     CullMode cullMode = CullMode::Back;

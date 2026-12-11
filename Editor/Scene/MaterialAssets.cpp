@@ -31,14 +31,6 @@ std::string relativePath(std::string_view name)
     return std::format("{}/{}{}", kMaterialFolder, name, kMaterialExtension);
 }
 
-// The image as the .rmmat file refers to it: relative to the material folder, with '/' separators.
-std::string textureReference(std::string_view texturePath)
-{
-    const std::filesystem::path relative =
-        pathFromUtf8(texturePath).lexically_relative(pathFromUtf8(kMaterialFolder));
-    return relative.generic_string();
-}
-
 } // namespace
 
 Result<std::string> createMaterialFile(const std::filesystem::path& projectRoot, std::string_view name,
@@ -65,10 +57,11 @@ Result<std::string> createMaterialFile(const std::filesystem::path& projectRoot,
     return makeError(ErrorCode::IoError, "Too many materials called \"{}\" in {}", name, kMaterialFolder);
 }
 
-Result<std::string> materialFileForTexture(const std::filesystem::path& projectRoot, std::string_view texturePath)
+Result<std::string> materialFileForTexture(const std::filesystem::path& projectRoot, const Guid& texture,
+                                           std::string_view texturePath)
 {
     MaterialFile wanted;
-    wanted.texture = textureReference(texturePath);
+    wanted.texture = texture;
     const std::string stem = pathToUtf8(pathFromUtf8(texturePath).stem());
     std::error_code error;
     for (int attempt = 1; attempt <= kMaxAttempts; ++attempt)

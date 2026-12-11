@@ -11,6 +11,7 @@
 
 #include "Editor/Application/EditorContext.h"
 #include "Editor/Assets/AssetCatalog.h"
+#include "Editor/Commands/MaterialCommands.h"
 #include "Editor/Scene/MaterialAssets.h"
 #include "Editor/UI/Dockspace.h"
 #include "Editor/UI/Theme.h"
@@ -19,12 +20,15 @@
 #include "Engine/Core/Log.h"
 #include "Engine/Renderer/Renderer.h"
 
+#include <glm/common.hpp>
+#include <glm/gtc/color_space.hpp>
 #include <imgui.h>
 
 #include <algorithm>
 #include <array>
 #include <filesystem>
 #include <format>
+#include <memory>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -185,8 +189,9 @@ void AssetBrowserPanel::drawTiles()
                 RM_LOG_ERROR("Editor", "Could not create a material: {}", path.error().message);
             }
         }
-        ImGui::SetItemTooltip("Make a new material in Assets/Materials. Choose its colour and image below, then drag it "
-                              "onto a surface in the Scene View.");
+        ImGui::SetItemTooltip(
+            "Make a new material in Assets/Materials. Choose its colour and image below, then drag it "
+            "onto a surface in the Scene View.");
     }
     if (!m_selectWhenImported.empty())
     {
@@ -350,10 +355,24 @@ void AssetBrowserPanel::drawDetails(const AssetRecord& asset)
         for (const ResourceChoice& part : assetParts(asset, kKinds[kind], m_context.resources))
         {
             const std::string label = std::format("{}  {}##{}", kKindNames[kind], part.name, part.id.toString());
-            ImGui::Selectable(label.c_str());
+            const bool copyable = kKinds[kind] == ResourceKind::Material && !m_context.projectRoot.empty();
+            ImGui::Selectable(label.c_str(), false, ImGuiSelectableFlags_None,
+                              ImVec2(copyable ? ImGui::GetContentRegionAvail().x * 0.6f : 0.0f, 0.0f));
             if (kKinds[kind] != ResourceKind::Texture)
             {
                 dragSource(payloadType(kKinds[kind]), part.id, part.name);
+            }
+            if (copyable)
+            {
+                ImGui::SameLine();
+                ImGui::PushID(part.id.toString().c_str());
+                if (ImGui::SmallButton("Make editable copy"))
+                {
+                    makeEditableCopy(part);
+                }
+                ImGui::PopID();
+                ImGui::SetItemTooltip("Imported materials cannot be changed. This makes a material in Assets/Materials "
+                                      "with the same colour and image that you can edit, then selects it.");
             }
         }
     }
@@ -362,65 +381,77 @@ void AssetBrowserPanel::drawDetails(const AssetRecord& asset)
 void AssetBrowserPanel::drawMaterialEditor(const AssetRecord& asset)
 {
     const std::filesystem::path file = m_context.projectRoot / pathFromUtf8(asset.path);
-    if (m_editedMaterial != asset.id)
+    // Read again when another material is selected, or when the file changed (an undo) while nothing is pending.
+    if (m_editedMaterial != asset.id || (m_editedHash != asset.contentHash && m_material == m_savedMaterial))
     {
         const Result<MaterialFile> loaded = loadMaterial(file);
         m_materialReadable = loaded.has_value();
         m_material = loaded.value_or(MaterialFile{});
+        m_savedMaterial = m_material;
         m_editedMaterial = asset.id;
+        m_editedHash = asset.contentHash;
     }
     if (!m_materialReadable)
     {
         ImGui::TextColored(defaultTheme().colors.error, "The material file cannot be read, so it cannot be edited.");
         return;
     }
-    bool changed = ImGui::ColorEdit3("Colour", &m_material.baseColor.x);
+    ImGui::ColorEdit3("Colour", &m_material.baseColor.x);
     ImGui::SetItemTooltip("Tints the image, or colours the whole surface when there is no image.");
 
-    // The images of the project, named by the path the material file stores: relative to its own folder.
-    const std::filesystem::path folder = pathFromUtf8(assetFolder(asset.path));
-    const auto referenceTo = [&folder](const AssetRecord& texture)
-    { return pathFromUtf8(texture.path).lexically_relative(folder).generic_string(); };
-    std::string current = m_material.texture.empty() ? std::string("None") : m_material.texture;
-    for (const AssetRecord& candidate : m_context.assets.assets())
-    {
-        if (candidate.type == AssetType::Texture && referenceTo(candidate) == m_material.texture)
-        {
-            current = std::string(assetFileName(candidate.path));
-        }
-    }
+    const AssetRecord* image = m_context.assets.find(m_material.texture);
+    const std::string current = !m_material.texture.isValid() ? std::string("None")
+                                : image != nullptr            ? std::string(assetFileName(image->path))
+                                                              : std::string("A model's texture");
     if (ImGui::BeginCombo("Image", current.c_str()))
     {
-        if (ImGui::Selectable("None", m_material.texture.empty()))
+        if (ImGui::Selectable("None", !m_material.texture.isValid()))
         {
-            m_material.texture.clear();
-            changed = true;
+            m_material.texture = Guid();
         }
         for (const AssetRecord& candidate : m_context.assets.assets())
         {
             if (candidate.type == AssetType::Texture &&
-                ImGui::Selectable(candidate.path.c_str(), referenceTo(candidate) == m_material.texture))
+                ImGui::Selectable(candidate.path.c_str(), candidate.id == m_material.texture))
             {
-                m_material.texture = referenceTo(candidate);
-                changed = true;
+                m_material.texture = candidate.id;
             }
         }
         ImGui::EndCombo();
     }
-    ImGui::SetItemTooltip("The picture drawn on the surface. Put images (.png, .jpg) in the Assets folder to list them.");
-    changed |= ImGui::Checkbox("Both sides", &m_material.doubleSided);
+    ImGui::SetItemTooltip(
+        "The picture drawn on the surface. Put images (.png, .jpg) in the Assets folder to list them.");
+    ImGui::Checkbox("Both sides", &m_material.doubleSided);
     ImGui::SetItemTooltip("Draw the back of every face too. Use it for leaves, fences and paper-thin shapes.");
-    if (changed)
+
+    // A colour drag is written once, when it is let go, as one undo step.
+    if (m_material != m_savedMaterial && !ImGui::IsAnyItemActive())
     {
-        if (const Result<void> saved = saveMaterial(file, m_material); saved)
-        {
-            m_context.requestAssetRefresh();
-        }
-        else
-        {
-            RM_LOG_ERROR("Editor", "Could not save {}: {}", asset.path, saved.error().message);
-        }
+        m_context.history.endEdit();
+        m_context.history.execute(std::make_unique<EditMaterialCommand>(
+            file, m_savedMaterial, m_material, [&context = m_context] { context.requestAssetRefresh(); }));
+        m_context.history.endEdit();
+        m_savedMaterial = m_material;
     }
+}
+
+void AssetBrowserPanel::makeEditableCopy(const ResourceChoice& part)
+{
+    const MaterialDescription* imported = m_context.assets.findMaterialDescription(part.id);
+    if (imported == nullptr)
+    {
+        return;
+    }
+    const glm::vec3 colour = glm::convertLinearToSRGB(glm::clamp(glm::vec3(imported->baseColor), 0.0f, 1.0f));
+    const MaterialFile copy{.baseColor = colour, .texture = imported->texture, .doubleSided = imported->doubleSided};
+    const Result<std::string> path = createMaterialFile(m_context.projectRoot, part.name, copy);
+    if (!path)
+    {
+        RM_LOG_ERROR("Editor", "Could not copy the material {}: {}", part.name, path.error().message);
+        return;
+    }
+    m_selectWhenImported = *path;
+    m_context.requestAssetRefresh();
 }
 
 uint64_t AssetBrowserPanel::thumbnail(const AssetRecord& asset)

@@ -272,9 +272,15 @@ void AssetDatabase::scan(const ImporterRegistry& importers)
 uint32_t AssetDatabase::importAll(const ImporterRegistry& importers, Renderer& renderer, ResourceRegistry& resources)
 {
     uint32_t imported = 0;
-    for (AssetRecord& asset : m_assets)
+    for (const bool materials : {false, true})
     {
-        imported += importOne(asset, importers, renderer, resources) ? 1 : 0;
+        for (AssetRecord& asset : m_assets)
+        {
+            if ((asset.type == AssetType::Material) == materials)
+            {
+                imported += importOne(asset, importers, renderer, resources) ? 1 : 0;
+            }
+        }
     }
     RM_LOG_INFO("Assets", "Imported {} of {} assets from {}", imported, m_assets.size(),
                 pathToUtf8(m_root / kAssetsFolder));
@@ -306,9 +312,20 @@ std::vector<Guid> AssetDatabase::update(const ImporterRegistry& importers, Rende
             removed.push_back(id);
         }
     }
+    // The resources that are new, changed or gone, so the materials drawing them can be updated.
+    std::vector<Guid> touched;
+    const auto touch = [this, &touched](const Guid& id)
+    {
+        touched.push_back(id);
+        if (const auto state = m_imported.find(id); state != m_imported.end())
+        {
+            touched.insert(touched.end(), state->second.parts.begin(), state->second.parts.end());
+        }
+    };
     for (const Guid& id : removed)
     {
         RM_LOG_INFO("Assets", "Removed {}", m_imported.at(id).path);
+        touch(id);
         forget(id, resources);
         changed.push_back(id);
     }
@@ -327,6 +344,21 @@ std::vector<Guid> AssetDatabase::update(const ImporterRegistry& importers, Rende
         if (importOne(asset, importers, renderer, resources))
         {
             RM_LOG_INFO("Assets", "{} {}", before ? "Imported again:" : "Imported", asset.path);
+            changed.push_back(asset.id);
+            touch(asset.id);
+        }
+    }
+    for (AssetRecord& asset : m_assets)
+    {
+        const auto state = m_imported.find(asset.id);
+        if (state == m_imported.end() || std::ranges::contains(changed, asset.id) ||
+            !std::ranges::any_of(state->second.usedTextures,
+                                 [&touched](const Guid& id) { return std::ranges::contains(touched, id); }))
+        {
+            continue;
+        }
+        if (importOne(asset, importers, renderer, resources))
+        {
             changed.push_back(asset.id);
         }
     }
@@ -483,6 +515,7 @@ Result<void> AssetDatabase::importAsset(AssetRecord& asset, const IAssetImporter
         textures.push_back(*handle);
     }
     std::vector<MaterialHandle> materials;
+    std::vector<Guid> usedTextures;
     for (std::size_t index = 0; index < imported.materials.size(); ++index)
     {
         const ImportedMaterial& material = imported.materials[index];
@@ -490,6 +523,12 @@ Result<void> AssetDatabase::importAsset(AssetRecord& asset, const IAssetImporter
         if (material.baseColorTexture)
         {
             desc.baseColorTexture = textures.at(*material.baseColorTexture);
+        }
+        else if (material.textureAsset.isValid())
+        {
+            const TextureHandle used = resources.findTexture(material.textureAsset);
+            desc.baseColorTexture = used.isValid() ? used : resources.findTexture(builtin::kMissingTexture);
+            usedTextures.push_back(material.textureAsset);
         }
         else if (material.missingTexture)
         {
@@ -521,14 +560,28 @@ Result<void> AssetDatabase::importAsset(AssetRecord& asset, const IAssetImporter
         meshes.push_back(*handle);
     }
 
-    ImportState state{.path = asset.path, .contentHash = asset.contentHash, .hasVersion = true};
+    ImportState state{.path = asset.path,
+                      .contentHash = asset.contentHash,
+                      .usedTextures = std::move(usedTextures),
+                      .hasVersion = true};
     for (const Guid& id : previousParts)
     {
         if (!std::ranges::contains(textureIds, id) && !std::ranges::contains(materialIds, id) &&
             !std::ranges::contains(meshIds, id))
         {
             resources.remove(id);
+            m_materials.erase(id);
         }
+    }
+    for (std::size_t index = 0; index < imported.materials.size(); ++index)
+    {
+        const ImportedMaterial& material = imported.materials[index];
+        m_materials.insert_or_assign(materialIds[index],
+                                     MaterialDescription{.baseColor = material.baseColor,
+                                                         .texture = material.baseColorTexture
+                                                                        ? textureIds.at(*material.baseColorTexture)
+                                                                        : material.textureAsset,
+                                                         .doubleSided = material.cullMode == CullMode::None});
     }
     for (std::size_t index = 0; index < textures.size(); ++index)
     {
@@ -616,6 +669,7 @@ void AssetDatabase::forget(const Guid& asset, ResourceRegistry& resources)
         for (const Guid& id : found->second.parts)
         {
             resources.remove(id);
+            m_materials.erase(id);
         }
         m_imported.erase(found);
     }
@@ -639,6 +693,7 @@ void AssetDatabase::unload(ResourceRegistry& resources)
     m_sounds.clear();
     m_geometry.clear();
     m_terrains.clear();
+    m_materials.clear();
     m_assets.clear();
     m_problems.clear();
     m_reportedProblems.clear();
@@ -651,6 +706,12 @@ const ModelDescription* AssetDatabase::findModel(const Guid& id) const
 {
     const auto found = m_models.find(id);
     return found == m_models.end() ? nullptr : &found->second;
+}
+
+const MaterialDescription* AssetDatabase::findMaterialDescription(const Guid& id) const
+{
+    const auto found = m_materials.find(id);
+    return found == m_materials.end() ? nullptr : &found->second;
 }
 
 const AudioInfo* AssetDatabase::findAudio(const Guid& id) const

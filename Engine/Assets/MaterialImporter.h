@@ -23,7 +23,7 @@ public:
     static constexpr std::string_view kId = "material";
 
     [[nodiscard]] std::string_view id() const override { return kId; }
-    [[nodiscard]] uint32_t version() const override { return 1; }
+    [[nodiscard]] uint32_t version() const override { return 2; }
     [[nodiscard]] AssetType type() const override { return AssetType::Material; }
     [[nodiscard]] std::span<const std::string_view> extensions() const override;
     [[nodiscard]] std::span<const ImportSettingInfo> settings() const override { return {}; }

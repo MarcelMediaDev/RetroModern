@@ -18,6 +18,7 @@
 
 #include <glm/gtc/quaternion.hpp>
 #include <glm/vec3.hpp>
+#include <glm/vec4.hpp>
 
 #include <cstddef>
 #include <cstdint>
@@ -87,6 +88,13 @@ struct ModelDescription
     std::vector<ModelNode> nodes;
 };
 
+struct MaterialDescription
+{
+    glm::vec4 baseColor{1.0f}; // linear
+    Guid texture;              // the registered texture it draws; nil for none
+    bool doubleSided = false;
+};
+
 struct AssetProblem
 {
     AssetProblemKind kind = AssetProblemKind::InvalidMeta;
@@ -116,8 +124,9 @@ public:
     // Imports every asset and registers what it produced in `resources`: a texture asset under its GUID, a model's
     // meshes, materials and textures under the GUIDs its .meta file keeps for them (new parts get new GUIDs, saved to
     // the .meta file). Materials are drawn with "Lit/Standard"; one whose texture could not be read shows
-    // builtin::kMissingTexture. An asset is registered completely or not at all; failures are recorded as
-    // ImportFailed problems. Returns how many assets were imported.
+    // builtin::kMissingTexture, as does a .rmmat material whose texture GUID is not registered. Material files are
+    // imported after the other assets, so the textures they draw are there. An asset is registered completely or not
+    // at all; failures are recorded as ImportFailed problems. Returns how many assets were imported.
     uint32_t importAll(const ImporterRegistry& importers, Renderer& renderer, ResourceRegistry& resources);
 
     // Hot reload, for polling: when a file in the Assets folder or a file an import depends on appeared, changed or
@@ -127,7 +136,8 @@ public:
     // renderer handles (the renderer updates their contents), new parts are added and parts the source no longer has
     // are unregistered. When the file cannot be imported the previous version stays in use; only an upload the renderer
     // refuses part-way (a texture larger than the GPU supports) leaves the parts before it updated. Problems already
-    // reported are not logged again. Returns the GUIDs of the assets that were imported, imported again or removed.
+    // reported are not logged again. A material that draws a texture of an asset imported again or removed is imported
+    // again too. Returns the GUIDs of the assets that were imported, imported again or removed.
     std::vector<Guid> update(const ImporterRegistry& importers, Renderer& renderer, ResourceRegistry& resources);
 
     // Removes every resource the database registered from `resources` and forgets the assets. The renderer resources
@@ -145,6 +155,8 @@ public:
     // The mesh of an imported editable-shape asset, or null.
     [[nodiscard]] const geometry::PolyMesh* findGeometry(const Guid& id) const;
     [[nodiscard]] const geometry::Heightfield* findTerrain(const Guid& id) const;
+    // What an imported material (a model's part or a .rmmat asset) was made from, by its GUID, or null.
+    [[nodiscard]] const MaterialDescription* findMaterialDescription(const Guid& id) const;
     // The other files the asset's last import read or looked for (see ImportedAsset::dependencies).
     [[nodiscard]] std::vector<AssetDependency> dependencies(const Guid& id) const;
 
@@ -167,7 +179,9 @@ private:
         AssetMeta meta;
         std::vector<std::pair<std::filesystem::path, FileStamp>> dependencies;
         std::vector<Guid> parts;
-        // An import succeeded; `parts` and `dependencies` are from the last one that did.
+        // Textures of other assets that its materials draw (ImportedMaterial::textureAsset).
+        std::vector<Guid> usedTextures;
+        // An import succeeded; `parts`, `usedTextures` and `dependencies` are from the last one that did.
         bool hasVersion = false;
         bool failed = false;
         // The ImportFailed problem of the last attempt, reported again while the asset is not tried again.
@@ -201,6 +215,8 @@ private:
     std::unordered_map<Guid, AudioInfo> m_sounds;
     std::unordered_map<Guid, geometry::PolyMesh> m_geometry;
     std::unordered_map<Guid, geometry::Heightfield> m_terrains;
+    // By material part GUID.
+    std::unordered_map<Guid, MaterialDescription> m_materials;
     ShaderHandle m_materialShader;
 };
 

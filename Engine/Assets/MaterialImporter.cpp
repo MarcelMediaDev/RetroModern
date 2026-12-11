@@ -8,9 +8,6 @@
 // =====================================================================================================================
 #include "Engine/Assets/MaterialImporter.h"
 
-#include "Engine/Assets/TextureImporter.h"
-#include "Engine/Core/FileSystem.h"
-#include "Engine/Core/Log.h"
 #include "Engine/Serialization/MaterialSerializer.h"
 
 #include <glm/common.hpp>
@@ -47,29 +44,11 @@ Result<ImportedAsset> MaterialImporter::import(const std::filesystem::path& sour
         return std::unexpected(file.error());
     }
     ImportedAsset asset;
-    ImportedMaterial material{.key = {},
-                              .baseColor = {linearOf(file->baseColor.r), linearOf(file->baseColor.g),
-                                            linearOf(file->baseColor.b), 1.0f},
-                              .cullMode = file->doubleSided ? CullMode::None : CullMode::Back};
-    if (!file->texture.empty())
-    {
-        const std::filesystem::path path = source.parent_path() / pathFromUtf8(file->texture);
-        asset.dependencies.push_back(path);
-        const Result<std::string> bytes = readTextFile(path);
-        Result<TextureData> image =
-            bytes ? decodeImage(*bytes, file->texture, true) : std::unexpected(bytes.error());
-        if (image)
-        {
-            material.baseColorTexture = asset.textures.size();
-            asset.textures.push_back(ImportedTexture{.key = "texture", .data = std::move(*image)});
-        }
-        else
-        {
-            RM_LOG_WARN("Assets", "{}: the texture {} cannot be used: {}", pathToUtf8(source), file->texture,
-                        image.error().message);
-            material.missingTexture = true;
-        }
-    }
+    ImportedMaterial material{
+        .key = {},
+        .baseColor = {linearOf(file->baseColor.r), linearOf(file->baseColor.g), linearOf(file->baseColor.b), 1.0f},
+        .textureAsset = file->texture,
+        .cullMode = file->doubleSided ? CullMode::None : CullMode::Back};
     asset.materials.push_back(std::move(material));
     return asset;
 }

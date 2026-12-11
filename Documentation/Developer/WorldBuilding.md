@@ -32,12 +32,13 @@ Every shape has up to four **surfaces**: Top, Sides, Bottom and Trim. Each kind 
 
 ### Your own materials
 
-A material you make is a `.rmmat` file (`rm.material` v1) in `Assets/Materials`: a *colour* (as a colour picker shows it), an *image* (a path relative to the file, `.png` or `.jpg` in the project) and *both sides*. It is a normal asset (GUID in its `.meta`), listed in the material pickers by file name.
+A material you make is a `.rmmat` file (`rm.material` v2) in `Assets/Materials`: a *colour* (as a colour picker shows it), an *image* (the GUID of a registered texture: an image asset, or a texture part of an imported model) and *both sides*. It is a normal asset (GUID in its `.meta`), listed in the material pickers by file name. Version 1 files named the image by a path relative to the file; `loadMaterial` turns it into the image's GUID by reading the image's `.meta` file, and the next save writes v2.
 
-- **New Material** in the Asset Browser writes `New Material.rmmat`; select it to change colour, image and sides in the details area under the tiles. Every change is written to the file and imported at once.
+- **New Material** in the Asset Browser writes `New Material.rmmat`; select it to change colour, image and sides in the details area under the tiles. A change is written to the file once the control is let go (a colour drag is one write), as one undo step (`EditMaterialCommand`); an undo rewrites the file and the details show it again.
 - Dragging an image asset onto a surface in the Scene View makes `<image name>.rmmat` (reusing it if one already shows exactly that image) and puts it on that surface.
 - Drag a material asset from the Asset Browser onto a surface (Scene View) or a material field (Inspector).
-- Not done yet: making an editable copy of a material that came with an imported model.
+- **Make editable copy** next to a model's material part (Asset Browser details) writes a `.rmmat` with that material's colour, texture part and sidedness (`AssetDatabase::findMaterialDescription`) and selects it. Imported materials themselves stay read-only.
+- The asset database imports material files after every other asset, so the textures they draw are registered. A material shows the missing texture while its texture is not registered, and is imported again when an asset whose texture it draws is imported again or removed.
 
 ## Editable shapes
 

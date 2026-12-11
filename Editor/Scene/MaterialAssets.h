@@ -26,9 +26,9 @@ inline constexpr std::string_view kMaterialFolder = "Assets/Materials";
 [[nodiscard]] Result<std::string> createMaterialFile(const std::filesystem::path& projectRoot, std::string_view name,
                                                      const MaterialFile& material);
 
-// The material file that shows the image `texturePath` (relative to the project root): an existing one that does
-// nothing else, otherwise a new one named after the image. Returns its project-relative path.
-[[nodiscard]] Result<std::string> materialFileForTexture(const std::filesystem::path& projectRoot,
+// The material file that shows the image asset `texture` at `texturePath` (relative to the project root): an existing
+// one that does nothing else, otherwise a new one named after the image. Returns its project-relative path.
+[[nodiscard]] Result<std::string> materialFileForTexture(const std::filesystem::path& projectRoot, const Guid& texture,
                                                          std::string_view texturePath);
 
 } // namespace rm::editor

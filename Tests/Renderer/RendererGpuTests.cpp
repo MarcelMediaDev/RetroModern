@@ -32,6 +32,7 @@
 #include "Engine/Scene/SceneRenderer.h"
 #include "Engine/Scene/WorldComponents.h"
 #include "Engine/Serialization/AssetMetaSerializer.h"
+#include "Engine/Serialization/MaterialSerializer.h"
 #include "Tests/TestUtilities.h"
 
 #include <catch2/catch_approx.hpp>
@@ -768,6 +769,46 @@ TEST_CASE("Imported textures are uploaded and registered under their asset GUID"
     database.unload(resources);
     CHECK_FALSE(resources.findTexture(id).isValid());
     CHECK(database.assets().empty());
+}
+
+TEST_CASE("A material file draws the image it names by GUID and follows it when it changes", "[gpu][assets]")
+{
+    const rm::test::LogCapture capture;
+    GpuContext context = createContext();
+    const rm::test::TemporaryDirectory project;
+    const std::filesystem::path textures = project.path() / "Assets" / "Textures";
+    std::filesystem::create_directories(textures);
+    std::filesystem::create_directories(project.path() / "Assets" / "Materials");
+    const std::array<uint8_t, 4> pixel{200, 100, 50, 255};
+    REQUIRE(stbi_write_png((textures / "brick.png").string().c_str(), 1, 1, 4, pixel.data(), 4) != 0);
+
+    rm::ImporterRegistry importers;
+    rm::registerBuiltinImporters(importers);
+    rm::ResourceRegistry resources;
+    rm::AssetDatabase database;
+    database.refresh(project.path(), importers);
+    const rm::Guid brick = database.findByPath("Assets/Textures/brick.png")->id;
+    REQUIRE(rm::saveMaterial(project.path() / "Assets" / "Materials" / "Wall.rmmat",
+                             rm::MaterialFile{.texture = brick, .doubleSided = true}));
+    database.refresh(project.path(), importers);
+
+    // Assets/Materials comes before Assets/Textures, but materials are imported last.
+    CHECK(database.importAll(importers, *context.renderer, resources) == 2);
+    const rm::Guid wall = database.findByPath("Assets/Materials/Wall.rmmat")->id;
+    CHECK(resources.findMaterial(wall).isValid());
+    const rm::MaterialDescription* description = database.findMaterialDescription(wall);
+    REQUIRE(description != nullptr);
+    CHECK(description->texture == brick);
+    CHECK(description->doubleSided);
+
+    // The image goes away: the material is imported again (and shows the missing texture).
+    std::filesystem::remove(textures / "brick.png");
+    std::filesystem::remove(rm::metaPathFor(textures / "brick.png"));
+    const std::vector<rm::Guid> changed = database.update(importers, *context.renderer, resources);
+    CHECK(std::ranges::contains(changed, brick));
+    CHECK(std::ranges::contains(changed, wall));
+    CHECK(resources.findMaterial(wall).isValid());
+    CHECK(capture.countAtLeast(rm::LogLevel::Warn) == 0);
 }
 
 TEST_CASE("Imported models register their parts under GUIDs that the .meta file keeps", "[gpu][assets]")

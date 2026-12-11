@@ -1,0 +1,13 @@
+{
+  "format": "rm.material",
+  "version": 1,
+  "data": {
+    "baseColor": [
+      1.0,
+      0.5,
+      0.25
+    ],
+    "texture": "../Textures/brick.png",
+    "doubleSided": true
+  }
+}

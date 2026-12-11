@@ -304,7 +304,7 @@ void ViewportPanel::applyTexture(const Guid& texture, const glm::vec2& point, bo
         return;
     }
     // The material file is written now; the surface gets it once the asset database has imported it.
-    const Result<std::string> path = materialFileForTexture(m_context.projectRoot, record->path);
+    const Result<std::string> path = materialFileForTexture(m_context.projectRoot, texture, record->path);
     if (!path)
     {
         RM_LOG_ERROR("Editor", "Could not make a material from {}: {}", record->path, path.error().message);
