@@ -10,6 +10,7 @@
 
 #include "Engine/Scripting/ScriptApi.h"
 
+#include "Engine/Core/Log.h"
 #include "Engine/Scene/ComponentRegistry.h"
 #include "Engine/Scene/Components.h"
 #include "Engine/Scene/GameObject.h"
@@ -230,6 +231,18 @@ void setProperty(const ScriptObject& object, const std::string& component, const
     }
 }
 
+// The arguments as text, separated by tabs, as print writes them.
+std::string joined(const sol::function& toString, const sol::variadic_args& arguments)
+{
+    std::string line;
+    for (const auto argument : arguments)
+    {
+        const sol::object value = argument;
+        line += (line.empty() ? "" : "\t") + toString(value).get<std::string>();
+    }
+    return line;
+}
+
 sol::optional<ScriptObject> findByName(ScriptApiContext& context, const std::string& name)
 {
     Scene& scene = *context.scene;
@@ -286,7 +299,7 @@ void bindVectors(sol::state& lua)
         [](const glm::quat& q) { return std::format("Quat({}, {}, {}, {})", q.x, q.y, q.z, q.w); });
 }
 
-void bindObjects(sol::state& lua)
+sol::usertype<ScriptObject> bindObjects(sol::state& lua)
 {
     lua.new_usertype<ScriptTransform>(
         "Transform", "position",
@@ -318,7 +331,7 @@ void bindObjects(sol::state& lua)
             return -glm::normalize(glm::vec3(resolve(t.object).worldMatrix()[2]));
         });
 
-    lua.new_usertype<ScriptObject>(
+    return lua.new_usertype<ScriptObject>(
         "GameObject", "name",
         sol::property([](const ScriptObject& o) { return resolve(o).name(); },
                       [](const ScriptObject& o, const std::string& name) { resolve(o).setName(name); }),
@@ -378,7 +391,7 @@ GameObject resolveScriptObject(const ScriptObject& object)
 void bindScriptApi(sol::state& lua, ScriptApiContext& context)
 {
     bindVectors(lua);
-    bindObjects(lua);
+    sol::usertype<ScriptObject> gameObject = bindObjects(lua);
 
     sol::table rm = lua["rm"].get_or_create<sol::table>();
     sol::table scene = lua.create_table();
@@ -392,8 +405,18 @@ void bindScriptApi(sol::state& lua, ScriptApiContext& context)
         }
         return makeScriptObject(context, *id);
     };
+    bindSpawning(gameObject, scene, context);
     rm["scene"] = scene;
 
+    sol::function toString = lua["tostring"];
+    sol::table log = lua.create_table();
+    log["info"] = [toString](sol::variadic_args arguments)
+    { RM_LOG_INFO("Script", "{}", joined(toString, arguments)); };
+    log["warn"] = [toString](sol::variadic_args arguments)
+    { RM_LOG_WARN("Script", "{}", joined(toString, arguments)); };
+    log["error"] = [toString](sol::variadic_args arguments)
+    { RM_LOG_ERROR("Script", "{}", joined(toString, arguments)); };
+    rm["log"] = log;
     sol::table time = lua.create_table();
     time["delta"] = [&context]() { return context.delta; };
     time["fixedDelta"] = [&context]() { return context.fixedDelta; };

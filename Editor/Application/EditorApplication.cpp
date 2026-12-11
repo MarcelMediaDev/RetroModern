@@ -585,8 +585,9 @@ void EditorApplication::drawPlayControls()
     PlayMode& play = m_context.play;
     // Centred in the menu bar, away from the menus.
     const ImGuiStyle& style = ImGui::GetStyle();
-    const float width = ImGui::CalcTextSize("Stop").x + ImGui::CalcTextSize("Resume").x + style.FramePadding.x * 4.0f +
-                        style.ItemSpacing.x;
+    const float width = ImGui::CalcTextSize("Stop").x + ImGui::CalcTextSize("Resume").x +
+                        ImGui::CalcTextSize("Reload Scripts").x + style.FramePadding.x * 6.0f +
+                        style.ItemSpacing.x * 2.0f;
     ImGui::SetCursorPosX(std::max(ImGui::GetCursorPosX(), (ImGui::GetWindowWidth() - width) * 0.5f));
     const EditorTheme& theme = defaultTheme();
     // The button toggles play, so the colours are pushed and popped by the state it was drawn in.
@@ -613,6 +614,12 @@ void EditorApplication::drawPlayControls()
         play.setPaused(!play.isPaused());
     }
     ImGui::SetItemTooltip("Freeze or continue the game while playing (Ctrl+Shift+P).");
+    if (ImGui::Button("Reload Scripts"))
+    {
+        play.reloadScripts();
+    }
+    ImGui::SetItemTooltip("Run the scripts again from their files, so changes you saved take effect without stopping. "
+                          "What the scripts did to the scene stays; what they remembered is lost.");
     ImGui::EndDisabled();
 }
 

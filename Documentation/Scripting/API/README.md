@@ -11,12 +11,14 @@ Everything scripts can call. Engine functions live in the global `rm` table, gro
 | [rm.physics](Physics.md) | Rays, sphere casts and character control |
 | [rm.audio](Audio.md) | Audio Sources, one-shot sounds and bus volumes |
 | [rm.events](Events.md) | Named events between scripts |
+| [rm.player](Player.md) | Finding the player and where it looks |
+| [rm.log](Log.md) | Console messages at Info, Warning and Error level |
 | [GameObject](GameObject.md) | An object: name, active, hierarchy, destroy, component properties |
 | [Transform](Transform.md) | Position, rotation and scale of an object |
 | [Vec3](Vec3.md) | A 3D vector |
 | [Quat](Quat.md) | A rotation |
 
-`print(...)` writes to the Console; there is no `rm.log`.
+`print(...)` writes to the Console at the Info level; `rm.log` has all three levels. Objects are made with `rm.scene.create` and `object:clone`; see [rm.scene](Scene.md) and [GameObject](GameObject.md).
 
 Conventions:
 

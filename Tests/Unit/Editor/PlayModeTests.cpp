@@ -226,3 +226,51 @@ TEST_CASE("Scripts of the play copy read the keys and hear the physics", "[edito
     CHECK(printed("landed on Ground") == 1);
     CHECK(log.countAtLeast(rm::LogLevel::Error) == 0);
 }
+
+TEST_CASE("Reloading scripts runs their changed files while the game goes on", "[editor][play][scripting]")
+{
+    rm::test::LogCapture log;
+    const rm::test::TemporaryDirectory project;
+    std::filesystem::create_directories(project.path() / "Scripts" / "Lua");
+    const auto write = [&project](const std::string& version)
+    {
+        std::ofstream(project.path() / "Scripts" / "Lua" / "greet.lua") << "local S = {}\n"
+                                                                           "function S:onStart() print('start "
+                                                                        << version
+                                                                        << "') end\n"
+                                                                           "function S:onDestroy() print('end "
+                                                                        << version
+                                                                        << "') end\n"
+                                                                           "return S\n";
+    };
+    write("one");
+
+    const rm::ComponentRegistry registry = makeRegistry();
+    rm::Scene scene;
+    rm::GameObject greeter = scene.createGameObject("Greeter");
+    greeter.addComponent<rm::ScriptComponent>(rm::ScriptComponent{.script = "Scripts/Lua/greet.lua"});
+
+    const rm::ResourceRegistry resources;
+    const rm::ShowcaseScene showcase;
+    PlayMode play;
+    play.reloadScripts(); // nothing happens while not playing
+    REQUIRE(play.start(scene, registry, showcase, resources, project.path(), rm::AudioOutput::None));
+    play.update(0.1f);
+    play.scene().findByGuid(greeter.guid()).getTransform().position = {0.0f, 5.0f, 0.0f};
+
+    write("two");
+    play.reloadScripts();
+    play.update(0.1f);
+
+    std::vector<std::string> printed;
+    for (const rm::test::CapturedMessage& message : log.messages)
+    {
+        if (message.category == "Script")
+        {
+            printed.push_back(message.text);
+        }
+    }
+    CHECK(printed == std::vector<std::string>{"start one", "end one", "start two"});
+    CHECK(play.scene().findByGuid(greeter.guid()).getTransform().position.y == 5.0f);
+    CHECK(log.countAtLeast(rm::LogLevel::Error) == 0);
+}

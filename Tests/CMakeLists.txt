@@ -41,6 +41,7 @@ target_sources(rm_tests PRIVATE
     Unit/Editor/ToolManagerTests.cpp
     Unit/Gameplay/PlayerControllersTests.cpp
     Unit/Scripting/ScriptGameplayTests.cpp
+    Unit/Scripting/ScriptSceneTests.cpp
     Unit/Scripting/ScriptWorldTests.cpp
     Unit/Geometry/GeometryTests.cpp
     Unit/Input/InputMapTests.cpp

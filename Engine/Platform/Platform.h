@@ -6,7 +6,7 @@
 //  File:        Engine/Platform/Platform.h
 //  Description: Owns the platform layer (SDL3) for the lifetime of the application: initialisation, the per-frame
 //               event pump that feeds InputState, gamepad connection tracking, well-known directories and the
-//               system's file and folder dialogs.
+//               system's file and folder dialogs and opening files in their default program.
 // =====================================================================================================================
 
 #pragma once
@@ -73,6 +73,10 @@ public:
     void showOpenFileDialog(std::string_view filterName, std::string_view extension, PathCallback onChosen);
     // The same for choosing a folder, starting in `startFolder` when it is not empty.
     void showOpenFolderDialog(const std::filesystem::path& startFolder, PathCallback onChosen);
+
+    // Opens an existing file in the program the system has for its type (a Lua file in the user's text editor), and
+    // returns at once. False, with a warning, when the file does not exist or the system could not open it.
+    [[nodiscard]] bool openFileWithDefaultProgram(const std::filesystem::path& file) const;
 
 private:
     struct Gamepads;

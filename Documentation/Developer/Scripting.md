@@ -1,6 +1,6 @@
 # Scripting (developer notes)
 
-Phase 8.4.1 (the core) and 8.4.2 (the gameplay API). User guide: [User/Scripting](../User/Scripting/README.md). Reference of what scripts can call: [Scripting/API](../Scripting/API/README.md).
+Phase 8.4.1 (the core), 8.4.2 (the gameplay API) and 8.4.3 (spawning, the player, log, reload). User guide: [User/Scripting](../User/Scripting/README.md). Reference of what scripts can call: [Scripting/API](../Scripting/API/README.md).
 
 ## Pieces
 
@@ -24,14 +24,21 @@ Phase 8.4.1 (the core) and 8.4.2 (the gameplay API). User guide: [User/Scripting
 - Input capture: `EditorApplication` allows the Game View to capture the mouse for a play copy that has a player or a script (`PlayMode::wantsInput`), and passes the input state to `PlayMode::update` only while captured.
 - A character with a PlayerController is set by `updatePlayerControllers` after the scripts every frame, which overrides `setCharacterInput` from scripts.
 
+## Spawning, player, log and reload (8.4.3)
+
+- `ScriptSpawnApi.cpp`: `rm.scene.create`, `GameObject:clone`, `addComponent`, `removeComponent`, added to the usertype and `rm.scene` by `bindSpawning` (called from `bindScriptApi`). A clone copies the subtree with `ComponentRegistry::copyComponents` (new GUIDs, `setParent(parent, false)` keeps local transforms), makes the root active and top-level, then applies the optional position and rotation. Editable shape and terrain data are shared with the original (the editor's Duplicate gives copies their own; scripts do not). `ScriptApiContext::spawned` counts new objects against `kMaxSpawnsPerFrame` (1000); `ScriptWorld::update` and `fixedUpdate` reset it. Objects made mid-frame are not in the frame's snapshot of scripted objects, so their instances start next update. Components that are Transform or scene-managed cannot be added or removed.
+- `rm.player` (`ScriptGameplayApi.cpp`) finds the first active `PlayerControllerComponent` and reads `PlayerStateComponent` (yaw and pitch) for the look direction; it never writes. `rm.log` (`ScriptApi.cpp`) uses the `tostring` that exists when the API is bound, so a script replacing `tostring` does not change it.
+- Prefabs: `PrefabLibrary` and `instantiatePrefab` exist but nothing in the editor or project loads prefabs, so spawning from a prefab is not offered; cloning a prepared object is the mechanism until prefabs are wired into the asset system.
+- Editor: `Platform::openFileWithDefaultProgram` (SDL_OpenURL with a percent-encoded file URL) behind the Script drawer's **Open in Editor**; `PlayMode::reloadScripts` behind the **Reload Scripts** toolbar button. Neither the button nor the OS hand-over is tried by hand.
+
 ## Limitations
 
-- Scripts are read once per Play session; there is no reload during play.
+- Scripts are read once per `ScriptWorld`: a Play session, or after `PlayMode::reloadScripts()`, which replaces the world (the old one calls `onDestroy` first) and so loses all script state; the scene keeps what scripts did to it.
 - One script per object; settings of a single object at a time in the Inspector.
 - `RetroModernRuntime` does not run scripts: it has no project to read scripts from until Phase 10 packaging.
 - No debugger, no breakpoints, no coroutine scheduler; coroutines exist in the language but the engine does not drive them.
 - The time limit counts wall-clock time and is checked every 10,000 instructions, so a very slow C function called from a script is not interrupted.
-- Output of `print` is the log's Info level; there is no `rm.log` yet.
+- Output of `print` is the log's Info level; `rm.log.warn` and `error` give the other levels.
 - Gameplay API tests: `Tests/Unit/Scripting/ScriptGameplayTests.cpp` (shared setup in `ScriptStage.h`, `Tests/TestSounds.h`), `Tests/Unit/Input/InputNamesTests.cpp`, and a Play session in `PlayModeTests.cpp`. Keys in the Game View and real audio output are not tried by hand.
-- No named input actions or rebinding, no gamepad, no `rm.log`.
+- No named input actions or rebinding, no gamepad (Phase 10); scripts cannot set a parent.
 - Tested headless by `Tests/Unit/Scripting/ScriptWorldTests.cpp` (callback order, world end, inactive objects, an error disabling one instance, load failures, sandbox and `require`, path rules, settings and overrides, scene round trip, moving an object, finding and destroying, properties and their checks, the time limit, a changed script) and `Tests/Unit/Editor/PlayModeTests.cpp` (a script running on the play copy only, paused, ending on stop; no project). The Inspector drawer and the Console output have not been tried by hand.

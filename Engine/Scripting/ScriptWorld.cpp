@@ -267,6 +267,7 @@ void ScriptWorld::update(float seconds, const InputState* input)
     State& state = *m_state;
     state.api.delta = seconds;
     state.api.input = input;
+    state.api.spawned = 0;
     state.api.elapsed += seconds;
     const std::vector<ScriptedObject> objects = state.scripted();
 
@@ -316,6 +317,7 @@ void ScriptWorld::fixedUpdate(float seconds)
 {
     State& state = *m_state;
     state.api.fixedDelta = seconds;
+    state.api.spawned = 0;
     for (const ScriptedObject& object : state.scripted())
     {
         const auto found = state.instances.find(object.id);

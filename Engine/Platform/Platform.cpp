@@ -18,6 +18,8 @@
 
 #include <algorithm>
 #include <atomic>
+#include <cctype>
+#include <format>
 #include <mutex>
 #include <string>
 #include <vector>
@@ -293,6 +295,37 @@ void Platform::showOpenFolderDialog(const std::filesystem::path& startFolder, Pa
     Dialogs::Request* owned = request.release();
     SDL_ShowOpenFolderDialog(&Dialogs::onDone, owned, nullptr,
                              owned->startFolder.empty() ? nullptr : owned->startFolder.c_str(), false);
+}
+
+bool Platform::openFileWithDefaultProgram(const std::filesystem::path& file) const
+{
+    std::error_code error;
+    if (!std::filesystem::is_regular_file(file, error))
+    {
+        RM_LOG_WARN("Platform", "Cannot open {}: there is no such file", pathToUtf8(file));
+        return false;
+    }
+    // A file URL: slashes and the usual path characters stay, every other byte (spaces, non-ASCII text) is %XX.
+    const std::string path = pathToUtf8(std::filesystem::absolute(file, error).generic_string());
+    std::string url = "file:///";
+    for (const char c : path)
+    {
+        const auto byte = static_cast<unsigned char>(c);
+        if (std::isalnum(byte) != 0 || c == '/' || c == ':' || c == '-' || c == '_' || c == '.' || c == '~')
+        {
+            url.push_back(c);
+        }
+        else
+        {
+            url += std::format("%{:02X}", byte);
+        }
+    }
+    if (!SDL_OpenURL(url.c_str()))
+    {
+        RM_LOG_WARN("Platform", "Cannot open {} ({})", pathToUtf8(file), SDL_GetError());
+        return false;
+    }
+    return true;
 }
 
 } // namespace rm

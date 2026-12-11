@@ -103,3 +103,35 @@ self.gameObject:setProperty("Light", "intensity", 2.5)
 local ok, message = pcall(self.gameObject.setProperty, self.gameObject, "Light", "intensity", -1)
 print(ok, message) --> false  (the reason)
 ```
+
+## object:clone([position [, rotation]])
+
+`object:clone(position?: Vec3, rotation?: Quat) -> GameObject`
+
+Copies the object, all its components and all its children, and returns the copy. This is how scripts spawn things: keep a prepared object in the scene (switch it off with **Active** so it does nothing itself) and clone it whenever you need one, for bullets, pickups or enemies.
+
+- The copy is a top-level object, always active (its children keep their own active settings), with the same name and the same component settings as the original. `position` and `rotation` (world space) replace its Transform's; without them it keeps the original's Transform values. A folder cannot be given a position.
+- A copy of an object with a script gets its own instance of the script. It starts in the next frame (`onCreate`, `onStart`), not at once.
+- Copies of an object with an editable shape or a terrain share its shape or terrain data with the original, so changing one shows on both. Rigid bodies, colliders and audio sources are ordinary components and copy fully.
+- It counts every copied object towards the limit of 1000 objects per frame (see [rm.scene.create](Scene.md)).
+
+```lua
+function Script:onUpdate(dt)
+    if rm.input.wasKeyPressed("F") then
+        local template = rm.scene.find("Bullet Template")
+        local bullet = template:clone(self.gameObject:getTransform().worldPosition)
+    end
+end
+```
+
+## object:addComponent(component)
+
+`object:addComponent(component: string)`
+
+Adds the component with its default settings; use `setProperty` afterwards. `component` is the name as in `hasComponent`. Raises an error when the object already has it, when it is a folder, when the name is unknown, and for `"Transform"` and the components every object has (`"Metadata"`).
+
+## object:removeComponent(component)
+
+`object:removeComponent(component: string)`
+
+Removes the component. Raises an error when the object does not have it, and for the same components `addComponent` refuses.

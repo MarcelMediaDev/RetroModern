@@ -42,7 +42,9 @@ Result<void> PlayMode::start(const Scene& scene, const ComponentRegistry& regist
     m_scene = std::move(copy);
     m_physics = std::make_unique<PhysicsWorld>();
     m_audio = std::make_unique<AudioWorld>(resources, audio);
-    m_scripts = std::make_unique<ScriptWorld>(*m_scene, registry, std::move(projectRoot),
+    m_registry = &registry;
+    m_projectRoot = std::move(projectRoot);
+    m_scripts = std::make_unique<ScriptWorld>(*m_scene, registry, m_projectRoot,
                                               ScriptServices{m_physics.get(), m_audio.get()});
     m_logic = logic;
     m_paused = false;
@@ -71,6 +73,18 @@ void PlayMode::setPaused(bool paused)
     {
         m_audio->setPaused(m_paused);
     }
+}
+
+void PlayMode::reloadScripts()
+{
+    if (!isPlaying())
+    {
+        return;
+    }
+    m_scripts.reset(); // onDestroy of every instance, while the objects still exist
+    m_scripts = std::make_unique<ScriptWorld>(*m_scene, *m_registry, m_projectRoot,
+                                              ScriptServices{m_physics.get(), m_audio.get()});
+    RM_LOG_INFO("Editor", "Scripts reloaded");
 }
 
 Scene& PlayMode::scene()

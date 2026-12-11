@@ -54,7 +54,14 @@ Scripts can work with objects, transforms and component properties, read the key
 - **Touching:** define `onTriggerEnter(self, other)` (something moved into a trigger) or `onCollisionEnter(self, other)` (two bodies touched). Both objects are told, each about the other. Mark a Collider as a trigger to use it as a zone.
 - **Looking:** `rm.physics.raycast(origin, direction, distance)` returns what is hit, or `nil`.
 - **Sound:** `rm.audio.play(object)` plays an object's Audio Source; `rm.audio.playOneShot(sound, position)` plays a sound once.
-- **Messages:** `rm.events.on("name", function ... end)` in `onStart`, and `rm.events.emit("name", ...)` anywhere.
+- **Making things:** keep a prepared object in the scene, switched off (**Active** unticked), and `rm.scene.find("Bullet"):clone(position)` makes a copy that is on. `rm.scene.create("Name")` makes an empty object that `addComponent` can fill.
+- **The player:** `rm.player.get()` is the player object and `rm.player.lookDirection()` where it looks.
+- **Messages to the Console:** `rm.log.info`, `rm.log.warn` and `rm.log.error`.
+- **Messages between scripts:** `rm.events.on("name", function ... end)` in `onStart`, and `rm.events.emit("name", ...)` anywhere.
+
+## Editing while you play
+
+Click **Open in Editor** under the script in the Inspector to open the file in the program your system uses for Lua files. After you save it, press **Reload Scripts** in the toolbar while the game runs: the scripts end (`onDestroy`), the files are read again and the scripts start again (`onCreate`, `onStart`). Everything scripts did to the scene stays, but what they remembered in variables is lost.
 
 ## Example
 
@@ -75,7 +82,7 @@ return Script
 
 - **The Console shows `onUpdate of 'Lift' failed ...` with a file and line.** The script raised an error. That object stops getting callbacks for the rest of the game (everything else keeps running). Fix the line shown and press Play again.
 - **The Inspector shows a red message under Script.** The file could not be read or has an error at its top level; the message gives the file and line. It is checked again when you save the file.
-- **A script I changed has no effect.** Scripts are read when you press Play; stop and play again. Changing a script while the game runs is not supported yet.
+- **A script I changed has no effect.** Scripts are read when you press Play or **Reload Scripts**; save the file first.
 - **`rm.input` says nothing is pressed.** The Game View only passes keys on after you click it while the game runs. Names are like `"W"`, `"Space"`, `"LeftShift"`, `"Num1"`; an unknown name is an error that says so.
 - **`rm.physics`, `rm.audio` ... "is not running".** The game has no physics or audio at that moment (for example in a test that runs scripts alone).
 - **A character with a Player Controller ignores `setCharacterInput`.** The controller steers it every frame after the scripts; use one or the other.

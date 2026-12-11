@@ -60,6 +60,11 @@ public:
     [[nodiscard]] bool isPaused() const { return m_paused; }
     void setPaused(bool paused);
 
+    // Ends the scripts (onDestroy) and starts them again from the files on disk (onCreate, onStart): scripts that were
+    // changed take effect. What the scripts did to the scene stays; what they remembered (variables) is lost. Does
+    // nothing while not playing.
+    void reloadScripts();
+
     // The running copy. Only valid while playing.
     [[nodiscard]] Scene& scene();
     [[nodiscard]] const Scene& scene() const;
@@ -86,6 +91,8 @@ private:
     std::unique_ptr<PhysicsWorld> m_physics;
     std::unique_ptr<AudioWorld> m_audio;
     std::unique_ptr<ScriptWorld> m_scripts;
+    const ComponentRegistry* m_registry = nullptr; // the editor's, which outlives the session
+    std::filesystem::path m_projectRoot;
     ShowcaseScene m_logic;
     bool m_paused = false;
 };

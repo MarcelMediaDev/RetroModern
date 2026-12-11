@@ -17,6 +17,7 @@
 #include "Editor/UI/Theme.h"
 #include "Engine/Core/FileSystem.h"
 #include "Engine/Core/Log.h"
+#include "Engine/Platform/Platform.h"
 #include "Engine/Scene/GameObject.h"
 #include "Engine/Scene/ScriptComponents.h"
 #include "Engine/Scripting/ScriptInfo.h"
@@ -219,6 +220,19 @@ void drawScriptPicker(const ComponentDrawContext& context, const ScriptComponent
         ImGui::EndCombo();
     }
 
+    PropertyEditor::beginRow("", "");
+    const bool openable = !mixed && !active.script.empty() && editor.platform != nullptr;
+    ImGui::BeginDisabled(!openable);
+    if (ImGui::Button("Open in Editor", ImVec2(-FLT_MIN, 0.0f)))
+    {
+        if (const Result<std::filesystem::path> file = resolveScriptPath(editor.projectRoot, active.script))
+        {
+            [[maybe_unused]] const bool opened = editor.platform->openFileWithDefaultProgram(*file);
+        }
+    }
+    ImGui::EndDisabled();
+    ImGui::SetItemTooltip("Open the script in the program your system uses for Lua files. Save it there, then press "
+                          "Reload Scripts while playing, or Play again.");
     PropertyEditor::beginRow("", "");
     if (ImGui::Button("New Script...", ImVec2(-FLT_MIN, 0.0f)))
     {

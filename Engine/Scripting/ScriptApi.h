@@ -35,6 +35,7 @@ struct ScriptApiContext
     float delta = 0.0f;                // seconds of the frame being updated
     float fixedDelta = 0.0f;           // seconds of the fixed step being run
     double elapsed = 0.0;              // seconds since the game started
+    int spawned = 0;                   // objects made by scripts since the frame or fixed step began
 };
 
 // What a script holds for an object: its GUID, so it never refers to an object that has been destroyed; using it then
@@ -48,8 +49,14 @@ struct ScriptObject
 // Adds `rm` (scene and time) and the types to `lua`. `context` must outlive it.
 void bindScriptApi(sol::state& lua, ScriptApiContext& context);
 
-// Adds rm.input, rm.physics and rm.audio.
+// Adds rm.input, rm.physics, rm.audio and rm.player.
 void bindGameplayApi(sol::state& lua, ScriptApiContext& context);
+
+// The most objects scripts can make in one frame or fixed step (clones count each object they copy).
+inline constexpr int kMaxSpawnsPerFrame = 1000;
+
+// Adds what changes the scene's makeup: rm.scene.create, GameObject:clone, addComponent and removeComponent.
+void bindSpawning(sol::usertype<ScriptObject>& gameObject, sol::table& scene, ScriptApiContext& context);
 
 // An object's wrapper for a script.
 [[nodiscard]] ScriptObject makeScriptObject(ScriptApiContext& context, const Guid& id);
