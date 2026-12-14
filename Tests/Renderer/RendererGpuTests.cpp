@@ -379,10 +379,30 @@ TEST_CASE("Shadow-casting spot lights beyond the limit light without shadows, wi
         rm::kMaxShadowedSpotLights + 2,
         rm::Light{.type = rm::LightType::Spot, .position = {0.0f, 3.0f, 0.0f}, .castsShadows = true});
 
+    const auto shadowWarnings = [&capture]
+    {
+        return std::ranges::count_if(capture.messages, [](const rm::test::CapturedMessage& message)
+        {
+            return message.level == rm::LogLevel::Warn && message.category == "Renderer" &&
+                   message.text.contains("spot lights cast shadows");
+        });
+    };
+    renderFrame(context, {}, {.lights = lights});
+    CHECK(shadowWarnings() == 0);
     renderFrame(context, {}, {.lights = lights, .settings = {.shadows = rm::ShadowSettings{}}});
+    CHECK(shadowWarnings() == 1);
     renderFrame(context, {}, {.lights = lights, .settings = {.shadows = rm::ShadowSettings{}}});
-    renderFrame(context, {}, {.lights = lights}); // No warning without shadows.
-    CHECK(capture.countAtLeast(rm::LogLevel::Warn) == 1);
+    renderFrame(context, {}, {.lights = lights});
+    CHECK(shadowWarnings() == 1);
+
+    // A cold NVIDIA shader cache can emit GL performance messages during the first draw.
+    const auto recompiles = std::ranges::count_if(capture.messages, [](const rm::test::CapturedMessage& message)
+    {
+        return message.level == rm::LogLevel::Warn && message.category == "GL" &&
+               message.text.starts_with("[131218] Program/shader state performance warning:") &&
+               message.text.contains("is being recompiled based on GL state");
+    });
+    CHECK(capture.countAtLeast(rm::LogLevel::Warn) == 1 + static_cast<std::size_t>(recompiles));
     CHECK(capture.countAtLeast(rm::LogLevel::Error) == 0);
 }
 
@@ -690,6 +710,37 @@ TEST_CASE("Frames can render into the output texture, whatever state other code 
     CHECK(capture.countAtLeast(rm::LogLevel::Warn) == 0);
 }
 
+TEST_CASE("Window overlay survives a hidden viewport and resizes separately from scene textures", "[gpu][renderer]")
+{
+    const rm::test::LogCapture capture;
+    GpuContext context = createContext();
+    auto& renderer = *context.renderer;
+    renderer.render(rm::FrameView{.width = 0, .height = 0, .output = rm::FrameOutput::Texture});
+    renderer.beginSurfaceOverlay(64, 32);
+    glEnable(GL_SCISSOR_TEST);
+    glScissor(0, 0, 64, 16);
+    glClearColor(1.0f, 0.0f, 0.0f, 1.0f);
+    glClear(GL_COLOR_BUFFER_BIT);
+    std::vector<uint32_t> pixels(64 * 32);
+    REQUIRE(renderer.endSurfaceOverlay(pixels));
+    CHECK(pixels.front() == 0xffff0000u);
+    CHECK(pixels.back() != pixels.front());
+    CHECK(renderer.outputTexture() == 0);
+
+    renderer.render(rm::FrameView{.width = 16, .height = 16, .output = rm::FrameOutput::Texture});
+    const auto scene = renderer.outputTexture();
+    REQUIRE(scene != 0);
+    renderer.beginSurfaceOverlay(120, 75);
+    glClearColor(0.0f, 0.0f, 1.0f, 1.0f);
+    glClear(GL_COLOR_BUFFER_BIT);
+    pixels.resize(120 * 75);
+    REQUIRE(renderer.endSurfaceOverlay(pixels));
+    CHECK(pixels.back() == 0xff0000ffu);
+    CHECK(renderer.outputTexture() == scene);
+    CHECK_FALSE(renderer.readOutput(0, pixels));
+    CHECK(capture.countAtLeast(rm::LogLevel::Warn) == 0);
+}
+
 TEST_CASE("The interface is drawn over the image in screen pixels, blended, and with textures", "[gpu][renderer][ui]")
 {
     const rm::test::LogCapture capture;
@@ -947,6 +998,23 @@ TEST_CASE("Imported models register their parts under GUIDs that the .meta file 
     REQUIRE(saved);
     CHECK(saved->subAssets.size() == 2);
     CHECK(saved->subAssets.at("mesh/Tri") == node.mesh);
+
+    // A scene referencing a model part needs its parent, but neither the sound nor the broken OBJ.
+    rm::AssetDatabase runtime;
+    rm::ResourceRegistry resident;
+    runtime.refresh(project.path(), importers, rm::AssetMetadataAccess::Runtime);
+    const auto source = "\"" + node.mesh.toString() + "\"";
+    const auto loaded = runtime.importSceneAssets(source, importers, *context.renderer, resident);
+    REQUIRE(loaded);
+    REQUIRE(loaded->size() == 1);
+    CHECK(loaded->front() == tri->id);
+    CHECK(resident.findMesh(node.mesh).isValid());
+    CHECK(resident.findSound(step->id) == nullptr);
+    CHECK(runtime.problems().empty());
+    const auto repeated = runtime.importSceneAssets(source, importers, *context.renderer, resident);
+    REQUIRE(repeated);
+    CHECK(repeated->empty());
+    runtime.unload(resident);
 
     // Reopening the project gives the parts the same GUIDs.
     database.unload(resources);

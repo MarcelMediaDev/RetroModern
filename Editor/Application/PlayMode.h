@@ -72,6 +72,7 @@ public:
 
     // Whether the running copy has a player that takes input. Only valid while playing.
     [[nodiscard]] bool hasPlayer() const;
+    [[nodiscard]] bool wantsRelativeMouse() const { return hasPlayer() || (m_scripts && m_scripts->wantsRelativeMouse()); }
     // Whether the running copy does something with the keys and the mouse: it has a player, or an object with a script
     // (which may read them). Only valid while playing.
     [[nodiscard]] bool wantsInput() const;
@@ -79,7 +80,8 @@ public:
     // Advances the game by one frame unless paused: the scripts run (reading `keys`, null when nothing is pressed),
     // the players act on `input`, the player's target is found (E in `keys` uses it) and the sounds are brought in line
     // with the scene.
-    void update(float deltaSeconds, const PlayerInput& input = {}, const InputState* keys = nullptr);
+    void update(float deltaSeconds, const PlayerInput& input = {}, const InputState* keys = nullptr,
+                std::optional<ScriptPointer> pointer = {});
     // Runs the scripts' fixed update, advances the physics by one fixed step and tells the scripts what happened in it,
     // unless paused.
     void fixedUpdate(float stepSeconds, const GeometrySystem& geometry, const geometry::GeometryLibrary& library,
@@ -88,19 +90,30 @@ public:
     // is nothing to use.
     [[nodiscard]] const std::string& interactionPrompt() const { return m_prompt; }
 
-    // The player clicked the interface button utton: its script gets onClick. Does nothing unless the game runs.
+    void applyPresentation(RenderSettings& settings) const
+    {
+        if (m_scripts)
+        {
+            m_scripts->applyPresentation(settings);
+        }
+    }
+
+    // The player clicked the interface button: its script gets onClick. Does nothing unless the game runs.
     void click(const Guid& button);
 
     // Draws simulated objects `alpha` (0 to 1) of the way from the last fixed step to the next.
     void interpolate(float alpha);
 
 private:
+    void installScene(std::unique_ptr<Scene> scene, int arrival = 0);
     std::unique_ptr<Scene> m_scene;
     // Made with the copy and discarded with it, so every session starts from the scene as it was edited.
     std::unique_ptr<PhysicsWorld> m_physics;
     std::unique_ptr<AudioWorld> m_audio;
     std::unique_ptr<ScriptWorld> m_scripts;
     const ComponentRegistry* m_registry = nullptr; // the editor's, which outlives the session
+    const ResourceRegistry* m_resources = nullptr;
+    AudioOutput m_audioOutput = AudioOutput::Device;
     std::filesystem::path m_projectRoot;
     ShowcaseScene m_logic;
     bool m_paused = false;

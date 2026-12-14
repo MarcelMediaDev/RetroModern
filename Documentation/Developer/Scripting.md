@@ -1,5 +1,11 @@
 # Scripting (developer notes)
 
+Project save erasure uses the same three-slot resolver as reads and writes. The script owns confirmation. Pass the original nonempty bytes and check the result before changing the book display.
+
+## Scene changes
+
+An accepted request carries a path and optional integer to the next ScriptWorld. Both hosts consume the two together. A zero-time update establishes the destination camera and presentation without replaying input. Only request relative mouse input while the active mode owns camera movement. Clear the request on maps and pause.
+
 Phase 8.4.1 (the core), 8.4.2 (the gameplay API) and 8.4.3 (spawning, the player, log, reload). User guide: [User/Scripting](../User/Scripting/README.md). Reference of what scripts can call: [Scripting/API](../Scripting/API/README.md).
 
 ## Pieces
@@ -43,10 +49,10 @@ A `.rmgraph` file in `Scripts/Lua` is compiled to Lua when it is loaded, so `res
 
 - Scripts are read once per `ScriptWorld`: a Play session, or after `PlayMode::reloadScripts()`, which replaces the world (the old one calls `onDestroy` first) and so loses all script state; the scene keeps what scripts did to it.
 - One script per object; settings of a single object at a time in the Inspector.
-- `RetroModernRuntime` does not run scripts: it has no project to read scripts from until Phase 10 packaging.
+- `RetroModernRuntime --project` runs scripts from the project. In both hosts `rm.scene.requestLoad` queues a validated scene path. A successful load replaces the active script world.
 - No debugger, no breakpoints, no coroutine scheduler; coroutines exist in the language but the engine does not drive them.
 - The time limit counts wall-clock time and is checked every 10,000 instructions, so a very slow C function called from a script is not interrupted.
 - Output of `print` is the log's Info level; `rm.log.warn` and `error` give the other levels.
 - Gameplay API tests: `Tests/Unit/Scripting/ScriptGameplayTests.cpp` (shared setup in `ScriptStage.h`, `Tests/TestSounds.h`), `Tests/Unit/Input/InputNamesTests.cpp`, and a Play session in `PlayModeTests.cpp`. Keys in the Game View and real audio output are not tried by hand.
-- No named input actions or rebinding, no gamepad (Phase 10); scripts cannot set a parent.
+- Scripts can read named controller button presses. Named actions, rebinding and script reparenting are still unavailable.
 - Tested headless by `Tests/Unit/Scripting/ScriptWorldTests.cpp` (callback order, world end, inactive objects, an error disabling one instance, load failures, sandbox and `require`, path rules, settings and overrides, scene round trip, moving an object, finding and destroying, properties and their checks, the time limit, a changed script) and `Tests/Unit/Editor/PlayModeTests.cpp` (a script running on the play copy only, paused, ending on stop; no project). The Inspector drawer and the Console output have not been tried by hand.

@@ -253,6 +253,8 @@ struct RenderSettings
     // No shadows when empty.
     std::optional<ShadowSettings> shadows;
     DebugView debugView = DebugView::None;
+    float elapsedSeconds = 0.0f;
+    uint32_t maximumHeight = 0; // Zero leaves the selected resolution unchanged.
 };
 
 inline constexpr uint32_t kMaxInternalHeight = 4320;

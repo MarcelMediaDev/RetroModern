@@ -13,6 +13,7 @@ target_sources(rm_engine PRIVATE
     ScriptEvents.h
     ScriptEvents.cpp
     ScriptGameplayApi.cpp
+    ScriptSaveApi.cpp
     ScriptSpawnApi.cpp
     ScriptInfo.h
     ScriptSandbox.h
@@ -26,3 +27,9 @@ target_sources(rm_engine PRIVATE
     VisualGraphNodes.cpp)
 
 target_link_libraries(rm_engine PRIVATE rm_dep_lua sol2::sol2)
+
+if(MSVC)
+    # sol2 bindings can exceed the standard COFF section count in Debug.
+    set_source_files_properties(ScriptApi.cpp ScriptGameplayApi.cpp TARGET_DIRECTORY rm_engine
+        PROPERTIES COMPILE_OPTIONS "/bigobj")
+endif()

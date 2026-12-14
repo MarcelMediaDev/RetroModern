@@ -11,6 +11,8 @@ add_executable(RetroModernRuntime)
 
 target_sources(RetroModernRuntime PRIVATE
     Application/Main.cpp
+    Application/ProjectPlayer.cpp
+    Application/ProjectPlayer.h
     Application/RuntimeApplication.h
     Application/RuntimeApplication.cpp)
 

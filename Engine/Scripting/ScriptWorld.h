@@ -12,8 +12,11 @@
 
 #include "Engine/Core/Guid.h"
 
+#include <glm/vec2.hpp>
+
 #include <filesystem>
 #include <memory>
+#include <optional>
 
 namespace rm
 {
@@ -23,6 +26,17 @@ class ComponentRegistry;
 class InputState;
 class PhysicsWorld;
 class Scene;
+struct RenderSettings;
+
+struct ScriptPointer
+{
+    glm::vec2 ndc; // within the rendered scene, +Y up
+    float aspectRatio = 1.0f;
+    bool down = false;
+};
+
+[[nodiscard]] std::optional<ScriptPointer> scriptPointerAt(const RenderSettings& settings, uint32_t width,
+                                                            uint32_t height, glm::vec2 position, bool down);
 
 // The parts of the game scripts can reach besides the scene. A part that is null makes its rm.* functions raise an
 // error that says so. They must outlive the world.
@@ -30,6 +44,9 @@ struct ScriptServices
 {
     PhysicsWorld* physics = nullptr; // rm.physics, and the trigger and collision callbacks
     AudioWorld* audio = nullptr;     // rm.audio
+    bool allowSceneRequests = false; // the host consumes requests between frames
+    int arrival = 0;
+    std::filesystem::path saveDirectory{}; // host override for isolated sessions, never supplied by Lua
 };
 
 // A script is a Lua file in the project's Scripts/Lua folder that returns a table (the module). For every active
@@ -70,7 +87,7 @@ public:
 
     // Makes and starts the instances that are new, calls onUpdate and ends the ones whose object or script is gone.
     // `input` is what rm.input reads during this frame (and the fixed steps after it); null means nothing is pressed.
-    void update(float seconds, const InputState* input = nullptr);
+    void update(float seconds, const InputState* input = nullptr, std::optional<ScriptPointer> pointer = {});
     // Calls onFixedUpdate.
     void fixedUpdate(float seconds);
     // After each physics step: calls the callbacks for the step's events (PhysicsWorld::events()). The two objects of
@@ -88,6 +105,13 @@ public:
     void interact(const Guid& target, const Guid& interactor);
     // The player clicked the interface button utton (see UiBuilder): its script gets onClick(self).
     void click(const Guid& button);
+
+    // Takes the validated destination queued by rm.scene.requestLoad, or an empty path.
+    [[nodiscard]] std::filesystem::path takeSceneRequest();
+    [[nodiscard]] int destination() const;
+    [[nodiscard]] bool wantsRelativeMouse() const;
+    // Applies presentation choices to a single game frame, leaving editor preferences alone.
+    void applyPresentation(RenderSettings& settings) const;
 
 private:
     struct State;

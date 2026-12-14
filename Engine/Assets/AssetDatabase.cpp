@@ -17,10 +17,12 @@
 #include "Engine/Core/Log.h"
 #include "Engine/Renderer/Renderer.h"
 #include "Engine/Serialization/AssetMetaSerializer.h"
+#include "Engine/Serialization/MaterialSerializer.h"
 
 #include <algorithm>
 #include <format>
 #include <system_error>
+#include <thread>
 #include <unordered_map>
 
 namespace rm
@@ -70,12 +72,15 @@ void warnAboutSettings(const AssetMeta& meta, const IAssetImporter& importer, st
 
 } // namespace
 
-void AssetDatabase::refresh(const std::filesystem::path& projectRoot, const ImporterRegistry& importers)
+void AssetDatabase::refresh(const std::filesystem::path& projectRoot, const ImporterRegistry& importers,
+                            AssetMetadataAccess metadataAccess)
 {
     m_root = projectRoot;
+    m_metadataAccess = metadataAccess;
     m_hashes.clear();
     m_reportedProblems.clear();
     scan(importers);
+    if (metadataAccess == AssetMetadataAccess::Runtime) return;
     std::error_code error;
     m_files = listFiles(error);
 }
@@ -175,7 +180,7 @@ void AssetDatabase::scan(const ImporterRegistry& importers)
     {
         std::filesystem::path source = meta;
         source.replace_extension();
-        if (!std::filesystem::exists(source, error))
+        if (m_metadataAccess != AssetMetadataAccess::Runtime && !std::filesystem::exists(source, error))
         {
             addProblem(
                 AssetProblemKind::MissingSource, relativePath(meta),
@@ -186,8 +191,31 @@ void AssetDatabase::scan(const ImporterRegistry& importers)
     std::map<std::filesystem::path, std::pair<FileStamp, uint64_t>> hashes;
     std::unordered_map<Guid, std::string> pathsById;
     std::unordered_map<uint64_t, std::string> pathsByHash;
-    for (const std::filesystem::path& source : sources)
+    // Overlap independent sidecar reads on cold starts. Keep registration, diagnostics and GPU work ordered.
+    std::vector<std::optional<Result<AssetMeta>>> catalogue;
+    if (m_metadataAccess == AssetMetadataAccess::Runtime && sources.size() >= 64)
     {
+        catalogue.resize(sources.size());
+        const auto count = std::clamp(std::thread::hardware_concurrency(), 2u, 6u);
+        std::vector<std::jthread> workers;
+        for (unsigned lane = 0; lane < count; ++lane)
+        {
+            workers.emplace_back([&, lane, count]
+            {
+                for (size_t index = lane; index < sources.size(); index += count)
+                {
+                    const auto sidecar = metaPathFor(sources[index]);
+                    if (files.contains(sidecar))
+                    {
+                        catalogue[index] = loadAssetMeta(sidecar);
+                    }
+                }
+            });
+        }
+    }
+    for (size_t index = 0; index < sources.size(); ++index)
+    {
+        const auto& source = sources[index];
         const std::string path = relativePath(source);
         const IAssetImporter& importer = *importers.findByExtension(pathToUtf8(source.extension()));
         const std::filesystem::path metaPath = metaPathFor(source);
@@ -195,7 +223,7 @@ void AssetDatabase::scan(const ImporterRegistry& importers)
         AssetMeta meta;
         if (files.contains(metaPath))
         {
-            Result<AssetMeta> loaded = loadAssetMeta(metaPath);
+            Result<AssetMeta> loaded = catalogue.empty() ? loadAssetMeta(metaPath) : std::move(*catalogue[index]);
             if (!loaded)
             {
                 addProblem(AssetProblemKind::InvalidMeta, path, loaded.error().message);
@@ -220,6 +248,11 @@ void AssetDatabase::scan(const ImporterRegistry& importers)
         }
         else
         {
+            if (m_metadataAccess != AssetMetadataAccess::Editable)
+            {
+                addProblem(AssetProblemKind::InvalidMeta, path, "no .meta file; import the asset in the editor first");
+                continue;
+            }
             meta = newMeta(importer);
             if (const Result<void> saved = saveAssetMeta(metaPath, meta); !saved)
             {
@@ -235,6 +268,12 @@ void AssetDatabase::scan(const ImporterRegistry& importers)
                        std::format("its .meta file has the same GUID as {} (a copied .meta file?); delete this "
                                    "file's .meta file to give it a new GUID",
                                    other->second));
+            continue;
+        }
+        if (m_metadataAccess == AssetMetadataAccess::Runtime)
+        {
+            pathsById.emplace(meta.id, path);
+            m_assets.push_back(AssetRecord{.id = meta.id, .path = path, .type = importer.type(), .meta = std::move(meta)});
             continue;
         }
         const FileStamp stamp = files.at(source);
@@ -267,6 +306,54 @@ void AssetDatabase::scan(const ImporterRegistry& importers)
             .id = meta.id, .path = path, .type = importer.type(), .meta = std::move(meta), .contentHash = hash});
     }
     m_hashes = std::move(hashes);
+}
+
+Result<std::vector<Guid>> AssetDatabase::importSceneAssets(std::string_view source, const ImporterRegistry& importers,
+                                                            Renderer& renderer, ResourceRegistry& resources)
+{
+    // Include script property values and subasset GUIDs. A model owns all of its embedded parts.
+    std::unordered_set<Guid> used;
+    for (size_t i = 0; (i = source.find('"', i)) != std::string_view::npos; ++i)
+    {
+        constexpr size_t endOffset = Guid::kStringLength + 1;
+        if (i + endOffset < source.size() && source[i + endOffset] == '"')
+        {
+            const auto value = source.substr(i + 1, Guid::kStringLength);
+            if (value.find_first_not_of("0123456789abcdefABCDEF") == std::string_view::npos)
+            {
+                if (auto id = Guid::parse(value)) used.insert(*id);
+            }
+        }
+    }
+    for (const auto& asset : m_assets)
+    {
+        if (asset.type == AssetType::Material && used.contains(asset.id))
+        {
+            if (const auto cached = m_imported.find(asset.id); cached != m_imported.end() && !cached->second.failed)
+                continue;
+            const auto data = loadMaterial(m_root / pathFromUtf8(asset.path));
+            if (!data) return std::unexpected(data.error());
+            used.insert(data->texture);
+        }
+    }
+    std::vector<Guid> added;
+    for (const bool materials : {false, true})
+    {
+        for (auto& asset : m_assets)
+        {
+            if ((asset.type == AssetType::Material) != materials) continue;
+            if (const auto cached = m_imported.find(asset.id); cached != m_imported.end() && !cached->second.failed)
+                continue;
+            if (!used.contains(asset.id) && !std::ranges::any_of(asset.meta.subAssets,
+                    [&](const auto& part) { return used.contains(part.second); })) continue;
+            if (!importOne(asset, importers, renderer, resources))
+                return makeError(ErrorCode::InvalidArgument, "Could not import {}: {}", asset.path,
+                                 m_imported.at(asset.id).failure);
+            added.push_back(asset.id);
+        }
+    }
+    RM_LOG_INFO("Assets", "Imported {} new assets from {} catalogued sources", added.size(), m_assets.size());
+    return added;
 }
 
 uint32_t AssetDatabase::importAll(const ImporterRegistry& importers, Renderer& renderer, ResourceRegistry& resources)
@@ -445,6 +532,10 @@ Result<void> AssetDatabase::importAsset(AssetRecord& asset, const IAssetImporter
             }
             else
             {
+                if (m_metadataAccess != AssetMetadataAccess::Editable)
+                {
+                    return makeError(ErrorCode::InvalidArgument, "part \"{}\" has no GUID; reimport in the editor", key);
+                }
                 id = Guid::generate();
                 meta.subAssets.emplace(key, id);
             }
@@ -520,6 +611,15 @@ Result<void> AssetDatabase::importAsset(AssetRecord& asset, const IAssetImporter
     {
         const ImportedMaterial& material = imported.materials[index];
         MaterialDesc desc{.shader = m_materialShader, .baseColor = material.baseColor, .cullMode = material.cullMode};
+        if (!material.surfaceShader.empty())
+        {
+            const auto shader = renderer.loadShader(material.surfaceShader);
+            if (!shader)
+            {
+                return std::unexpected(shader.error());
+            }
+            desc.shader = *shader;
+        }
         if (material.baseColorTexture)
         {
             desc.baseColorTexture = textures.at(*material.baseColorTexture);
@@ -651,7 +751,7 @@ Result<void> AssetDatabase::importAsset(AssetRecord& asset, const IAssetImporter
     }
 
     meta.importerVersion = importer.version();
-    if (meta != asset.meta)
+    if (m_metadataAccess == AssetMetadataAccess::Editable && meta != asset.meta)
     {
         asset.meta = meta;
         if (const Result<void> saved = saveAssetMeta(metaPathFor(m_root / pathFromUtf8(asset.path)), asset.meta);

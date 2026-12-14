@@ -121,6 +121,18 @@ constexpr Named<MouseButton> kMouseButtons[] = {
 
 static_assert(std::size(kMouseButtons) == enumCount<MouseButton>());
 
+constexpr Named<GamepadButton> kGamepadButtons[] = {
+    {"South", GamepadButton::South}, {"East", GamepadButton::East}, {"West", GamepadButton::West},
+    {"North", GamepadButton::North}, {"Back", GamepadButton::Back}, {"Guide", GamepadButton::Guide},
+    {"Start", GamepadButton::Start}, {"LeftStick", GamepadButton::LeftStick},
+    {"RightStick", GamepadButton::RightStick}, {"LeftShoulder", GamepadButton::LeftShoulder},
+    {"RightShoulder", GamepadButton::RightShoulder}, {"DpadUp", GamepadButton::DpadUp},
+    {"DpadDown", GamepadButton::DpadDown}, {"DpadLeft", GamepadButton::DpadLeft},
+    {"DpadRight", GamepadButton::DpadRight},
+};
+
+static_assert(std::size(kGamepadButtons) == enumCount<GamepadButton>());
+
 bool sameIgnoringCase(std::string_view a, std::string_view b)
 {
     return std::ranges::equal(a, b, [](unsigned char left, unsigned char right)
@@ -145,6 +157,11 @@ std::optional<Key> keyFromName(std::string_view name)
 std::optional<MouseButton> mouseButtonFromName(std::string_view name)
 {
     return find<MouseButton>(kMouseButtons, name);
+}
+
+std::optional<GamepadButton> gamepadButtonFromName(std::string_view name)
+{
+    return find<GamepadButton>(kGamepadButtons, name);
 }
 
 } // namespace rm

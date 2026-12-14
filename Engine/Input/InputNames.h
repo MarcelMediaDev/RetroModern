@@ -23,5 +23,6 @@ namespace rm
 
 // "Left", "Middle", "Right", "X1" or "X2", ignoring case.
 [[nodiscard]] std::optional<MouseButton> mouseButtonFromName(std::string_view name);
+[[nodiscard]] std::optional<GamepadButton> gamepadButtonFromName(std::string_view name);
 
 } // namespace rm

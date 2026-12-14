@@ -1,5 +1,7 @@
 # Renderer: frames, cameras, meshes, materials and shaders
 
+For a surface-backed host with its own view textures, pair `beginSurfaceOverlay(width, height)` and `endSurfaceOverlay(pixels)` around the host UI. Pass the nonzero drawable dimensions in pixels. The independent RGBA8 colour attachment can be resized without invalidating the sampled view handles. The end call restores framebuffer zero and reads bottom-up BGRA32 into a span of exactly width × height pixels. The runtime reads its existing full-window output directly. Both routes incur a GPU readback and a desktop copy.
+
 This page explains how to draw 3D objects with the renderer as it exists after Phase 3 (render settings, resolution, texture filtering, affine texture mapping, vertex snapping, colour depth, dithering, fog, depth precision and presets). Textures cannot be loaded from image files until the asset pipeline (Phase 6). See `ROADMAP.md`.
 
 ## Overview

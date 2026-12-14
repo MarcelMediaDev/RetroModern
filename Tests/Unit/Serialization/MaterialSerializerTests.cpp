@@ -82,6 +82,14 @@ TEST_CASE("Version 1 material files find their image's GUID through its .meta fi
     CHECK(imported->textures.empty());
     CHECK(imported->materials[0].textureAsset == kBrick);
     CHECK(imported->materials[0].cullMode == rm::CullMode::None);
+    CHECK(imported->materials[0].surfaceShader.empty());
+    rm::AssetMeta effects;
+    effects.settings["water"] = true;
+    const auto water = rm::MaterialImporter().import(materials / "Brick.rmmat", effects);
+    REQUIRE(water);
+    CHECK(water->materials.at(0).surfaceShader == "Lit/Water");
+    effects.settings["wind"] = true;
+    CHECK_FALSE(rm::MaterialImporter().import(materials / "Brick.rmmat", effects));
 }
 
 TEST_CASE("Damaged material files are refused with the problem", "[serialization][material]")

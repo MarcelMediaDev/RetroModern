@@ -30,6 +30,34 @@
 #include <optional>
 #include <vector>
 
+TEST_CASE("A visual scene can gain and lose physics objects between ticks", "[physics]")
+{
+    rm::Scene scene;
+    rm::GeometrySystem geometry;
+    rm::geometry::GeometryLibrary library;
+    rm::geometry::TerrainLibrary terrains;
+    rm::ResourceRegistry resources;
+    rm::PhysicsWorld physics;
+    auto prop = scene.createGameObject("Prop");
+    prop.addComponent<rm::MeshRendererComponent>();
+    const auto tick = [&] { physics.step(scene, geometry, library, terrains, resources, 1.0f / 60.0f); };
+    tick();
+    CHECK(physics.bodyCount() == 0);
+    prop.addComponent<rm::ColliderComponent>();
+    tick();
+    CHECK(physics.bodyCount() == 1);
+    prop.removeComponent<rm::ColliderComponent>();
+    tick();
+    CHECK(physics.bodyCount() == 0);
+    prop.addComponent<rm::CharacterControllerComponent>();
+    tick();
+    REQUIRE(physics.characterState(prop.guid()).has_value());
+    prop.removeComponent<rm::CharacterControllerComponent>();
+    tick();
+    CHECK_FALSE(physics.characterState(prop.guid()).has_value());
+    CHECK(physics.events().empty());
+}
+
 TEST_CASE("A moving body falls onto what is below it and comes to rest on top", "[physics]")
 {
     rm::Scene scene;

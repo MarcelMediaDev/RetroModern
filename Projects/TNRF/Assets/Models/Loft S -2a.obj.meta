@@ -1,0 +1,13 @@
+{
+  "format": "rm.meta",
+  "version": 1,
+  "data": {
+    "id": "2f891a47e16452cb9dcec14bbc9179c4",
+    "importer": "obj",
+    "importerVersion": 1,
+    "settings": {},
+    "subAssets": {
+      "mesh/Lettering": "bfa5b9992ccd5a4f9ee1f7243b7e761d"
+    }
+  }
+}

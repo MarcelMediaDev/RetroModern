@@ -2,7 +2,9 @@
 
 Checkboxes are ticked only for functionality that is implemented, built and verified.
 
-**Current milestone: Phase 8 — Runtime and gameplay, all milestones built (8.1 to 8.7); next is Phase 9** (Phases 0–6 complete, Phase 5 pending the sandbox checklist above; Phase 7's essential slices are built and ticked, with the open items noted on each slice: the beginner usability check, memory checks across project open/close cycles, and the stroke-frame measurements).
+**General engine development is paused after Phase 8 (8.1–8.7 built).** The [TNRF implementation plan](Documentation/Developer/TNRF/Plan.md) begins with the title vista and file-select prototype. Phases 9 and 10 remain reference material. Future extensions follow demonstrated game needs.
+
+Phases 0–6 are built with the Phase 5 Sandbox checklist still pending. Phase 7's essential slices are built. Open checks include beginner usability, memory across project open/close cycles and stroke-frame measurements.
 
 ## First functional milestone: The Sandbox
 

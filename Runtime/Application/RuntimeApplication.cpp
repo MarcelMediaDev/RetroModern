@@ -24,6 +24,7 @@
 #include <span>
 #include <string>
 #include <string_view>
+#include <utility>
 
 namespace rm
 {
@@ -110,24 +111,37 @@ std::string_view debugViewName(DebugView view)
 constexpr std::array<std::string_view, 3> kPresetActions{"PresetAuthenticPs1", "PresetEnhancedRetro",
                                                          "PresetModernLowPoly"};
 
-ApplicationDesc runtimeDesc()
+ApplicationDesc runtimeDesc(bool project)
 {
     ApplicationDesc desc;
     desc.name = "RetroModernRuntime";
+    desc.window.surfacePresentation = true;
+    // Prepare the initial scene before exposing the Windows surface.
+    desc.window.hidden = project;
     desc.window.title = std::string(kWindowTitle);
     return desc;
 }
 
 } // namespace
 
-RuntimeApplication::RuntimeApplication()
-    : Application(runtimeDesc())
+RuntimeApplication::RuntimeApplication(std::filesystem::path projectFile)
+    : Application(runtimeDesc(!projectFile.empty()))
+    , m_projectFile(std::move(projectFile))
     , m_settings(modernLowPolyPreset())
 {
 }
 
 Result<void> RuntimeApplication::onInit()
 {
+    if (!m_projectFile.empty())
+    {
+        auto result = m_projectPlayer.start(m_projectFile, renderer());
+        if (result)
+        {
+            window().show();
+        }
+        return result;
+    }
     InputMap& map = input().map();
     map.bindAction("Quit", Key::Escape);
     map.bindAction("Quit", GamepadButton::Back);
@@ -180,11 +194,53 @@ Result<void> RuntimeApplication::onInit()
 
 void RuntimeApplication::onFixedUpdate(float stepSeconds)
 {
+    if (!m_projectFile.empty())
+    {
+        m_projectPlayer.fixedUpdate(stepSeconds);
+        return;
+    }
     m_physics.step(m_scene, m_geometry, m_geometryLibrary, m_terrainLibrary, m_resources, stepSeconds);
 }
 
 void RuntimeApplication::onUpdate(float deltaSeconds)
 {
+    const auto now = std::chrono::steady_clock::now();
+    if (m_statsStart == std::chrono::steady_clock::time_point{})
+    {
+        m_statsStart = now;
+    }
+    else
+    {
+        ++m_statsFrames;
+    }
+    const double elapsed = std::chrono::duration<double>(now - m_statsStart).count();
+    if (elapsed >= kStatsRefreshSeconds)
+    {
+        const double fps = m_statsFrames / elapsed;
+        m_statsFrames = 0;
+        m_statsStart = now;
+        const RendererStats& stats = renderer().stats();
+        constexpr double kBytesPerMegabyte = 1024.0 * 1024.0;
+        window().setTitle(std::format("{} | {:.1f} FPS | {:.2f} ms CPU | {:.2f} ms GPU | {} draws | {:.1f}k triangles | {:.0f} MB",
+                                      kWindowTitle, fps, stats.cpuMilliseconds, stats.gpuMilliseconds, stats.drawCalls,
+                                      static_cast<double>(stats.triangles) / 1000.0,
+                                      static_cast<double>(stats.textureBytes + stats.bufferBytes) / kBytesPerMegabyte));
+    }
+    if (!m_projectFile.empty())
+    {
+        const PixelSize size = window().pixelSize();
+        const InputState& state = input().state();
+        m_projectPlayer.update(deltaSeconds, state,
+                               scriptPointerAt(enhancedRetroPreset(), size.width, size.height,
+                                               state.mousePosition() * window().pixelDensity(),
+                                               state.isMouseButtonDown(MouseButton::Left)));
+        if (m_relativeMouse != m_projectPlayer.wantsRelativeMouse())
+        {
+            m_relativeMouse = !m_relativeMouse;
+            window().setMouseCaptured(m_relativeMouse);
+        }
+        return;
+    }
     m_showcase.update(m_scene, deltaSeconds);
     m_physics.interpolate(m_scene, fixedStepAlpha());
     RenderSettings& settings = m_settings;
@@ -341,26 +397,24 @@ void RuntimeApplication::onUpdate(float deltaSeconds)
                     settings.depthPrecision == 0.0f ? std::string("full")
                                                     : std::format("{} m", settings.depthPrecision));
     }
-
-    m_secondsSinceStats += deltaSeconds;
-    if (m_secondsSinceStats >= kStatsRefreshSeconds)
-    {
-        m_secondsSinceStats = 0.0f;
-        const RendererStats& stats = renderer().stats();
-        constexpr double kBytesPerMegabyte = 1024.0 * 1024.0;
-        window().setTitle(std::format("{} | {:.2f} ms CPU | {:.2f} ms GPU | {} draws | {:.1f}k triangles | {:.0f} MB",
-                                      kWindowTitle, stats.cpuMilliseconds, stats.gpuMilliseconds, stats.drawCalls,
-                                      static_cast<double>(stats.triangles) / 1000.0,
-                                      static_cast<double>(stats.textureBytes + stats.bufferBytes) / kBytesPerMegabyte));
-    }
 }
 
 void RuntimeApplication::onRender(FrameView& frame)
 {
+    if (!m_projectFile.empty())
+    {
+        m_projectPlayer.render(frame, renderer(), input().state(), fixedStepAlpha(), window().pixelDensity());
+        return;
+    }
     frame.settings = m_settings;
     m_geometry.update(m_scene, renderer(), m_resources, m_geometryLibrary, m_terrainLibrary);
     m_sceneRenderer.buildFrame(m_scene, m_resources, frame);
     frame.grid = GridSettings{};
+}
+
+void RuntimeApplication::onShutdown()
+{
+    m_projectPlayer.stop();
 }
 
 } // namespace rm

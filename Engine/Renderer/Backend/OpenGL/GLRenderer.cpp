@@ -698,6 +698,7 @@ struct Renderer::Impl
     GLint maxTextureSize = 0;
     std::vector<GLMaterial> materials;
     std::unordered_map<uint32_t, ViewTargets> views;
+    ColorTarget surfaceOverlay;
     // The target of the frame being rendered; set for the whole of render().
     ViewTargets* currentView = nullptr;
 
@@ -1010,6 +1011,49 @@ uint64_t Renderer::outputTexture(uint32_t target) const
     return it != m_impl->views.end() ? it->second.output.color.id() : 0;
 }
 
+namespace
+{
+bool readColorTarget(const ColorTarget& output, std::span<uint32_t> pixels)
+{
+    if (pixels.empty() || pixels.size_bytes() > std::numeric_limits<GLsizei>::max())
+    {
+        return false;
+    }
+    if (!output.color.id() || pixels.size() != static_cast<size_t>(output.width) * output.height)
+    {
+        return false;
+    }
+    glGetTextureImage(output.color.id(), 0, GL_BGRA, GL_UNSIGNED_BYTE, static_cast<GLsizei>(pixels.size_bytes()),
+                      pixels.data());
+    return true;
+}
+} // namespace
+
+bool Renderer::readOutput(uint32_t target, std::span<uint32_t> pixels) const
+{
+    const auto it = m_impl->views.find(target);
+    return it != m_impl->views.end() && readColorTarget(it->second.output, pixels);
+}
+
+void Renderer::beginSurfaceOverlay(uint32_t width, uint32_t height)
+{
+    auto& overlay = m_impl->surfaceOverlay;
+    m_impl->resizeColorTarget(overlay, width, height, "Window overlay");
+    glBindFramebuffer(GL_FRAMEBUFFER, overlay.framebuffer.id());
+    glViewport(0, 0, static_cast<GLsizei>(width), static_cast<GLsizei>(height));
+    glDisable(GL_SCISSOR_TEST);
+    glDisable(GL_FRAMEBUFFER_SRGB);
+    glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
+    constexpr glm::vec4 background{0.08f, 0.08f, 0.08f, 1.0f};
+    glClearNamedFramebufferfv(overlay.framebuffer.id(), GL_COLOR, 0, &background.r);
+}
+
+bool Renderer::endSurfaceOverlay(std::span<uint32_t> pixels)
+{
+    glBindFramebuffer(GL_FRAMEBUFFER, 0);
+    return readColorTarget(m_impl->surfaceOverlay, pixels);
+}
+
 Result<ShaderHandle> Renderer::loadShader(std::string_view name)
 {
     if (const auto it = m_impl->shaderByName.find(name); it != m_impl->shaderByName.end())
@@ -1279,6 +1323,12 @@ void Renderer::render(const FrameView& frame)
     RM_ASSERT(validResolution, "Render settings need an internal height <= kMaxInternalHeight and an aspect ratio > 0");
     UpscaleLayout layout =
         computeUpscaleLayout(validResolution ? settings : RenderSettings{}, frame.width, frame.height);
+    if (settings.maximumHeight && layout.internalHeight > settings.maximumHeight)
+    {
+        layout.internalWidth = std::max(1u, static_cast<uint32_t>(
+            uint64_t{layout.internalWidth} * settings.maximumHeight / layout.internalHeight));
+        layout.internalHeight = settings.maximumHeight;
+    }
     const auto maxTextureSize = static_cast<uint32_t>(impl.maxTextureSize);
     layout.internalWidth = std::min(layout.internalWidth, maxTextureSize);
     layout.internalHeight = std::min(layout.internalHeight, maxTextureSize);
@@ -1486,7 +1536,8 @@ SunLight Renderer::Impl::uploadFrameUniforms(const FrameView& frame, const Upsca
         .ambientColor = glm::vec4(glm::vec3(kNeutralAmbientColor), 0.0f),
         .retroVertex = retroVertex,
         .internalSize =
-            glm::vec4(static_cast<float>(layout.internalWidth), static_cast<float>(layout.internalHeight), 0.0f, 0.0f),
+            glm::vec4(static_cast<float>(layout.internalWidth), static_cast<float>(layout.internalHeight),
+                      frame.settings.elapsedSeconds, 0.0f),
         .retroColor = glm::vec4(static_cast<float>(colorLevels), frame.settings.dithering ? 1.0f : 0.0f, 0.0f, 0.0f),
         .fogColor = fogColor,
         .fogRange = fogRange,

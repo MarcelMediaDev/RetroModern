@@ -72,6 +72,7 @@ struct ImportedMaterial
     // The file names a base colour texture that could not be read; the material shows the missing texture.
     bool missingTexture = false;
     CullMode cullMode = CullMode::Back;
+    std::string_view surfaceShader; // Built-in shader selected by the importer. Empty uses Lit/Standard.
 };
 
 struct ImportedMesh

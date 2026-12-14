@@ -5,7 +5,8 @@ Everything scripts can call. Engine functions live in the global `rm` table, gro
 | Entry | What it covers |
 |---|---|
 | [Callbacks](Callbacks.md) | The functions a script defines and when they run |
-| [rm.scene](Scene.md) | Finding objects |
+| [rm.scene](Scene.md) | Objects, scenes, fog and presentation |
+| [rm.save](Save.md) | Three local checkpoint slots |
 | [rm.time](Time.md) | Frame time and total time |
 | [rm.input](Input.md) | Keys and mouse |
 | [rm.physics](Physics.md) | Rays, sphere casts and character control |

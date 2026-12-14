@@ -1,0 +1,28 @@
+{
+  "format": "rm.meta",
+  "version": 1,
+  "data": {
+    "id": "866093fc53ca56f2beb2944462c3a1d6",
+    "importer": "obj",
+    "importerVersion": 1,
+    "settings": {},
+    "subAssets": {
+      "mesh/Casement_Royal_gold_49e6bab20": "0c5d5eaf17f0560e97ecf79a31864331",
+      "mesh/Casement_Royal_gold_dc954a1af": "ec86e7faceaf5473bb9c8ed1ec395183",
+      "mesh/Casement_Sunlit_pane_91ef4abe8": "b713f31f0cd953a4b113cbcba7a4b681",
+      "mesh/Casement_Sunlit_pane_cb6b6515a": "72a03c04dfbc58378f2216e5dbce549e",
+      "mesh/Casement_Weathered_brass_1e0405ff9": "816f575cbeb95de7972dee7be3a12ef9",
+      "mesh/Casement_Weathered_brass_bd70b083d": "51b0b72b7e2755218768e6220cc5b1f5",
+      "mesh/Highcastle_Azure_49768bb27": "bb84c38d6bb95bb89dfe19530add7337",
+      "mesh/Highcastle_Blue_slate_fbbe9a7c4": "40801642c3c55df38e19b826dafdee59",
+      "mesh/Highcastle_Oxford_1f6ffcc46": "2a62577585b15b2a9479e7f016627183",
+      "mesh/Highcastle_Pewter_d0ed276f2": "48ac841600ee5d809c056ead3a69298a",
+      "mesh/Highcastle_Royal_gold_7d52d28e3": "88e45764218556e6a6fc62cc5435bb42",
+      "mesh/Highcastle_Sunlit_pane_134906729": "44f4a890d4e85c02b8bcc2e89830aed8",
+      "mesh/Highcastle_Twilit_grass_2542e8d85": "6ea97b6926cc53b7bcd52a4a1b149247",
+      "mesh/Highcastle_Wet_stone_9571a718c": "de1b0595412a5ee7896d5df57aa79f10",
+      "mesh/Highcastle_Wine_a2a34aecb": "7ac4071f5e695db59a12df63b5a7a6a0",
+      "mesh/Wind_torn_silk_Rouge_2fb4d7d1c": "afce89d359025ce783fe4b54bc2b3fd0"
+    }
+  }
+}

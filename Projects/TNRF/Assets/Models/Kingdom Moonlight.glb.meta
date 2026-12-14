@@ -1,0 +1,42 @@
+{
+  "format": "rm.meta",
+  "version": 1,
+  "data": {
+    "id": "8ae0403b34105b19a47098f83f016987",
+    "importer": "gltf",
+    "importerVersion": 1,
+    "settings": {},
+    "subAssets": {
+      "mesh/Highcastle_Blue_slate": "25feff18f73b565db08aa43981655abb",
+      "mesh/Highcastle_Oxford": "5ee0875fde9e5ded9b8f22a6fa8e3cc4",
+      "mesh/Highcastle_Pewter": "e2acd9cfcb03519a9e2a676aba902312",
+      "mesh/Highcastle_Twilit_grass": "95ac8b1e08725c35b8b4bfcbc610444b",
+      "mesh/Highcastle_Wet_stone": "5ecc4d0e221f5ff68587f5c6002d3950",
+      "mesh/Highcastle_Wine": "ad1c9d63409b5a72a746f5862dface74",
+      "mesh/Fir_wood_Blackwood": "43fd595c298d52af90ed6b4eda399d95",
+      "mesh/Fir_wood_Dark_pine": "8e50d281960e5160a1607195b5d224ab",
+      "mesh/Fir_wood_Jade_grass": "994daa5fcd625c8e8b9fe19820823685",
+      "mesh/Fir_wood_Twilit_grass": "ea3ff4bcc63855c5aa730d7fd21fa32b",
+      "mesh/Moonlit_crossing_Blue_slate": "68f988cdf6d15d32a8eb99b4c287e8ac",
+      "mesh/Moonlit_crossing_Cold_water": "0a06d376b8525e23a61d4945cf06750f",
+      "mesh/Moonlit_crossing_Dark_pine": "09ea20ee07b55819a9e6fa30d6c2efef",
+      "mesh/Moonlit_crossing_Pewter": "14e4582405eb5699a0e7cbd134f4fb71",
+      "mesh/Moonlit_crossing_Pool": "413fa043871c5e9eb7aebfa7cab60bd4",
+      "mesh/Moonlit_crossing_Storm_haze": "95dc36ac66fe56c8a8c1f35fd090fe98",
+      "mesh/Moonlit_crossing_Twilit_grass": "ecc4cf8d37915103a8f8de23adaeddd2",
+      "mesh/Stream_banks_Blackwood": "639033ac78795c0ebbb4f00f15522b8f",
+      "mesh/Stream_banks_Blue_slate": "555f30d790ec5e599f21ea9c194cfb8d",
+      "mesh/Stream_banks_Dark_pine": "24afb6478b575ac5a1c03507d40e368d",
+      "mesh/Stream_banks_Jade_grass": "70fa42262085511ba1eedf7e88a3de31",
+      "mesh/Stream_banks_Twilit_grass": "67f9985da0735aa99b2588db9457fab7",
+      "mesh/Stream_banks_Wet_stone": "e557292ba2a7593ebf63535fcdb333b0",
+      "mesh/Chamber_of_Memories_Blackwood": "9800929b2b97521d997dc112a544bd78",
+      "mesh/Chamber_of_Memories_Blue_slate": "e4d1df80d2bb59018ee54466c11dbc53",
+      "mesh/Chamber_of_Memories_Oxhide": "1a50fec2bf1e53f7833ece38fb6f44fe",
+      "mesh/Chamber_of_Memories_Pewter": "bc39bde950805483a5b7f7f421878f6f",
+      "mesh/Chamber_of_Memories_Walnut": "ba79888cc15a57fface7f9da29508f5c",
+      "mesh/Chamber_of_Memories_Wet_stone": "e8be33ff183957eb8bb8460ea8dbeeeb",
+      "mesh/Chamber_of_Memories_Wine": "9a305b06c9a45b5697ea71ae55f5bd5a"
+    }
+  }
+}

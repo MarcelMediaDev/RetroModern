@@ -1,0 +1,17 @@
+{
+  "format": "rm.meta",
+  "version": 1,
+  "data": {
+    "id": "9cd0e6c624625a24b9a7916c2cff41dc",
+    "importer": "gltf",
+    "importerVersion": 1,
+    "settings": {},
+    "subAssets": {
+      "mesh/Rainy Sunday_Brushed": "8f802ef847895ea69f58736d29e50566",
+      "mesh/Weekend_Brushed": "e266021af16652f5a11503a43812cc5e",
+      "mesh/Lobby 0_Lobby 0": "19af81010297595cbaba62ad9a495581",
+      "mesh/Lobby 1_Lobby 1": "9c792ffb67aa57f0873270906f9b2957",
+      "mesh/Cowslip bank_Brushed": "c538418dc1de5e10b0918855db06ccb9"
+    }
+  }
+}

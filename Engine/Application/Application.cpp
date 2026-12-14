@@ -174,6 +174,43 @@ void Application::runFrame()
 
     FrameView frame{.width = size.width, .height = size.height, .clearColor = m_clearColor};
     onRender(frame);
+    if (m_desc.window.surfacePresentation)
+    {
+        // Hosts rendering into their own views use the overlay for the whole window, including when
+        // the scene viewport is hidden or zero-sized. Keep its texture separate from the host UI.
+        const bool separateOverlay = frame.output == FrameOutput::Texture;
+        frame.output = FrameOutput::Texture;
+        m_renderer->render(frame);
+        m_surfacePixels.resize(static_cast<size_t>(size.width) * size.height);
+        if (separateOverlay)
+        {
+            m_renderer->beginSurfaceOverlay(size.width, size.height);
+            onRenderOverlay();
+        }
+        const bool ready = separateOverlay ? m_renderer->endSurfaceOverlay(m_surfacePixels)
+                                           : m_renderer->readOutput(frame.target, m_surfacePixels);
+        if (!ready || !m_window->presentSurface(m_surfacePixels, size))
+        {
+            // A resize or minimise can invalidate the surface during the UI pass. Drop the old
+            // frame and let the next iteration use the new drawable dimensions.
+            const PixelSize current = m_window->pixelSize();
+            if (current.width != size.width || current.height != size.height)
+            {
+                return;
+            }
+            RM_LOG_ERROR("Application", "Surface presentation failed");
+            if (!separateOverlay)
+            {
+                requestQuit();
+            }
+            else
+            {
+                // A transient display failure must never discard unsaved editor work.
+                std::this_thread::sleep_for(std::chrono::milliseconds(100));
+            }
+        }
+        return;
+    }
     m_renderer->render(frame);
     onRenderOverlay();
     m_window->swapBuffers();

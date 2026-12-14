@@ -65,7 +65,7 @@ Result<std::unique_ptr<Window>> Window::create(const WindowDesc& desc)
     {
         flags |= SDL_WINDOW_RESIZABLE;
     }
-    if (desc.hidden)
+    if (desc.hidden || desc.surfacePresentation)
     {
         flags |= SDL_WINDOW_HIDDEN;
     }
@@ -91,7 +91,23 @@ Result<std::unique_ptr<Window>> Window::create(const WindowDesc& desc)
         RM_LOG_WARN("Platform", "Could not set swap interval: {}", SDL_GetError());
     }
 
-    return std::make_unique<Window>(PrivateTag{}, window, context);
+    auto result = std::make_unique<Window>(PrivateTag{}, window, context);
+    if (desc.surfacePresentation)
+    {
+        SDL_SetHint(SDL_HINT_FRAMEBUFFER_ACCELERATION, "0");
+        SDL_Window* display = SDL_CreateWindow(desc.title.c_str(), width, height, flags & ~SDL_WINDOW_OPENGL);
+        if (!display)
+        {
+            return makeError(ErrorCode::Internal, "Cannot create display window: {}", SDL_GetError());
+        }
+        result->m_offscreen = window;
+        result->m_window = display;
+        if (!desc.hidden)
+        {
+            SDL_ShowWindow(display);
+        }
+    }
+    return result;
 }
 
 Window::Window(PrivateTag, SDL_Window* window, SDL_GLContextState* context)
@@ -103,7 +119,17 @@ Window::Window(PrivateTag, SDL_Window* window, SDL_GLContextState* context)
 Window::~Window()
 {
     SDL_GL_DestroyContext(m_context);
+    if (m_offscreen)
+    {
+        SDL_DestroyWindow(m_offscreen);
+    }
     SDL_DestroyWindow(m_window);
+}
+
+float Window::pixelDensity() const
+{
+    const float density = SDL_GetWindowPixelDensity(m_window);
+    return density > 0.0f ? density : 1.0f;
 }
 
 float Window::displayScale() const
@@ -136,6 +162,20 @@ void Window::show()
 void Window::swapBuffers()
 {
     SDL_GL_SwapWindow(m_window);
+}
+
+bool Window::presentSurface(std::span<const uint32_t> pixels, PixelSize size)
+{
+    SDL_Surface* surface = SDL_GetWindowSurface(m_window);
+    if (!surface || surface->w != static_cast<int>(size.width) || surface->h != static_cast<int>(size.height) ||
+        pixels.size() != static_cast<size_t>(size.width) * size.height)
+    {
+        return false;
+    }
+    const int stride = surface->w * 4;
+    const auto* top = pixels.data() + pixels.size() - size.width;
+    return SDL_ConvertPixels(surface->w, surface->h, SDL_PIXELFORMAT_BGRA32, top, -stride, surface->format,
+                             surface->pixels, surface->pitch) && SDL_UpdateWindowSurface(m_window);
 }
 
 void Window::setMouseCaptured(bool captured)

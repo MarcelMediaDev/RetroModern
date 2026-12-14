@@ -23,6 +23,7 @@
 
 #include <memory>
 #include <string>
+#include <vector>
 
 namespace rm
 {
@@ -81,6 +82,7 @@ protected:
     void setClearColor(const glm::vec4& color) { m_clearColor = color; }
 
 private:
+    std::vector<uint32_t> m_surfacePixels;
     Result<void> startup();
     void runFrame();
     void shutdown();

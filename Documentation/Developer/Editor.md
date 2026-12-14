@@ -1,5 +1,9 @@
 # Editor
 
+On Windows the editor renders Dear ImGui into a window-sized colour target and presents the result through SDL's window surface. Scene View and Game View keep their own textures. The welcome screen has no Scene View image, so the host must still draw the overlay when the view size is zero. The visible SDL window owns input and DPI, while a hidden OpenGL window owns the context.
+
+When checking presentation, start the release executable with no project, inspect the actual welcome screen, open a project, start and stop Play, then resize. Successful shader loading and nonzero draw counts alone cannot verify the desktop image. Measure the full frame time as the renderer's scene timing excludes the host copy.
+
 This page explains how the editor (`RetroModernEditor`) is built, for contributors. Phase 5 builds it in slices (see `ROADMAP.md`); this page describes what exists so far: the Dear ImGui interface, theme and dock area, the panel registry, the Scene View with its camera and gizmos, the Game View, the hierarchy and selection, undo and redo, the inspector, the console and diagnostics panels, workspaces, the render preset switch, play mode, and the welcome screen with projects.
 
 ## Overview

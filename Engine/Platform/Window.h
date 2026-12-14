@@ -14,6 +14,7 @@
 
 #include <cstdint>
 #include <memory>
+#include <span>
 #include <string>
 
 struct SDL_Window;
@@ -32,6 +33,7 @@ struct WindowDesc
     bool resizable = true;
     bool vsync = true;
     bool hidden = false;
+    bool surfacePresentation = false;
     // Requests a debug GL context so the driver reports errors and warnings through the renderer's log.
     bool debugContext = false;
 };
@@ -62,6 +64,8 @@ public:
 
     // Size of the drawable area in pixels (accounts for display scaling). Zero while minimised.
     [[nodiscard]] PixelSize pixelSize() const;
+    // Drawable pixels per window coordinate, for mapping mouse events to the framebuffer.
+    [[nodiscard]] float pixelDensity() const;
 
     // The scale of the display the window is on, as set in the operating system (1.5 at 150%); 1 if unknown. Window
     // and pixel sizes are not scaled by it, so UI drawn in pixels must multiply its sizes by it.
@@ -70,6 +74,7 @@ public:
     void setTitle(const std::string& title);
     void show();
     void swapBuffers();
+    [[nodiscard]] bool presentSurface(std::span<const uint32_t> pixels, PixelSize size);
 
     // While captured the mouse cursor is hidden and held in the window, and only its movement is reported (see
     // InputState::mouseDelta), so the player can turn without limit.
@@ -84,6 +89,7 @@ public:
 
 private:
     SDL_Window* m_window = nullptr;
+    SDL_Window* m_offscreen = nullptr;
     SDL_GLContextState* m_context = nullptr;
 };
 

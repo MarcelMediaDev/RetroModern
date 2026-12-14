@@ -10,11 +10,13 @@
 
 #include "Engine/Scripting/ScriptApi.h"
 
+#include "Engine/Core/FileSystem.h"
 #include "Engine/Core/Log.h"
 #include "Engine/Scene/ComponentRegistry.h"
 #include "Engine/Scene/Components.h"
 #include "Engine/Scene/GameObject.h"
 #include "Engine/Scene/Scene.h"
+#include "Engine/Serialization/ProjectSerializer.h"
 
 #include <glm/common.hpp>
 #include <glm/geometric.hpp>
@@ -33,7 +35,6 @@ namespace rm
 
 namespace
 {
-
 // What a script holds for the transform of an object.
 struct ScriptTransform
 {
@@ -406,7 +407,60 @@ void bindScriptApi(sol::state& lua, ScriptApiContext& context)
         return makeScriptObject(context, *id);
     };
     bindSpawning(gameObject, scene, context);
+    scene["setSmoothRendering"] = [&context](bool enabled) { context.smoothRendering = enabled; };
+    scene["setRenderBudget"] = [&context](int height)
+    {
+        if (height != 0 && (height < 240 || height > 4320))
+        {
+            throw std::runtime_error("setRenderBudget expects zero or a height from 240 to 4320");
+        }
+        context.renderBudget = static_cast<uint32_t>(height);
+    };
+    scene["setFog"] = [&context](glm::vec3 color, float start, float end)
+    {
+        if (!std::isfinite(start) || !std::isfinite(end) || start < 0 || end <= start || !std::isfinite(color.x) ||
+            !std::isfinite(color.y) || !std::isfinite(color.z) || glm::any(glm::lessThan(color, glm::vec3(0.0f))))
+        {
+            throw std::runtime_error("setFog expects a non-negative colour and distances with 0 <= start < end");
+        }
+        context.scene->environment().fog = FogSettings{.color = color, .start = start, .end = end};
+    };
+    scene["clearFog"] = [&context]() { context.scene->environment().fog.reset(); };
+    scene["arrival"] = [&context]() { return context.arrival; };
+    scene["captureMouse"] = [&context](bool capture) { context.captureMouse = capture; };
+    scene["requestLoad"] = [&context](const std::string& path, sol::optional<int> arrival)
+    {
+        if (context.projectRoot.empty() || !context.sceneRequest.empty())
+        {
+            return false;
+        }
+        if (!path.starts_with("Scenes/") || path.find_first_of("<>\"|?*") != std::string::npos ||
+            std::ranges::any_of(path, [](unsigned char c) { return c < 0x20; }) ||
+            !startupScenePathProblem(path).empty())
+        {
+            throw std::runtime_error("requestLoad expects a project-relative Scenes/*.rmscene path");
+        }
+        std::error_code error;
+        const auto root = std::filesystem::canonical(context.projectRoot, error);
+        if (error)
+        {
+            RM_LOG_WARN("Script", "Could not resolve the project root: {}", error.message());
+            return false;
+        }
+        auto destination = std::filesystem::canonical(root / pathFromUtf8(path), error);
+        if (error || !std::filesystem::is_regular_file(destination, error) ||
+            std::ranges::mismatch(root, destination).in1 != root.end())
+        {
+            RM_LOG_WARN("Script", "Cannot load scene '{}' inside the project", path);
+            return false;
+        }
+        context.destination = arrival.value_or(0);
+        context.sceneRequest = std::move(destination);
+        return true;
+    };
     rm["scene"] = scene;
+
+    bindSaveApi(lua, context);
 
     sol::function toString = lua["tostring"];
     sol::table log = lua.create_table();

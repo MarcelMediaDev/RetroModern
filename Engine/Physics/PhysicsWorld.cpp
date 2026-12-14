@@ -812,6 +812,18 @@ void PhysicsWorld::step(Scene& scene, const GeometrySystem& geometry, const geom
     State& state = *m_state;
     JPH::BodyInterface& bodyInterface = state.system.GetBodyInterface();
     entt::registry& registry = scene.registry();
+    // Visual-only scenes have no simulation work. Recheck every tick so adding the first collider still works.
+    // Existing bodies must go through normal retirement, and a removed character must lose its cached state.
+    if (state.bodies.empty() && registry.view<PhysicsBodyComponent>().empty() &&
+        registry.view<CharacterControllerComponent>().empty() && registry.view<ColliderComponent>().empty() &&
+        registry.view<RigidBodyComponent>().empty() && registry.view<ShapeComponent>().empty() &&
+        registry.view<EditableMeshComponent>().empty() && registry.view<TerrainComponent>().empty() &&
+        registry.view<PathComponent>().empty())
+    {
+        state.events.clear();
+        state.characters.step(scene, state.temp, seconds, state.events);
+        return;
+    }
     scene.updateWorldTransforms();
 
     std::unordered_set<uint32_t> kept;
@@ -819,7 +831,11 @@ void PhysicsWorld::step(Scene& scene, const GeometrySystem& geometry, const geom
     std::vector<entt::entity> entities;
     for (const entt::entity entity : registry.view<TransformComponent>())
     {
-        entities.push_back(entity);
+        if (registry.any_of<PhysicsBodyComponent, ColliderComponent, RigidBodyComponent, ShapeComponent,
+                            EditableMeshComponent, TerrainComponent, PathComponent>(entity))
+        {
+            entities.push_back(entity);
+        }
     }
     for (const entt::entity entity : entities)
     {
@@ -1043,6 +1059,10 @@ void PhysicsWorld::step(Scene& scene, const GeometrySystem& geometry, const geom
 void PhysicsWorld::interpolate(Scene& scene, float alpha)
 {
     entt::registry& registry = scene.registry();
+    if (registry.view<PhysicsBodyComponent>().empty() && registry.view<CharacterControllerComponent>().empty())
+    {
+        return;
+    }
     for (auto [entity, body] : registry.view<PhysicsBodyComponent>().each())
     {
         if (body.motion != BodyMotion::Moving)

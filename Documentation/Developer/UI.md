@@ -18,6 +18,6 @@ Phase 8.7. User guide: [User/UI](../User/UI/README.md).
 ## Limitations
 
 - No layout groups, scroll views, text input, keyboard or gamepad navigation, animation, localisation, text wrapping or clipping, gizmo moving of elements (the Inspector sets the numbers).
-- The standalone runtime does not draw the interface (it has no scene until Phase 10), though it would use the same `UiBuilder` and `FrameView::ui`.
+- The standalone `--project` player draws canvases through `UiBuilder` and `FrameView::ui`. It forwards release-on-button clicks to scripts. The TNRF director supplies its own keyboard and D-pad selection.
 - Mouse buttons other than the left, double clicks and hovering while a player holds the mouse are not supported.
 - Tests: `Tests/Unit/UI/UiBuilderTests.cpp` (layout, scale modes, stretch, folders, inactive, sort order, colours, images, text and shadows, project fonts, buttons and clicks, the prompt, Create > UI, a save and load round trip, `onClick`), `UiTextTests.cpp` (the pixel font's glyphs, measuring, alignment, lines, UTF-8 and `?`), `Tests/Unit/Assets/FontTests.cpp` (a font built in memory by `Tests/TestFonts.h`: checks, importer, baking), the registry test, and GPU tests in `Tests/Renderer/RendererGpuTests.cpp` (the UI pass's pixels, orientation, blending, textures and batching; fonts registered by the database). The look in the editor (outlines, hover, the feel of clicking, real TrueType fonts) is not tried by hand.

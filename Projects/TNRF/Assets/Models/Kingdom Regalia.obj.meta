@@ -1,0 +1,29 @@
+{
+  "format": "rm.meta",
+  "version": 1,
+  "data": {
+    "id": "a7632d8622be599a89a074510dd149dc",
+    "importer": "obj",
+    "importerVersion": 1,
+    "settings": {},
+    "subAssets": {
+      "mesh/Exit_key_crest_Heather_3d8458992": "ba2656c10fc555b99c9351ba76aefaf6",
+      "mesh/Exit_key_crest_Honey_181e4ff1b": "39a184e4d87e559e9264d5a53b365547",
+      "mesh/Exit_key_crest_Ink_3b911f8aa": "40b0f43f96b95f3b86f7e416c44bf69e",
+      "mesh/Exit_key_crest_Ivory_4055f8158": "38943e16eb315f46bc85a6938634dccb",
+      "mesh/Exit_key_crest_Leaf_3b4b5f61c": "211921d3c8235a598951e16b2312d902",
+      "mesh/Exit_key_crest_Pool_e0d9934ab": "f5a3aa591c32544c84e08b6938ba1bfa",
+      "mesh/Exit_key_crest_Rouge_db0d6fb50": "263ce3c6059c51a6960044448c8ca271",
+      "mesh/Exit_key_crest_Royal_gold_0e65ca964": "04852e77cc095b5090749f222bc61eed",
+      "mesh/Exit_key_crest_Seafoam_0a7e01674": "03f093695e7e5fc0b968d7582ec39682",
+      "mesh/Exit_key_crest_Weathered_brass_8b9ce6b9f": "1b7ea341ad48547298b18b4e32de99d3",
+      "mesh/Fractured_key_Brass_ba3d59506": "3a1e39b16f48539d91a0643a58afeb15",
+      "mesh/Fractured_key_Honey_eeb2d7cfc": "15a692515ff85afb9d7c0e45d4f757ad",
+      "mesh/Fractured_key_Royal_gold_05b923fd3": "c29c06eccaa9555eaf6da1bc6d938146",
+      "mesh/Hour_wheel_Royal_gold_14a2bc9bf": "a8c6c292f7d9583eb60127fcdade8a8b",
+      "mesh/Hour_wheel_Royal_gold_75e47e78e": "0ae92972cb81526dae16d6a5041523e2",
+      "mesh/Start_seal_Honey_2c99e0fba": "261647525a8552bb865b9452eeb14708",
+      "mesh/Start_seal_Royal_gold_3abbbebf9": "3065f90173f85e45a115c644690cbd3a"
+    }
+  }
+}

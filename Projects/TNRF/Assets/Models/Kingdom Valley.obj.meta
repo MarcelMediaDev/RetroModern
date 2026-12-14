@@ -1,0 +1,40 @@
+{
+  "format": "rm.meta",
+  "version": 1,
+  "data": {
+    "id": "afb04f01209e5674b89842bace92146b",
+    "importer": "obj",
+    "importerVersion": 1,
+    "settings": {},
+    "subAssets": {
+      "mesh/Fir_wood_Blackwood_823941be2": "1b15d3a91469535e936bb7df7c2905f4",
+      "mesh/Fir_wood_Dark_pine_829bdb72b": "c7b76a17ce0552a6bc2a81c472e2f348",
+      "mesh/Fir_wood_Jade_grass_86b655a81": "26ac2f7112f35289baeb49babc0272c7",
+      "mesh/Fir_wood_Leaf_e593f7322": "77e0ab27762e5922b8f5be81c15201fb",
+      "mesh/Fir_wood_Twilit_grass_b47fa087a": "1a1e285e572f572fa6fb7d91a309f16a",
+      "mesh/Hilltop_hamlet_Pewter_df78d4e73": "38a788b4648b501c8f2d1e55412349bf",
+      "mesh/Hilltop_hamlet_Pewter_f278cd0e7": "f7a301cc07f7544f8244a35ecbe3ea56",
+      "mesh/Hilltop_hamlet_Sunlit_pane_24caa9319": "43e5b1012d115166bd6d87b82618b0bb",
+      "mesh/Hilltop_hamlet_Sunlit_pane_e7d699f38": "6c54bd311f725e0dba22d5da0503db37",
+      "mesh/Hilltop_hamlet_Wine_cb956ce2d": "e2ccacf72b1d52439b9839bb2ab2b0c2",
+      "mesh/Hilltop_hamlet_Wine_da505c84a": "a52c8a9f8acf5cf383c0afbf79811dab",
+      "mesh/Moonlit_crossing_Blue_slate_252ae45c7": "5105edf059ca59ef9b1e87f4c1d9e7fb",
+      "mesh/Moonlit_crossing_Cold_water_9b053dc90": "a9c67d887fd851f3ba864912fc9ef9eb",
+      "mesh/Moonlit_crossing_Dark_pine_806ef80b7": "008a01398aa35605ab26ced47025ba60",
+      "mesh/Moonlit_crossing_Firelight_e229b06a0": "69c2a3defca659debf94c736145b6a9d",
+      "mesh/Moonlit_crossing_Pewter_882c7e027": "a44bc404cb195b5291fa38bc78350748",
+      "mesh/Moonlit_crossing_Pool_83725b682": "828556a5392452e5a834119e9b97127c",
+      "mesh/Moonlit_crossing_Storm_haze_cd155742d": "4fb1233d43d0530fac7e0ccac6f03eb8",
+      "mesh/Moonlit_crossing_Twilit_grass_c954328e6": "ccb069ccecbb5cd3903d51a2654d370d",
+      "mesh/Moonlit_crossing_Weathered_brass_b2944ce56": "fcdd855347995263a4fd4f3da6276569",
+      "mesh/Stream_banks_Blackwood_0c629d5fb": "29c56827f8e05fbda0d49d06719dceb5",
+      "mesh/Stream_banks_Blue_slate_522c99202": "9d424c8f1ca953c29988f7dd7ddf60b7",
+      "mesh/Stream_banks_Dark_pine_a8e09fa3c": "42a03841ee3958a08029b0e1114e1d29",
+      "mesh/Stream_banks_Jade_grass_632220a81": "5ce786c7f003584aa4e437d141595183",
+      "mesh/Stream_banks_Torch_b1d0f65c3": "1c473238097a5f68ba3d791c6d278fc3",
+      "mesh/Stream_banks_Twilit_grass_947da9d52": "390eeaa9f19352489edced51e7cc2146",
+      "mesh/Stream_banks_Weathered_brass_8e21e5bdd": "23e0e8cf82295c0fb758fcfb552b3e21",
+      "mesh/Stream_banks_Wet_stone_4ece054bd": "5a612917b1845093af6d2edd1b0f2782"
+    }
+  }
+}

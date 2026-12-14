@@ -26,7 +26,7 @@ public:
     [[nodiscard]] uint32_t version() const override { return 2; }
     [[nodiscard]] AssetType type() const override { return AssetType::Material; }
     [[nodiscard]] std::span<const std::string_view> extensions() const override;
-    [[nodiscard]] std::span<const ImportSettingInfo> settings() const override { return {}; }
+    [[nodiscard]] std::span<const ImportSettingInfo> settings() const override;
     [[nodiscard]] Result<ImportedAsset> import(const std::filesystem::path& source,
                                                const AssetMeta& meta) const override;
 };

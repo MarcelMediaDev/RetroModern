@@ -1,0 +1,31 @@
+{
+  "format": "rm.meta",
+  "version": 1,
+  "data": {
+    "id": "40c2b9ccf20352ec81a7c634e9b0e6e6",
+    "importer": "gltf",
+    "importerVersion": 1,
+    "settings": {},
+    "subAssets": {
+      "mesh/Festival 1_Brushed": "c67c213ab52b54789511d3cdc1f7b40a",
+      "mesh/Festival 1_Twill": "ad9d1fbaaa81585b8538f6c72c7e5a79",
+      "mesh/Festival 1_Bark": "7502628aac3050789d6ae166e7f359d8",
+      "mesh/Festival 2_Brushed": "ea2e2b9cc757571596122785582ce6bb",
+      "mesh/Festival 2_Twill": "1450c2c343f25cdc91e1efdf076c4f64",
+      "mesh/Festival 2_Bark": "efbbb236b43a5f02ba5354f2954cfa84",
+      "mesh/Festival 3_Brushed": "51036d1871a756d49a7bdd39d31205f7",
+      "mesh/Festival 3_Twill": "c757cbf7a424537ea548081dd6d49402",
+      "mesh/Festival 3_Bark": "88a80531c1a85717b8e890b19f5cf4ae",
+      "mesh/Festival 4_Brushed": "35785556d1815cd19c09d4988caf46b4",
+      "mesh/Festival 4_Twill": "c5349d39d3bd5c5ea26ec0877465d1e8",
+      "mesh/Festival 4_Bark": "a4676e1a8bad5a779a1d6c1355288c6e",
+      "mesh/Festival 5_Brushed": "5bfae795736856438e546d360f5117c1",
+      "mesh/Festival 5_Twill": "9064a270d3165685bde6c73ac90e44de",
+      "mesh/Festival 5_Bark": "78cb6b4396f4583494c5f565de9b05af",
+      "mesh/Festival 6_Brushed": "d6a6bbc9ba7f5f0184b8a3cef6458e0a",
+      "mesh/Festival 6_Twill": "2c7095931ccb52049cc2262405143c42",
+      "mesh/Festival 6_Bark": "5e607f8df57b5834ad1913f78a40b2fb",
+      "mesh/Time marks_Brushed": "a9f88645b57b5e899181741e6fa7706f"
+    }
+  }
+}

@@ -36,7 +36,13 @@ std::span<const std::string_view> MaterialImporter::extensions() const
     return kExtensions;
 }
 
-Result<ImportedAsset> MaterialImporter::import(const std::filesystem::path& source, const AssetMeta& /*meta*/) const
+std::span<const ImportSettingInfo> MaterialImporter::settings() const
+{
+    static constexpr std::array<ImportSettingInfo, 3> options{{{"water", false}, {"display", false}, {"wind", false}}};
+    return options;
+}
+
+Result<ImportedAsset> MaterialImporter::import(const std::filesystem::path& source, const AssetMeta& meta) const
 {
     Result<MaterialFile> file = loadMaterial(source);
     if (!file)
@@ -49,6 +55,19 @@ Result<ImportedAsset> MaterialImporter::import(const std::filesystem::path& sour
         .baseColor = {linearOf(file->baseColor.r), linearOf(file->baseColor.g), linearOf(file->baseColor.b), 1.0f},
         .textureAsset = file->texture,
         .cullMode = file->doubleSided ? CullMode::None : CullMode::Back};
+    for (const auto& option : settings())
+    {
+        if (!importSetting(meta.settings, option.name, false))
+        {
+            continue;
+        }
+        if (!material.surfaceShader.empty())
+        {
+            return makeError(ErrorCode::ParseError, "Select just one material effect (water, display or wind)");
+        }
+        material.surfaceShader = option.name == "water" ? "Lit/Water"
+                                 : option.name == "display" ? "Lit/Display" : "Lit/Wind";
+    }
     asset.materials.push_back(std::move(material));
     return asset;
 }

@@ -40,6 +40,6 @@ return Script
 ## Limitations
 
 - No custom functions, waits or timers, graph-to-graph events, comments or node groups, copy and paste, or multi-graph editing.
-- A graph is one script for one object; the standalone runtime runs scripts with Phase 10 packaging.
+- A graph is one script for one object; the standalone development player runs them with `--project`.
 - The canvas is unit-tested only through the model, compiler and serializer; drawing, dragging and linking are checked by hand.
 - Tests: `Tests/Unit/Scripting/VisualGraphTests.cpp` (registry, every kind compiles to loadable Lua, serialization and damaged files, problem detection, running graphs through `ScriptStage`).

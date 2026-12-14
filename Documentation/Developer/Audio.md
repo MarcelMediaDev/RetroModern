@@ -23,12 +23,12 @@ Phase 8.2. User guide: [User/Audio](../User/Audio/README.md).
 
 ## Where it runs
 
-- Editor: `PlayMode::start` makes an `AudioWorld` with the play copy (the sound device opens then) and `stop` discards it. `EditorApplication` passes `EditorContext::resources`.
-- Runtime: `RuntimeApplication` does not use it yet. It has no project assets, and so no sounds to play, until Phase 10 loads them.
+- Editor: `PlayMode::start` makes an `AudioWorld` with the play copy (the sound device opens then) and `stop` discards it. Queued scene changes in both hosts retire scene sources while retaining the device, bus levels and one-shot tails. `EditorApplication` passes `EditorContext::resources`.
+- Runtime: `ProjectPlayer` creates an `AudioWorld` for the active scene when launched with `--project`. The title and file room use looping music sources and one-shot cues.
 - The Scene View draws the min and max distance rings of a selected 3D source (`ViewportPanel`). The Audio Source drawer hides the distances when 3D Sound is off.
 
 ## Limitations
 
-- No audition in the Asset Browser, no Doppler, reverb or effects, only WAV and OGG Vorbis, no saved or user-facing volume settings, and no sounds in the standalone runtime until Phase 10.
+- No audition in the Asset Browser, no Doppler, reverb or effects, only WAV and OGG Vorbis, no saved or user-facing volume settings.
 - Sounds are opened from the file at the path the registry holds; a file replaced while a source plays it is not reloaded until the source is made again.
 - Tested by `Tests/Unit/Audio/AudioWorldTests.cpp` without a sound device (a source plays, stops and plays again; a sound comes from its side, fades with distance, follows the camera's turn and is the same in both ears when not 3D; bus volumes scale sources; a one-shot ends) and a registry check in `RendererGpuTests`. Opening the real device was tried once with a muted source; nothing has been listened to by ear.

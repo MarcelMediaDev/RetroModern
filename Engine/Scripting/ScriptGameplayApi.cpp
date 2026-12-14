@@ -76,6 +76,16 @@ MouseButton buttonNamed(const std::string& name)
 void bindInput(sol::table& rm, sol::state& lua, ScriptApiContext& context)
 {
     sol::table input = lua.create_table();
+    input["pointer"] = [&context, &lua]() -> sol::object
+    {
+        if (!context.pointer)
+        {
+            return sol::make_object(lua, sol::nil);
+        }
+        const ScriptPointer& pointer = *context.pointer;
+        return sol::make_object(lua, lua.create_table_with("x", pointer.ndc.x, "y", pointer.ndc.y, "aspect",
+                                                            pointer.aspectRatio, "down", pointer.down));
+    };
     input["isKeyDown"] = [&context](const std::string& key) { return inputOf(context).isKeyDown(keyNamed(key)); };
     input["wasKeyPressed"] = [&context](const std::string& key)
     { return inputOf(context).wasKeyPressed(keyNamed(key)); };
@@ -87,6 +97,34 @@ void bindInput(sol::table& rm, sol::state& lua, ScriptApiContext& context)
     { return inputOf(context).wasMouseButtonPressed(buttonNamed(button)); };
     input["wasMouseReleased"] = [&context](const std::string& button)
     { return inputOf(context).wasMouseButtonReleased(buttonNamed(button)); };
+    input["wasGamepadPressed"] = [&context](const std::string& name)
+    {
+        const auto button = gamepadButtonFromName(name);
+        if (!button)
+        {
+            throw std::runtime_error(std::format("unknown gamepad button '{}'", name));
+        }
+        return inputOf(context).wasGamepadButtonPressed(*button);
+    };
+    input["leftStick"] = [&context]()
+    {
+        const auto& state = inputOf(context);
+        return std::make_tuple(state.gamepadAxis(GamepadAxis::LeftX), state.gamepadAxis(GamepadAxis::LeftY));
+    };
+    input["rightStick"] = [&context]()
+    {
+        const auto& state = inputOf(context);
+        return std::make_tuple(state.gamepadAxis(GamepadAxis::RightX), state.gamepadAxis(GamepadAxis::RightY));
+    };
+    input["isGamepadDown"] = [&context](const std::string& name)
+    {
+        const auto button = gamepadButtonFromName(name);
+        if (!button)
+        {
+            throw std::runtime_error(std::format("unknown gamepad button '{}'", name));
+        }
+        return inputOf(context).isGamepadButtonDown(*button);
+    };
     input["mouseDelta"] = [&context]()
     {
         const glm::vec2 delta = inputOf(context).mouseDelta();

@@ -4,8 +4,7 @@
 //  Author:      Marcel Ratajewski
 //  Date:        2026-12-09
 //  File:        Runtime/Application/RuntimeApplication.h
-//  Description: The standalone player application. For now it sets up default input actions and shows the
-//               showcase scene; later it loads and runs a packaged project.
+//  Description: The standalone player for an explicit development project or the built-in showcase.
 // =====================================================================================================================
 
 #pragma once
@@ -20,7 +19,9 @@
 #include "Engine/Scene/GeometrySystem.h"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneRenderer.h"
+#include "Runtime/Application/ProjectPlayer.h"
 
+#include <chrono>
 #include <filesystem>
 
 namespace rm
@@ -29,15 +30,18 @@ namespace rm
 class RuntimeApplication final : public Application
 {
 public:
-    RuntimeApplication();
+    explicit RuntimeApplication(std::filesystem::path projectFile = {});
 
 protected:
     Result<void> onInit() override;
     void onFixedUpdate(float stepSeconds) override;
     void onUpdate(float deltaSeconds) override;
     void onRender(FrameView& frame) override;
+    void onShutdown() override;
 
 private:
+    std::filesystem::path m_projectFile;
+    ProjectPlayer m_projectPlayer;
     ResourceRegistry m_resources;
     ComponentRegistry m_types;
     Scene m_scene;
@@ -53,7 +57,9 @@ private:
     ShowcaseScene m_showcase;
     // Starts as the Modern Low-Poly preset; keys change single fields or switch presets. Fog comes from the scene.
     RenderSettings m_settings;
-    float m_secondsSinceStats = 0.0f;
+    bool m_relativeMouse = false;
+    std::chrono::steady_clock::time_point m_statsStart{};
+    uint32_t m_statsFrames = 0;
 };
 
 } // namespace rm

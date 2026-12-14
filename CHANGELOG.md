@@ -4,7 +4,65 @@ All notable changes to RetroModern are documented here. The format follows [Keep
 
 ## [Unreleased]
 
+- New TNRF books play Last Bus Home, a skippable 105-second Worcester sequence with a Shakespeare opening, six extruded credits, river and canal shots and an original piano score. Existing desktop and adventure checkpoints keep their previous entrances.
+
+- Added measured FPS to the runtime title. Lua can erase a matching project save after confirmation.
+- TNRF opens every book through the same page flight. The library uses physical controls throughout. Cutscenes use inline speaker colours and a clock inlay for the opening location.
+
+- Restored project runtime statistics in the window title. The player now indexes sidecars once, imports assets on scene entry and shows its window after project startup.
+- Added Lua scene arrival values, relative mouse requests and right stick input in Play and Runtime.
+- Split TNRF into eleven scenes. Reworked the new-book sequence, Marcel’s desk, Larkspur planting, HUD and free camera. Existing books retain their checkpoints.
+
+- Reworked TNRF’s castle entrance and library, added Marcel’s playable midnight test session and extended the prologue with a flight and a bell challenge.
+- Added water, wind and display effects to material import settings. Scripts can set an internal rendering budget for a running scene.
+
+- Added three navigable tide gardens between the lake and monastery, with a carp that shows a way through from the current position.
+
+- Fixed a black Windows editor window at startup by presenting the welcome screen and docked panels through a separate full-window render target.
+
+- Fin B can visit Paper Harbour, earn two lanterns in either order and follow a crane across the water to the ferryman.
+
+- George can now contest the Hardstuck King's decision with both captains, help him surrender and reunite with the others on the field.
+
+- George can now enter the Bronze Catacombs after winning both toll seals, turn two sets of linked bridges and uncover the score hidden beneath the Rift.
+
+- Fixed a black standalone window on Windows by presenting the GPU-rendered frame through an SDL window surface. The editor continues to use its existing display path.
+
+- Portable Windows builds can launch a bundled game directly. Running `Name.exe` opens the adjacent `Name/Name.rmproject` when present. An explicit `--project` still takes priority.
+
+- TNRF now has a six-character finale beneath Highcastle, a Developer encounter, a recorded call and festival epilogues.
+
+- Marcel can repair the lift, restore the archive and face the Final Final FINAL Build on the Mountain of Eternal Delays in TNRF.
+
+- Fin B can cross Stillwater, lead Pip home and meet the Overthinker in TNRF. The lake and monastery pair musical cues with visible timing.
+
+- George can now command the three lanes of the Rift, recover two seals and face the Hardstuck King in TNRF.
+
+- Added Soggy's Incognito route, the Royal Archives, VPN Catacombs, Cold Store and The Algorithm to TNRF. Returning to Highcastle now brings back lights and visitors from the journey.
+
+- Replaced the shared Blanquette puzzle and guardian with Fin's clipping lawns, planting beds, Palm House and Grand Blanquette encounter.
+
+- Added Clockwater to TNRF with two working towers, a steerable ferry, new music and a cinematic arrival at the drowned bus stop.
+
+- Expanded Patterdale with tide-dependent paths, a lost passenger, a trolley-routing puzzle, a pumping station, a flood escape, a new Landlord encounter and local checkpoints.
+
+- Added three local Lua save slots, held controller input, left-stick axes and play-time rendering and fog controls.
+- Extended TNRF with a playable first pass from the library through the six reunions, final encounter and credits.
+
 ### Added
+
+- TNRF's opening adds baked contact shadows, layered firs, moving river highlights and warm lights at the castle and in the library. The window now hides the room change on both flights.
+- TNRF's storm flight and file select now use textured masonry, slate, foliage, oak and woven book covers.
+
+- Play skips unused physics work and hidden Scene View preparation. Lua uses generational collection and reuses script traversal storage. Scene changes retain the audio device. The editor requests uncapped presentation.
+
+- TNRF opens with a skippable 15-second studio and castle sequence. One camera flies through the window to three animated books in the same scene. Scripts can read the pointer position within the camera image in both hosts.
+
+- TNRF eclipse title art, a dressed castle vista and an animated orrery file room with inspectable miniatures. Added a font-to-OBJ authoring tool for mesh lettering.
+
+- TNRF title vista and living 3D file-select prototype. The standalone development player accepts `--project <file.rmproject>`, imports authored assets in read-only metadata mode and runs scripts, audio and UI. Both hosts support queued Lua scene changes.
+
+- [TNRF project scaffold](Projects/TNRF/README.md), design and technical assessment, implementation plan and Codex instructions. The startup scene contains a camera and sky only.
 
 - Project-specific Cursor rules in `.cursor/rules/` covering architecture, C++ standards, CMake and dependencies, rendering, ECS and scenes, editor, assets, scripting, serialization, runtime systems, testing and documentation.
 - `ENGINE_ARCHITECTURE.md`, `ROADMAP.md`, `README.md` and `CONTRIBUTING.md`.

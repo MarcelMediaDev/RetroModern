@@ -11,8 +11,11 @@
 #pragma once
 
 #include "Engine/Core/Guid.h"
+#include "Engine/Scripting/ScriptWorld.h"
 
 #include <sol/sol.hpp>
+
+#include <filesystem>
 
 namespace rm
 {
@@ -32,11 +35,20 @@ struct ScriptApiContext
     PhysicsWorld* physics = nullptr;   // null: rm.physics raises an error
     AudioWorld* audio = nullptr;       // null: rm.audio raises an error
     const InputState* input = nullptr; // null: nothing is pressed
+    std::optional<ScriptPointer> pointer;
     float delta = 0.0f;                // seconds of the frame being updated
     float fixedDelta = 0.0f;           // seconds of the fixed step being run
     double elapsed = 0.0;              // seconds since the game started
     int spawned = 0;                   // objects made by scripts since the frame or fixed step began
     Guid focus;                        // the object the player can use now (see ScriptWorld::setFocus); nil: none
+    std::filesystem::path projectRoot;  // empty when scene requests are disabled
+    std::filesystem::path sceneRequest;
+    std::filesystem::path saveDirectory;
+    int arrival = 0;
+    int destination = 0;
+    bool captureMouse = false;
+    bool smoothRendering = false;
+    uint32_t renderBudget = 0;
 };
 
 // What a script holds for an object: its GUID, so it never refers to an object that has been destroyed; using it then
@@ -49,6 +61,9 @@ struct ScriptObject
 
 // Adds `rm` (scene and time) and the types to `lua`. `context` must outlive it.
 void bindScriptApi(sol::state& lua, ScriptApiContext& context);
+
+// Adds the three per-user save slots.
+void bindSaveApi(sol::state& lua, ScriptApiContext& context);
 
 // Adds rm.input, rm.physics, rm.audio, rm.player and rm.interaction.
 void bindGameplayApi(sol::state& lua, ScriptApiContext& context);

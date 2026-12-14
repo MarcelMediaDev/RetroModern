@@ -204,6 +204,22 @@ TEST_CASE("New assets get a .meta file whose GUID stays the same", "[assets]")
     CHECK(noAssets.problems().empty());
 }
 
+TEST_CASE("Read-only project scans disclose missing metadata without creating it", "[assets]")
+{
+    rm::test::LogCapture capture;
+    const rm::test::TemporaryDirectory project;
+    const auto texture = project.path() / "Assets" / "Textures" / "crate.png";
+    writeFile(texture, encodePng());
+    const rm::ImporterRegistry importers = builtinImporters();
+    rm::AssetDatabase database;
+    database.refresh(project.path(), importers, rm::AssetMetadataAccess::ReadOnly);
+
+    CHECK(database.assets().empty());
+    REQUIRE(database.problems().size() == 1);
+    CHECK(database.problems().front().path == "Assets/Textures/crate.png");
+    CHECK_FALSE(std::filesystem::exists(rm::metaPathFor(texture)));
+}
+
 TEST_CASE("The asset database reports broken, missing, copied and duplicate assets", "[assets]")
 {
     rm::test::LogCapture capture;

@@ -1,0 +1,8 @@
+{
+  "format": "rm.project",
+  "version": 1,
+  "data": {
+    "name": "TNRF",
+    "startupScene": "Scenes/Title.rmscene"
+  }
+}

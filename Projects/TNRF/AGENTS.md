@@ -1,0 +1,10 @@
+# TNRF production instructions
+
+Apply the root instructions and read [design](../../Documentation/Developer/TNRF/Design.md), [technical assessment](../../Documentation/Developer/TNRF/Architecture.md), [authoring](../../Documentation/Developer/TNRF/Authoring.md) and [plan](../../Documentation/Developer/TNRF/Plan.md). Build in player order from the title through file select, real saves and the intro.
+
+- Preserve the title, six friends and regions, accident, fixed story, local leads, reunions, kingdom, retro text and sounds, cinematic direction and responsive action. Ask before changing identity, architecture or scope. Record substantial decisions with reasons and consequences in the relevant game document.
+- Give each sequence a purpose and a testable player action. Cut repetition. Write short British exchanges with distinct voices and room for silence. Never invent private facts. Keep satire fictional and assets original, licensed or supplied. Track provenance and temporary replacements.
+- Use Scenes for editable levels, Assets for imports with .meta, Scripts/Lua for behaviours and current .rmgraph files. Keep game rules and story out of Engine. Use one sandboxed behaviour per object, shared modules and existing rm APIs. Verify bindings in Documentation/Scripting/API. Never add another VM, physics loop or event bus.
+- Reference scene objects and assets by GUID. Use stable game IDs for quests, items and checkpoints. Specify conditions, one-time effects, retries and revisit state. Avoid name lookups for persistent links. Preserve manual scene edits and round-trip through the editor.
+- Direct each shot around a subject, movement, sound or reaction. Define final state and input owner before authoring cues. Check natural end, skip, interruption and reload. Keep presentation separate from progression.
+- Validate references and the critical path. Playtest movement, readability, audio, damage, camera changes and restart in both hosts as available. Log timings, hardware, evidence, temporary assets and defects against the plan. Do not advance region production on automated results alone.

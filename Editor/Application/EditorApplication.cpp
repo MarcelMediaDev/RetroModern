@@ -86,6 +86,9 @@ ApplicationDesc editorDesc()
     ApplicationDesc desc;
     desc.name = "RetroModernEditor";
     desc.window.title = "RetroModern Editor";
+#if defined(_WIN32)
+    desc.window.surfacePresentation = true;
+#endif
     desc.window.width = 1600;
     desc.window.height = 900;
     return desc;
@@ -171,15 +174,23 @@ void EditorApplication::onUpdate(float deltaSeconds)
     // script is running.
     PlayMode& play = m_context.play;
     const bool running = play.isPlaying() && !play.isPaused();
-    m_gameView->setCaptureAllowed(running && play.wantsInput(), running && play.hasPlayer());
+    m_gameView->setCaptureAllowed(running && play.wantsInput(), running && play.wantsRelativeMouse());
     const bool captured = m_gameView->captured();
-    if (captured != m_mouseCaptured)
+    const bool relativeMouse = captured && play.wantsRelativeMouse();
+    if (relativeMouse != m_mouseCaptured)
     {
-        m_mouseCaptured = captured;
-        window().setMouseCaptured(captured);
+        m_mouseCaptured = relativeMouse;
+        window().setMouseCaptured(relativeMouse);
+    }
+    std::optional<ScriptPointer> pointer;
+    if (running && !relativeMouse && m_gameView->mouse())
+    {
+        const UiMouse& mouse = *m_gameView->mouse();
+        pointer = scriptPointerAt(m_context.renderSettings, m_gameView->frameWidth(), m_gameView->frameHeight(),
+                                  mouse.position, mouse.down);
     }
     play.update(deltaSeconds, captured ? playerInputFrom(input().state()) : PlayerInput{},
-                captured ? &input().state() : nullptr);
+                captured ? &input().state() : nullptr, pointer);
     play.interpolate(fixedStepAlpha());
     updateInterface(captured);
     m_preferences.saveIfChanged(m_context.gizmo, m_context.place, m_context.guidance, m_context.renderPreset);
@@ -217,15 +228,19 @@ void EditorApplication::onRender(FrameView& frame)
     m_context.thumbnails.renderNext(renderer(), m_context.assets, m_context.resources);
     m_context.paletteThumbnails.renderNext(renderer(), m_context.resources, m_geometry);
 
-    frame.settings = m_context.renderSettings;
-    m_sceneRenderer.buildFrame(m_context.activeScene(), m_context.resources, frame);
-    frame.grid = GridSettings{};
-    frame.camera = m_context.camera.camera();
     // The view's size from the latest UI frame; 0 x 0 (nothing rendered) while it is closed or hidden.
     frame.width = m_viewport->frameWidth();
     frame.height = m_viewport->frameHeight();
     frame.output = FrameOutput::Texture;
     frame.target = view_targets::kScene;
+    if (frame.width == 0 || frame.height == 0)
+    {
+        return;
+    }
+    frame.settings = m_context.renderSettings;
+    m_sceneRenderer.buildFrame(m_context.activeScene(), m_context.resources, frame);
+    frame.grid = GridSettings{};
+    frame.camera = m_context.camera.camera();
 }
 
 void EditorApplication::renderGameView(const glm::vec4& clearColor)
@@ -246,6 +261,7 @@ void EditorApplication::renderGameView(const glm::vec4& clearColor)
     }
     // The game's own camera, as in the runtime; no grid.
     const bool hasCamera = m_sceneRenderer.buildFrame(m_context.activeScene(), m_context.resources, frame);
+    m_context.play.applyPresentation(frame.settings);
     // A game with only an interface (a menu, say) has no camera, but still has something to show.
     frame.ui = m_interfaceFrame.quads;
     m_gameView->setHasCamera(hasCamera || !frame.ui.empty());

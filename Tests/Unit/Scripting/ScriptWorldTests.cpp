@@ -27,6 +27,38 @@
 #include <filesystem>
 #include <string>
 
+TEST_CASE("Lua saves are bounded and survive a new world without touching adjacent slots", "[scripting][save]")
+{
+    rm::test::ScriptStage stage;
+    const auto saves = stage.project.path() / "private";
+    stage.write("book.lua", R"(
+return {onStart=function()
+    assert(rm.save.read(0)==nil and rm.save.read(4)==nil)
+    assert(not rm.save.write(4,"invalid"))
+    assert(not rm.save.write(1,""))
+    if rm.save.read(1)=="" then
+        assert(rm.save.write(1,"first"))
+        assert(rm.save.write(1,"second"))
+        assert(not rm.save.write(1,string.rep("x",65537)))
+    end
+    assert(not rm.save.erase(4,"second"))
+    assert(not rm.save.erase(1,"first"))
+    assert(rm.save.write(2,"test"))
+    assert(rm.save.erase(2,"test"))
+    assert(not rm.save.erase(2,"test"))
+    assert(rm.save.read(2)=="")
+    print(rm.save.read(1))
+end})");
+    stage.object("Book", "book.lua");
+    stage.start({.saveDirectory = saves});
+    stage.world->update(0.016f);
+    stage.world.reset();
+    stage.start({.saveDirectory = saves});
+    stage.world->update(0.016f);
+    CHECK(stage.errors().empty());
+    CHECK(stage.printed() == rm::test::Lines{"second", "second"});
+}
+
 TEST_CASE("Callbacks run in order: create, start, update, fixed update, destroy", "[scripting]")
 {
     rm::test::ScriptStage stage;

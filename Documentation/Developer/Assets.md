@@ -1,5 +1,9 @@
 # Assets
 
+## Project player
+
+Runtime metadata reads skip duplicate-content hashing and overlap sidecar reads for large catalogues. Registration stays ordered. importSceneAssets matches quoted GUIDs in the serialized scene, expands model parts to their source and reads material texture dependencies before importing materials. Declare assets selected by scripts as scene properties. A GUID constructed only in Lua cannot trigger an import. Imported resources stay resident until shutdown. Use importAll for the editable catalogue.
+
 This page explains how a project's asset files (images, models and sounds) become resources the engine can use, for contributors. It describes what exists so far: the importer registry, `.meta` sidecar files, the asset database, the PNG/JPEG texture importer, the OBJ and glTF/GLB model importers, the WAV/OGG sound importer, reimporting with dependency tracking and hot reload, and the stand-ins for missing resources.
 
 ## Overview
@@ -22,7 +26,7 @@ An **asset** is a source file in a project's `Assets` folder that an importer ca
 
 The flow: source file → importer (CPU data) → asset database uploads it to the renderer → `ResourceRegistry` under the asset's GUID. Importers never touch the renderer or the registry, so a failed import changes nothing.
 
-There is no processed-asset cache yet: the editor imports every asset from its source file when a project opens. The `Cache/` folder and loading processed assets in the runtime come with packaging (Phase 10). The runtime does not load project assets yet.
+There is no processed-asset cache yet: the editor imports every asset from its source file when a project opens. The `Cache/` folder and loading processed assets in the runtime come with packaging (Phase 10). The standalone player can import project sources in memory with `--project`. Read-only mode requires prepared `.meta` files and existing sub-asset GUIDs.
 
 ## Example
 

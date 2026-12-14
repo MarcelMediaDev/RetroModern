@@ -15,6 +15,7 @@
 
 #include <filesystem>
 #include <memory>
+#include <span>
 #include <string_view>
 
 namespace rm
@@ -106,6 +107,12 @@ public:
     // `target`: frame.width x frame.height RGBA8, display-encoded (sample it without sRGB conversion), first row at
     // the bottom. 0 before the first such frame. The handle changes when the frame size changes.
     [[nodiscard]] uint64_t outputTexture(uint32_t target = 0) const;
+    [[nodiscard]] bool readOutput(uint32_t target, std::span<uint32_t> pixels) const;
+
+    // A host UI can cover the entire display while sampling independently sized scene and game views.
+    // Pair these calls around its draw pass. Pixels are bottom-up BGRA32 for Window::presentSurface.
+    void beginSurfaceOverlay(uint32_t width, uint32_t height);
+    [[nodiscard]] bool endSurfaceOverlay(std::span<uint32_t> pixels);
 
     // Native handle of `texture` for showing it in a UI such as an asset preview: its stored bytes without sRGB
     // conversion, so colour textures look as they do in an image viewer; first row at the bottom. 0 for a handle

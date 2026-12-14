@@ -1,0 +1,35 @@
+{
+  "format": "rm.meta",
+  "version": 1,
+  "data": {
+    "id": "41f37a9b2eaa5f19860c03fcb1c7ea16",
+    "importer": "gltf",
+    "importerVersion": 1,
+    "settings": {},
+    "subAssets": {
+      "mesh/MidnightDisplay_Brushed": "27b0caf3bb3b5bcc9483e56ac11a9a2b",
+      "mesh/Keepsake1_Saddle": "2a5907a304455cecb3079923ac255468",
+      "mesh/Keepsake1_Brushed": "3afd8ba14c8e5af2bad6e9ca192d5de2",
+      "mesh/Keepsake1_Twill": "dd99b7cf72db5945a065652df22c2827",
+      "mesh/Keepsake2_Saddle": "5ef8dbafe6865f3bbca86c4172a800df",
+      "mesh/Keepsake2_Brushed": "a8c33e63d3c059659e2721d18431e0ea",
+      "mesh/Keepsake2_Twill": "f0bc1457eb5c5e08aece1a1253ebb6d6",
+      "mesh/Keepsake3_Saddle": "ba7135d1999457f3a8c1a68a070b1771",
+      "mesh/Keepsake3_Brushed": "cce54888efc351ee9a78d8b1fcec3f3b",
+      "mesh/Keepsake3_Twill": "4443841d18de5e8caa3af92113074e81",
+      "mesh/ReadHead_Brushed": "ef8d68f2e00052949daa15133d363f22",
+      "mesh/Bench_Lichen": "6e3f447a899e55a2aaca7c39804fea2a",
+      "mesh/Bench_Saddle": "aa39e0739a015b96afb621373ee6ecf5",
+      "mesh/Bench_Brushed": "91667ebdc73952ea8e632cfbe843e43f",
+      "mesh/Taximeter_Brushed": "c9c00dcb65dd5da491db1970bad81f7f",
+      "mesh/Quay_Lichen": "6b5c0e2538bc50f8b7a15db2f788d1d3",
+      "mesh/Quay_Brushed": "f86f31f8d05c571da3188a88f83ee797",
+      "mesh/Quay_Cobbles": "7c851b8f4bd159b4bc703ca7e44240d3",
+      "mesh/Quay_Bark": "b5d8a3e2089f5bfd9a359a43c9827e60",
+      "mesh/Shoal_Brushed": "9c268a4024235fd99996496c9367d0d3",
+      "mesh/Bubbles_Brushed": "73ab56d71d9b514290d5126b3c581579",
+      "mesh/Impact_Brushed": "f7737e5a12585fb0a2dcdf2014718bd4",
+      "mesh/Down_Brushed": "d803886b485755fabdc1e1bb329b292a"
+    }
+  }
+}

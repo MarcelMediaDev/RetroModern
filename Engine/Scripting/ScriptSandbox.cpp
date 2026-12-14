@@ -89,6 +89,8 @@ void ScriptSandbox::budgetHook(lua_State* state, lua_Debug* /*debug*/)
 ScriptSandbox::ScriptSandbox(std::filesystem::path projectRoot)
     : m_root(std::move(projectRoot))
 {
+    // Most animation values die within one frame. Collect short-lived values separately from live instances.
+    lua_gc(m_lua.lua_state(), LUA_GCGEN, 0, 0);
     m_lua.open_libraries(sol::lib::base, sol::lib::coroutine, sol::lib::string, sol::lib::table, sol::lib::math,
                          sol::lib::utf8, sol::lib::debug);
     // Neither the os nor the io library is opened, and the base functions that read files are removed.

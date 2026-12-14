@@ -41,7 +41,8 @@ void GameViewPanel::onImGui()
         m_view.drawImage(m_renderer.outputTexture(view_targets::kGame));
         const ImVec2 topLeft(m_view.topLeft().x, m_view.topLeft().y);
         const ImVec2 bottomRight(m_view.bottomRight().x, m_view.bottomRight().y);
-        if (!m_captured && ImGui::IsWindowHovered() && ImGui::IsMouseHoveringRect(topLeft, bottomRight))
+        if ((!m_captured || !m_playerRuns) && ImGui::IsWindowHovered() &&
+            ImGui::IsMouseHoveringRect(topLeft, bottomRight))
         {
             const ImVec2 mouse = ImGui::GetMousePos();
             m_mouse = UiMouse{.position = {mouse.x - topLeft.x, mouse.y - topLeft.y},

@@ -13,6 +13,8 @@
 #include "Engine/Core/Guid.h"
 #include "Engine/Core/Log.h"
 #include "Engine/Physics/PhysicsWorld.h"
+#include "Engine/Renderer/RenderTypes.h"
+#include "Engine/Renderer/UpscaleLayout.h"
 #include "Engine/Scene/Components.h"
 #include "Engine/Scene/GameObject.h"
 #include "Engine/Scene/Scene.h"
@@ -40,7 +42,7 @@ struct ScriptedObject
 {
     Guid id;
     bool active = true; // the object and everything above it is active
-    std::string script;
+    bool hasPath = false;
 };
 
 } // namespace
@@ -64,9 +66,13 @@ struct ScriptWorld::State
     std::unordered_map<std::string, std::optional<sol::table>> modules;
     std::unordered_map<Guid, Instance> instances;
 
+    // Reuse the hierarchy snapshot storage across frame and fixed updates.
+    std::vector<ScriptedObject> snapshot;
+    std::vector<std::pair<Guid, bool>> pending;
+
     State(Scene& world, const ComponentRegistry& registry, std::filesystem::path projectRoot, ScriptServices services)
         : scene(world)
-        , sandbox(std::move(projectRoot))
+        , sandbox(projectRoot)
         , events(
               sandbox, [this](const Guid& owner) { return receives(owner); },
               [this](const Guid& owner, const std::string& event, const std::string& message)
@@ -79,8 +85,14 @@ struct ScriptWorld::State
     {
         api.scene = &world;
         api.registry = &registry;
+        api.arrival = services.arrival;
         api.physics = services.physics;
         api.audio = services.audio;
+        api.saveDirectory = std::move(services.saveDirectory);
+        if (services.allowSceneRequests)
+        {
+            api.projectRoot = std::move(projectRoot);
+        }
         bindScriptApi(sandbox.lua(), api);
         bindGameplayApi(sandbox.lua(), api);
         events.bind(sandbox.lua());
@@ -109,10 +121,10 @@ struct ScriptWorld::State
     }
 
     // Depth-first in hierarchy order, including inactive objects (flagged), which keep their instances.
-    [[nodiscard]] std::vector<ScriptedObject> scripted()
+    [[nodiscard]] const std::vector<ScriptedObject>& scripted()
     {
-        std::vector<ScriptedObject> found;
-        std::vector<std::pair<Guid, bool>> pending;
+        snapshot.clear();
+        pending.clear();
         for (auto root = scene.rootObjects().rbegin(); root != scene.rootObjects().rend(); ++root)
         {
             pending.emplace_back(*root, true);
@@ -125,7 +137,7 @@ struct ScriptWorld::State
             const bool active = parentActive && object.isActive();
             if (const auto* component = object.tryGetComponent<ScriptComponent>())
             {
-                found.push_back({id, active, component->script});
+                snapshot.push_back({id, active, !component->script.empty()});
             }
             const auto& children = object.getComponent<HierarchyComponent>().children;
             for (auto child = children.rbegin(); child != children.rend(); ++child)
@@ -133,7 +145,7 @@ struct ScriptWorld::State
                 pending.emplace_back(*child, active);
             }
         }
-        return found;
+        return snapshot;
     }
 
     [[nodiscard]] std::string nameOf(const Guid& id)
@@ -272,21 +284,47 @@ ScriptWorld::~ScriptWorld()
     }
 }
 
-void ScriptWorld::update(float seconds, const InputState* input)
+std::optional<ScriptPointer> scriptPointerAt(const RenderSettings& settings, uint32_t width, uint32_t height,
+                                              glm::vec2 position, bool down)
+{
+    if (width == 0 || height == 0)
+    {
+        return std::nullopt;
+    }
+    const UpscaleLayout layout = computeUpscaleLayout(settings, width, height);
+    const PixelRect& image = layout.output;
+    if (image.width == 0 || image.height == 0)
+    {
+        return std::nullopt;
+    }
+    const glm::vec2 bottomLeft{image.x, image.y};
+    const glm::vec2 fromBottom{position.x, static_cast<float>(height) - position.y};
+    const glm::vec2 uv = (fromBottom - bottomLeft) / glm::vec2(image.width, image.height);
+    if (uv.x < 0.0f || uv.x > 1.0f || uv.y < 0.0f || uv.y > 1.0f)
+    {
+        return std::nullopt;
+    }
+    return ScriptPointer{uv * 2.0f - glm::vec2(1.0f),
+                         static_cast<float>(layout.internalWidth) / static_cast<float>(layout.internalHeight), down};
+}
+
+void ScriptWorld::update(float seconds, const InputState* input, std::optional<ScriptPointer> pointer)
 {
     State& state = *m_state;
     state.api.delta = seconds;
     state.api.input = input;
+    state.api.pointer = pointer;
     state.api.spawned = 0;
     state.api.elapsed += seconds;
-    const std::vector<ScriptedObject> objects = state.scripted();
+    const auto& objects = state.scripted();
 
     // Instances whose object is gone or whose script changed end first.
     std::vector<Guid> ending;
     for (const auto& [id, instance] : state.instances)
     {
-        const auto still = std::ranges::find(objects, id, &ScriptedObject::id);
-        if (still == objects.end() || still->script != instance.script)
+        const GameObject object = state.scene.findByGuid(id);
+        const auto* component = object.isValid() ? object.tryGetComponent<ScriptComponent>() : nullptr;
+        if (!component || component->script != instance.script)
         {
             ending.push_back(id);
         }
@@ -299,7 +337,7 @@ void ScriptWorld::update(float seconds, const InputState* input)
     std::vector<Guid> created;
     for (const ScriptedObject& object : objects)
     {
-        if (object.active && !object.script.empty() && !state.instances.contains(object.id))
+        if (object.active && object.hasPath && !state.instances.contains(object.id))
         {
             state.create(object.id, state.scene.findByGuid(object.id).getComponent<ScriptComponent>());
             created.push_back(object.id);
@@ -397,6 +435,42 @@ void ScriptWorld::physicsStepped()
         state.meet(event.first, callback, event.second);
         state.meet(event.second, callback, event.first);
     }
+}
+
+void ScriptWorld::applyPresentation(RenderSettings& settings) const
+{
+    settings.elapsedSeconds = static_cast<float>(m_state->api.elapsed);
+    if (m_state->api.renderBudget)
+    {
+        settings.maximumHeight = m_state->api.renderBudget;
+        settings.shadows.reset();
+    }
+    if (m_state->api.smoothRendering)
+    {
+        settings.internalHeight = 0;
+        settings.textureFilter = TextureFilter::Trilinear;
+        settings.affineTextureMapping = 0.0f;
+        settings.vertexSnapPixels = 0.0f;
+        settings.vertexPrecision = 0.0f;
+        settings.depthPrecision = 0.0f;
+        settings.colorBitsPerChannel = 0;
+        settings.dithering = false;
+    }
+}
+
+int ScriptWorld::destination() const
+{
+    return m_state->api.destination;
+}
+
+bool ScriptWorld::wantsRelativeMouse() const
+{
+    return m_state->api.captureMouse;
+}
+
+std::filesystem::path ScriptWorld::takeSceneRequest()
+{
+    return std::exchange(m_state->api.sceneRequest, {});
 }
 
 } // namespace rm

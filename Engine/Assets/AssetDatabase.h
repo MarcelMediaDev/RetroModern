@@ -70,6 +70,13 @@ enum class AssetProblemKind : uint8_t
     ImportFailed,
 };
 
+enum class AssetMetadataAccess : uint8_t
+{
+    Editable,
+    ReadOnly,
+    Runtime, // Read-only catalogue for scene-driven imports. No hot reload or duplicate-content scan.
+};
+
 // One object of an imported model, with its transform relative to its parent.
 struct ModelNode
 {
@@ -119,8 +126,10 @@ class AssetDatabase
 public:
     // Forgets the previous project's assets (call unload() first if they were imported) and scans
     // <projectRoot>/Assets: every file an importer reads becomes an asset. A file without a .meta file gets a new GUID
-    // and a .meta file with the importer's default settings. Problems are recorded and logged as warnings.
-    void refresh(const std::filesystem::path& projectRoot, const ImporterRegistry& importers);
+    // and a .meta file with the importer's default settings in Editable mode. ReadOnly skips sources missing metadata.
+    // Problems are recorded and logged as warnings.
+    void refresh(const std::filesystem::path& projectRoot, const ImporterRegistry& importers,
+                 AssetMetadataAccess metadataAccess = AssetMetadataAccess::Editable);
 
     // Imports every asset and registers what it produced in `resources`: a texture asset under its GUID, a model's
     // meshes, materials and textures under the GUIDs its .meta file keeps for them (new parts get new GUIDs, saved to
@@ -128,6 +137,9 @@ public:
     // builtin::kMissingTexture, as does a .rmmat material whose texture GUID is not registered. Material files are
     // imported after the other assets, so the textures they draw are there. An asset is registered completely or not
     // at all; failures are recorded as ImportFailed problems. Returns how many assets were imported.
+    Result<std::vector<Guid>> importSceneAssets(std::string_view source, const ImporterRegistry& importers,
+                                                 Renderer& renderer, ResourceRegistry& resources);
+
     uint32_t importAll(const ImporterRegistry& importers, Renderer& renderer, ResourceRegistry& resources);
 
     // Hot reload, for polling: when a file in the Assets folder or a file an import depends on appeared, changed or
@@ -203,6 +215,7 @@ private:
     [[nodiscard]] std::string relativePath(const std::filesystem::path& path) const;
 
     std::filesystem::path m_root;
+    AssetMetadataAccess m_metadataAccess = AssetMetadataAccess::Editable;
     std::vector<AssetRecord> m_assets;
     std::vector<AssetProblem> m_problems;
     // The problems of the scan before, so update() logs only new ones.

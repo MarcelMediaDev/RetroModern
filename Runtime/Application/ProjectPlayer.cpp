@@ -1,0 +1,169 @@
+// =====================================================================================================================
+//  RetroModern Engine
+// ---------------------------------------------------------------------------------------------------------------------
+//  Author:      Marcel Ratajewski
+//  Date:        2026-12-14
+//  File:        Runtime/Application/ProjectPlayer.cpp
+//  Description: Loads project assets and runs the standalone scene lifecycle.
+// =====================================================================================================================
+
+#include "Runtime/Application/ProjectPlayer.h"
+
+#include "Engine/Assets/AssetDatabase.h"
+#include "Engine/Assets/BuiltinResources.h"
+#include "Engine/Assets/ImporterRegistry.h"
+#include "Engine/Audio/AudioWorld.h"
+#include "Engine/Core/FileSystem.h"
+#include "Engine/Core/Log.h"
+#include "Engine/Input/InputState.h"
+#include "Engine/Physics/PhysicsWorld.h"
+#include "Engine/Renderer/RenderPresets.h"
+#include "Engine/Scene/Scene.h"
+#include "Engine/Scripting/ScriptWorld.h"
+#include "Engine/Serialization/ProjectSerializer.h"
+#include "Engine/Serialization/SceneSerializer.h"
+
+#include <algorithm>
+#include <utility>
+
+namespace rm
+{
+
+ProjectPlayer::ProjectPlayer() = default;
+ProjectPlayer::~ProjectPlayer() = default;
+
+Result<void> ProjectPlayer::start(const std::filesystem::path& descriptor, Renderer& renderer)
+{
+    std::error_code error;
+    const auto file = std::filesystem::absolute(descriptor, error);
+    if (error)
+    {
+        return makeError(ErrorCode::IoError, "Cannot resolve project path: {}", error.message());
+    }
+    const auto project = loadProject(file);
+    if (!project)
+    {
+        return std::unexpected(project.error());
+    }
+    m_root = file.parent_path();
+    registerSceneTypes(m_types);
+    if (auto result = registerBuiltinResources(renderer, m_resources); !result)
+    {
+        return result;
+    }
+
+    m_renderer = &renderer;
+    registerBuiltinImporters(m_importers);
+    m_assets.refresh(m_root, m_importers, AssetMetadataAccess::Runtime);
+    RM_LOG_INFO("Runtime", "Indexed {} source files", m_assets.assets().size());
+    for (const auto& issue : m_assets.problems())
+    {
+        if (issue.kind == AssetProblemKind::DuplicateId)
+        {
+            return makeError(ErrorCode::InvalidArgument, "{}: {}", issue.path, issue.message);
+        }
+    }
+    return openScene(m_root / pathFromUtf8(project->startupScene));
+}
+
+Result<void> ProjectPlayer::openScene(const std::filesystem::path& path, int arrival)
+{
+    const auto data = readTextFile(path);
+    if (!data) return std::unexpected(data.error());
+    auto scene = std::make_unique<Scene>();
+    if (auto loaded = deserializeScene(*data, pathToUtf8(path), m_types, *scene); !loaded)
+    {
+        return loaded;
+    }
+    const auto added = m_assets.importSceneAssets(*data, m_importers, *m_renderer, m_resources);
+    if (!added) return std::unexpected(added.error());
+    for (const auto& id : *added)
+    {
+        if (const auto* mesh = m_assets.findGeometry(id)) m_geometryLibrary.set(id, *mesh);
+        if (const auto* terrain = m_assets.findTerrain(id)) m_terrainLibrary.set(id, *terrain);
+    }
+    m_scripts.reset();
+    m_physics.reset();
+    if (m_audio)
+    {
+        // Retire even sources whose GUIDs recur on reload. Keep the device, buses and one-shot tails alive.
+        Scene empty;
+        m_audio->update(empty);
+    }
+    else
+    {
+        m_audio = std::make_unique<AudioWorld>(m_resources);
+    }
+    m_scene = std::move(scene);
+    m_physics = std::make_unique<PhysicsWorld>();
+    m_uiFrame = {};
+    m_scripts = std::make_unique<ScriptWorld>(*m_scene, m_types, m_root,
+                                              ScriptServices{m_physics.get(), m_audio.get(), true, arrival});
+    m_sceneRenderer = SceneRenderer{};
+    m_audio->update(*m_scene);
+    RM_LOG_INFO("Runtime", "Opened project scene {}", pathToUtf8(path));
+    return {};
+}
+
+void ProjectPlayer::stop()
+{
+    m_scripts.reset();
+    m_audio.reset();
+    m_physics.reset();
+    m_scene.reset();
+    m_uiFrame = {};
+}
+
+void ProjectPlayer::fixedUpdate(float seconds)
+{
+    m_scripts->fixedUpdate(seconds);
+    m_physics->step(*m_scene, m_geometry, m_geometryLibrary, m_terrainLibrary, m_resources, seconds);
+    m_scripts->physicsStepped();
+}
+
+void ProjectPlayer::update(float seconds, const InputState& input, std::optional<ScriptPointer> pointer)
+{
+    const auto requested = m_scripts->takeSceneRequest();
+    if (!requested.empty())
+    {
+        if (auto result = openScene(requested, m_scripts->destination()); !result)
+        {
+            RM_LOG_ERROR("Runtime", "Scene transition failed: {}", result.error().message);
+        }
+        else
+        {
+            m_scripts->update(0.0f);
+            m_audio->update(*m_scene);
+        }
+        // Consume the frame's input in the outgoing scene only.
+        return;
+    }
+    m_scripts->update(seconds, &input, pointer);
+    m_audio->update(*m_scene);
+}
+
+void ProjectPlayer::render(FrameView& frame, Renderer& renderer, const InputState& input, float alpha,
+                           float pixelDensity)
+{
+    m_physics->interpolate(*m_scene, alpha);
+    frame.settings = enhancedRetroPreset();
+    frame.settings.textureFilter = TextureFilter::Nearest;
+    m_scripts->applyPresentation(frame.settings);
+    frame.clearColor = {0.012f, 0.008f, 0.036f, 1.0f};
+    m_geometry.update(*m_scene, renderer, m_resources, m_geometryLibrary, m_terrainLibrary);
+    m_sceneRenderer.buildFrame(*m_scene, m_resources, frame);
+    m_uiFrame = m_ui.build(*m_scene, m_resources,
+                           UiFrameInput{.width = frame.width,
+                                        .height = frame.height,
+                                        .mouse = UiMouse{input.mousePosition() * pixelDensity,
+                                                         input.isMouseButtonDown(MouseButton::Left)},
+                                        .prompt = {},
+                                        .renderer = &renderer});
+    frame.ui = m_uiFrame.quads;
+    for (const Guid& click : m_uiFrame.clicks)
+    {
+        m_scripts->click(click);
+    }
+}
+
+} // namespace rm

@@ -1,0 +1,29 @@
+{
+  "format": "rm.meta",
+  "version": 1,
+  "data": {
+    "id": "94582a7b5cb0598fbbafbf756867abb3",
+    "importer": "obj",
+    "importerVersion": 1,
+    "settings": {},
+    "subAssets": {
+      "mesh/Studio_frame_Azure_751aeb526": "ebd29524e4a85fb7b8bd5a63f2417bda",
+      "mesh/Studio_frame_Azure_edabd80eb": "2c7d05e605635113a020d838f087c8eb",
+      "mesh/Studio_frame_Honey_3a9ccdb16": "fda211ec3739590498671e3d367ed980",
+      "mesh/Studio_frame_Honey_a878f21be": "ad55fc376a485e7b845342b9e1d72b4e",
+      "mesh/Studio_frame_Ink_397af8b3e": "63a8edd89e2a57bdb12d629cad640ce5",
+      "mesh/Studio_frame_Ink_b15fc5e36": "859cb1eae546560cadf25ee8d541fb7f",
+      "mesh/Studio_frame_Night_vault_2c5715cf8": "be1b9e0d8b5f5e0f8ac6921b2bf7d299",
+      "mesh/Studio_frame_Night_vault_afe32863b": "1b0e456bc6cd58338a08c96afddd0ab0",
+      "mesh/Studio_frame_Oxford_a133556c4": "f2fcb15a1c2a5492afd1a517cf564568",
+      "mesh/Studio_frame_Oxford_a3551d918": "8c858be6d8c75d4cae81fdfa8c712c84",
+      "mesh/Studio_frame_Pewter_468ccf5dd": "6ccd8ec14e8053ea901c13c01a934dcc",
+      "mesh/Studio_frame_Pewter_8f79a6921": "0eae0a3c76b15109befc8b2859948a0d",
+      "mesh/Studio_frame_Royal_gold_8687b1644": "fc854386cb135da9b5e3024d7056852e",
+      "mesh/Studio_frame_Royal_gold_b0b8026af": "8b4ac9ee171b5b8d9fb6d80760122359",
+      "mesh/Studio_frame_Torch_35e6a2bb4": "1246fac9f40e5025aa8144cf4975c7d2",
+      "mesh/Studio_frame_Torch_4b49f6232": "d608f1d15f7e502499d10a13f7cb14a3",
+      "mesh/Studio_sparkle_Ivory_46f451334": "e47a47d89200544ab45209144263d393"
+    }
+  }
+}

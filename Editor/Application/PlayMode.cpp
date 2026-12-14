@@ -10,6 +10,7 @@
 #include "Editor/Application/PlayMode.h"
 
 #include "Engine/Core/Assert.h"
+#include "Engine/Core/FileSystem.h"
 #include "Engine/Core/Log.h"
 #include "Engine/Gameplay/Interaction.h"
 #include "Engine/Input/InputState.h"
@@ -42,17 +43,36 @@ Result<void> PlayMode::start(const Scene& scene, const ComponentRegistry& regist
     {
         return loaded;
     }
-    m_scene = std::move(copy);
-    m_physics = std::make_unique<PhysicsWorld>();
-    m_audio = std::make_unique<AudioWorld>(resources, audio);
     m_registry = &registry;
+    m_resources = &resources;
+    m_audioOutput = audio;
     m_projectRoot = std::move(projectRoot);
-    m_scripts = std::make_unique<ScriptWorld>(*m_scene, registry, m_projectRoot,
-                                              ScriptServices{m_physics.get(), m_audio.get()});
+    installScene(std::move(copy));
     m_logic = logic;
     m_paused = false;
     RM_LOG_INFO("Editor", "Playing");
     return {};
+}
+
+void PlayMode::installScene(std::unique_ptr<Scene> scene, int arrival)
+{
+    m_scripts.reset();
+    m_physics.reset();
+    if (m_audio)
+    {
+        // Retire even sources whose GUIDs recur on reload. Keep the device, buses and one-shot tails alive.
+        Scene empty;
+        m_audio->update(empty);
+    }
+    else
+    {
+        m_audio = std::make_unique<AudioWorld>(*m_resources, m_audioOutput);
+    }
+    m_scene = std::move(scene);
+    m_physics = std::make_unique<PhysicsWorld>();
+    m_scripts = std::make_unique<ScriptWorld>(*m_scene, *m_registry, m_projectRoot,
+                                              ScriptServices{m_physics.get(), m_audio.get(), true, arrival});
+    m_prompt.clear();
 }
 
 void PlayMode::stop()
@@ -87,7 +107,7 @@ void PlayMode::reloadScripts()
     }
     m_scripts.reset(); // onDestroy of every instance, while the objects still exist
     m_scripts = std::make_unique<ScriptWorld>(*m_scene, *m_registry, m_projectRoot,
-                                              ScriptServices{m_physics.get(), m_audio.get()});
+                                              ScriptServices{m_physics.get(), m_audio.get(), true});
     RM_LOG_INFO("Editor", "Scripts reloaded");
 }
 
@@ -115,12 +135,31 @@ bool PlayMode::wantsInput() const
     return hasPlayer() || !m_scene->registry().view<ScriptComponent>().empty();
 }
 
-void PlayMode::update(float deltaSeconds, const PlayerInput& input, const InputState* keys)
+void PlayMode::update(float deltaSeconds, const PlayerInput& input, const InputState* keys,
+                      std::optional<ScriptPointer> pointer)
 {
     if (isPlaying() && !m_paused)
     {
+        const auto requested = m_scripts->takeSceneRequest();
+        if (!requested.empty())
+        {
+            auto scene = std::make_unique<Scene>();
+            if (auto result = loadScene(requested, *m_registry, *scene); result)
+            {
+                installScene(std::move(scene), m_scripts->destination());
+                m_scripts->update(0.0f);
+                m_logic = ShowcaseScene{};
+                m_audio->update(*m_scene);
+                RM_LOG_INFO("Editor", "Opened project scene {}", pathToUtf8(requested));
+                return;
+            }
+            else
+            {
+                RM_LOG_ERROR("Editor", "Scene transition failed: {}", result.error().message);
+            }
+        }
         m_logic.update(*m_scene, deltaSeconds);
-        m_scripts->update(deltaSeconds, keys);
+        m_scripts->update(deltaSeconds, keys, pointer);
         updatePlayerControllers(*m_scene, *m_physics, input, deltaSeconds);
         // E uses what the player looks at, which is judged after the player has turned this frame.
         const InteractionTarget target = findInteractionTarget(*m_scene, *m_physics);
