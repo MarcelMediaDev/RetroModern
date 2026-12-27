@@ -42,9 +42,18 @@ MeshGeometry geometryOf(const MeshData& data)
 {
     MeshGeometry geometry;
     geometry.positions.reserve(data.vertices.size());
+    const bool keepScreenUvs = data.vertices.size() <= 4096;
+    if (keepScreenUvs)
+    {
+        geometry.screenUvs.reserve(data.vertices.size());
+    }
     for (const Vertex& vertex : data.vertices)
     {
         geometry.positions.push_back(vertex.position);
+        if (keepScreenUvs)
+        {
+            geometry.screenUvs.push_back(vertex.uv);
+        }
     }
     geometry.indices = data.indices;
     if (!geometry.positions.empty())

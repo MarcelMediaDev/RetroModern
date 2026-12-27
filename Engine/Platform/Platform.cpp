@@ -243,6 +243,31 @@ std::filesystem::path Platform::executableDirectory() const
     return std::filesystem::path(reinterpret_cast<const char8_t*>(basePath));
 }
 
+Result<void> Platform::launchWithFile(const std::filesystem::path& program, const char* option,
+                                      const std::filesystem::path& file) const
+{
+    if (!program.is_absolute() || !option || !*option || file.empty())
+    {
+        return makeError(ErrorCode::InvalidArgument, "Expected an absolute executable path, an option and a file");
+    }
+    std::error_code error;
+    const auto absolute = std::filesystem::absolute(file, error);
+    if (error || !std::filesystem::is_regular_file(absolute, error))
+    {
+        return makeError(ErrorCode::NotFound, "Cannot open {}", pathToUtf8(file));
+    }
+    const auto executable = pathToUtf8(program);
+    const auto argument = pathToUtf8(absolute);
+    const char* args[] = {executable.c_str(), option, argument.c_str(), nullptr};
+    SDL_Process* process = SDL_CreateProcess(args, false);
+    if (!process)
+    {
+        return makeError(ErrorCode::IoError, "Cannot launch {} ({})", executable, SDL_GetError());
+    }
+    SDL_DestroyProcess(process); // Release our handle. The child owns its lifetime.
+    return {};
+}
+
 std::filesystem::path Platform::userDataDirectory(const char* application) const
 {
     char* prefPath = SDL_GetPrefPath("RetroModern", application);

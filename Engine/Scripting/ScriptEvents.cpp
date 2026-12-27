@@ -117,6 +117,26 @@ void ScriptEvents::emit(const std::string& name, sol::variadic_args arguments)
     --m_depth;
 }
 
+#if defined(RM_ENABLE_ASSERTS)
+void ScriptEvents::commitListeners(ScriptEvents& staged)
+{
+    m_listeners.swap(staged.m_listeners);
+    m_nextId = staged.m_nextId;
+}
+
+bool ScriptEvents::hasListeners(const Guid& owner) const
+{
+    for (const auto& listener : m_listeners)
+    {
+        if (listener.owner == owner)
+        {
+            return true;
+        }
+    }
+    return false;
+}
+#endif
+
 void ScriptEvents::removeOwner(const Guid& owner)
 {
     std::erase_if(m_listeners, [&](const Listener& listener) { return listener.owner == owner; });

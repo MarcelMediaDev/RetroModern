@@ -1,0 +1,13 @@
+{
+  "format": "rm.meta",
+  "version": 1,
+  "data": {
+    "id": "00c12d4e78e0573696f7bbb28d724bdc",
+    "importer": "texture",
+    "importerVersion": 1,
+    "settings": {
+      "srgb": false
+    },
+    "subAssets": {}
+  }
+}

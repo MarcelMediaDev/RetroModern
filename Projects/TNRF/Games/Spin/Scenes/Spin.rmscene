@@ -1,0 +1,210 @@
+{
+  "format": "rm.scene",
+  "version": 4,
+  "data": {
+    "environment": {
+      "sky": {
+        "sunDirection": [
+          -0.44,
+          0.61,
+          -0.66
+        ],
+        "sunIntensity": 10.0,
+        "haze": 1.0,
+        "exposure": 1.0
+      },
+      "fog": null
+    },
+    "objects": [
+      {
+        "id": "78cf75e49bc84d31bd72eb5cdd8beaad",
+        "parent": null,
+        "components": {
+          "Metadata": {
+            "name": "Sun",
+            "active": true
+          },
+          "Transform": {
+            "position": [
+              0.0,
+              8.0,
+              0.0
+            ],
+            "rotation": [
+              -0.4617486132350339,
+              0.0,
+              0.0,
+              0.8870108331782217
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "Light": {
+            "type": "Directional",
+            "color": [
+              1.0,
+              0.96,
+              0.9
+            ],
+            "intensity": 1.0,
+            "range": 10.0,
+            "innerConeAngle": 0.35,
+            "outerConeAngle": 0.5,
+            "castsShadows": true
+          }
+        }
+      },
+      {
+        "id": "9f486a7ba3284444aafad39c0b009a01",
+        "parent": null,
+        "components": {
+          "Metadata": {
+            "name": "Ground",
+            "active": true
+          },
+          "Transform": {
+            "position": [
+              0.0,
+              -0.1,
+              0.0
+            ],
+            "rotation": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "Shape": {
+            "kind": "Box",
+            "size": [
+              14.0,
+              0.2,
+              14.0
+            ],
+            "steps": 8,
+            "thickness": 0.12,
+            "opening": "None",
+            "openingWidth": 1.0,
+            "openingHeight": 2.0,
+            "openingSill": 0.9,
+            "angleDegrees": 90.0,
+            "laneWidth": 2.0,
+            "segments": 12,
+            "detail": 1.0,
+            "square": false,
+            "baseAndCap": true
+          },
+          "SurfaceMaterials": {
+            "top": "726d6275696c7400000000000000006e",
+            "sides": "726d6275696c7400000000000000006e",
+            "bottom": "726d6275696c7400000000000000006e",
+            "trim": "726d6275696c7400000000000000006e",
+            "metresPerTextureRepeat": 1.0
+          }
+        }
+      },
+      {
+        "id": "bac62c768d5f456e831d278ffec322c8",
+        "parent": null,
+        "components": {
+          "Metadata": {
+            "name": "Spinner",
+            "active": true
+          },
+          "Transform": {
+            "position": [
+              0.0,
+              0.9,
+              0.0
+            ],
+            "rotation": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "Shape": {
+            "kind": "Box",
+            "size": [
+              1.2,
+              1.2,
+              1.2
+            ],
+            "steps": 8,
+            "thickness": 0.12,
+            "opening": "None",
+            "openingWidth": 1.0,
+            "openingHeight": 2.0,
+            "openingSill": 0.9,
+            "angleDegrees": 90.0,
+            "laneWidth": 2.0,
+            "segments": 12,
+            "detail": 1.0,
+            "square": false,
+            "baseAndCap": true
+          },
+          "SurfaceMaterials": {
+            "top": "726d6275696c74000000000000000073",
+            "sides": "726d6275696c74000000000000000073",
+            "bottom": "726d6275696c74000000000000000073",
+            "trim": "726d6275696c74000000000000000073",
+            "metresPerTextureRepeat": 1.0
+          },
+          "Script": {
+            "script": "Scripts/Lua/Spin.lua",
+            "values": {}
+          }
+        }
+      },
+      {
+        "id": "3a86232143214ff4872f1d070be37fa3",
+        "parent": null,
+        "components": {
+          "Metadata": {
+            "name": "Camera",
+            "active": true
+          },
+          "Transform": {
+            "position": [
+              0.0,
+              2.4,
+              4.5
+            ],
+            "rotation": [
+              -0.16997839527548708,
+              0.0,
+              0.0,
+              0.985447789149466
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "Camera": {
+            "verticalFov": 0.9,
+            "nearPlane": 0.1,
+            "farPlane": 200.0,
+            "primary": true
+          }
+        }
+      }
+    ]
+  }
+}

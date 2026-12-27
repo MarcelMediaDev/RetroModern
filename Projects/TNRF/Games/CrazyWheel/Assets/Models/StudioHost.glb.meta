@@ -1,0 +1,43 @@
+{
+  "format": "rm.meta",
+  "version": 1,
+  "data": {
+    "id": "5523b9ff065f56c59fa5ecad311ce6b8",
+    "importer": "gltf",
+    "importerVersion": 1,
+    "settings": {
+      "scale": 1
+    },
+    "subAssets": {
+      "mesh/HostUVBase": "b9ec9f553a7b5e88a361d04120ce1a60",
+      "mesh/HostUVDock": "28e0ee16f786535480d7403511b9d22c",
+      "mesh/HostUVEyes": "10a1d6af22c15973809ffb9cc8661dbb",
+      "mesh/HostUVFloorMark": "02099645b85f57c081732ccd1744c797",
+      "mesh/HostUVFootL": "eb9007881fa55ace9879cefeaf0bea61",
+      "mesh/HostUVFootR": "5898b69f90b0565b9432f65a09ab4ed7",
+      "mesh/HostUVFree": "e3ee4ea1ad155b998c846f721c2afa83",
+      "mesh/HostUVFreeR": "6efb3ada23e756d0ac332827f6354009",
+      "mesh/HostUVGrip": "9957d05ffffe57d993b76a4e2a540681",
+      "mesh/HostUVHead": "8499dad657775235ad2ae00f8f40434c",
+      "mesh/HostUVJacket": "9b6bf247f53656978095e2a34e1f4585",
+      "mesh/HostUVLead": "c1b30803b5c352878e1793aaaa56b6d6",
+      "mesh/HostUVLowerL": "68af7c51a1c050fcbc1e528b12760db6",
+      "mesh/HostUVLowerR": "955341c59ee45f32b4ff6545bd72d9c8",
+      "mesh/HostUVMasterMark": "7b1e8a150f055bc7b79bbf6d738c29ce",
+      "mesh/HostUVMicL": "79f3aad3bffc516bbb6335a901180e14",
+      "mesh/HostUVMicR": "a9c3d33be43f51ec8ba500ac013fc068",
+      "mesh/HostUVPony": "0ec8669f37ae5eb7a231feef86903317",
+      "mesh/HostUVRemote": "facbb51ce404538da43e79171f8f9662",
+      "mesh/HostUVShadow": "45b87c4615a156c48c6b5f77588b01e3",
+      "mesh/HostUVShinL": "3004d4248fd558f383c0952aff016b7c",
+      "mesh/HostUVShinR": "2ad5c39010395f38a8e789945110fb87",
+      "mesh/HostUVSignal": "b8b1a7bee8da5aecb37b7de41e8e1cf0",
+      "mesh/HostUVSwitch": "0c933829b1225aa98f6ddbdcabb2d303",
+      "mesh/HostUVThighL": "4bdfaf367dfd5dcba392227d24f8abda",
+      "mesh/HostUVThighR": "72498fc6113f529186ffcc70a595821f",
+      "mesh/HostUVThumb": "51a211e326e15c5884cda6ed129bd5df",
+      "mesh/HostUVUpperL": "129faccbdca2549fb99252915c30d120",
+      "mesh/HostUVUpperR": "be302e9507515322a5be022bb7e78248"
+    }
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "format": "rm.meta",
+  "version": 1,
+  "data": {
+    "id": "2f7abe81fd0652e8a5a24b99b1c8c19f",
+    "importer": "gltf",
+    "importerVersion": 1,
+    "settings": {},
+    "subAssets": {
+      "mesh/Monitor standby LED": "9cb7cda134ee529cb1259930f0bd2ff8",
+      "mesh/Tower lights off": "a1ced2b698f250c6b8bb986cd05ac538"
+    }
+  }
+}

@@ -56,6 +56,11 @@ public:
     bool off(uint32_t id);
     // Calls the listeners; raises an error when listeners emit to each other too deeply.
     void emit(const std::string& name, sol::variadic_args arguments);
+#if defined(RM_ENABLE_ASSERTS)
+    [[nodiscard]] bool hasListeners(const Guid& owner) const;
+    [[nodiscard]] uint32_t nextListenerId() const { return m_nextId; }
+    void commitListeners(ScriptEvents& staged);
+#endif
     void removeOwner(const Guid& owner);
 
     // Adds rm.events to `lua`.

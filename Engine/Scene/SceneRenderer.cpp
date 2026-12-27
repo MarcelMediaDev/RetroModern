@@ -17,6 +17,7 @@
 #include "Engine/Scene/RenderComponents.h"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/WorldComponents.h"
+#include "Engine/UI/WorldScreens.h"
 
 #include <glm/geometric.hpp>
 #include <glm/gtc/quaternion.hpp>
@@ -90,13 +91,13 @@ std::optional<DrawnResources> drawnResources(const Guid& mesh, const Guid& mater
     return drawn;
 }
 
-bool SceneRenderer::buildFrame(Scene& scene, const ResourceRegistry& resources, FrameView& frame)
+bool SceneRenderer::buildFrame(Scene& scene, const ResourceRegistry& resources, FrameView& frame, WorldScreens* screens)
 {
     Scene* const scenes[] = {&scene};
-    return buildFrame(scenes, resources, frame);
+    return buildFrame(scenes, resources, frame, screens);
 }
 
-bool SceneRenderer::buildFrame(std::span<Scene* const> scenes, const ResourceRegistry& resources, FrameView& frame)
+bool SceneRenderer::buildFrame(std::span<Scene* const> scenes, const ResourceRegistry& resources, FrameView& frame, WorldScreens* screens)
 {
     RM_ASSERT(!scenes.empty(), "buildFrame needs at least one scene");
     m_draws.clear();
@@ -104,8 +105,11 @@ bool SceneRenderer::buildFrame(std::span<Scene* const> scenes, const ResourceReg
     bool foundCamera = false;
     for (Scene* scene : scenes)
     {
-        collect(*scene, resources, frame, foundCamera);
+        collect(*scene, resources, frame, foundCamera, screens);
     }
+    if (screens)
+        screens->camera(frame.camera);
+    frame.hasDocumentSurface = screens && screens->hasCollectedSurface();
     frame.draws = m_draws;
     frame.lights = m_lights;
     if (!scenes.empty())
@@ -116,7 +120,7 @@ bool SceneRenderer::buildFrame(std::span<Scene* const> scenes, const ResourceReg
     return foundCamera;
 }
 
-void SceneRenderer::collect(Scene& scene, const ResourceRegistry& resources, FrameView& frame, bool& foundCamera)
+void SceneRenderer::collect(Scene& scene, const ResourceRegistry& resources, FrameView& frame, bool& foundCamera, WorldScreens* screens)
 {
     scene.updateWorldTransforms();
     std::unordered_set<Guid>& reportedMissing = m_reportedMissing[&scene];
@@ -143,7 +147,11 @@ void SceneRenderer::collect(Scene& scene, const ResourceRegistry& resources, Fra
             const std::optional<DrawnResources> drawn = drawnResources(*meshRenderer, resources);
             if (drawn)
             {
-                m_draws.push_back(DrawItem{drawn->mesh, drawn->material, world});
+                const auto material = screens ? screens->surface(id, drawn->meshId, world, resources, drawn->material) : drawn->material;
+                const auto& mask = frame.settings.groundMask;
+                const bool masked = mask && !drawn->substituted && material == drawn->material &&
+                    (meshRenderer->material == mask->materials[0] || meshRenderer->material == mask->materials[1]);
+                m_draws.push_back(DrawItem{drawn->mesh, material, world, masked});
             }
             const bool missing = drawn ? drawn->substituted : meshRenderer->mesh.isValid();
             if (missing && reportedMissing.insert(id).second)

@@ -1,0 +1,39 @@
+{
+  "format": "rm.meta",
+  "version": 1,
+  "data": {
+    "id": "e1ed67a950975d63adb1ab2c5830394e",
+    "importer": "gltf",
+    "importerVersion": 1,
+    "settings": {},
+    "subAssets": {
+      "mesh/sky_Squall": "86ad914e274f5d39a399c0d28c66eb25",
+      "mesh/sky_Stone": "bf40499473f35b5b9f092994b115fd8b",
+      "mesh/abbey_Ashlar": "2d4d691dca565d789c1a7f962edb6165",
+      "mesh/abbey_Slate": "ba28c6ddc3b85334950493f06e8275d8",
+      "mesh/abbey_Stone": "2feee6bbb7b154b49811b8a310720e43",
+      "mesh/bank_Quay": "876fc4bc6220566d97cc9c2abe56b087",
+      "mesh/bank_Ashlar": "57f9890271025167b6b5a9ea18307182",
+      "mesh/bank_Slate": "26138baf3340593098acab648a52168c",
+      "mesh/bank_Stone": "e8bf26ea35665917a40dacf3fb4a5e50",
+      "mesh/bank_Moss": "479c38e1478f50c7be2aaa69a285c41f",
+      "mesh/trees_Stone": "f4cf21d6e0f35cce89342ce0b91bc3ba",
+      "mesh/trees_Neon": "1123b28d949e5bf3bb194fb412a14090",
+      "mesh/trees_Quay": "c9133aca52b454428fdf99539d1fac7a",
+      "mesh/arch_Ashlar": "69f77ba2e994595fa5a7e40d89a8134d",
+      "mesh/arch_Quay": "cf9bef9c825053d7a6d96c3b39b58646",
+      "mesh/arch_Stone": "d956dc7d34db5f089c0c18c6639f2a03",
+      "mesh/water_Tide": "8d6f5e71ffd85b3eb61cae8591dfd52b",
+      "mesh/gold_Stone": "039224cb5cd850889961fcf15992fa56",
+      "mesh/silver_Stone": "8355360528f3581fb377c1232de97b97",
+      "mesh/swan_Stone": "8e84ac5d39b656f39b239dcfa2b6f4e0",
+      "mesh/walker_Stone": "6b48a616ef495f63be2c5ee5084caafc",
+      "mesh/left_Stone": "0d496bcaaec25594b1376fd3cb119bd6",
+      "mesh/right_Stone": "f00d9c16e93054dfafa7e178efb44461",
+      "mesh/rain_Stone": "f211af1fcbad509da34562a89a69b7cd",
+      "mesh/mist_Stone": "fee5cb302e105b379d91d8c8f2ee436f",
+      "mesh/car_Traffic blue-hatchback-car": "e5dc6ad79f445d89afdd3aa2607f8497",
+      "mesh/car_Stone": "69a2cf798f365d86948e713af17dfcf9"
+    }
+  }
+}

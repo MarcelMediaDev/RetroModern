@@ -1,0 +1,304 @@
+/* =====================================================================================================================
+   RetroModern Engine
+   ---------------------------------------------------------------------------------------------------------------------
+   Author:      Marcel Ratajewski
+   Date:        2026-12-16
+   File:        Projects/TNRF/Interfaces/Desktop/shop.css
+   Description: Property, used vans and bakery pages on the monitor and phone.
+   ===================================================================================================================== */
+
+.shAlert { background-color:#ffe7a6; color:#61271c; padding:14px 38px; font-weight:bold; }
+.netmobile .shAlert { padding:10px 16px; }
+
+/* OnlyVans, including the webmaster's six-digit visitor counter. */
+.ov { width:1240px; margin:0 auto; padding-bottom:18px; background-color:#d9e8ff; min-height:536px; color:#121d38; font-size:22px; line-height:27px; }
+.ovMast,.ovRow,.ovToolbar,.ovCard,.ovSeller,.ovDeal,.ovNav { display:flex; align-items:center; }
+.ovMast { padding:9px 16px; background-color:#003e92; border-bottom:6px #ffcc04; }
+.ovWord { font-size:55px; line-height:63px; font-weight:bold; font-effect:shadow(3px 4px #001a57); color:white; transform:rotate(-3deg); margin-right:16px; }
+.ovGold { color:#ffdc0c; }
+.ovDot { font-size:26px; }
+.ovPartner { width:322px; margin:0 auto; }
+.ovCounter { color:#fff6bd; text-align:center; font-weight:bold; }
+.ovSmall { font-size:17px; line-height:24px; padding:3px 0; }
+.ovDigit { background-color:#00091c; color:#91ff6d; width:23px; font-size:23px; line-height:29px; border:1px #b1bed4; text-align:center; }
+.ovNav { background-color:#a8c3ea; border-bottom:2px #395389; }
+.ovNav .ovTab,.ovNav .ovSelected { flex:1; text-align:center; }
+.ovTab,.ovBtn,.ovSelected { padding:6px 14px; background-color:#c2d8f7; color:#082d77; border-top:3px #ffffff; border-left:3px #f3f7ff; border-bottom:3px #50658b; border-right:3px #7186ad; font-weight:bold; }
+.ovSelected,.ovBtn { color:#291d0c; background-color:#ffdc0c; border-top-color:#fff7a8; border-left-color:#ffe887; border-right-color:#af711d; border-bottom-color:#945b00; }
+.ovBtn { margin:5px 5px 5px 0; }
+.ovTab:hover,.ovSelected:hover,.ovBtn:hover { background-color:white; color:#b01516; }
+.ovToolbar { margin:12px 14px 7px; justify-content:space-between; background-color:#173b80; }
+.ovHot { font-size:21px; font-weight:bold; color:#fff899; background-color:#173b80; padding:6px 10px; }
+.ovPage { display:flex; align-items:flex-start; margin:0 14px; }
+.ovGrid { display:flex; flex-wrap:wrap; width:972px; flex-shrink:0; }
+.ovCard { width:472px; margin:0 10px 9px 0; background-color:white; border:2px #6681ac; align-items:flex-start; }
+.ovPic { position:relative; flex-shrink:0; width:226px; }
+.ovGallery .ovPic { width:590px; }
+.ovPic:hover,.ovDeal:hover { opacity:0.8; }
+.ovThumb { width:226px; height:127px; }
+.ovSticker { background-color:#cf080b; color:white; position:absolute; left:0; bottom:0; padding:3px 10px; font-weight:bold; font-size:26px; line-height:30px; }
+.ovListing { width:230px; padding:5px 8px; }
+.ovLink { font-weight:bold; color:#053dcf; font-size:22px; line-height:24px; padding:3px 0; text-decoration:underline; }
+.ovLink:hover { color:#c41421; background-color:#fff9ca; }
+.ovSeller,.ovDeal { padding:4px 0; }
+.ovAvatar { width:43px; height:43px; margin-right:9px; flex-shrink:0; }
+.ovText { flex:1; font-size:19px; line-height:22px; }
+.ovSpecs { color:#983000; font-weight:bold; font-size:18px; line-height:23px; margin:3px 0; }
+.ovRail { width:238px; border:1px #6681ac; background-color:#fffef5; }
+.ovDeal { padding:8px; }
+.ovBarry { width:90px; height:90px; margin-right:12px; }
+.ovRail .ovLink { padding:7px; }
+.ovOnSide { width:238px; }
+.ovGallery { width:590px; margin-right:20px; flex-shrink:0; }
+.ovHero { width:590px; height:332px; }
+.ovTitle { color:#073281; font-size:31px; line-height:37px; font-weight:bold; padding:9px 14px; }
+.ovInfo { background-color:white; border:2px #6681ac; padding:12px; flex:1; }
+.ovCopy { padding:8px 0; }
+.ovQuote { background-color:#fffbe0; color:#161921; border:1px #7897ce; padding:10px 16px; margin:9px; }
+.ovStrip { width:620px; margin:16px auto; }
+.ovFooter { border-top:2px #6681ac; padding:10px; font-size:18px; line-height:24px; text-align:center; }
+.netmobile .ov { width:390px; font-size:19px; line-height:24px; }
+.netmobile .ovMast { padding:5px 10px; justify-content:space-between; }
+.netmobile .ovWord { font-size:34px; line-height:44px; margin-right:4px; }
+.netmobile .ovDot { font-size:16px; }
+.netmobile .ovDigit { width:15px; font-size:17px; line-height:19px; }
+.netmobile .ovSmall { font-size:14px; line-height:17px; }
+.netmobile .ovTab,.netmobile .ovSelected,.netmobile .ovBtn { padding:5px; font-size:17px; line-height:21px; }
+.netmobile .ovToolbar { display:block; margin:6px 8px; }
+.netmobile .ovHot { font-size:17px; line-height:22px; }
+.netmobile .ovToolbar .ovTab,.netmobile .ovToolbar .ovSelected { flex:1; text-align:center; }
+.netmobile .ovPage { display:block; margin:0 8px; }
+.netmobile .ovGrid { width:374px; }
+.netmobile .ovCard { width:370px; margin-right:0; }
+.netmobile .ovPic { width:164px; }
+.netmobile .ovGallery .ovPic { width:374px; }
+.netmobile .ovListing { width:190px; }
+.netmobile .ovThumb { width:164px; height:93px; }
+.netmobile .ovLink { font-size:19px; line-height:21px; }
+.netmobile .ovSticker { font-size:20px; line-height:24px; }
+.netmobile .ovText,.netmobile .ovSpecs { font-size:16px; line-height:20px; }
+.netmobile .ovAvatar { width:36px; height:36px; }
+.netmobile .ovRail { width:372px; }
+.netmobile .ovOnSide { width:372px; }
+.netmobile .ovGallery,.netmobile .ovStrip { width:374px; margin-right:0; }
+.netmobile .ovHero { width:374px; height:210px; }
+.netmobile .ovTitle { font-size:25px; line-height:30px; }
+.netmobile .ov .ovRow { flex-wrap:wrap; }
+
+/* Rightmoan */
+.rmSite { color:#091c38; background-color:#f4f7fa; font-size:22px; line-height:29px; padding-bottom:15px; min-height:536px; }
+.rmHead,.rmLogo,.rmSearch,.rmRow,.rmGrid,.rmFilters,.rmListing,.rmAgent,.rmSplit,.rmThumbs,.rmFooter { display:flex; }
+.rmHead,.rmLogo,.rmSearch,.rmRow,.rmFilters,.rmAgent,.rmFooter { align-items:center; }
+.rmHead { height:64px; background-color:white; padding:0 39px; }
+.rmMark { width:54px; height:27px; margin:0 4px 1px 0; }
+.rmName { width:174px; height:42px; margin-top:7px; }
+.rmLogo { margin-right:36px; }
+.rmLink { color:#006a68; padding:7px 8px; font-weight:bold; font-size:21px; line-height:27px; }
+.rmHead .rmLink { margin-right:15px; color:#0c213b; }
+.rmPush { flex:1; }
+.rmAvatar { background-color:#102840; color:#6affd8; width:43px; height:43px; border-radius:22px; text-align:center; font-weight:bold; font-size:18px; line-height:43px; }
+.rmHero { position:relative; height:238px; background-color:#061d30; }
+.rmSky { width:100%; height:238px; display:block; }
+.rmIntro { position:absolute; left:53px; top:28px; color:white; }
+.rmBill { font-family:PT Serif; font-weight:bold; font-size:54px; line-height:64px; }
+.rmPitch { font-size:24px; line-height:33px; color:#e6f3fb; margin-bottom:22px; }
+.rmSearch { background-color:white; border-radius:10px; color:#12263e; height:64px; width:670px; }
+.rmField { width:341px; font-weight:bold; padding-left:20px; font-size:24px; }
+.rmRent,.rmBuy { background-color:#37e5bb; color:#052741; font-weight:bold; width:144px; height:50px; line-height:50px; text-align:center; border-radius:7px; margin-left:7px; }
+.rmBuy { background-color:#173951; color:white; }
+.rmWrap { width:1192px; margin:0 auto; padding:7px 0 17px; }
+.rmTitle { font-weight:bold; font-size:30px; line-height:37px; padding:7px 0; }
+.rmGrid { justify-content:space-between; padding:3px 0 15px; }
+.rmTile { width:285px; background-color:white; border-radius:9px; overflow:hidden; }
+.rmThumb,.rmListArt,.rmGallery { position:relative; }
+.rmFill { width:100%; height:auto; display:block; }
+.rmThumb .rmFill,.rmTile .rmAdvert .rmFill { height:162px; }
+.rmRibbon,.rmSticker { position:absolute; left:10px; font-weight:bold; }
+.rmRibbon { top:10px; background-color:#30efbe; color:#002843; padding:2px 9px; border-radius:4px; font-size:16px; line-height:23px; }
+.rmSticker { bottom:9px; background-color:#071b33; color:white; padding:4px 10px; font-size:23px; line-height:28px; border-radius:4px; }
+.rmPad { padding:9px 13px; }
+.rmCardName { font-size:23px; font-weight:bold; line-height:30px; }
+.rmSmall { font-size:19px; line-height:25px; color:#53667b; margin:4px 0 5px; }
+.rmTag { color:#006b63; font-weight:bold; font-size:18px; line-height:25px; }
+.rmSave { margin-left:auto; color:#00756c; font-weight:bold; font-size:20px; padding:6px; }
+.rmAdvert { overflow:hidden; border-radius:8px; background-color:#092544; }
+.rmOffer { color:white; font-size:21px; font-weight:bold; text-align:center; padding:9px 0; }
+.rmTile .rmSmall { margin-left:3px; }
+.rmTile > .rmSmall { text-align:center; font-size:15px; }
+.rmPanel,.rmChoices { background-color:white; border-radius:9px; padding:17px 23px; margin:11px 0; }
+.rmChoice { border-bottom:1px #d6e3ea; padding:13px 12px; font-weight:bold; color:#005b64; }
+.rmWords { padding:7px 0 11px; }
+.rmFooter { justify-content:center; background-color:#092038; padding:14px 0; }
+.rmFooter .rmLink { color:white; margin:0 18px; }
+.rmFilters { padding:12px 18px; background-color:#d7f6ef; border-radius:8px; }
+.rmLoc { font-weight:bold; font-size:24px; margin-right:23px; }
+.rmButton,.rmGhost { font-weight:bold; padding:10px 17px; font-size:21px; line-height:28px; margin:4px 9px 4px 0; border-radius:7px; }
+.rmButton { background-color:#30e7ba; color:#071d36; border:1px #30e7ba; }
+.rmGhost { background-color:white; border:1px #78959e; }
+.rmSplit { justify-content:space-between; align-items:flex-start; padding-bottom:9px; }
+.rmList { width:805px; }
+.rmSide { width:364px; }
+.rmListing { background-color:white; border-radius:9px; overflow:hidden; margin-bottom:17px; }
+.rmListArt { width:380px; }
+.rmListArt .rmFill { height:251px; }
+.rmSummary { width:383px; padding:13px 18px; }
+.rmPrice { font-size:32px; font-weight:bold; line-height:41px; margin:2px 0 5px; }
+.rmFacts { color:#103757; font-size:20px; font-weight:bold; line-height:28px; padding:8px 0; border-top:1px #dce3eb; }
+.rmSnippet { color:#33465c; font-size:20px; line-height:26px; }
+.rmAgent { padding:9px 0; }
+.rmFace { width:64px; height:64px; border-radius:33px; margin-right:14px; }
+.rmSide .rmPanel,.rmRight .rmPanel { margin-top:0; }
+.rmWide { margin:14px 0; }
+.rmLeft { width:655px; }
+.rmRight { width:515px; }
+.rmGallery { border-radius:10px; overflow:hidden; }
+.rmGallery .rmFill { height:384px; }
+.rmGallery .rmRibbon { font-size:22px; line-height:29px; }
+.rmThumbs { margin:10px 0; justify-content:space-between; }
+.rmFrame,.rmSelected { border:4px white; width:202px; }
+.rmSelected { border-color:#00bc99; }
+.rmFrame .rmFill,.rmSelected .rmFill { height:114px; }
+.rmChat { background-color:#ecf3fa; border-radius:8px; padding:13px; margin-top:10px; }
+.rmYou { padding:10px 13px; margin-left:36px; border-radius:12px; background-color:#143458; color:white; }
+.rmReply { padding:10px 13px; margin:8px 36px 0 0; background-color:white; border-radius:12px; }
+.rmGood { padding:8px 11px; background-color:#daf9e9; font-weight:bold; }
+.rmSite .rmLink:hover,.rmChoice:hover,.rmField:hover,.rmCardName:hover,.rmAgent:hover,.rmSave:hover,.rmLoc:hover { color:#06615d; background-color:#d9f7ee; }
+.rmButton:hover,.rmGhost:hover,.rmRent:hover,.rmBuy:hover,.rmAvatar:hover,.rmAdvert:hover { background-color:#035b69; color:white; }
+.netmobile .rmSite { font-size:19px; line-height:25px; }
+.netmobile .rmHead { padding:0 12px; height:54px; }
+.netmobile .rmMark { width:41px; height:21px; margin-right:2px; }
+.netmobile .rmName { width:136px; height:33px; }
+.netmobile .rmLogo { margin-right:0; }
+.netmobile .rmLink { font-size:18px; line-height:24px; padding:7px 6px; margin:0; }
+.netmobile .rmAvatar { width:auto; padding:0 13px; margin-left:6px; height:34px; line-height:34px; }
+.netmobile .rmSky { height:145px; }
+.netmobile .rmHero { height:297px; }
+.netmobile .rmIntro { left:13px; top:103px; width:364px; }
+.netmobile .rmBill { background-color:#061d30; width:332px; padding:3px 10px; font-size:29px; line-height:39px; border-radius:8px; }
+.netmobile .rmPitch { font-size:18px; line-height:24px; margin:0 0 9px 10px; }
+.netmobile .rmSearch { width:364px; flex-wrap:wrap; height:104px; }
+.netmobile .rmField { width:340px; font-size:20px; padding:5px 0 0 14px; }
+.netmobile .rmRent,.netmobile .rmBuy { width:171px; height:45px; line-height:45px; }
+.netmobile .rmWrap { width:364px; }
+.netmobile .rmTitle { font-size:24px; line-height:31px; }
+.netmobile .rmGrid,.netmobile .rmSplit,.netmobile .rmListing { display:block; }
+.netmobile .rmTile,.netmobile .rmSide,.netmobile .rmList,.netmobile .rmLeft,.netmobile .rmRight,.netmobile .rmListArt { width:364px; }
+.netmobile .rmTile { margin-bottom:10px; }
+.netmobile .rmThumb .rmFill,.netmobile .rmListArt .rmFill,.netmobile .rmGallery .rmFill,.netmobile .rmTile .rmAdvert .rmFill { height:195px; }
+.netmobile .rmPanel,.netmobile .rmChoices { padding:13px; }
+.netmobile .rmButton,.netmobile .rmGhost { font-size:18px; line-height:24px; padding:8px 11px; margin-right:5px; }
+.netmobile .rmFilters { flex-wrap:wrap; padding:7px; }
+.netmobile .rmLoc { width:329px; margin:3px 0 5px 5px; font-size:21px; }
+.netmobile .rmSummary { width:337px; padding:11px; }
+.netmobile .rmPrice { font-size:27px; line-height:34px; }
+.netmobile .rmCardName { font-size:21px; }
+.netmobile .rmFacts,.netmobile .rmSmall { font-size:17px; line-height:22px; }
+.netmobile .rmFrame,.netmobile .rmSelected { width:108px; }
+.netmobile .rmFrame .rmFill,.netmobile .rmSelected .rmFill { height:65px; }
+.netmobile .rmFace { width:51px; height:51px; }
+.netmobile .rmFooter .rmLink { font-size:16px; padding:8px 6px; }
+
+.rmPair { display:flex; padding:10px 0; border-top:1px #dce3eb; justify-content:space-between; }
+.rmHalf { width:48%; font-weight:bold; }
+.rmComparePic .rmFill { height:207px; }
+.netmobile .rmComparePic .rmFill { height:96px; }
+.netmobile .rmHalf,.netmobile .rmHalf .rmCardName { font-size:17px; line-height:22px; }
+
+/* Crumbs Club */
+.cc { background-color:#fff2d3; color:#40151a; min-height:536px; font-size:23px; line-height:30px; }
+.ccHead,.ccFooter,.ccLine,.ccGrid,.ccHalf,.ccAd,.ccSplit,.ccStamps,.ccPass { display:flex; align-items:center; }
+.ccHead { height:81px; padding:0 47px; border-bottom:3px #60161a; justify-content:space-between; }
+.ccLogo { width:115px; }
+.ccBrand { width:87px; height:75px; display:block; }
+.ccLink { color:#551319; display:inline-block; font-weight:bold; font-size:21px; line-height:26px; padding:8px 12px; }
+.ccLink:hover { text-decoration:underline; color:#cc1411; }
+.ccBalance,.ccBtn { display:inline-block; background-color:#58141a; color:#fff4d6; border-radius:36px; font-size:22px; line-height:28px; font-weight:bold; padding:13px 25px; }
+.ccBalance { background-color:#c70e12; font-size:20px; }
+.ccHero { position:relative; height:383px; background-color:#f878af; }
+.ccBackdrop { display:block; width:100%; height:383px; }
+.ccIntro { position:absolute; left:64px; top:31px; width:477px; }
+.ccHeadline,.ccTitle,.ccName,.ccDisc { font-family:PT Serif; font-weight:bold; }
+.ccHeadline { font-size:73px; line-height:74px; color:#481015; }
+.ccCopy { margin:12px 0 19px; }
+.ccIntro .ccCopy { font-size:25px; line-height:31px; width:405px; font-weight:bold; margin:15px 0 20px; }
+.ccIntro .ccBtn { background-color:#4e0e17; color:#fff4d3; font-size:24px; padding:16px 31px; }
+.ccRibbon { background-color:#b61015; color:#ffeaae; font-size:19px; font-weight:bold; line-height:46px; text-align:center; }
+.ccWrap { width:1180px; margin:0 auto; padding:21px 0 29px; }
+.ccGrid,.ccHalf,.ccSplit,.ccPass { justify-content:space-between; align-items:flex-start; flex-wrap:wrap; }
+.ccGrid { padding-top:12px; }
+.ccFeature { width:376px; overflow:hidden; border-radius:19px; border:2px #551319; background-color:#ffdd73; margin-bottom:19px; }
+.ccFeature:hover,.ccAd:hover { background-color:#ff8abd; }
+.ccFeature .ccWide { height:212px; }
+.ccWide,.ccPoster { display:block; width:100%; height:auto; border-radius:15px; }
+.ccFeature .ccWide,.ccAd .ccStub { border-radius:0; }
+.ccPromo { padding:14px 17px 19px; }
+.ccName { font-size:29px; line-height:35px; }
+.ccNote { font-size:20px; line-height:25px; margin:6px 0; }
+.ccLabel,.ccAction { font-weight:bold; color:#a81115; font-size:19px; line-height:25px; margin:6px 0; }
+.ccTitle { font-size:48px; line-height:54px; margin:7px 0 12px; }
+.ccAd { width:572px; border-radius:16px; background-color:#ffdb69; overflow:hidden; border:2px #491317; }
+.ccStub { width:187px; height:245px; }
+.ccBlue { background-color:#a5deec; }
+.ccAdBody { flex:1; padding:0 19px; }
+.ccFooter { background-color:#50101b; justify-content:center; padding:15px 0; }
+.ccFooter .ccLink { color:#fff2d3; margin:0 10px; }
+.ccLine { flex-wrap:wrap; margin:10px 0; }
+.ccLine .ccBtn { margin-right:10px; }
+.ccPlate { width:545px; }
+.ccInfo { width:594px; }
+.ccPoster { width:313px; height:411px; margin:0 auto; }
+.ccFacts { border-top:2px #a81115; border-bottom:2px #a81115; padding:5px 0; margin:15px 0; }
+.ccChoice { background-color:#fff9e9; border:2px #6a1a1c; border-radius:12px; padding:12px 19px; font-size:21px; line-height:27px; font-weight:bold; margin-bottom:10px; }
+.ccChosen { background-color:#ffabcb; }
+.ccMail { padding:12px 20px; border-radius:12px; background-color:#ffd974; }
+.ccMail .ccLink { padding-left:0; }
+.ccCardSide { width:603px; }
+.ccPrize { width:529px; }
+.ccTicket { background-color:#ffda60; padding:19px 29px; border-radius:20px; border:3px #5e0d12; border-bottom:8px #5e0d12; }
+.ccStamps { flex-wrap:wrap; justify-content:space-between; margin-top:11px; }
+.ccDisc { background-color:#fff3d5; color:#ba7144; width:84px; height:84px; text-align:center; font-size:30px; line-height:84px; border-radius:45px; margin:6px 6px; border:2px #b65b26; }
+.ccInk { background-color:#ba1118; color:#ffedb1; transform:rotate(-14deg); border-color:#67191c; }
+.ccTicket .ccLine { justify-content:space-between; }
+.ccHistory { padding:13px 0; margin-top:15px; }
+.ccHistory .ccLink { padding-left:0; margin-right:18px; }
+.ccMeter { position:relative; height:38px; border:3px #461217; background-color:#fd8d9e; margin:18px 0 23px; border-radius:6px; }
+.ccGreen { position:absolute; left:60%; top:0; height:38px; width:20%; background-color:#40ca89; }
+.ccNeedle { position:absolute; top:-7px; width:3%; height:52px; border-radius:5px; background-color:#451216; }
+.ccRules { height:68px; }
+.ccBtn:hover,.ccBalance:hover,.ccChoice:hover { color:white; background-color:#d52220; }
+.netmobile .cc { font-size:19px; line-height:25px; min-height:638px; }
+.netmobile .ccHead { height:64px; padding:0 11px; }
+.netmobile .ccLogo { width:69px; }
+.netmobile .ccBrand { width:67px; height:58px; }
+.netmobile .ccLink { font-size:17px; line-height:23px; padding:7px; margin:0; }
+.netmobile .ccBalance { font-size:16px; padding:6px 12px; }
+.netmobile .ccHero { height:455px; }
+.netmobile .ccBackdrop { height:199px; }
+.netmobile .ccIntro { top:205px; left:15px; width:360px; text-align:center; }
+.netmobile .ccHeadline { font-size:45px; line-height:46px; }
+.netmobile .ccIntro .ccCopy { font-size:19px; line-height:24px; width:315px; margin:10px auto 14px; }
+.netmobile .ccBtn { font-size:18px; line-height:24px; padding:11px 19px; }
+.netmobile .ccIntro .ccBtn { font-size:20px; padding:12px 28px; }
+.netmobile .ccRibbon { font-size:15px; line-height:35px; }
+.netmobile .ccWrap { width:356px; padding:12px 0; }
+.netmobile .ccGrid,.netmobile .ccSplit,.netmobile .ccHalf,.netmobile .ccPass { display:block; }
+.netmobile .ccFeature,.netmobile .ccAd { width:352px; }
+.netmobile .ccAd { margin-bottom:15px; }
+.netmobile .ccStub { width:125px; height:181px; }
+.netmobile .ccAdBody { padding:5px 12px; }
+.netmobile .ccName { font-size:23px; line-height:28px; }
+.netmobile .ccTitle { font-size:32px; line-height:36px; }
+.netmobile .ccLabel,.netmobile .ccNote,.netmobile .ccAction { font-size:16px; line-height:21px; }
+.netmobile .ccPlate,.netmobile .ccInfo,.netmobile .ccCardSide,.netmobile .ccPrize { width:356px; }
+.netmobile .ccWide { height:190px; }
+.netmobile .ccPlate,.netmobile .ccCardSide { margin-bottom:14px; }
+.netmobile .ccPoster { width:151px; height:198px; }
+.netmobile .ccChoice { padding:9px 12px; font-size:18px; line-height:23px; }
+.netmobile .ccTicket { padding:12px 14px; }
+.netmobile .ccDisc { width:51px; height:51px; line-height:51px; margin:4px 3px; font-size:21px; }
+.netmobile .ccHistory .ccLink { margin-right:8px; }
+.netmobile .ccRules { height:76px; }
+.netmobile .ccAdBody .ccCopy { font-size:17px; line-height:21px; margin:6px 0; }
+.netmobile .ccFooter { padding:8px 0; }
+.ccPlay { width:143px; text-align:center; }
+.netmobile .ccPlay { width:104px; }

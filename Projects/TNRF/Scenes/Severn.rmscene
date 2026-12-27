@@ -1,0 +1,7025 @@
+{
+  "format": "rm.scene",
+  "version": 5,
+  "data": {
+    "environment": {
+      "sky": null,
+      "fog": null,
+      "renderPreset": "PS1 Widescreen"
+    },
+    "objects": [
+      {
+        "id": "c346a54edb8c5e27aeeab117a566a2f1",
+        "parent": null,
+        "components": {
+          "Metadata": {
+            "name": "The last bus",
+            "active": true
+          },
+          "Transform": {
+            "position": [
+              -156.89629,
+              5.0994077,
+              247.51111
+            ],
+            "rotation": [
+              0.0347609,
+              -0.2737802,
+              0.009901901,
+              0.9611129
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "Camera": {
+            "verticalFov": 0.444,
+            "nearPlane": 0.045,
+            "farPlane": 1420.0,
+            "primary": true
+          },
+          "Script": {
+            "script": "Scripts/Lua/Severn.lua",
+            "values": {
+              "score": "58f265348da459b48f74d0c930a8e7df",
+              "veil": "77e611e97db3533b88708528753072c0",
+              "people": "116478c0738554f89ed47b6f58816d41",
+              "placeA": "eb39ea03dbb65793903bdd31b38307c0",
+              "placeB": "49ba7b25aa695be0a98e7222c10c7354",
+              "cherub": "043bb5ef684650ca8abedf1ac109d33c",
+              "halo": "a0044b54efd45468be3041f9cb4af007",
+              "spark0": "2b654fbce726525d93b6256c2ea1ca78",
+              "spark1": "e35a286e88345626a849fa31baf829ef",
+              "spark2": "6f2b0482b9aa587eadce5d0773d8b71a",
+              "spark3": "b6173dc3491d52c08ef6bfb2e00c6c53",
+              "spark4": "92dce4b12cd7515ab5e9cd9b64c7206a",
+              "wingL": "96c0901badda58d0ad2b09d29c2e84eb",
+              "wingR": "2195e300cd545870a9ba247b68f98885",
+              "tail0": "be294348ce8a5db6ab46cfb51354a837",
+              "tail1": "a62f83b2673455d1afe3a003575203f2",
+              "tail2": "e1ab801c7c5b54409e5f6d1dcf70e788",
+              "tail3": "7ed93cf67a625535bd0cef2736197b30",
+              "tail4": "2102398a9f1c545db0f81605d5ba3193",
+              "tail5": "0e3433fd5a1f50e18ec75c5311770c0c",
+              "tail6": "5946b0d4993d5721be7ed787178aa0c7",
+              "tail7": "76a66f2fa3e5560c9c97752a473dcc7c",
+              "tail8": "85bb6ef831115b9bb34e9de5783d2d6e",
+              "tail9": "6722db4c4fc15e8abc8360a3df700172",
+              "finL": "ad975e0d136d5b6cb5b8cd5a8cb1b79b",
+              "finR": "eca120a2b48951718ff67df996688155"
+            }
+          }
+        }
+      },
+      {
+        "id": "f6963c7e551f526e8ddb50e3126c7f47",
+        "parent": null,
+        "components": {
+          "Metadata": {
+            "name": "Severn at dusk",
+            "active": true
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          }
+        }
+      },
+      {
+        "id": "58f265348da459b48f74d0c930a8e7df",
+        "parent": null,
+        "components": {
+          "Metadata": {
+            "name": "Divine Audit",
+            "active": true
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "AudioSource": {
+            "sound": "6a66672f61e154e3ac0b44126b03cfe4",
+            "volume": 0.9,
+            "pitch": 1.0,
+            "loop": false,
+            "playOnStart": false,
+            "spatial": false,
+            "minDistance": 1.0,
+            "maxDistance": 25.0,
+            "bus": "Music"
+          }
+        }
+      },
+      {
+        "id": "5adaf0e4de06504f9e63d62e3f59a9e2",
+        "parent": null,
+        "components": {
+          "Metadata": {
+            "name": "Adventure typography",
+            "active": true
+          },
+          "Transform": {
+            "position": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "rotation": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "UiCanvas": {
+            "scaleMode": "WholePixels",
+            "referenceHeight": 240,
+            "sortOrder": 6,
+            "interactionPrompt": false
+          }
+        }
+      },
+      {
+        "id": "77e611e97db3533b88708528753072c0",
+        "parent": "5adaf0e4de06504f9e63d62e3f59a9e2",
+        "components": {
+          "Metadata": {
+            "name": "flare",
+            "active": false
+          },
+          "Transform": {
+            "position": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "rotation": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "UiRect": {
+            "anchorX": 0.5,
+            "anchorY": 0.5,
+            "pivotX": 0.5,
+            "pivotY": 0.5,
+            "x": 0,
+            "y": 0,
+            "width": 0,
+            "height": 0,
+            "stretch": true
+          },
+          "UiPanel": {
+            "color": [
+              1,
+              1,
+              1
+            ],
+            "opacity": 1
+          }
+        }
+      },
+      {
+        "id": "1e71ce4c02dc59b68431a19860ba58a9",
+        "parent": null,
+        "components": {
+          "Metadata": {
+            "name": "post",
+            "active": false
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          }
+        }
+      },
+      {
+        "id": "1ea3472a8252521ca2ceb92e74249007",
+        "parent": "1e71ce4c02dc59b68431a19860ba58a9",
+        "components": {
+          "Metadata": {
+            "name": "post Passing pier_Paving",
+            "active": true
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "7c85807768e2562e845ebc0f22b3c7a0",
+            "material": "f1be3631e3985c669901330fdbf611f4"
+          }
+        }
+      },
+      {
+        "id": "da89fc2630205d28bfde33bb0d64d9a7",
+        "parent": "1e71ce4c02dc59b68431a19860ba58a9",
+        "components": {
+          "Metadata": {
+            "name": "post Passing pier_Iron",
+            "active": true
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "67f656d0341457f88d43a6e84d5ef79f",
+            "material": "57ae5dffb70b56809dfa31e250b7d95e"
+          }
+        }
+      },
+      {
+        "id": "116478c0738554f89ed47b6f58816d41",
+        "parent": null,
+        "components": {
+          "Metadata": {
+            "name": "Pedestrians",
+            "active": true
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          }
+        }
+      },
+      {
+        "id": "a3dfac3391865f6eb34917bb2d3f8df7",
+        "parent": "116478c0738554f89ed47b6f58816d41",
+        "components": {
+          "Metadata": {
+            "name": "Shared poses",
+            "active": false
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          }
+        }
+      },
+      {
+        "id": "068ccd80602c50fcbdb112a98435db80",
+        "parent": "a3dfac3391865f6eb34917bb2d3f8df7",
+        "components": {
+          "Metadata": {
+            "name": "walk 00",
+            "active": false
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "df62e377bf1b5296b0d371f089843336",
+            "material": "2b4d266e997a5fe5b1ffa2a4ee374c8e"
+          }
+        }
+      },
+      {
+        "id": "f1d774e8a2075ea782111c8da172164d",
+        "parent": "a3dfac3391865f6eb34917bb2d3f8df7",
+        "components": {
+          "Metadata": {
+            "name": "walk 01",
+            "active": false
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "7ebc48b69b9e5594baa7cc44abc7b765",
+            "material": "2b4d266e997a5fe5b1ffa2a4ee374c8e"
+          }
+        }
+      },
+      {
+        "id": "c7fac65efef35ee7a92c7695cd510dac",
+        "parent": "a3dfac3391865f6eb34917bb2d3f8df7",
+        "components": {
+          "Metadata": {
+            "name": "walk 02",
+            "active": false
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "adbe0c7d9046523495c7ab11a2623fe5",
+            "material": "2b4d266e997a5fe5b1ffa2a4ee374c8e"
+          }
+        }
+      },
+      {
+        "id": "cd6942edaabe5f40b82bd2858ad45158",
+        "parent": "a3dfac3391865f6eb34917bb2d3f8df7",
+        "components": {
+          "Metadata": {
+            "name": "walk 03",
+            "active": false
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "fb58d5eed34f55da8dfb4f374bc0aad5",
+            "material": "2b4d266e997a5fe5b1ffa2a4ee374c8e"
+          }
+        }
+      },
+      {
+        "id": "1966122914525ea7a175a2f0bc556cd4",
+        "parent": "a3dfac3391865f6eb34917bb2d3f8df7",
+        "components": {
+          "Metadata": {
+            "name": "walk 04",
+            "active": false
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "c088cd9bafac551bbb9bde58d51aa5f8",
+            "material": "2b4d266e997a5fe5b1ffa2a4ee374c8e"
+          }
+        }
+      },
+      {
+        "id": "96a8e5f2ba3e549ba12ca884e8c3d2b6",
+        "parent": "a3dfac3391865f6eb34917bb2d3f8df7",
+        "components": {
+          "Metadata": {
+            "name": "walk 05",
+            "active": false
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "52c1aaa65efd54ecb17ff65b707ead12",
+            "material": "2b4d266e997a5fe5b1ffa2a4ee374c8e"
+          }
+        }
+      },
+      {
+        "id": "89bc49da8ca05ee2b9de66fa22220435",
+        "parent": "a3dfac3391865f6eb34917bb2d3f8df7",
+        "components": {
+          "Metadata": {
+            "name": "walk 06",
+            "active": false
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "288967278b155d18ba22310dd6be862a",
+            "material": "2b4d266e997a5fe5b1ffa2a4ee374c8e"
+          }
+        }
+      },
+      {
+        "id": "d481f223b3a5519a9d21e10ec0bf488f",
+        "parent": "a3dfac3391865f6eb34917bb2d3f8df7",
+        "components": {
+          "Metadata": {
+            "name": "walk 07",
+            "active": false
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "d663dd7b00a557628fa377c291cb0638",
+            "material": "2b4d266e997a5fe5b1ffa2a4ee374c8e"
+          }
+        }
+      },
+      {
+        "id": "20df43fa7c2d544cbdef4c481b2180fe",
+        "parent": "a3dfac3391865f6eb34917bb2d3f8df7",
+        "components": {
+          "Metadata": {
+            "name": "walk 08",
+            "active": false
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "d5546046a2985444acf57faedf977127",
+            "material": "2b4d266e997a5fe5b1ffa2a4ee374c8e"
+          }
+        }
+      },
+      {
+        "id": "47f3c4d2383154cea62d6df9d609e0d0",
+        "parent": "a3dfac3391865f6eb34917bb2d3f8df7",
+        "components": {
+          "Metadata": {
+            "name": "walk 09",
+            "active": false
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "d120925fb75150a78268386bfc156a12",
+            "material": "2b4d266e997a5fe5b1ffa2a4ee374c8e"
+          }
+        }
+      },
+      {
+        "id": "c1e7826796615a17b1e79b92a25ece45",
+        "parent": "a3dfac3391865f6eb34917bb2d3f8df7",
+        "components": {
+          "Metadata": {
+            "name": "walk 10",
+            "active": false
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "628639f7560555c7b9b901bac362c7e0",
+            "material": "2b4d266e997a5fe5b1ffa2a4ee374c8e"
+          }
+        }
+      },
+      {
+        "id": "97f9b0809e625a21873f2245afcf62d4",
+        "parent": "a3dfac3391865f6eb34917bb2d3f8df7",
+        "components": {
+          "Metadata": {
+            "name": "walk 11",
+            "active": false
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "c51c4a1c38bb59a38d3b1b9db2a49d8f",
+            "material": "2b4d266e997a5fe5b1ffa2a4ee374c8e"
+          }
+        }
+      },
+      {
+        "id": "8fb0eb4849fc59c08900058fb62cc005",
+        "parent": "a3dfac3391865f6eb34917bb2d3f8df7",
+        "components": {
+          "Metadata": {
+            "name": "walk 12",
+            "active": false
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "8197070c1e1058a2a6fd155fb09b8255",
+            "material": "2b4d266e997a5fe5b1ffa2a4ee374c8e"
+          }
+        }
+      },
+      {
+        "id": "86fc4709f092566bbf5b748a0f651c72",
+        "parent": "a3dfac3391865f6eb34917bb2d3f8df7",
+        "components": {
+          "Metadata": {
+            "name": "walk 13",
+            "active": false
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "0a5687ff3b2e56a8a6e719fd5ccb516c",
+            "material": "2b4d266e997a5fe5b1ffa2a4ee374c8e"
+          }
+        }
+      },
+      {
+        "id": "dde456b1d1415cab9d7a01e9aa2d68e6",
+        "parent": "a3dfac3391865f6eb34917bb2d3f8df7",
+        "components": {
+          "Metadata": {
+            "name": "walk 14",
+            "active": false
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "95c5a080bba45a36bf1e505f0dd235ad",
+            "material": "2b4d266e997a5fe5b1ffa2a4ee374c8e"
+          }
+        }
+      },
+      {
+        "id": "6762db34d0a55b87af48efb7b15cfad2",
+        "parent": "a3dfac3391865f6eb34917bb2d3f8df7",
+        "components": {
+          "Metadata": {
+            "name": "walk 15",
+            "active": false
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "e9f575798eaf525bb751151b1a3482fd",
+            "material": "2b4d266e997a5fe5b1ffa2a4ee374c8e"
+          }
+        }
+      },
+      {
+        "id": "61430544be655e498bf13debd6eed366",
+        "parent": "a3dfac3391865f6eb34917bb2d3f8df7",
+        "components": {
+          "Metadata": {
+            "name": "walk 16",
+            "active": false
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "628be820a9d351a48e5e63a51ec9f4c0",
+            "material": "2b4d266e997a5fe5b1ffa2a4ee374c8e"
+          }
+        }
+      },
+      {
+        "id": "6e60d9e50dd158189caf0ef06591f041",
+        "parent": "a3dfac3391865f6eb34917bb2d3f8df7",
+        "components": {
+          "Metadata": {
+            "name": "walk 17",
+            "active": false
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "e682544423095fecaef4627ec4c9d789",
+            "material": "2b4d266e997a5fe5b1ffa2a4ee374c8e"
+          }
+        }
+      },
+      {
+        "id": "0148928ebf765c648e62475ed034d06f",
+        "parent": "a3dfac3391865f6eb34917bb2d3f8df7",
+        "components": {
+          "Metadata": {
+            "name": "walk 18",
+            "active": false
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "07ad4676c07e5f03b01e7812d724560d",
+            "material": "2b4d266e997a5fe5b1ffa2a4ee374c8e"
+          }
+        }
+      },
+      {
+        "id": "30bc96616e2455f0b5fa8690a87d1b2e",
+        "parent": "a3dfac3391865f6eb34917bb2d3f8df7",
+        "components": {
+          "Metadata": {
+            "name": "walk 19",
+            "active": false
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "5752141f3e8f589ba0e22a25565a2b25",
+            "material": "2b4d266e997a5fe5b1ffa2a4ee374c8e"
+          }
+        }
+      },
+      {
+        "id": "5940d7904410575a9ed26a0ed66b9d8f",
+        "parent": "a3dfac3391865f6eb34917bb2d3f8df7",
+        "components": {
+          "Metadata": {
+            "name": "walk 20",
+            "active": false
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "4566430b81d95e32b8dd7b8f8ba7f8f7",
+            "material": "2b4d266e997a5fe5b1ffa2a4ee374c8e"
+          }
+        }
+      },
+      {
+        "id": "95f9d2a319d2560b84f6e4546c0482a0",
+        "parent": "a3dfac3391865f6eb34917bb2d3f8df7",
+        "components": {
+          "Metadata": {
+            "name": "walk 21",
+            "active": false
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "74479345fb0359309a9eb22a0535889c",
+            "material": "2b4d266e997a5fe5b1ffa2a4ee374c8e"
+          }
+        }
+      },
+      {
+        "id": "573cd37f0d2358299b66bf401f993e81",
+        "parent": "a3dfac3391865f6eb34917bb2d3f8df7",
+        "components": {
+          "Metadata": {
+            "name": "walk 22",
+            "active": false
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "adabad0c9e7c57e2bbc0b6cdf0400b00",
+            "material": "2b4d266e997a5fe5b1ffa2a4ee374c8e"
+          }
+        }
+      },
+      {
+        "id": "44926de1422059149311152d5171b719",
+        "parent": "a3dfac3391865f6eb34917bb2d3f8df7",
+        "components": {
+          "Metadata": {
+            "name": "walk 23",
+            "active": false
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "f124b3667514548681e4693e5d70109d",
+            "material": "2b4d266e997a5fe5b1ffa2a4ee374c8e"
+          }
+        }
+      },
+      {
+        "id": "535b5bff4edb5048b3435f5117e4617b",
+        "parent": "a3dfac3391865f6eb34917bb2d3f8df7",
+        "components": {
+          "Metadata": {
+            "name": "walk 24",
+            "active": false
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "d16424cfe95655d4ad414bf848125b81",
+            "material": "2b4d266e997a5fe5b1ffa2a4ee374c8e"
+          }
+        }
+      },
+      {
+        "id": "56b5458ada1b5002b5d2a34085429b42",
+        "parent": "a3dfac3391865f6eb34917bb2d3f8df7",
+        "components": {
+          "Metadata": {
+            "name": "walk 25",
+            "active": false
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "487471313c95586a9a52fb57884df180",
+            "material": "2b4d266e997a5fe5b1ffa2a4ee374c8e"
+          }
+        }
+      },
+      {
+        "id": "1519bab74d5454f8ba14ccbd80465079",
+        "parent": "a3dfac3391865f6eb34917bb2d3f8df7",
+        "components": {
+          "Metadata": {
+            "name": "walk 26",
+            "active": false
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "cd032c41467a5ea2b28edea03da66ca2",
+            "material": "2b4d266e997a5fe5b1ffa2a4ee374c8e"
+          }
+        }
+      },
+      {
+        "id": "ee439c81f14a5e23ab9959cc1dfd365e",
+        "parent": "a3dfac3391865f6eb34917bb2d3f8df7",
+        "components": {
+          "Metadata": {
+            "name": "walk 27",
+            "active": false
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "be2bf6df37f9554bb092b8c306971097",
+            "material": "2b4d266e997a5fe5b1ffa2a4ee374c8e"
+          }
+        }
+      },
+      {
+        "id": "a1a0d85216025a80b07450fa047d97a4",
+        "parent": "a3dfac3391865f6eb34917bb2d3f8df7",
+        "components": {
+          "Metadata": {
+            "name": "walk 28",
+            "active": false
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "1ae142ede7835b03af622f88e477c382",
+            "material": "2b4d266e997a5fe5b1ffa2a4ee374c8e"
+          }
+        }
+      },
+      {
+        "id": "1240ca09626e52f48e0a922ec8f71273",
+        "parent": "a3dfac3391865f6eb34917bb2d3f8df7",
+        "components": {
+          "Metadata": {
+            "name": "walk 29",
+            "active": false
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "c3aa84a1e0165c419f3519d4b761b1a5",
+            "material": "2b4d266e997a5fe5b1ffa2a4ee374c8e"
+          }
+        }
+      },
+      {
+        "id": "aa7f2e99dc21569ab16dad7d1d5da4c0",
+        "parent": "a3dfac3391865f6eb34917bb2d3f8df7",
+        "components": {
+          "Metadata": {
+            "name": "idle 00",
+            "active": false
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "a08df4355ba75057b0c0dd63bec30068",
+            "material": "2b4d266e997a5fe5b1ffa2a4ee374c8e"
+          }
+        }
+      },
+      {
+        "id": "84e9f439cac75d2ab2a4349ede0959c1",
+        "parent": "a3dfac3391865f6eb34917bb2d3f8df7",
+        "components": {
+          "Metadata": {
+            "name": "idle 01",
+            "active": false
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "ea6e870dcccb566c8be7cf3eac085559",
+            "material": "2b4d266e997a5fe5b1ffa2a4ee374c8e"
+          }
+        }
+      },
+      {
+        "id": "8486ebfd898651ec93a2cccd7a7d3dd3",
+        "parent": "a3dfac3391865f6eb34917bb2d3f8df7",
+        "components": {
+          "Metadata": {
+            "name": "idle 02",
+            "active": false
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "26394bc36d085e7486452f9011dbc5fe",
+            "material": "2b4d266e997a5fe5b1ffa2a4ee374c8e"
+          }
+        }
+      },
+      {
+        "id": "90cb87f4a02d50c1a691759f645c8079",
+        "parent": "a3dfac3391865f6eb34917bb2d3f8df7",
+        "components": {
+          "Metadata": {
+            "name": "idle 03",
+            "active": false
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "452f58f086a7534ba660821dc04d608f",
+            "material": "2b4d266e997a5fe5b1ffa2a4ee374c8e"
+          }
+        }
+      },
+      {
+        "id": "b48ac7086daa55a7beee85e92bb7484f",
+        "parent": "a3dfac3391865f6eb34917bb2d3f8df7",
+        "components": {
+          "Metadata": {
+            "name": "idle 04",
+            "active": false
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "4720327815ba508b8012ed4d419a0cfd",
+            "material": "2b4d266e997a5fe5b1ffa2a4ee374c8e"
+          }
+        }
+      },
+      {
+        "id": "e699da653ea254f8b39a2003250742bd",
+        "parent": "a3dfac3391865f6eb34917bb2d3f8df7",
+        "components": {
+          "Metadata": {
+            "name": "idle 05",
+            "active": false
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "e2ba1ff874525b8bb53855b3851044c6",
+            "material": "2b4d266e997a5fe5b1ffa2a4ee374c8e"
+          }
+        }
+      },
+      {
+        "id": "2466bffd63e058348202b5dc45a21b24",
+        "parent": "a3dfac3391865f6eb34917bb2d3f8df7",
+        "components": {
+          "Metadata": {
+            "name": "idle 06",
+            "active": false
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "662533dac0cd5eb186091ded8e443035",
+            "material": "2b4d266e997a5fe5b1ffa2a4ee374c8e"
+          }
+        }
+      },
+      {
+        "id": "36e3d8dc64645186a8e20cbe43a868f8",
+        "parent": "a3dfac3391865f6eb34917bb2d3f8df7",
+        "components": {
+          "Metadata": {
+            "name": "idle 07",
+            "active": false
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "bf8fa2ab8ae2525d90447b752b64d924",
+            "material": "2b4d266e997a5fe5b1ffa2a4ee374c8e"
+          }
+        }
+      },
+      {
+        "id": "f61d7f32d2085786b4f5b1794513c754",
+        "parent": "a3dfac3391865f6eb34917bb2d3f8df7",
+        "components": {
+          "Metadata": {
+            "name": "idle 08",
+            "active": false
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "75c8f66e4b6f574c96c7b7179f1c0e6d",
+            "material": "2b4d266e997a5fe5b1ffa2a4ee374c8e"
+          }
+        }
+      },
+      {
+        "id": "38d583ba78f05bae85c436cb4bf86e4f",
+        "parent": "a3dfac3391865f6eb34917bb2d3f8df7",
+        "components": {
+          "Metadata": {
+            "name": "idle 09",
+            "active": false
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "bbcf8d0eacd452b6ad75a8e3fd62e292",
+            "material": "2b4d266e997a5fe5b1ffa2a4ee374c8e"
+          }
+        }
+      },
+      {
+        "id": "40a6603084315afeaf9158352fac417f",
+        "parent": "a3dfac3391865f6eb34917bb2d3f8df7",
+        "components": {
+          "Metadata": {
+            "name": "idle 10",
+            "active": false
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "b1d79707f52a51118571e74c16b1cd9f",
+            "material": "2b4d266e997a5fe5b1ffa2a4ee374c8e"
+          }
+        }
+      },
+      {
+        "id": "d903871fe3a758fe905cd73ddc05875f",
+        "parent": "a3dfac3391865f6eb34917bb2d3f8df7",
+        "components": {
+          "Metadata": {
+            "name": "idle 11",
+            "active": false
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "ad1bb22fcb4b56fba6de31fdb46892a9",
+            "material": "2b4d266e997a5fe5b1ffa2a4ee374c8e"
+          }
+        }
+      },
+      {
+        "id": "564cd43e19365e5082399dfd48d122cc",
+        "parent": "a3dfac3391865f6eb34917bb2d3f8df7",
+        "components": {
+          "Metadata": {
+            "name": "idle 12",
+            "active": false
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "06d1bd3193b45ead9c9f0d4137637722",
+            "material": "2b4d266e997a5fe5b1ffa2a4ee374c8e"
+          }
+        }
+      },
+      {
+        "id": "42e930617fdc5d42882409e28f4adbbf",
+        "parent": "a3dfac3391865f6eb34917bb2d3f8df7",
+        "components": {
+          "Metadata": {
+            "name": "idle 13",
+            "active": false
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "44c2488b94f352cc9bccae10c7c691ed",
+            "material": "2b4d266e997a5fe5b1ffa2a4ee374c8e"
+          }
+        }
+      },
+      {
+        "id": "b018ed9d8c8d5603a5870947213c9d17",
+        "parent": "a3dfac3391865f6eb34917bb2d3f8df7",
+        "components": {
+          "Metadata": {
+            "name": "idle 14",
+            "active": false
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "7e8a7d60596c50b2aa4140efe06aab99",
+            "material": "2b4d266e997a5fe5b1ffa2a4ee374c8e"
+          }
+        }
+      },
+      {
+        "id": "ccf7411fc47559489373c8de36ca025b",
+        "parent": "a3dfac3391865f6eb34917bb2d3f8df7",
+        "components": {
+          "Metadata": {
+            "name": "idle 15",
+            "active": false
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "be0a0d4767f2582e958720dae57e0fc3",
+            "material": "2b4d266e997a5fe5b1ffa2a4ee374c8e"
+          }
+        }
+      },
+      {
+        "id": "2228e28b8d795705b918d4d3a4808ee1",
+        "parent": "a3dfac3391865f6eb34917bb2d3f8df7",
+        "components": {
+          "Metadata": {
+            "name": "idle 16",
+            "active": false
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "75dd1ea9549b5455a6eea7b1597bd909",
+            "material": "2b4d266e997a5fe5b1ffa2a4ee374c8e"
+          }
+        }
+      },
+      {
+        "id": "5f0ea610d6575beda1c8f7308251fb45",
+        "parent": "a3dfac3391865f6eb34917bb2d3f8df7",
+        "components": {
+          "Metadata": {
+            "name": "idle 17",
+            "active": false
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "2b99e80175e75e6abb5712962e301110",
+            "material": "2b4d266e997a5fe5b1ffa2a4ee374c8e"
+          }
+        }
+      },
+      {
+        "id": "6bd5188d482a5aaeb3e24319a657f4ea",
+        "parent": "a3dfac3391865f6eb34917bb2d3f8df7",
+        "components": {
+          "Metadata": {
+            "name": "idle 18",
+            "active": false
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "cbbd1755dc8e53e38f34da3788d1395f",
+            "material": "2b4d266e997a5fe5b1ffa2a4ee374c8e"
+          }
+        }
+      },
+      {
+        "id": "0be9c7caffe256939bc33c751a92b827",
+        "parent": "a3dfac3391865f6eb34917bb2d3f8df7",
+        "components": {
+          "Metadata": {
+            "name": "idle 19",
+            "active": false
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "e7e98c027bd35d02b6580c604182ebdc",
+            "material": "2b4d266e997a5fe5b1ffa2a4ee374c8e"
+          }
+        }
+      },
+      {
+        "id": "db01ab41eb4c5641a417594dc419b414",
+        "parent": "a3dfac3391865f6eb34917bb2d3f8df7",
+        "components": {
+          "Metadata": {
+            "name": "look_around 00",
+            "active": false
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "8ee6484ae94d554b84770413b7259566",
+            "material": "2b4d266e997a5fe5b1ffa2a4ee374c8e"
+          }
+        }
+      },
+      {
+        "id": "d5ccfc8bcc7d5927a958b9814e0b3950",
+        "parent": "a3dfac3391865f6eb34917bb2d3f8df7",
+        "components": {
+          "Metadata": {
+            "name": "look_around 01",
+            "active": false
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "54c9ef5a68985fb39d8d8d9f011c3918",
+            "material": "2b4d266e997a5fe5b1ffa2a4ee374c8e"
+          }
+        }
+      },
+      {
+        "id": "49f920643a095beab80efe63ea4c3db0",
+        "parent": "a3dfac3391865f6eb34917bb2d3f8df7",
+        "components": {
+          "Metadata": {
+            "name": "look_around 02",
+            "active": false
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "cba1a60b6412566d824f89e0e386e45a",
+            "material": "2b4d266e997a5fe5b1ffa2a4ee374c8e"
+          }
+        }
+      },
+      {
+        "id": "d77a7ffb7ac75d94bb3627012ff7ae16",
+        "parent": "a3dfac3391865f6eb34917bb2d3f8df7",
+        "components": {
+          "Metadata": {
+            "name": "look_around 03",
+            "active": false
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "20262134ece754f5b8a79258f76c7fce",
+            "material": "2b4d266e997a5fe5b1ffa2a4ee374c8e"
+          }
+        }
+      },
+      {
+        "id": "626167c4f47258f3b70d6f804c5dedb8",
+        "parent": "a3dfac3391865f6eb34917bb2d3f8df7",
+        "components": {
+          "Metadata": {
+            "name": "look_around 04",
+            "active": false
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "68705f8ea5185fb69daae64a57da23ee",
+            "material": "2b4d266e997a5fe5b1ffa2a4ee374c8e"
+          }
+        }
+      },
+      {
+        "id": "1c8849da94f650dba52ec99565a06bfb",
+        "parent": "a3dfac3391865f6eb34917bb2d3f8df7",
+        "components": {
+          "Metadata": {
+            "name": "look_around 05",
+            "active": false
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "8a0d86cc8ca85307aac92f8e34b65a5e",
+            "material": "2b4d266e997a5fe5b1ffa2a4ee374c8e"
+          }
+        }
+      },
+      {
+        "id": "c74fce542902522c9b57b6d86c6e3dce",
+        "parent": "a3dfac3391865f6eb34917bb2d3f8df7",
+        "components": {
+          "Metadata": {
+            "name": "look_around 06",
+            "active": false
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "c27d4605c1c851aaa6bc70243ae2da93",
+            "material": "2b4d266e997a5fe5b1ffa2a4ee374c8e"
+          }
+        }
+      },
+      {
+        "id": "cc5202728cd95187951c4b039f78c31f",
+        "parent": "a3dfac3391865f6eb34917bb2d3f8df7",
+        "components": {
+          "Metadata": {
+            "name": "look_around 07",
+            "active": false
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "f76e86ea0f265899bff46d4a816e79b3",
+            "material": "2b4d266e997a5fe5b1ffa2a4ee374c8e"
+          }
+        }
+      },
+      {
+        "id": "0a6e579ed5455f65bd030c90da6c2310",
+        "parent": "a3dfac3391865f6eb34917bb2d3f8df7",
+        "components": {
+          "Metadata": {
+            "name": "look_around 08",
+            "active": false
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "6e53c3cb03355964b5978c4b89dd6e6a",
+            "material": "2b4d266e997a5fe5b1ffa2a4ee374c8e"
+          }
+        }
+      },
+      {
+        "id": "1414809b008d546ca470bc18f846f061",
+        "parent": "a3dfac3391865f6eb34917bb2d3f8df7",
+        "components": {
+          "Metadata": {
+            "name": "look_around 09",
+            "active": false
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "5c451cfc3bf05584b9c04312a195a18d",
+            "material": "2b4d266e997a5fe5b1ffa2a4ee374c8e"
+          }
+        }
+      },
+      {
+        "id": "73804317d8135576b1301d3798a81b8f",
+        "parent": "a3dfac3391865f6eb34917bb2d3f8df7",
+        "components": {
+          "Metadata": {
+            "name": "look_around 10",
+            "active": false
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "9bade66b31665ce9a521eb52b3154a10",
+            "material": "2b4d266e997a5fe5b1ffa2a4ee374c8e"
+          }
+        }
+      },
+      {
+        "id": "4ba638a3e6275742a893e7aff49adcc5",
+        "parent": "a3dfac3391865f6eb34917bb2d3f8df7",
+        "components": {
+          "Metadata": {
+            "name": "look_around 11",
+            "active": false
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "b9b16569d2fd5f919cec7249f4f2653a",
+            "material": "2b4d266e997a5fe5b1ffa2a4ee374c8e"
+          }
+        }
+      },
+      {
+        "id": "abaa953655b9598cb9b49944681f3b11",
+        "parent": "a3dfac3391865f6eb34917bb2d3f8df7",
+        "components": {
+          "Metadata": {
+            "name": "look_around 12",
+            "active": false
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "241c1f24491257969489e2d5f2fff40b",
+            "material": "2b4d266e997a5fe5b1ffa2a4ee374c8e"
+          }
+        }
+      },
+      {
+        "id": "62b51eea619b59a28a118aae9433f8ff",
+        "parent": "a3dfac3391865f6eb34917bb2d3f8df7",
+        "components": {
+          "Metadata": {
+            "name": "look_around 13",
+            "active": false
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "b32a27a3c27b5f8cb87f275d664c02d2",
+            "material": "2b4d266e997a5fe5b1ffa2a4ee374c8e"
+          }
+        }
+      },
+      {
+        "id": "becc54e45fc7548e9dac50404377ebcd",
+        "parent": "a3dfac3391865f6eb34917bb2d3f8df7",
+        "components": {
+          "Metadata": {
+            "name": "look_around 14",
+            "active": false
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "e42a3670808a5ffd85fdd2e2afc699c5",
+            "material": "2b4d266e997a5fe5b1ffa2a4ee374c8e"
+          }
+        }
+      },
+      {
+        "id": "1845d532140655dd8306cf7dcc9ddc73",
+        "parent": "a3dfac3391865f6eb34917bb2d3f8df7",
+        "components": {
+          "Metadata": {
+            "name": "look_around 15",
+            "active": false
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "5e8acba116c15a8dadad02c03b961cbf",
+            "material": "2b4d266e997a5fe5b1ffa2a4ee374c8e"
+          }
+        }
+      },
+      {
+        "id": "1075de33609d5a41b8e172aa7ede5363",
+        "parent": "a3dfac3391865f6eb34917bb2d3f8df7",
+        "components": {
+          "Metadata": {
+            "name": "look_around 16",
+            "active": false
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "01c152a5f83c575bb3f69b2ad0ad06b9",
+            "material": "2b4d266e997a5fe5b1ffa2a4ee374c8e"
+          }
+        }
+      },
+      {
+        "id": "2eeda4b3ec0f5c4196f24cfe1691bd8b",
+        "parent": "a3dfac3391865f6eb34917bb2d3f8df7",
+        "components": {
+          "Metadata": {
+            "name": "look_around 17",
+            "active": false
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "92365e50108a5b6785bd80713eeb661f",
+            "material": "2b4d266e997a5fe5b1ffa2a4ee374c8e"
+          }
+        }
+      },
+      {
+        "id": "1f5ea59b7b2c5af893bd5a531fd99191",
+        "parent": "a3dfac3391865f6eb34917bb2d3f8df7",
+        "components": {
+          "Metadata": {
+            "name": "look_around 18",
+            "active": false
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "a1a9e54ac5ef507a86a606812d337729",
+            "material": "2b4d266e997a5fe5b1ffa2a4ee374c8e"
+          }
+        }
+      },
+      {
+        "id": "d71aafd7cd3d5934a34773a6a5500ea9",
+        "parent": "a3dfac3391865f6eb34917bb2d3f8df7",
+        "components": {
+          "Metadata": {
+            "name": "look_around 19",
+            "active": false
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "02f3735b0abe50c1b63dfc519d26e709",
+            "material": "2b4d266e997a5fe5b1ffa2a4ee374c8e"
+          }
+        }
+      },
+      {
+        "id": "0ff1f510b7135d38a9b4ecbb47d57ae5",
+        "parent": "a3dfac3391865f6eb34917bb2d3f8df7",
+        "components": {
+          "Metadata": {
+            "name": "look_around 20",
+            "active": false
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "ef89779aae625d92869ad431d4f7270e",
+            "material": "2b4d266e997a5fe5b1ffa2a4ee374c8e"
+          }
+        }
+      },
+      {
+        "id": "3fcf5e83a2fe57dcb5c5e71aa7373912",
+        "parent": "a3dfac3391865f6eb34917bb2d3f8df7",
+        "components": {
+          "Metadata": {
+            "name": "look_around 21",
+            "active": false
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "4ebc4b7c4f0c5ea0889eb795b256c4d5",
+            "material": "2b4d266e997a5fe5b1ffa2a4ee374c8e"
+          }
+        }
+      },
+      {
+        "id": "fc79d00c89f55115afed79fb0bb57d43",
+        "parent": "a3dfac3391865f6eb34917bb2d3f8df7",
+        "components": {
+          "Metadata": {
+            "name": "look_around 22",
+            "active": false
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "5d94f0da890c5e5c8de198fbfeafcc07",
+            "material": "2b4d266e997a5fe5b1ffa2a4ee374c8e"
+          }
+        }
+      },
+      {
+        "id": "32478eeaadb256799c01b1262d577ac6",
+        "parent": "a3dfac3391865f6eb34917bb2d3f8df7",
+        "components": {
+          "Metadata": {
+            "name": "look_around 23",
+            "active": false
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "5dd0d45cfab85f03995aacdf44bd9933",
+            "material": "2b4d266e997a5fe5b1ffa2a4ee374c8e"
+          }
+        }
+      },
+      {
+        "id": "19357f7de0725add97b9d9119edc8bc6",
+        "parent": "a3dfac3391865f6eb34917bb2d3f8df7",
+        "components": {
+          "Metadata": {
+            "name": "look_around 24",
+            "active": false
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "8d4d5c6274825e489b1883661c103a46",
+            "material": "2b4d266e997a5fe5b1ffa2a4ee374c8e"
+          }
+        }
+      },
+      {
+        "id": "a531062826745512a89dcb271417e654",
+        "parent": "a3dfac3391865f6eb34917bb2d3f8df7",
+        "components": {
+          "Metadata": {
+            "name": "look_around 25",
+            "active": false
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "fa4c58654c205264ad2d4e40dea5baba",
+            "material": "2b4d266e997a5fe5b1ffa2a4ee374c8e"
+          }
+        }
+      },
+      {
+        "id": "7c34a2b2b9ba5791a0834c75f6fc5cf9",
+        "parent": "a3dfac3391865f6eb34917bb2d3f8df7",
+        "components": {
+          "Metadata": {
+            "name": "look_around 26",
+            "active": false
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "3098e0bc608f593892cc42e6fb85d4b7",
+            "material": "2b4d266e997a5fe5b1ffa2a4ee374c8e"
+          }
+        }
+      },
+      {
+        "id": "9727e04e1faf5476b54193b5fd84eaf0",
+        "parent": "a3dfac3391865f6eb34917bb2d3f8df7",
+        "components": {
+          "Metadata": {
+            "name": "look_around 27",
+            "active": false
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "7791d65326295fb68e775d5c994d7990",
+            "material": "2b4d266e997a5fe5b1ffa2a4ee374c8e"
+          }
+        }
+      },
+      {
+        "id": "d4bcd391d616551dbf462eabbc8be812",
+        "parent": "a3dfac3391865f6eb34917bb2d3f8df7",
+        "components": {
+          "Metadata": {
+            "name": "look_around 28",
+            "active": false
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "22eaab37c3fb5045a11026ef15e725cc",
+            "material": "2b4d266e997a5fe5b1ffa2a4ee374c8e"
+          }
+        }
+      },
+      {
+        "id": "02cbd45600645a7ca401756603cbb021",
+        "parent": "a3dfac3391865f6eb34917bb2d3f8df7",
+        "components": {
+          "Metadata": {
+            "name": "look_around 29",
+            "active": false
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "4c4273c1b76c5d0cb93dc4fa6a86f44d",
+            "material": "2b4d266e997a5fe5b1ffa2a4ee374c8e"
+          }
+        }
+      },
+      {
+        "id": "75c0bc42a19c5de097bc4be480a568c2",
+        "parent": "a3dfac3391865f6eb34917bb2d3f8df7",
+        "components": {
+          "Metadata": {
+            "name": "look_around 30",
+            "active": false
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "97acd79861a0545890d01bcbc6021b40",
+            "material": "2b4d266e997a5fe5b1ffa2a4ee374c8e"
+          }
+        }
+      },
+      {
+        "id": "5e9ae975a2095fb3a62f99966f40caef",
+        "parent": "a3dfac3391865f6eb34917bb2d3f8df7",
+        "components": {
+          "Metadata": {
+            "name": "look_around 31",
+            "active": false
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "c3c0d2176a2656d8b3cb0f32d080c193",
+            "material": "2b4d266e997a5fe5b1ffa2a4ee374c8e"
+          }
+        }
+      },
+      {
+        "id": "001fd79a3bf751d993f0b3ff78a629df",
+        "parent": "a3dfac3391865f6eb34917bb2d3f8df7",
+        "components": {
+          "Metadata": {
+            "name": "look_around 32",
+            "active": false
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "f490b89881f35360874c6a35a62c8522",
+            "material": "2b4d266e997a5fe5b1ffa2a4ee374c8e"
+          }
+        }
+      },
+      {
+        "id": "1e9f5d9d61a9577e85e2fcbb4c2ca145",
+        "parent": "a3dfac3391865f6eb34917bb2d3f8df7",
+        "components": {
+          "Metadata": {
+            "name": "look_around 33",
+            "active": false
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "e2fabf2bbeb55de983937fd76fafa6cd",
+            "material": "2b4d266e997a5fe5b1ffa2a4ee374c8e"
+          }
+        }
+      },
+      {
+        "id": "e1a2e4c1aabe5cf3bbeb2e1dc30849de",
+        "parent": "a3dfac3391865f6eb34917bb2d3f8df7",
+        "components": {
+          "Metadata": {
+            "name": "look_around 34",
+            "active": false
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "9e8980688cc65b69b48b1bb66fcc9ee9",
+            "material": "2b4d266e997a5fe5b1ffa2a4ee374c8e"
+          }
+        }
+      },
+      {
+        "id": "d150c02c379f5b929e02579dd9362ae8",
+        "parent": "a3dfac3391865f6eb34917bb2d3f8df7",
+        "components": {
+          "Metadata": {
+            "name": "look_around 35",
+            "active": false
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "eeec7396ba1856efa0c6ec47e705ac77",
+            "material": "2b4d266e997a5fe5b1ffa2a4ee374c8e"
+          }
+        }
+      },
+      {
+        "id": "36d6e3a83beb52f59b85c04efe76931c",
+        "parent": "a3dfac3391865f6eb34917bb2d3f8df7",
+        "components": {
+          "Metadata": {
+            "name": "look_around 36",
+            "active": false
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "57f879f1292f511eb12bb4e5eb3f91a8",
+            "material": "2b4d266e997a5fe5b1ffa2a4ee374c8e"
+          }
+        }
+      },
+      {
+        "id": "31a58812b96e5daf807268c61eee9ce5",
+        "parent": "a3dfac3391865f6eb34917bb2d3f8df7",
+        "components": {
+          "Metadata": {
+            "name": "look_around 37",
+            "active": false
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "d4e544955a615508a406c68fb24170e2",
+            "material": "2b4d266e997a5fe5b1ffa2a4ee374c8e"
+          }
+        }
+      },
+      {
+        "id": "aaf55f58d755531fb7312dca9b5f553e",
+        "parent": "a3dfac3391865f6eb34917bb2d3f8df7",
+        "components": {
+          "Metadata": {
+            "name": "look_around 38",
+            "active": false
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "0421968dedcc5efda23debcdf64f8660",
+            "material": "2b4d266e997a5fe5b1ffa2a4ee374c8e"
+          }
+        }
+      },
+      {
+        "id": "b6ed543c716757a796a85ccc9621c25a",
+        "parent": "a3dfac3391865f6eb34917bb2d3f8df7",
+        "components": {
+          "Metadata": {
+            "name": "look_around 39",
+            "active": false
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "ccc40223fae856eab9a0e39858ada50a",
+            "material": "2b4d266e997a5fe5b1ffa2a4ee374c8e"
+          }
+        }
+      },
+      {
+        "id": "5d2fbba3362f503fac6645af58c49985",
+        "parent": "116478c0738554f89ed47b6f58816d41",
+        "components": {
+          "Metadata": {
+            "name": "River footpaths",
+            "active": true
+          },
+          "Transform": {
+            "position": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "rotation": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          }
+        }
+      },
+      {
+        "id": "5c17d5304c6658aeb7fd146e942a7233",
+        "parent": "5d2fbba3362f503fac6645af58c49985",
+        "components": {
+          "Metadata": {
+            "name": "Walker 1",
+            "active": true
+          },
+          "Transform": {
+            "position": [
+              -90.60611,
+              1.9768245,
+              130.86313
+            ],
+            "rotation": [
+              0.0,
+              0.8598085,
+              0.0,
+              0.51061684
+            ],
+            "scale": [
+              0.97,
+              0.97,
+              0.97
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "74479345fb0359309a9eb22a0535889c",
+            "material": "793f933f1cd15a8d840380e05e4a1efc"
+          }
+        }
+      },
+      {
+        "id": "04fca84a6c6e55b0b735100ff706f63d",
+        "parent": "5d2fbba3362f503fac6645af58c49985",
+        "components": {
+          "Metadata": {
+            "name": "Walker 2",
+            "active": true
+          },
+          "Transform": {
+            "position": [
+              -69.81073,
+              1.9810953,
+              119.16785
+            ],
+            "rotation": [
+              0.0,
+              -0.62118626,
+              0.0,
+              0.7836631
+            ],
+            "scale": [
+              1.056,
+              1.056,
+              1.056
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "288967278b155d18ba22310dd6be862a",
+            "material": "2b4d266e997a5fe5b1ffa2a4ee374c8e"
+          }
+        }
+      },
+      {
+        "id": "776a57d44fc05293bdd4f5a68f2822d3",
+        "parent": "5d2fbba3362f503fac6645af58c49985",
+        "components": {
+          "Metadata": {
+            "name": "Walker 3",
+            "active": true
+          },
+          "Transform": {
+            "position": [
+              -52.09096,
+              1.9796232,
+              113.79746
+            ],
+            "rotation": [
+              0.0,
+              0.7500039,
+              0.0,
+              0.66143346
+            ],
+            "scale": [
+              0.923,
+              0.923,
+              0.923
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "d16424cfe95655d4ad414bf848125b81",
+            "material": "2694d93a395e50108bafc7dcd6c05811"
+          }
+        }
+      },
+      {
+        "id": "1e78b155c59250d4998a02d702e116eb",
+        "parent": "f6963c7e551f526e8ddb50e3126c7f47",
+        "components": {
+          "Metadata": {
+            "name": "Cathedral Church of Christ and St Mary",
+            "active": true
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0.0,
+              0,
+              1.0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "753725eaee7856728f602e10c04d05b2",
+            "material": "fee607ad7c2555da95b49506084ebf21"
+          }
+        }
+      },
+      {
+        "id": "5762bd87b968563e8a61f2e3fd635264",
+        "parent": "f6963c7e551f526e8ddb50e3126c7f47",
+        "components": {
+          "Metadata": {
+            "name": "Cathedral Church of Christ and St Mary",
+            "active": true
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0.0,
+              0,
+              1.0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "848b424f6e7053e4818592979c4e9dbc",
+            "material": "c2d90eb2b6ef5aa3992e05d18ab6b1f9"
+          }
+        }
+      },
+      {
+        "id": "a56efa385dc0556d8082134c2fed6f54",
+        "parent": "f6963c7e551f526e8ddb50e3126c7f47",
+        "components": {
+          "Metadata": {
+            "name": "Cathedral Church of Christ and St Mary",
+            "active": true
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0.0,
+              0,
+              1.0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "9208f7cf321655c19051d21df85c125b",
+            "material": "e19bfcb195225bac8463c8c77c529393"
+          }
+        }
+      },
+      {
+        "id": "3e56ae8762845617a167f88e035f8eaa",
+        "parent": "f6963c7e551f526e8ddb50e3126c7f47",
+        "components": {
+          "Metadata": {
+            "name": "Old Palace and precinct",
+            "active": true
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0.0,
+              0,
+              1.0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "8acd7157039f5f7a8f4a029048c5fdfa",
+            "material": "0c22eb03a088586380cb70dec9551429"
+          }
+        }
+      },
+      {
+        "id": "8225d30265ad521a8f57e9c525e60637",
+        "parent": "f6963c7e551f526e8ddb50e3126c7f47",
+        "components": {
+          "Metadata": {
+            "name": "Old Palace and precinct",
+            "active": true
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0.0,
+              0,
+              1.0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "846d915064635a45980e87375d0342f1",
+            "material": "e19bfcb195225bac8463c8c77c529393"
+          }
+        }
+      },
+      {
+        "id": "a16c4464e126532ba769878654c1b334",
+        "parent": "f6963c7e551f526e8ddb50e3126c7f47",
+        "components": {
+          "Metadata": {
+            "name": "Old Palace and precinct",
+            "active": true
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0.0,
+              0,
+              1.0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "cbcd61e40ca858168669d4d8a2fefae6",
+            "material": "c2d90eb2b6ef5aa3992e05d18ab6b1f9"
+          }
+        }
+      },
+      {
+        "id": "21d088f1b4425e3d9bcff09414d99d74",
+        "parent": "f6963c7e551f526e8ddb50e3126c7f47",
+        "components": {
+          "Metadata": {
+            "name": "Old Palace and precinct",
+            "active": true
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0.0,
+              0,
+              1.0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "56241fd876bf51dc8b6e958dcd337b2c",
+            "material": "fee607ad7c2555da95b49506084ebf21"
+          }
+        }
+      },
+      {
+        "id": "b6ba0256c6fd5144a4341724f87a80f6",
+        "parent": "f6963c7e551f526e8ddb50e3126c7f47",
+        "components": {
+          "Metadata": {
+            "name": "Pool of light",
+            "active": true
+          },
+          "Transform": {
+            "position": [
+              -154,
+              5.22,
+              179.43
+            ],
+            "rotation": [
+              0,
+              0.0,
+              0,
+              1.0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "Light": {
+            "type": "Point",
+            "color": [
+              1,
+              0.49,
+              0.174
+            ],
+            "range": 15,
+            "intensity": 48,
+            "castsShadows": false
+          }
+        }
+      },
+      {
+        "id": "4eb8366997845e30abb22e916101fb58",
+        "parent": "f6963c7e551f526e8ddb50e3126c7f47",
+        "components": {
+          "Metadata": {
+            "name": "Pool of light",
+            "active": true
+          },
+          "Transform": {
+            "position": [
+              -126,
+              5.22,
+              158.71
+            ],
+            "rotation": [
+              0,
+              0.0,
+              0,
+              1.0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "Light": {
+            "type": "Point",
+            "color": [
+              1,
+              0.49,
+              0.174
+            ],
+            "range": 15,
+            "intensity": 48,
+            "castsShadows": false
+          }
+        }
+      },
+      {
+        "id": "f02eace7ef3358beb0c8efe3ef0a30ea",
+        "parent": "f6963c7e551f526e8ddb50e3126c7f47",
+        "components": {
+          "Metadata": {
+            "name": "Pool of light",
+            "active": true
+          },
+          "Transform": {
+            "position": [
+              -98,
+              5.22,
+              136.79
+            ],
+            "rotation": [
+              0,
+              0.0,
+              0,
+              1.0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "Light": {
+            "type": "Point",
+            "color": [
+              1,
+              0.49,
+              0.174
+            ],
+            "range": 15,
+            "intensity": 48,
+            "castsShadows": false
+          }
+        }
+      },
+      {
+        "id": "2b3eb593425355a5891667aef3da3652",
+        "parent": "f6963c7e551f526e8ddb50e3126c7f47",
+        "components": {
+          "Metadata": {
+            "name": "Pool of light",
+            "active": true
+          },
+          "Transform": {
+            "position": [
+              -70,
+              5.22,
+              121.15
+            ],
+            "rotation": [
+              0,
+              0.0,
+              0,
+              1.0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "Light": {
+            "type": "Point",
+            "color": [
+              1,
+              0.49,
+              0.174
+            ],
+            "range": 15,
+            "intensity": 48,
+            "castsShadows": false
+          }
+        }
+      },
+      {
+        "id": "3da2028f0e425b55aa16541883197ca9",
+        "parent": "f6963c7e551f526e8ddb50e3126c7f47",
+        "components": {
+          "Metadata": {
+            "name": "Pool of light",
+            "active": true
+          },
+          "Transform": {
+            "position": [
+              -42,
+              5.22,
+              114.43000000000002
+            ],
+            "rotation": [
+              0,
+              0.0,
+              0,
+              1.0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "Light": {
+            "type": "Point",
+            "color": [
+              1,
+              0.49,
+              0.174
+            ],
+            "range": 15,
+            "intensity": 48,
+            "castsShadows": false
+          }
+        }
+      },
+      {
+        "id": "0a7a17a011d858b7a57ae5b1a1cb9a26",
+        "parent": "f6963c7e551f526e8ddb50e3126c7f47",
+        "components": {
+          "Metadata": {
+            "name": "Pool of light",
+            "active": true
+          },
+          "Transform": {
+            "position": [
+              -14,
+              5.22,
+              112.54000000000002
+            ],
+            "rotation": [
+              0,
+              0.0,
+              0,
+              1.0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "Light": {
+            "type": "Point",
+            "color": [
+              1,
+              0.49,
+              0.174
+            ],
+            "range": 15,
+            "intensity": 48,
+            "castsShadows": false
+          }
+        }
+      },
+      {
+        "id": "5a2be14e253951cdac13964b964623e5",
+        "parent": "f6963c7e551f526e8ddb50e3126c7f47",
+        "components": {
+          "Metadata": {
+            "name": "Pool of light",
+            "active": true
+          },
+          "Transform": {
+            "position": [
+              14,
+              5.22,
+              114.07000000000002
+            ],
+            "rotation": [
+              0,
+              0.0,
+              0,
+              1.0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "Light": {
+            "type": "Point",
+            "color": [
+              1,
+              0.49,
+              0.174
+            ],
+            "range": 15,
+            "intensity": 48,
+            "castsShadows": false
+          }
+        }
+      },
+      {
+        "id": "4df80933bdca5c7baa110400f1d13713",
+        "parent": "f6963c7e551f526e8ddb50e3126c7f47",
+        "components": {
+          "Metadata": {
+            "name": "Pool of light",
+            "active": true
+          },
+          "Transform": {
+            "position": [
+              42,
+              5.22,
+              115.07000000000002
+            ],
+            "rotation": [
+              0,
+              0.0,
+              0,
+              1.0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "Light": {
+            "type": "Point",
+            "color": [
+              1,
+              0.49,
+              0.174
+            ],
+            "range": 15,
+            "intensity": 48,
+            "castsShadows": false
+          }
+        }
+      },
+      {
+        "id": "0654024f3f085082a51bf96579690995",
+        "parent": "f6963c7e551f526e8ddb50e3126c7f47",
+        "components": {
+          "Metadata": {
+            "name": "Pool of light",
+            "active": true
+          },
+          "Transform": {
+            "position": [
+              70,
+              5.22,
+              116.54000000000002
+            ],
+            "rotation": [
+              0,
+              0.0,
+              0,
+              1.0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "Light": {
+            "type": "Point",
+            "color": [
+              1,
+              0.49,
+              0.174
+            ],
+            "range": 15,
+            "intensity": 48,
+            "castsShadows": false
+          }
+        }
+      },
+      {
+        "id": "8da311d11b4457d7b8364017fdb926e5",
+        "parent": "f6963c7e551f526e8ddb50e3126c7f47",
+        "components": {
+          "Metadata": {
+            "name": "Severn terraces and riverside avenue",
+            "active": true
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0.0,
+              0,
+              1.0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "14f0fc5f1fcb5820ad6662fa7ae9a95a",
+            "material": "503d0b3ad69f593abd95f5fb05e13a10"
+          }
+        }
+      },
+      {
+        "id": "74aa8c4e767451bdb9126eb1394aca26",
+        "parent": "f6963c7e551f526e8ddb50e3126c7f47",
+        "components": {
+          "Metadata": {
+            "name": "Severn terraces and riverside avenue",
+            "active": true
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0.0,
+              0,
+              1.0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "676105c50564535bbdf8e6c8c7538e09",
+            "material": "fee607ad7c2555da95b49506084ebf21"
+          }
+        }
+      },
+      {
+        "id": "4e0d7df94edf58a4a79ca0225112ac5c",
+        "parent": "f6963c7e551f526e8ddb50e3126c7f47",
+        "components": {
+          "Metadata": {
+            "name": "Severn terraces and riverside avenue",
+            "active": true
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0.0,
+              0,
+              1.0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "b7fac5cba2d15ea2ae2b452222d82749",
+            "material": "bee24bf72fb757c58e45084287aef64f"
+          }
+        }
+      },
+      {
+        "id": "346bf641c21b5bc39c74f339b604657b",
+        "parent": "f6963c7e551f526e8ddb50e3126c7f47",
+        "components": {
+          "Metadata": {
+            "name": "Severn terraces and riverside avenue",
+            "active": true
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0.0,
+              0,
+              1.0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "a42b7642b5355a90bb3afea7fa874968",
+            "material": "3caf799a8c895265af3c48565a6928fa"
+          }
+        }
+      },
+      {
+        "id": "7fff9904340b518d8a9babaa5d88d959",
+        "parent": "f6963c7e551f526e8ddb50e3126c7f47",
+        "components": {
+          "Metadata": {
+            "name": "Severn terraces and riverside avenue",
+            "active": true
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0.0,
+              0,
+              1.0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "2aacb481d89556d4a0d04baf1ff43117",
+            "material": "0c22eb03a088586380cb70dec9551429"
+          }
+        }
+      },
+      {
+        "id": "02c004f0863a5aff97c3ea8815c990c7",
+        "parent": "f6963c7e551f526e8ddb50e3126c7f47",
+        "components": {
+          "Metadata": {
+            "name": "Severn terraces and riverside avenue",
+            "active": true
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0.0,
+              0,
+              1.0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "b5ee0be73a4a59b9823b4810f3b1ab13",
+            "material": "db132e6f95cc5c7697db81236132a8e5"
+          }
+        }
+      },
+      {
+        "id": "3a86b25f38a75b84aa3b1f1a0a7344ef",
+        "parent": "f6963c7e551f526e8ddb50e3126c7f47",
+        "components": {
+          "Metadata": {
+            "name": "Severn terraces and riverside avenue",
+            "active": true
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0.0,
+              0,
+              1.0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "0d15a284c548526ea22d7db6f1421148",
+            "material": "4bf0d29ab8475835af3c260caa15d76f"
+          }
+        }
+      },
+      {
+        "id": "1869948d4c4158f6a7477fb30d7d3064",
+        "parent": "f6963c7e551f526e8ddb50e3126c7f47",
+        "components": {
+          "Metadata": {
+            "name": "Severn terraces and riverside avenue",
+            "active": true
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0.0,
+              0,
+              1.0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "2b4b5d2f0cfa53679baa07f3b2c1c8cb",
+            "material": "d55cd3463f0f55308aee27ab88ef9a59"
+          }
+        }
+      },
+      {
+        "id": "fbfa9aa546a4570e88cb636d5caab13c",
+        "parent": "f6963c7e551f526e8ddb50e3126c7f47",
+        "components": {
+          "Metadata": {
+            "name": "River Severn",
+            "active": true
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0.0,
+              0,
+              1.0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "a962df0f22dc53d9bf1e59b0c91793cb",
+            "material": "64f7eb9e6c8f5c978fc8b66a933ba968"
+          }
+        }
+      },
+      {
+        "id": "99a10839dd9b53f889573efe50c0a95a",
+        "parent": "f6963c7e551f526e8ddb50e3126c7f47",
+        "components": {
+          "Metadata": {
+            "name": "River Severn",
+            "active": true
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0.0,
+              0,
+              1.0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "85b7e6150dab5bd7a4f977609e865c0f",
+            "material": "59d0b921927f5db9bfd796a713560bf2"
+          }
+        }
+      },
+      {
+        "id": "dc60f04f73e55028a3136d273a4958d4",
+        "parent": "f6963c7e551f526e8ddb50e3126c7f47",
+        "components": {
+          "Metadata": {
+            "name": "River Severn",
+            "active": true
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0.0,
+              0,
+              1.0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "4b8dec65e31856deaa035b98b8d13df0",
+            "material": "d55cd3463f0f55308aee27ab88ef9a59"
+          }
+        }
+      },
+      {
+        "id": "eb39ea03dbb65793903bdd31b38307c0",
+        "parent": "f6963c7e551f526e8ddb50e3126c7f47",
+        "components": {
+          "Metadata": {
+            "name": "Some time later in",
+            "active": false
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0.0,
+              0,
+              1.0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "7d0a3fdc630956d382501314fb1335c2",
+            "material": "d55cd3463f0f55308aee27ab88ef9a59"
+          }
+        }
+      },
+      {
+        "id": "49ba7b25aa695be0a98e7222c10c7354",
+        "parent": "f6963c7e551f526e8ddb50e3126c7f47",
+        "components": {
+          "Metadata": {
+            "name": "Worcester...",
+            "active": false
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0.0,
+              0,
+              1.0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "c158eeed0a9155de9a3ed75b5a4750ca",
+            "material": "d55cd3463f0f55308aee27ab88ef9a59"
+          }
+        }
+      },
+      {
+        "id": "c9cb60aae64c50e8b11fd24a5a2edd85",
+        "parent": "f6963c7e551f526e8ddb50e3126c7f47",
+        "components": {
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "Metadata": {
+            "name": "Atelier river7 Foregate Brass",
+            "active": true
+          },
+          "MeshRenderer": {
+            "mesh": "e5cc926800485ac9ad91268a45f1de20",
+            "material": "4cf08d0c9bfd50a19da06f246ec2fb14"
+          }
+        }
+      },
+      {
+        "id": "b8c5a84a1ae2561dac80170750d3918d",
+        "parent": "f6963c7e551f526e8ddb50e3126c7f47",
+        "components": {
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "Metadata": {
+            "name": "Atelier river7 Foregate Iron",
+            "active": true
+          },
+          "MeshRenderer": {
+            "mesh": "41fad2a24ecf5304b79511de4606e0f5",
+            "material": "503d0b3ad69f593abd95f5fb05e13a10"
+          }
+        }
+      },
+      {
+        "id": "ac6e3368780f5bd5bf14aea97a535a78",
+        "parent": "f6963c7e551f526e8ddb50e3126c7f47",
+        "components": {
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "Metadata": {
+            "name": "Atelier river7 Foregate Linen",
+            "active": true
+          },
+          "MeshRenderer": {
+            "mesh": "f546c0ad0f62524d9e2314ebeb56ff92",
+            "material": "8d07f2e12fe95d95817931cbd1641add"
+          }
+        }
+      },
+      {
+        "id": "69b27767717c5d7bbe78f65edc9f999e",
+        "parent": "f6963c7e551f526e8ddb50e3126c7f47",
+        "components": {
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "Metadata": {
+            "name": "Atelier river7 Foregate Neon",
+            "active": true
+          },
+          "MeshRenderer": {
+            "mesh": "8e047c07d4ac5bfb9efde1230b781c31",
+            "material": "d55cd3463f0f55308aee27ab88ef9a59"
+          }
+        }
+      },
+      {
+        "id": "2f248ffd868f5bcaa2bc5fbca9f12c28",
+        "parent": "f6963c7e551f526e8ddb50e3126c7f47",
+        "components": {
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "Metadata": {
+            "name": "Atelier river7 Foregate Paint",
+            "active": true
+          },
+          "MeshRenderer": {
+            "mesh": "c10da19669485c1da11a58d072cd0c67",
+            "material": "58f23a00345655fe9162cca7a3f32404"
+          }
+        }
+      },
+      {
+        "id": "633ac799b7b85b7e92a2b1e39a37af8c",
+        "parent": "f6963c7e551f526e8ddb50e3126c7f47",
+        "components": {
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "Metadata": {
+            "name": "Atelier river7 Foregate Pane",
+            "active": true
+          },
+          "MeshRenderer": {
+            "mesh": "38b55ccf046a5e76829c98110d3bd6b4",
+            "material": "3af134b1f04253cf9aaec7d39f25e11f"
+          }
+        }
+      },
+      {
+        "id": "31a30dd33e265f4e893483298064d165",
+        "parent": "f6963c7e551f526e8ddb50e3126c7f47",
+        "components": {
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "Metadata": {
+            "name": "Atelier river7 Foregate Paving",
+            "active": true
+          },
+          "MeshRenderer": {
+            "mesh": "1664a6877eaa5c6f9303e4ae93b2ccd3",
+            "material": "3caf799a8c895265af3c48565a6928fa"
+          }
+        }
+      },
+      {
+        "id": "f8a0fe337507550c81081faa368e3a83",
+        "parent": "f6963c7e551f526e8ddb50e3126c7f47",
+        "components": {
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "Metadata": {
+            "name": "Atelier river7 Foregate Timber",
+            "active": true
+          },
+          "MeshRenderer": {
+            "mesh": "a063bef016d15242ad5995a08459f88d",
+            "material": "4bf0d29ab8475835af3c260caa15d76f"
+          }
+        }
+      },
+      {
+        "id": "043bb5ef684650ca8abedf1ac109d33c",
+        "parent": null,
+        "components": {
+          "Metadata": {
+            "name": "The night shift",
+            "active": false
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0.0,
+              0,
+              1.0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "7213d0844a01570c9183400033b2abc7",
+            "material": "d55cd3463f0f55308aee27ab88ef9a59"
+          }
+        }
+      },
+      {
+        "id": "a0044b54efd45468be3041f9cb4af007",
+        "parent": null,
+        "components": {
+          "Metadata": {
+            "name": "Starlight",
+            "active": false
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0.0,
+              0,
+              1.0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "1b78c31a8f1a510483398fb785203286",
+            "material": "d55cd3463f0f55308aee27ab88ef9a59"
+          }
+        }
+      },
+      {
+        "id": "ad975e0d136d5b6cb5b8cd5a8cb1b79b",
+        "parent": "043bb5ef684650ca8abedf1ac109d33c",
+        "components": {
+          "Metadata": {
+            "name": "Pinion finL",
+            "active": true
+          },
+          "Transform": {
+            "position": [
+              -0.39,
+              -0.12,
+              -0.12
+            ],
+            "rotation": [
+              0,
+              0.0,
+              0,
+              1.0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "3b02baeafb7a5934820ef172e13d552d",
+            "material": "d55cd3463f0f55308aee27ab88ef9a59"
+          }
+        }
+      },
+      {
+        "id": "eca120a2b48951718ff67df996688155",
+        "parent": "043bb5ef684650ca8abedf1ac109d33c",
+        "components": {
+          "Metadata": {
+            "name": "Pinion finR",
+            "active": true
+          },
+          "Transform": {
+            "position": [
+              0.39,
+              -0.12,
+              -0.12
+            ],
+            "rotation": [
+              0,
+              0.0,
+              0,
+              1.0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "224378befb7a5c0a87c8bbbbd9ee127b",
+            "material": "d55cd3463f0f55308aee27ab88ef9a59"
+          }
+        }
+      },
+      {
+        "id": "2b654fbce726525d93b6256c2ea1ca78",
+        "parent": "f6963c7e551f526e8ddb50e3126c7f47",
+        "components": {
+          "Metadata": {
+            "name": "River glint 1",
+            "active": false
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0.0,
+              0,
+              1.0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "0c8fafc048655b04a5bee78e03da4324",
+            "material": "d55cd3463f0f55308aee27ab88ef9a59"
+          }
+        }
+      },
+      {
+        "id": "e35a286e88345626a849fa31baf829ef",
+        "parent": "f6963c7e551f526e8ddb50e3126c7f47",
+        "components": {
+          "Metadata": {
+            "name": "River glint 2",
+            "active": false
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0.0,
+              0,
+              1.0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "0c8fafc048655b04a5bee78e03da4324",
+            "material": "d55cd3463f0f55308aee27ab88ef9a59"
+          }
+        }
+      },
+      {
+        "id": "6f2b0482b9aa587eadce5d0773d8b71a",
+        "parent": "f6963c7e551f526e8ddb50e3126c7f47",
+        "components": {
+          "Metadata": {
+            "name": "River glint 3",
+            "active": false
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0.0,
+              0,
+              1.0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "0c8fafc048655b04a5bee78e03da4324",
+            "material": "d55cd3463f0f55308aee27ab88ef9a59"
+          }
+        }
+      },
+      {
+        "id": "b6173dc3491d52c08ef6bfb2e00c6c53",
+        "parent": "f6963c7e551f526e8ddb50e3126c7f47",
+        "components": {
+          "Metadata": {
+            "name": "River glint 4",
+            "active": false
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0.0,
+              0,
+              1.0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "0c8fafc048655b04a5bee78e03da4324",
+            "material": "d55cd3463f0f55308aee27ab88ef9a59"
+          }
+        }
+      },
+      {
+        "id": "92dce4b12cd7515ab5e9cd9b64c7206a",
+        "parent": "f6963c7e551f526e8ddb50e3126c7f47",
+        "components": {
+          "Metadata": {
+            "name": "River glint 5",
+            "active": false
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0.0,
+              0,
+              1.0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "0c8fafc048655b04a5bee78e03da4324",
+            "material": "d55cd3463f0f55308aee27ab88ef9a59"
+          }
+        }
+      },
+      {
+        "id": "96c0901badda58d0ad2b09d29c2e84eb",
+        "parent": "043bb5ef684650ca8abedf1ac109d33c",
+        "components": {
+          "Metadata": {
+            "name": "Pinion wingL",
+            "active": true
+          },
+          "Transform": {
+            "position": [
+              -0.39,
+              0.05,
+              -0.12
+            ],
+            "rotation": [
+              0,
+              0.0,
+              0,
+              1.0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "ac421d4709ee5dfaac2d18c211c56a5c",
+            "material": "d55cd3463f0f55308aee27ab88ef9a59"
+          }
+        }
+      },
+      {
+        "id": "2195e300cd545870a9ba247b68f98885",
+        "parent": "043bb5ef684650ca8abedf1ac109d33c",
+        "components": {
+          "Metadata": {
+            "name": "Pinion wingR",
+            "active": true
+          },
+          "Transform": {
+            "position": [
+              0.39,
+              0.05,
+              -0.12
+            ],
+            "rotation": [
+              0,
+              0.0,
+              0,
+              1.0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "a0b87c4e64065cc08db480ca140f3f95",
+            "material": "d55cd3463f0f55308aee27ab88ef9a59"
+          }
+        }
+      },
+      {
+        "id": "be294348ce8a5db6ab46cfb51354a837",
+        "parent": null,
+        "components": {
+          "Metadata": {
+            "name": "Stardust 1",
+            "active": false
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0.0,
+              0,
+              1.0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "23adecde9fb05b7a9d848f1b3229e445",
+            "material": "d55cd3463f0f55308aee27ab88ef9a59"
+          }
+        }
+      },
+      {
+        "id": "a62f83b2673455d1afe3a003575203f2",
+        "parent": null,
+        "components": {
+          "Metadata": {
+            "name": "Stardust 2",
+            "active": false
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0.0,
+              0,
+              1.0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "23adecde9fb05b7a9d848f1b3229e445",
+            "material": "d55cd3463f0f55308aee27ab88ef9a59"
+          }
+        }
+      },
+      {
+        "id": "e1ab801c7c5b54409e5f6d1dcf70e788",
+        "parent": null,
+        "components": {
+          "Metadata": {
+            "name": "Stardust 3",
+            "active": false
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0.0,
+              0,
+              1.0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "23adecde9fb05b7a9d848f1b3229e445",
+            "material": "d55cd3463f0f55308aee27ab88ef9a59"
+          }
+        }
+      },
+      {
+        "id": "7ed93cf67a625535bd0cef2736197b30",
+        "parent": null,
+        "components": {
+          "Metadata": {
+            "name": "Stardust 4",
+            "active": false
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0.0,
+              0,
+              1.0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "23adecde9fb05b7a9d848f1b3229e445",
+            "material": "d55cd3463f0f55308aee27ab88ef9a59"
+          }
+        }
+      },
+      {
+        "id": "2102398a9f1c545db0f81605d5ba3193",
+        "parent": null,
+        "components": {
+          "Metadata": {
+            "name": "Stardust 5",
+            "active": false
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0.0,
+              0,
+              1.0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "23adecde9fb05b7a9d848f1b3229e445",
+            "material": "d55cd3463f0f55308aee27ab88ef9a59"
+          }
+        }
+      },
+      {
+        "id": "0e3433fd5a1f50e18ec75c5311770c0c",
+        "parent": null,
+        "components": {
+          "Metadata": {
+            "name": "Stardust 6",
+            "active": false
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0.0,
+              0,
+              1.0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "23adecde9fb05b7a9d848f1b3229e445",
+            "material": "d55cd3463f0f55308aee27ab88ef9a59"
+          }
+        }
+      },
+      {
+        "id": "5946b0d4993d5721be7ed787178aa0c7",
+        "parent": null,
+        "components": {
+          "Metadata": {
+            "name": "Stardust 7",
+            "active": false
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0.0,
+              0,
+              1.0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "23adecde9fb05b7a9d848f1b3229e445",
+            "material": "d55cd3463f0f55308aee27ab88ef9a59"
+          }
+        }
+      },
+      {
+        "id": "76a66f2fa3e5560c9c97752a473dcc7c",
+        "parent": null,
+        "components": {
+          "Metadata": {
+            "name": "Stardust 8",
+            "active": false
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0.0,
+              0,
+              1.0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "23adecde9fb05b7a9d848f1b3229e445",
+            "material": "d55cd3463f0f55308aee27ab88ef9a59"
+          }
+        }
+      },
+      {
+        "id": "85bb6ef831115b9bb34e9de5783d2d6e",
+        "parent": null,
+        "components": {
+          "Metadata": {
+            "name": "Stardust 9",
+            "active": false
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0.0,
+              0,
+              1.0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "23adecde9fb05b7a9d848f1b3229e445",
+            "material": "d55cd3463f0f55308aee27ab88ef9a59"
+          }
+        }
+      },
+      {
+        "id": "6722db4c4fc15e8abc8360a3df700172",
+        "parent": null,
+        "components": {
+          "Metadata": {
+            "name": "Stardust 10",
+            "active": false
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0.0,
+              0,
+              1.0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "23adecde9fb05b7a9d848f1b3229e445",
+            "material": "d55cd3463f0f55308aee27ab88ef9a59"
+          }
+        }
+      },
+      {
+        "id": "eb04d4e9ded153b490315bcdf6cc9e2c",
+        "parent": "96c0901badda58d0ad2b09d29c2e84eb",
+        "components": {
+          "Metadata": {
+            "name": "Opal membrane",
+            "active": true
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0.0,
+              0,
+              1.0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "b525d319481e59dea491f0fce295c28c",
+            "material": "9c19751d7a5f56f78798e39e6d3a6c5a"
+          }
+        }
+      },
+      {
+        "id": "b448ceea72d155fc91df30b5bebe1a46",
+        "parent": "2195e300cd545870a9ba247b68f98885",
+        "components": {
+          "Metadata": {
+            "name": "Opal membrane",
+            "active": true
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0.0,
+              0,
+              1.0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "9d1424acaa575cce81b24c63de4f50f0",
+            "material": "9c19751d7a5f56f78798e39e6d3a6c5a"
+          }
+        }
+      },
+      {
+        "id": "42e9f1aff0d55ff9b1cd063a0a7b9610",
+        "parent": "ad975e0d136d5b6cb5b8cd5a8cb1b79b",
+        "components": {
+          "Metadata": {
+            "name": "Opal membrane",
+            "active": true
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0.0,
+              0,
+              1.0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "8a1fcbb49d8c505e8fb1d24a3315642b",
+            "material": "9c19751d7a5f56f78798e39e6d3a6c5a"
+          }
+        }
+      },
+      {
+        "id": "657577c40dd4524181d1aa6c6511b788",
+        "parent": "eca120a2b48951718ff67df996688155",
+        "components": {
+          "Metadata": {
+            "name": "Opal membrane",
+            "active": true
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0.0,
+              0,
+              1.0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "03dbd5ce43a4539b8f5f5e67c1ab65fe",
+            "material": "9c19751d7a5f56f78798e39e6d3a6c5a"
+          }
+        }
+      },
+      {
+        "id": "09b3334cf2a95f13925e1f8c42fabf4d",
+        "parent": "1e78b155c59250d4998a02d702e116eb",
+        "components": {
+          "Metadata": {
+            "name": "Section 2",
+            "active": true
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "796116426ed55d82863af9089243207e",
+            "material": "fee607ad7c2555da95b49506084ebf21"
+          }
+        }
+      },
+      {
+        "id": "451f4703f82c534ab6fd3f1348f8a0ff",
+        "parent": "1e78b155c59250d4998a02d702e116eb",
+        "components": {
+          "Metadata": {
+            "name": "Section 3",
+            "active": true
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "67f48fe8ceb3588cbf3e96934660134f",
+            "material": "fee607ad7c2555da95b49506084ebf21"
+          }
+        }
+      },
+      {
+        "id": "b1642de479005f568421ecb99eac79c0",
+        "parent": "5762bd87b968563e8a61f2e3fd635264",
+        "components": {
+          "Metadata": {
+            "name": "Section 2",
+            "active": true
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "e290f9e423ca5fa6855b76cf4385ffda",
+            "material": "c2d90eb2b6ef5aa3992e05d18ab6b1f9"
+          }
+        }
+      },
+      {
+        "id": "08749b45fd665519862e4fda0ba50332",
+        "parent": "5762bd87b968563e8a61f2e3fd635264",
+        "components": {
+          "Metadata": {
+            "name": "Section 3",
+            "active": true
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "81c985ebca785aef9fe98153e8251933",
+            "material": "c2d90eb2b6ef5aa3992e05d18ab6b1f9"
+          }
+        }
+      },
+      {
+        "id": "ce88aae4078556178c1af6c9886b91cc",
+        "parent": "5762bd87b968563e8a61f2e3fd635264",
+        "components": {
+          "Metadata": {
+            "name": "Section 4",
+            "active": true
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "b887727e30cc5dfba8ffef942fdc23a1",
+            "material": "c2d90eb2b6ef5aa3992e05d18ab6b1f9"
+          }
+        }
+      },
+      {
+        "id": "377ad04cd85c5c9f8ba5b980d003fb67",
+        "parent": "5762bd87b968563e8a61f2e3fd635264",
+        "components": {
+          "Metadata": {
+            "name": "Section 5",
+            "active": true
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "b5a30918e04555a39283ba616de065a5",
+            "material": "c2d90eb2b6ef5aa3992e05d18ab6b1f9"
+          }
+        }
+      },
+      {
+        "id": "409fb3b0d73d590da00856ad4fe2f598",
+        "parent": "5762bd87b968563e8a61f2e3fd635264",
+        "components": {
+          "Metadata": {
+            "name": "Section 6",
+            "active": true
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "49718cd8c0a5502eae8ba6d7d54acbd7",
+            "material": "c2d90eb2b6ef5aa3992e05d18ab6b1f9"
+          }
+        }
+      },
+      {
+        "id": "917a7d2ab4ff57c8ab6aaf1d1f097637",
+        "parent": "5762bd87b968563e8a61f2e3fd635264",
+        "components": {
+          "Metadata": {
+            "name": "Section 7",
+            "active": true
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "e52718c22f7451c48e23ac7372c3a1ab",
+            "material": "c2d90eb2b6ef5aa3992e05d18ab6b1f9"
+          }
+        }
+      },
+      {
+        "id": "cd703011b4795932a565074592ccac7f",
+        "parent": "5762bd87b968563e8a61f2e3fd635264",
+        "components": {
+          "Metadata": {
+            "name": "Section 8",
+            "active": true
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "5748aa4c3ec7526792551fa9b363c604",
+            "material": "c2d90eb2b6ef5aa3992e05d18ab6b1f9"
+          }
+        }
+      },
+      {
+        "id": "8d7895204d51538b851ad02a154bc34b",
+        "parent": "8da311d11b4457d7b8364017fdb926e5",
+        "components": {
+          "Metadata": {
+            "name": "Section 2",
+            "active": true
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "71730676ff615f229b09a04d06d2cd77",
+            "material": "503d0b3ad69f593abd95f5fb05e13a10"
+          }
+        }
+      },
+      {
+        "id": "f9046e460e8c5cf182a70f04a3ee0883",
+        "parent": "02c004f0863a5aff97c3ea8815c990c7",
+        "components": {
+          "Metadata": {
+            "name": "Section 2",
+            "active": true
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "a9ab1204d63358ce805ffed7de4b88e6",
+            "material": "db132e6f95cc5c7697db81236132a8e5"
+          }
+        }
+      },
+      {
+        "id": "0ef86e037b3a5d2d9c3120b7b504649b",
+        "parent": "02c004f0863a5aff97c3ea8815c990c7",
+        "components": {
+          "Metadata": {
+            "name": "Section 3",
+            "active": true
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "a644fede5d0259e88ef58ef0004c067b",
+            "material": "db132e6f95cc5c7697db81236132a8e5"
+          }
+        }
+      },
+      {
+        "id": "bc8c2f9354ff592ab83e19721f58206b",
+        "parent": "02c004f0863a5aff97c3ea8815c990c7",
+        "components": {
+          "Metadata": {
+            "name": "Section 4",
+            "active": true
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "54b92c21807e5fa89da336bed30b6fa0",
+            "material": "db132e6f95cc5c7697db81236132a8e5"
+          }
+        }
+      },
+      {
+        "id": "1a06e95bb8965fe7bf91362cf9d4162b",
+        "parent": "02c004f0863a5aff97c3ea8815c990c7",
+        "components": {
+          "Metadata": {
+            "name": "Section 5",
+            "active": true
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "87fa4f1574fb5554a20c98f343e2352d",
+            "material": "db132e6f95cc5c7697db81236132a8e5"
+          }
+        }
+      },
+      {
+        "id": "54d4635af4d65055bd608b22b888f5b1",
+        "parent": "02c004f0863a5aff97c3ea8815c990c7",
+        "components": {
+          "Metadata": {
+            "name": "Section 6",
+            "active": true
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "09353715314f5b6ca372aa355da787f3",
+            "material": "db132e6f95cc5c7697db81236132a8e5"
+          }
+        }
+      },
+      {
+        "id": "4dc1a0cdd8f25b33aea45022261dcd98",
+        "parent": "02c004f0863a5aff97c3ea8815c990c7",
+        "components": {
+          "Metadata": {
+            "name": "Section 7",
+            "active": true
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "ce401ecda70a5ac293a09873a4597427",
+            "material": "db132e6f95cc5c7697db81236132a8e5"
+          }
+        }
+      },
+      {
+        "id": "57393420748850d2b16000b999fd20cc",
+        "parent": "02c004f0863a5aff97c3ea8815c990c7",
+        "components": {
+          "Metadata": {
+            "name": "Section 8",
+            "active": true
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "e40ee7dde275553da7c38a87348c2089",
+            "material": "db132e6f95cc5c7697db81236132a8e5"
+          }
+        }
+      },
+      {
+        "id": "ecdd38bd6bb4559593307052a5d8f18b",
+        "parent": "02c004f0863a5aff97c3ea8815c990c7",
+        "components": {
+          "Metadata": {
+            "name": "Section 9",
+            "active": true
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "abef4a597a2d52f1b85c3263e64380ab",
+            "material": "db132e6f95cc5c7697db81236132a8e5"
+          }
+        }
+      },
+      {
+        "id": "9765a2f8aff6520d9618e1be3e9458ae",
+        "parent": "02c004f0863a5aff97c3ea8815c990c7",
+        "components": {
+          "Metadata": {
+            "name": "Section 10",
+            "active": true
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "7fcf4e35afc8538c944043a3bbaeeed5",
+            "material": "db132e6f95cc5c7697db81236132a8e5"
+          }
+        }
+      },
+      {
+        "id": "952637696b91561585ef667ebf571f6b",
+        "parent": "02c004f0863a5aff97c3ea8815c990c7",
+        "components": {
+          "Metadata": {
+            "name": "Section 11",
+            "active": true
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "04c1f02c76ea57629b4fee3d19164800",
+            "material": "db132e6f95cc5c7697db81236132a8e5"
+          }
+        }
+      },
+      {
+        "id": "811dc248dd9e5752bf3b0e26f0d70c36",
+        "parent": "02c004f0863a5aff97c3ea8815c990c7",
+        "components": {
+          "Metadata": {
+            "name": "Section 12",
+            "active": true
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "1bf557fa5ef85c6a9bbc0cbf0ee81823",
+            "material": "db132e6f95cc5c7697db81236132a8e5"
+          }
+        }
+      },
+      {
+        "id": "013737cb64ab594b819dd78d1a711417",
+        "parent": "02c004f0863a5aff97c3ea8815c990c7",
+        "components": {
+          "Metadata": {
+            "name": "Section 13",
+            "active": true
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "8cbf37c1da6e55f9a1e5bfeb194b4b91",
+            "material": "db132e6f95cc5c7697db81236132a8e5"
+          }
+        }
+      },
+      {
+        "id": "c01f28437deb556ab87c248898aa8f1e",
+        "parent": "02c004f0863a5aff97c3ea8815c990c7",
+        "components": {
+          "Metadata": {
+            "name": "Section 14",
+            "active": true
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "973dea84bfa954b48d1232129f0aba7f",
+            "material": "db132e6f95cc5c7697db81236132a8e5"
+          }
+        }
+      },
+      {
+        "id": "0a125cf6c9cb553b9878599b6968a6c5",
+        "parent": "02c004f0863a5aff97c3ea8815c990c7",
+        "components": {
+          "Metadata": {
+            "name": "Section 15",
+            "active": true
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "48f3d3a7e8155a8986467590d2e557b7",
+            "material": "db132e6f95cc5c7697db81236132a8e5"
+          }
+        }
+      },
+      {
+        "id": "041e6380921651f0abfb2b3b2a320883",
+        "parent": "02c004f0863a5aff97c3ea8815c990c7",
+        "components": {
+          "Metadata": {
+            "name": "Section 16",
+            "active": true
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "b38348115b835aaab457431cf5df75ad",
+            "material": "db132e6f95cc5c7697db81236132a8e5"
+          }
+        }
+      },
+      {
+        "id": "6ae543a212ae53b894a4fe4d51aeb19f",
+        "parent": "02c004f0863a5aff97c3ea8815c990c7",
+        "components": {
+          "Metadata": {
+            "name": "Section 17",
+            "active": true
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "6563f2d313145d118cb0606e367697a1",
+            "material": "db132e6f95cc5c7697db81236132a8e5"
+          }
+        }
+      },
+      {
+        "id": "2fcfed8dcbdd5945b41229d2e75306e4",
+        "parent": "02c004f0863a5aff97c3ea8815c990c7",
+        "components": {
+          "Metadata": {
+            "name": "Section 18",
+            "active": true
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "98376eb773d7523f8597a7ee9e9731eb",
+            "material": "db132e6f95cc5c7697db81236132a8e5"
+          }
+        }
+      },
+      {
+        "id": "86e7c7f1290857d1a7e7e75440a2bedd",
+        "parent": "02c004f0863a5aff97c3ea8815c990c7",
+        "components": {
+          "Metadata": {
+            "name": "Section 19",
+            "active": true
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "04ad4803ba6d57b885d88657107c1628",
+            "material": "db132e6f95cc5c7697db81236132a8e5"
+          }
+        }
+      },
+      {
+        "id": "9fa1200fcef653efa7c990acd0d7a2cc",
+        "parent": "02c004f0863a5aff97c3ea8815c990c7",
+        "components": {
+          "Metadata": {
+            "name": "Section 20",
+            "active": true
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "fd2ae0bd92ca5d2bb6200cc6b1b2f5b3",
+            "material": "db132e6f95cc5c7697db81236132a8e5"
+          }
+        }
+      },
+      {
+        "id": "7d92a79b6af850a3bd5acbd1bb1238bb",
+        "parent": "02c004f0863a5aff97c3ea8815c990c7",
+        "components": {
+          "Metadata": {
+            "name": "Section 21",
+            "active": true
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "1e901c57d679552abc162137486fbf9d",
+            "material": "db132e6f95cc5c7697db81236132a8e5"
+          }
+        }
+      },
+      {
+        "id": "8e1b408242fe5a1dad92ba9f93ea8fba",
+        "parent": "02c004f0863a5aff97c3ea8815c990c7",
+        "components": {
+          "Metadata": {
+            "name": "Section 22",
+            "active": true
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "885f793bcfe5542e9f07d3750915a20a",
+            "material": "db132e6f95cc5c7697db81236132a8e5"
+          }
+        }
+      },
+      {
+        "id": "e2e507d509e45e08a11141f3c80f9a82",
+        "parent": "02c004f0863a5aff97c3ea8815c990c7",
+        "components": {
+          "Metadata": {
+            "name": "Section 23",
+            "active": true
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "e0631d9351d45a75be4e8a78cff08952",
+            "material": "db132e6f95cc5c7697db81236132a8e5"
+          }
+        }
+      },
+      {
+        "id": "7a355e04f17d594cae7c7ad3832f69eb",
+        "parent": "02c004f0863a5aff97c3ea8815c990c7",
+        "components": {
+          "Metadata": {
+            "name": "Section 24",
+            "active": true
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "11b6116708d058aa919185d1f6cb1b3d",
+            "material": "db132e6f95cc5c7697db81236132a8e5"
+          }
+        }
+      },
+      {
+        "id": "263d1378ad2859b8929a43fd44b68b5c",
+        "parent": "02c004f0863a5aff97c3ea8815c990c7",
+        "components": {
+          "Metadata": {
+            "name": "Section 25",
+            "active": true
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "cfdde74f7538530289237ffb0f3f8ff2",
+            "material": "db132e6f95cc5c7697db81236132a8e5"
+          }
+        }
+      },
+      {
+        "id": "66a3f0140e3f5d5598fb1ec69e5d3f68",
+        "parent": "02c004f0863a5aff97c3ea8815c990c7",
+        "components": {
+          "Metadata": {
+            "name": "Section 26",
+            "active": true
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "255bd996856b5444b6dcb295d7a2856d",
+            "material": "db132e6f95cc5c7697db81236132a8e5"
+          }
+        }
+      },
+      {
+        "id": "f76d705605835da68087b13bb6de83e8",
+        "parent": "02c004f0863a5aff97c3ea8815c990c7",
+        "components": {
+          "Metadata": {
+            "name": "Section 27",
+            "active": true
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "e124a4778cb4511e928f7410e4207460",
+            "material": "db132e6f95cc5c7697db81236132a8e5"
+          }
+        }
+      },
+      {
+        "id": "1ce4acc42df756819cfc2a1df8e4a48b",
+        "parent": "02c004f0863a5aff97c3ea8815c990c7",
+        "components": {
+          "Metadata": {
+            "name": "Section 28",
+            "active": true
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "6115b5915a0f53d3ab37c4ade2c9422b",
+            "material": "db132e6f95cc5c7697db81236132a8e5"
+          }
+        }
+      },
+      {
+        "id": "d4eac9e3b0c75d41bc5c6ebb439b7c09",
+        "parent": "02c004f0863a5aff97c3ea8815c990c7",
+        "components": {
+          "Metadata": {
+            "name": "Section 29",
+            "active": true
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "5ab17773ab2e52aca4942101014883f3",
+            "material": "db132e6f95cc5c7697db81236132a8e5"
+          }
+        }
+      },
+      {
+        "id": "acf2b9e4453453c08e8e9977b20a1aa4",
+        "parent": "02c004f0863a5aff97c3ea8815c990c7",
+        "components": {
+          "Metadata": {
+            "name": "Section 30",
+            "active": true
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "ec7120058fd8542899af6e40fe0120c4",
+            "material": "db132e6f95cc5c7697db81236132a8e5"
+          }
+        }
+      },
+      {
+        "id": "ed6310bb711950829f09927691d81f0a",
+        "parent": "3a86b25f38a75b84aa3b1f1a0a7344ef",
+        "components": {
+          "Metadata": {
+            "name": "Section 2",
+            "active": true
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "5e951b8b04e1534482daf3f0ac6f1a98",
+            "material": "4bf0d29ab8475835af3c260caa15d76f"
+          }
+        }
+      },
+      {
+        "id": "709154d173a6581e821fea99a3e1fea5",
+        "parent": "3a86b25f38a75b84aa3b1f1a0a7344ef",
+        "components": {
+          "Metadata": {
+            "name": "Section 3",
+            "active": true
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "9bc489121978520aa47affca0ee53c49",
+            "material": "4bf0d29ab8475835af3c260caa15d76f"
+          }
+        }
+      },
+      {
+        "id": "94b0e329db31587584f5b71574c5cc15",
+        "parent": "3a86b25f38a75b84aa3b1f1a0a7344ef",
+        "components": {
+          "Metadata": {
+            "name": "Section 4",
+            "active": true
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "05119e89e4a552c994657e34ea4fbd0e",
+            "material": "4bf0d29ab8475835af3c260caa15d76f"
+          }
+        }
+      },
+      {
+        "id": "f8ce2d7e34e9524a9c9c04cba4226e30",
+        "parent": "3a86b25f38a75b84aa3b1f1a0a7344ef",
+        "components": {
+          "Metadata": {
+            "name": "Section 5",
+            "active": true
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "09565ffae64b5bc8b40ef7ac9e53b76d",
+            "material": "4bf0d29ab8475835af3c260caa15d76f"
+          }
+        }
+      },
+      {
+        "id": "42e686e5603e53f7bc74c780535c1a7b",
+        "parent": "3a86b25f38a75b84aa3b1f1a0a7344ef",
+        "components": {
+          "Metadata": {
+            "name": "Section 6",
+            "active": true
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "aef0c78fa1e35e2d944fe814814f6053",
+            "material": "4bf0d29ab8475835af3c260caa15d76f"
+          }
+        }
+      },
+      {
+        "id": "7dd5a3d617f9548c912e64b63417e709",
+        "parent": "3a86b25f38a75b84aa3b1f1a0a7344ef",
+        "components": {
+          "Metadata": {
+            "name": "Section 7",
+            "active": true
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "d3ad2f5e25dd50c6834ba21c11db7ee5",
+            "material": "4bf0d29ab8475835af3c260caa15d76f"
+          }
+        }
+      },
+      {
+        "id": "aa9378c50b0f54c0a61aba429cb876c9",
+        "parent": "3a86b25f38a75b84aa3b1f1a0a7344ef",
+        "components": {
+          "Metadata": {
+            "name": "Section 8",
+            "active": true
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "db695c8c3e76519dacb76b7aa9b70639",
+            "material": "4bf0d29ab8475835af3c260caa15d76f"
+          }
+        }
+      },
+      {
+        "id": "d6958a34034559ff84ca7766593021bb",
+        "parent": "3a86b25f38a75b84aa3b1f1a0a7344ef",
+        "components": {
+          "Metadata": {
+            "name": "Section 9",
+            "active": true
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "ae5bb1f298ac5e029db0236c619c100a",
+            "material": "4bf0d29ab8475835af3c260caa15d76f"
+          }
+        }
+      },
+      {
+        "id": "023aa70902b7513abb2e9a09383dc4a3",
+        "parent": "3a86b25f38a75b84aa3b1f1a0a7344ef",
+        "components": {
+          "Metadata": {
+            "name": "Section 10",
+            "active": true
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "136055ffff8657e4a9f05f7601f95211",
+            "material": "4bf0d29ab8475835af3c260caa15d76f"
+          }
+        }
+      },
+      {
+        "id": "c1bcf6c0288c56fd8e8c7d25e1a2c773",
+        "parent": "3a86b25f38a75b84aa3b1f1a0a7344ef",
+        "components": {
+          "Metadata": {
+            "name": "Section 11",
+            "active": true
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "6408f811574c542faaf19a010599d7ac",
+            "material": "4bf0d29ab8475835af3c260caa15d76f"
+          }
+        }
+      },
+      {
+        "id": "5025cc73cc1259d9b9033f9a9e4735e0",
+        "parent": "dc60f04f73e55028a3136d273a4958d4",
+        "components": {
+          "Metadata": {
+            "name": "Section 2",
+            "active": true
+          },
+          "Transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "MeshRenderer": {
+            "mesh": "bd20c539fc195ceeab413eca497e6aa3",
+            "material": "d55cd3463f0f55308aee27ab88ef9a59"
+          }
+        }
+      }
+    ]
+  }
+}

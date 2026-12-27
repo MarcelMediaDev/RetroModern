@@ -1,0 +1,12 @@
+{
+  "format": "rm.scene",
+  "version": 5,
+  "data": {
+    "environment": {
+      "sky": null,
+      "fog": null,
+      "renderPreset": "PS1 Widescreen"
+    },
+    "objects": []
+  }
+}

@@ -13,6 +13,7 @@
 #include "Engine/Core/FileSystem.h"
 #include "Engine/Core/Log.h"
 #include "Engine/Geometry/Shapes.h"
+#include "Engine/Renderer/RenderPresets.h"
 #include "Engine/Scene/ComponentRegistry.h"
 #include "Engine/Scene/GameObject.h"
 #include "Engine/Scene/PrefabLibrary.h"
@@ -94,8 +95,13 @@ void convertCurvedRamps(Json& data)
     }
 }
 
+// The absent preset in version 4 already means "inherit".
+void migrateSceneVersion4To5(Json& /*data*/)
+{
+}
+
 constexpr std::array<Migration, kSceneFormatVersion - 1> kSceneMigrations{
-    &migrateSceneVersion1To2, &migrateSceneVersion2To3, &convertCurvedRamps};
+    &migrateSceneVersion1To2, &migrateSceneVersion2To3, &convertCurvedRamps, &migrateSceneVersion4To5};
 constexpr std::array<Migration, kPrefabFormatVersion - 1> kPrefabMigrations{&convertCurvedRamps};
 
 constexpr FileFormat kSceneFile{kSceneFormat, kSceneFormatVersion, kSceneMigrations};
@@ -192,6 +198,10 @@ Json environmentToJson(const SceneEnvironment& environment, const ComponentRegis
     Json result = Json::object();
     result["sky"] = environment.sky ? typeToJson(*sky, &*environment.sky) : Json();
     result["fog"] = environment.fog ? typeToJson(*fog, &*environment.fog) : Json();
+    if (!environment.renderPreset.empty())
+    {
+        result["renderPreset"] = environment.renderPreset;
+    }
     return result;
 }
 
@@ -404,9 +414,21 @@ private:
         {
             return fog;
         }
+        if (const auto preset = found->find("renderPreset"); preset != found->end())
+        {
+            if (!preset->is_string())
+            {
+                return fail("/data/environment/renderPreset", "must be a preset name");
+            }
+            environment.renderPreset = preset->get<std::string>();
+            if (!environment.renderPreset.empty() && !findRenderPreset(environment.renderPreset))
+            {
+                warn("/data/environment/renderPreset", "unknown preset, keeping its name and using host settings");
+            }
+        }
         for (const auto& [key, value] : found->items())
         {
-            if (key != "sky" && key != "fog")
+            if (key != "sky" && key != "fog" && key != "renderPreset")
             {
                 warn("/data/environment/" + key, "unknown field, ignored");
             }
@@ -919,4 +941,18 @@ Result<void> loadPrefab(const std::filesystem::path& path, const ComponentRegist
     return deserializePrefab(*text, path.string(), registry, content);
 }
 
+#if defined(RM_ENABLE_ASSERTS)
+detail::Json inspectLiveComponents(const GameObject& object, const ComponentRegistry& registry)
+{
+    detail::Json result = detail::Json::object();
+    for (const auto* component : registry.components())
+    {
+        if (component->has(object))
+        {
+            result[component->type.name] = typeToJson(component->type, component->getConst(object));
+        }
+    }
+    return result;
+}
+#endif
 } // namespace rm

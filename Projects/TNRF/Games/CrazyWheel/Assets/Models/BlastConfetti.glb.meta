@@ -1,0 +1,15 @@
+{
+  "format": "rm.meta",
+  "version": 1,
+  "data": {
+    "id": "a98c85d8d90e510bb683d459f2c0756b",
+    "importer": "gltf",
+    "importerVersion": 1,
+    "settings": {
+      "scale": 1
+    },
+    "subAssets": {
+      "mesh/Foil": "1f38346af013562db9b5aebcf25c1d3e"
+    }
+  }
+}

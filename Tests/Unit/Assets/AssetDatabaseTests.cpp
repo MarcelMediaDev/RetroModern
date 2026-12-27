@@ -125,6 +125,8 @@ TEST_CASE("PNG and JPEG images decode to RGBA with the bottom row first", "[asse
     CHECK(png->width == 2);
     CHECK(png->height == 2);
     CHECK(png->srgb);
+    CHECK_FALSE(rm::decodeImage(encodePng(), "test.png", true, 1));
+    CHECK(rm::decodeImage(encodePng(), "test.png", true, 2));
     const std::array<uint8_t, 16> bottomRowFirst{0, 0, 255, 255, 255, 255, 255, 255, 255, 0, 0, 255, 0, 255, 0, 255};
     CHECK(std::ranges::equal(png->pixels, bottomRowFirst));
 

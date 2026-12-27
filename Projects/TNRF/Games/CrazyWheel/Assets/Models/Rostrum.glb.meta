@@ -1,0 +1,15 @@
+{
+  "format": "rm.meta",
+  "version": 1,
+  "data": {
+    "id": "3baa4a3879b45835be5fe674703521ee",
+    "importer": "gltf",
+    "importerVersion": 1,
+    "settings": {
+      "scale": 1
+    },
+    "subAssets": {
+      "mesh/Sweep": "9ee1039bbd3d5b9585d53ca810f743a8"
+    }
+  }
+}

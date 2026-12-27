@@ -1,0 +1,32 @@
+{
+  "format": "rm.meta",
+  "version": 1,
+  "data": {
+    "id": "c64d6a1b3f1451fea32e053acc7511ee",
+    "importer": "gltf",
+    "importerVersion": 1,
+    "settings": {
+      "scale": 1
+    },
+    "subAssets": {
+      "mesh/HostBase": "6e839473f38155078cd7cb56417a8881",
+      "mesh/HostEyes": "e51d152f951251d29f979f9ba0b671e5",
+      "mesh/HostFree": "2885df6f7d6454929b6f307ae43fb47b",
+      "mesh/HostHead": "7e691535dcba5af8b8e88cec0d92b6f9",
+      "mesh/HostJacket": "2a2b5bdaf232538e843e5d7f6492b0b4",
+      "mesh/HostLead": "c65800d331815ad5aaa7fe9459e2a84d",
+      "mesh/HostLowerL": "959ee3717b5a55c3bed74c71c42f531c",
+      "mesh/HostLowerR": "e5cde4a3669350a091eadda32b41c759",
+      "mesh/HostMicL": "6c70eafa234456d99ee6284c377bf580",
+      "mesh/HostMicR": "140bd41c7d0250bc9027bfe397d07b8d",
+      "mesh/HostMouth": "412ef1e5f4815e0fb0fd0868e25b9886",
+      "mesh/HostPony": "9490a740534e59eda6d477c8dc53d631",
+      "mesh/HostRemote": "e80f43c78bcb58eeafb74a0ff7e6fc6b",
+      "mesh/HostSignal": "6e37408105f7557b99ccced39fd33c30",
+      "mesh/HostSwitch": "6389e4daee1a5eec8b2a13474ba84f7a",
+      "mesh/HostThumb": "d229fb85d6b05f549de72e2ee23134e9",
+      "mesh/HostUpperL": "02cabea8f7a45b0ab89ab104989f2f6b",
+      "mesh/HostUpperR": "1b431aed899e55a993c6e8f74272da7d"
+    }
+  }
+}

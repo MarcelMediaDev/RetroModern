@@ -19,3 +19,7 @@ The creator paused general engine work after Phase 8. For TNRF follow [the game 
 Use the VS x64 developer prompt and the README presets. Run `cmake --preset windows-debug`, `cmake --build --preset windows-debug` and `ctest --preset windows-debug`. Follow testing-and-quality.mdc for deterministic Catch2 coverage, fixtures, regression tests, GPU tags and Sandbox samples. Check changed interactions by hand in applicable hosts.
 
 Update subsystem docs, Lua API examples for bindings, changelog for user-facing changes and only verified roadmap items. Report actual commands, failures, skips, manual evidence and remaining debt. Preserve unrelated working tree changes.
+
+## Live development
+
+Check for a running Editor or Runtime before launching another. See Documentation/Developer/LiveDevelopment.md for current support. Run `python Tools/live.py discover` and check `get_status` and `get_capabilities` for the target PID. Use the Developer Bridge for supported operations. See Documentation/Developer/DeveloperBridge.md for MCP setup and the CLI fallback. Check operation IDs and failed counts in `get_reload_history` and read `get_errors`. Prefer supported live reloads, confirm completion and inspect runtime errors. Test behavior in the running host and capture screenshots for visual changes. A shader check count alone does not prove success. Avoid unnecessary rebuilds and restarts. Report when native changes require them.

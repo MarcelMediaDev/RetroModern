@@ -1,0 +1,76 @@
+/* Shared app surfaces */
+.voice, .mail, .arcade { width: 1280px; height: 632px; background-color: #15181e; }
+.hearing { color:#6fe6c3; }
+.dot { display:inline-block; width:11px; height:11px; margin-right:9px; border-radius:6px; background-color:#66e5bc; }
+.date, .sender span:not(.txt), .arcadetop span:not(.txt), .callname span:not(.txt), .who span:not(.txt) {
+    margin-left: auto; margin-right: 15px; color: #adc0d8; font-size: 16px; font-weight: normal;
+}
+.avatar, .face { color: #112334; }
+.user1 { background-color: #72e8ce; }
+.user2 { background-color: #ffc67c; }
+.user3 { background-color: #afabff; }
+.user4 { background-color: #fb926e; }
+.user5 { background-color: #f2a0ca; }
+.user6 { background-color: #8bc7fb; }
+/* Voice */
+.voice { background-color: #181a21; }
+.rooms { width: 306px; height: 100%; background-color: #24262e; position: relative; padding-left: 22px; }
+.voicebrand { font-size:22px; line-height:65px; margin-left:12px; font-weight:bold; }
+.server { margin: 14px 14px 0 0; padding: 16px; border-radius: 9px; font-size: 21px; }
+.server.chosen, .server:hover, .member.chosen { background-color: #41435c; }
+.hearing { position: absolute; bottom: 24px; font-weight: bold; left: 34px; }
+.call { width: 952px; height: 632px; }
+.callname { margin: 22px 28px; font-size: 27px; font-weight: bold; display: flex; align-items: center; }
+.grid { display: flex; flex-wrap: wrap; height: 434px; padding-left: 18px; align-content: center; }
+.member { width: 284px; height: 186px; margin: 7px; border-radius: 12px; border: 2px #30323d; background-color: #292b35; }
+.member.talk { border-color: #66ebbc; background-color: #20343a; }
+.member:hover { border-color: #aaa6ff; }
+.face { width: 91px; height: 91px; margin: 26px auto 19px auto; line-height: 91px; text-align: center; font-size: 35px; font-weight: bold; border-radius: 46px; }
+.who { display: flex; padding-left: 19px; }
+.remark { margin: 6px 27px; padding: 16px; border-radius: 9px; background-color: #282937; font-size: 21px; }
+.remark span:not(.txt) { color: #c5c0ff; font-weight: bold; }
+.micSwitch { position:absolute; bottom:18px; right:20px; padding:5px 14px; border-radius:6px; color:#ecf0fe; background-color:#363849; }
+.micSwitch:hover { background-color:#54586e; }
+.micSwitch img { width:25px; height:25px; margin-right:10px; }
+/* Postbox */
+.mail { background-color: #ffffff; color: #131e37; }
+.folders { width: 386px; height: 632px; background-color: #f1f4f9; border-right: 1px #dde3ef; position: relative; }
+.inbox { font-size: 23px; line-height: 65px; margin-left: 22px; font-weight: bold; }
+.message { padding: 20px 18px; border-left: 5px #f1f4f9; border-top: 1px #dbe1ee; }
+.message.selected { background-color: #d4e7ff; border-left-color: #196dc0; }
+.message:hover { background-color: #e1ecfb; }
+.sender { display: flex; font-weight: bold; font-size: 21px; }
+.sender span:not(.txt) { color: #525f76; }
+.summary { margin: 4px 0; color: #235691; font-size: 20px; }
+.excerpt, .synced { color: #566580; font-size: 17px; }
+.synced { position: absolute; bottom: 20px; left: 23px; }
+.letter { padding-left: 49px; width: 794px; height: 632px; }
+.subject { font-size: 35px; font-weight: bold; line-height: 90px; border-bottom: 1px #e0e4eb; }
+.from { height: 98px; font-weight: bold; font-size: 22px; }
+.from .sub, .from .date { color: #64728b; font-weight: normal; }
+.from .avatar { color: white; width: 52px; height: 52px; line-height: 52px; border-radius: 26px; }
+.sender1 { background-color: #7440bd; }
+.sender2 { background-color: #bd2c42; }
+.sender3 { background-color: #ac5024; }
+.copy { font-size: 24px; line-height: 43px; margin-top: 14px; }
+.send { margin-top: 52px; display: inline-block; padding: 14px 30px; border-radius: 7px; font-size: 22px; background-color: #195fab; color: white; font-weight: bold; }
+.send:hover { background-color: #16447c; }
+.send.signed { background-color: #dfefe9; color: #197050; }
+/* Pier Arcade */
+.arcade { position: relative; text-align: center; background-color: #251938; }
+.arcadeart { position: absolute; left: 0; top: 0; width: 100%; height: 100%; opacity: 0.43; }
+.arcadetop, .score { display: flex; position: absolute; top: 25px; left: 32px; width: 1216px; font-weight: bold; color: #80ffe6; font-size: 24px; }
+.arcadetop span:not(.txt) { color: #ffdf69; font-size: 24px; }
+.splash { position: relative; padding-top: 122px; font-size: 23px; }
+.cabinet { position: absolute; left: 160px; top: 74px; width: 960px; height: 540px; }
+.game { font-size: 116px; font-weight: bold; line-height: 150px; color: #ffdc68; font-effect: shadow(6px 6px #ef3167); }
+.tagline { font-size: 33px; line-height: 65px; font-weight: bold; }
+.startgame { margin: 67px auto; width: 265px; background-color: #e73c70; border-radius: 33px; line-height: 66px; font-weight: bold; font-size: 29px; }
+.startgame:hover { background-color: #fb5982; }
+.score { display: block; left: 430px; width: 470px; }
+.lanes { position: absolute; left: 226px; top: 85px; }
+.lane { width: 159px; margin-right: 6px; height: 520px; background-color: #291f48d8; border-radius: 13px; }
+.lane.lit { background-color: #7845a4cf; }
+.item, .cone, .hit { position: absolute; width: 78px; height: 78px; }
+.cone { top: 519px; }
+.hit { color: #ffdf69; font-size: 32px; font-weight: bold; }

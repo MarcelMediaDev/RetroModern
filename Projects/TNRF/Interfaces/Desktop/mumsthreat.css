@@ -1,0 +1,86 @@
+/* =====================================================================================================================
+   RetroModern Engine
+   ---------------------------------------------------------------------------------------------------------------------
+   Author:      Marcel Ratajewski
+   Date:        2026-12-17
+   File:        Projects/TNRF/Interfaces/Desktop/mumsthreat.css
+   Description: The MumsThreat talk boards and weekly quiz on Gander and Pocket.
+   ===================================================================================================================== */
+
+.mumRoot { font-family:Lato; font-size:22px; line-height:28px; color:#301b35; background-color:#faf5f4; white-space:normal; min-height:640px; padding-bottom:30px; }
+.mumRoot img { display:block; }
+.mumHead,.mumNav,.mumMe,.mumFlex,.mumBody,.mumRow,.mumTrend,.mumFile { display:flex; align-items:center; }
+.mumHead { padding:0 40px; height:77px; background-color:#500b39; color:white; }
+.mumWord { font-family:PT Serif; font-weight:bold; font-size:48px; line-height:60px; letter-spacing:-3px; margin-right:46px; }
+.mumWord span { color:#ffb499; }
+.mumTop { padding:12px 17px; font-weight:bold; }
+.mumMe { margin-left:auto; font-weight:bold; }
+.mumMe .mumFace { width:41px; height:41px; margin-right:12px; border:2px #ffb499; }
+.mumNav { background-color:#ffdbd2; padding:0 27px; color:#500b39; }
+.mumTab { font-size:20px; font-weight:bold; line-height:25px; margin:0 16px; padding:11px 0 8px; border-bottom:4px #ffdbd2; }
+.mumHere,.mumTab:hover { border-bottom-color:#bf2055; color:#a10e41; }
+.mumBody { align-items:flex-start; margin:22px 39px; }
+.mumBoard { width:820px; background-color:white; border-radius:14px; }
+.mumSide { width:354px; margin-left:26px; }
+.mumGrow { flex:1; }
+.mumHeading { border-bottom:2px #f1e0de; }
+.mumTitle,.mumSub { font-weight:bold; color:#500b39; font-family:PT Serif; padding:12px 20px; font-size:34px; line-height:42px; letter-spacing:-1px; }
+.mumSub { font-size:27px; line-height:32px; margin-top:10px; }
+.mumSort,.mumButton { color:#961140; border:2px #ac214c; border-radius:20px; font-size:19px; line-height:24px; font-weight:bold; padding:5px 16px; margin-right:16px; }
+.mumButton { margin:6px 0 6px 15px; }
+.mumOn,.mumButton:hover,.mumSort:hover { color:white; background-color:#ac214c; }
+.mumRow { padding:14px 20px; border-bottom:1px #ecdee3; }
+.mumFace { width:51px; height:51px; margin-right:17px; border-radius:28px; }
+.mumSubject { font-weight:bold; font-size:23px; line-height:29px; margin-bottom:5px; }
+.mumTopic,.mumTag,.mumFlag { font-size:15px; line-height:20px; font-weight:bold; background-color:#ffe6e6; color:#961140; padding:1px 8px; border-radius:4px; margin-right:12px; }
+.mumStamp,.mumTime,.mumPaid { font-size:17px; line-height:23px; color:#766174; }
+.mumCount { width:92px; text-align:center; }
+.mumBalloon { font-size:18px; line-height:25px; width:35px; border-radius:10px 10px 10px 0; background-color:#f7e0ed; color:#500b39; font-weight:bold; margin:0 auto 3px; }
+.mumTeaser { position:relative; background-color:#500b39; border-radius:14px; }
+.mumHero { width:100%; height:136px; border-radius:14px 14px 0 0; }
+.mumFlag { position:absolute; top:12px; left:12px; background-color:#ffdf67; color:#500b39; padding:4px 10px; }
+.mumHook { color:white; font-family:PT Serif; font-weight:bold; font-size:26px; line-height:29px; padding:11px 20px 15px; }
+.mumTrend,.mumFile { padding:13px; background-color:white; border-bottom:1px #efdadf; font-weight:bold; font-size:20px; line-height:24px; }
+.mumTiny { width:98px; height:61px; border-radius:5px; margin-right:13px; }
+.mumWide { width:100%; height:auto; }
+.mumQuiz { display:flex; align-items:flex-start; padding:0 18px 24px; }
+.mumCover { width:337px; border-radius:12px; background-color:#500b39; margin-right:8px; }
+.mumBlurb { color:#ffdacf; font-size:20px; line-height:25px; padding:0 20px 18px; }
+.mumQuiz .mumSub { margin:0; }
+.mumQuiz .mumCopy { padding:8px 15px; }
+.mumPaid { text-align:center; padding-top:10px; letter-spacing:1px; }
+.mumAd,.mumAd img { width:100%; height:auto; }
+.mumBack,.mumLink,.mumHint { color:#a61047; padding:12px 17px; font-weight:bold; font-size:20px; line-height:26px; }
+.mumTime { margin-left:auto; }
+.mumHandle { font-weight:bold; margin-right:9px; }
+.mumComment { padding:14px 18px; border-bottom:1px #efdadf; }
+.mumOP { background-color:#fff4ef; }
+.mumCopy { padding:11px 0 7px; }
+.mumBar { background-color:#f4ab9a; margin:10px 16px; }
+.mumRow:hover,.mumTrend:hover,.mumFile:hover,.mumLink:hover { background-color:#fff0eb; }
+.mumTop:hover,.mumTeaser:hover { background-color:#781342; }
+.netmobile .mumRoot { font-size:18px; line-height:23px; }
+.netmobile .mumHead { height:60px; padding:0 12px; }
+.netmobile .mumWord { font-size:32px; line-height:42px; letter-spacing:-2px; margin-right:8px; }
+.netmobile .mumTop { padding:6px; font-size:17px; }
+.netmobile .mumMe .mumFace { margin:0; width:31px; height:31px; }
+.netmobile .mumNav { padding:0 5px; justify-content:space-between; }
+.netmobile .mumTab { font-size:17px; line-height:23px; margin:0 8px; padding:7px 0 4px; }
+.netmobile .mumBody { margin:0; }
+.netmobile .mumQuiz { display:block; padding:0; }
+.netmobile .mumBoard { width:390px; }
+.netmobile .mumTitle { font-size:25px; line-height:29px; padding:12px; }
+.netmobile .mumSub { font-size:21px; line-height:25px; padding:10px; }
+.netmobile .mumRow { padding:12px 9px; }
+.netmobile .mumSubject { font-size:19px; line-height:23px; }
+.netmobile .mumFace { width:37px; height:37px; margin-right:10px; }
+.netmobile .mumTopic,.netmobile .mumTag { font-size:12px; line-height:16px; margin-right:5px; padding:1px 5px; }
+.netmobile .mumStamp,.netmobile .mumTime { font-size:14px; line-height:18px; }
+.netmobile .mumCount { width:48px; }
+.netmobile .mumCount .mumStamp { display:none; }
+.netmobile .mumTeaser { margin:14px 12px; }
+.netmobile .mumHero { height:113px; }
+.netmobile .mumHook { font-size:22px; line-height:27px; }
+.netmobile .mumSort,.netmobile .mumButton,.netmobile .mumLink,.netmobile .mumBack { font-size:16px; line-height:22px; padding:5px 9px; }
+.netmobile .mumButton { margin-left:8px; }
+.netmobile .mumHandle { font-size:17px; }

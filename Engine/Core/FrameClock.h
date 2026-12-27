@@ -28,6 +28,14 @@ public:
     // Advances the clock to `now` and returns the clamped frame delta in seconds. The first tick returns 0.
     float tick(Clock::time_point now = Clock::now());
 
+    // Exclude a synchronous scene load from the next tick. No frame is consumed and the current
+    // frame's measurements remain intact. Count the first render from the instant playback began.
+    void resumeAt(Clock::time_point ready)
+    {
+        if (m_lastTick && ready > *m_lastTick)
+            m_lastTick = ready;
+    }
+
     [[nodiscard]] float deltaSeconds() const { return m_deltaSeconds; }
     [[nodiscard]] double elapsedSeconds() const { return m_elapsedSeconds; }
     [[nodiscard]] uint64_t frameIndex() const { return m_frameIndex; }

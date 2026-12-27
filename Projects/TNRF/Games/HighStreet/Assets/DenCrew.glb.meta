@@ -1,0 +1,38 @@
+{
+  "format": "rm.meta",
+  "version": 1,
+  "data": {
+    "id": "7a329e0942345b4392d998f965b594d1",
+    "importer": "gltf",
+    "importerVersion": 1,
+    "settings": {},
+    "subAssets": {
+      "mesh/DenMeleeArmL": "83df1340429f51c39ba4699a4863bd2d",
+      "mesh/DenMeleeArmR": "099e969bc4185e439f2266600a82f8d6",
+      "mesh/DenMeleeBody": "01cdd5772bbc545ba991b8fa78c3ba2a",
+      "mesh/DenMeleeHead": "338dd06827d35812a090e1d76f508a2f",
+      "mesh/DenMeleeLegL": "7d65c51881f4598a8263cc8eda958c1f",
+      "mesh/DenMeleeLegR": "489d383b76085e1190e67aa655475654",
+      "mesh/DenMeleeWeapon": "26a7e22f86355fbda4e9871f8a2412a1",
+      "mesh/DenRangedArmL": "c0164ff6d9595d0e81f49d3d8096c664",
+      "mesh/DenRangedArmR": "126943755604560fa07a9f2602a4654e",
+      "mesh/DenRangedBody": "3c1cc87b7cf35d38a8a313ff1589728b",
+      "mesh/DenRangedHead": "081f7ae4202c5cd192427dfedfc9ebe8",
+      "mesh/DenRangedLegL": "1c76daaa568056ad9bb27575990dce38",
+      "mesh/DenRangedLegR": "adfbbd88cf8956fcba3147d767b0aafd",
+      "mesh/DenRangedWeapon": "7970fe5c874b5e2cac0285229716422b",
+      "mesh/DenSiegeBody": "ef32eaa91e6951bfb8e61508e59261f6",
+      "mesh/DenSiegeHead": "0b1451d1718b56fe95fd39a842a1ab50",
+      "mesh/DenSiegeWeapon": "5892442d3f895a85a96e150105d3baf1",
+      "mesh/DenSiegeWheelL": "57b0f820a776542d9ca45a81f9d45a64",
+      "mesh/DenSiegeWheelR": "f4d7e50d350858fe9c1d8214fb754657",
+      "mesh/DenSuperArmL": "f4f81007784257129aa2541d6fe8a464",
+      "mesh/DenSuperArmR": "dfaadb724d145263b64de2d2de4af664",
+      "mesh/DenSuperBody": "938b18f78d315def831977c5e87ba0c7",
+      "mesh/DenSuperHead": "5d526b169b4f5016a036e03e4e6a8694",
+      "mesh/DenSuperLegL": "df982eaeda5559cbbc00fcd24acb5328",
+      "mesh/DenSuperLegR": "e5b037d045345bb291d6ff3664be9512",
+      "mesh/DenSuperWeapon": "edf75e13d20e55d390d359fc206423ba"
+    }
+  }
+}

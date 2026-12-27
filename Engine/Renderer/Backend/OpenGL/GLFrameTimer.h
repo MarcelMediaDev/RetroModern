@@ -31,6 +31,7 @@ public:
     void endPass(RenderPass pass);
 
     // Latest finished measurement; zero until one exists.
+    [[nodiscard]] uint32_t sampleLag() const { return m_fresh ? static_cast<uint32_t>(kFrameSlots) : 0; }
     [[nodiscard]] float frameMilliseconds() const { return m_frameMilliseconds; }
     [[nodiscard]] const std::array<float, kRenderPassCount>& passMilliseconds() const { return m_passMilliseconds; }
 
@@ -45,6 +46,7 @@ private:
     std::array<std::array<GLQuery, kTimestampsPerFrame>, kFrameSlots> m_queries;
     std::array<bool, kFrameSlots> m_pending{};
     std::size_t m_slot = 0;
+    bool m_fresh = false;
     float m_frameMilliseconds = 0.0f;
     std::array<float, kRenderPassCount> m_passMilliseconds{};
 };

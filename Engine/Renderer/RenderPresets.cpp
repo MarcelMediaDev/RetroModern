@@ -4,7 +4,7 @@
 //  Author:      Marcel Ratajewski
 //  Date:        2026-12-09
 //  File:        Engine/Renderer/RenderPresets.cpp
-//  Description: Values of the Authentic PS1, Enhanced Retro and Modern Low-Poly render presets.
+//  Description: Shared render presets for the editor and player.
 // =====================================================================================================================
 
 #include "Engine/Renderer/RenderPresets.h"
@@ -77,6 +77,21 @@ RenderSettings modernLowPolyPreset()
     };
 }
 
+namespace
+{
+RenderSettings ps1WidescreenPreset()
+{
+    RenderSettings settings = authenticPs1Preset();
+    settings.internalHeight = 360;
+    settings.aspectRatio = 16.0f / 9.0f;
+    settings.affineTextureMapping = 0.0f;
+    settings.vertexSnapPixels = 0.0f;
+    settings.vertexPrecision = 0.0f;
+    settings.depthPrecision = 0.0f;
+    return settings;
+}
+} // namespace
+
 std::span<const RenderPresetInfo> renderPresets()
 {
     static constexpr std::array kPresets{
@@ -92,8 +107,24 @@ std::span<const RenderPresetInfo> renderPresets()
                          .description = "Clean modern rendering: full resolution, smooth textures, no retro effects, "
                                         "soft shadows.",
                          .settings = &modernLowPolyPreset},
+        RenderPresetInfo{.name = "PS1 Widescreen",
+                         .description = "16:9 at 360p with sharp pixels, 15-bit dithered colour, perspective-correct "
+                                        "textures and stable geometry.",
+                         .settings = &ps1WidescreenPreset},
     };
     return kPresets;
+}
+
+const RenderPresetInfo* findRenderPreset(std::string_view name)
+{
+    for (const RenderPresetInfo& preset : renderPresets())
+    {
+        if (preset.name == name)
+        {
+            return &preset;
+        }
+    }
+    return nullptr;
 }
 
 } // namespace rm

@@ -1,0 +1,13 @@
+{
+  "format": "rm.meta",
+  "version": 1,
+  "data": {
+    "id": "7624f8153f1a5bb19054e95c382de8c6",
+    "importer": "gltf",
+    "importerVersion": 1,
+    "settings": {},
+    "subAssets": {
+      "mesh/Handset grip": "c45a44dd1fa3557da8e68b2f1994f055"
+    }
+  }
+}

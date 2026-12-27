@@ -1,0 +1,19 @@
+<rml>
+<head>
+    <title>Pocket</title>
+    <link type="text/rcss" href="style.rcss"/>
+  <link type="text/rcss" href="../Desktop/web.css"/>
+  <link type="text/rcss" href="../Desktop/debt.css"/>
+  <link type="text/rcss" href="../Desktop/shop.css"/>
+  <link type="text/rcss" href="../Desktop/press.css"/>
+  <link type="text/rcss" href="../Desktop/wire.css"/>
+  <link type="text/rcss" href="../Desktop/wirelocal.css"/>
+  <link type="text/rcss" href="../Desktop/odd.css"/>
+  <link type="text/rcss" href="../Desktop/mealdealers.css"/>
+  <link type="text/rcss" href="../Desktop/bank.css"/>
+  <link type="text/rcss" href="../Desktop/parcel.css"/>
+  <link type="text/rcss" href="../Desktop/mumsthreat.css"/>
+  <link type="text/rcss" href="../Desktop/divine.css"/>
+</head>
+<body><div id="content"></div></body>
+</rml>

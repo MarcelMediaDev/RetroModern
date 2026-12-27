@@ -14,6 +14,7 @@
 
 #pragma once
 
+#include "Engine/Core/Guid.h"
 #include "Engine/Renderer/Camera.h"
 
 #include <glm/mat4x4.hpp>
@@ -25,6 +26,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <limits>
+#include <memory>
 #include <optional>
 #include <span>
 #include <string>
@@ -96,6 +98,19 @@ struct DrawItem
     MeshHandle mesh;
     MaterialHandle material;
     glm::mat4 transform{1.0f};
+    bool receivesGroundMask = false;
+};
+
+// Two interleaved opacity samples per metre in XZ, oldest first. Shared only within a live world.
+struct GroundMask
+{
+    static constexpr int kSize = 64;
+    static constexpr float kBlendSeconds = 0.10f;
+    std::array<Guid, 2> materials{};
+    std::array<uint8_t, kSize * kSize * 2> samples{};
+    int x = 0;
+    int z = 0;
+    float updated = 0.0f;
 };
 
 // Reference grid on the ground plane (Y = 0), drawn over the scene's surfaces and hidden behind objects. It follows
@@ -255,6 +270,10 @@ struct RenderSettings
     DebugView debugView = DebugView::None;
     float elapsedSeconds = 0.0f;
     uint32_t maximumHeight = 0; // Zero leaves the selected resolution unchanged.
+    float cinematicStrength = 0.0f; // 0 disables cinematic post processing, 1 applies the full effect.
+    float lensDefocus = 0.0f; // Cinematic lens blur, from sharp (0) to full (1).
+    float desaturation = 0.0f; // Blend the scene towards greyscale before the interface.
+    std::shared_ptr<const GroundMask> groundMask;
 };
 
 inline constexpr uint32_t kMaxInternalHeight = 4320;
@@ -309,6 +328,17 @@ struct FrameView
     // The interface, drawn in order over the image after it has been scaled into the output (so it is crisp at any
     // internal resolution and covers the black bars). Its time counts as part of RenderPass::Present.
     std::span<const UiQuad> ui;
+    // Optional observer view. Cull the colour and wireframe passes with another camera's clip matrix,
+    // while continuing to project, shade and sort from this frame's camera.
+    std::optional<glm::mat4> cullingViewProjection;
+    // Enables extra CPU clock reads inside the colour draw loop for live diagnostics.
+    bool measureDraws = false;
+    // Submit the same visible colour ranges from a GPU command buffer.
+    bool indirectDraws = false;
+    // Filter static colour triangles against the internal pixel grid before direct submission.
+    bool filterTriangles = false;
+    // The frame contains a world screen. Preserve its detail even without pointer focus.
+    bool hasDocumentSurface = false;
 };
 
 // Parts of a frame, in drawing order. Shadows covers every shadow map; Opaque includes the wireframe overlay;
@@ -324,14 +354,40 @@ enum class RenderPass : uint8_t
 };
 inline constexpr std::size_t kRenderPassCount = 6;
 
+// Subdivisions of the scene and finish phases. The draw loop counters cover colour meshes
+// only and are nested within opaque and transparent submission time.
+struct RenderCpuDetail
+{
+    float opaqueMs = 0;
+    float skyMs = 0;
+    float transparentMs = 0;
+    float postMs = 0;
+    float upscaleMs = 0;
+    float uiMs = 0;
+    bool measuredDraws = false;
+    float materialMs = 0;
+    float objectMs = 0;
+    float submitMs = 0;
+    uint32_t materialBinds = 0;
+    uint32_t programBinds = 0;
+    uint32_t meshDraws = 0;
+};
+
 // Measurements of the most recent Renderer::render() call for one FrameView::target.
 struct RendererStats
 {
+    uint32_t internalWidth = 0;
+    uint32_t internalHeight = 0;
     uint32_t drawCalls = 0;   // all passes, including shadow maps
     uint64_t triangles = 0;   // all passes
     uint32_t culledDraws = 0; // draws the scene pass skipped because they are outside the camera's view
     uint32_t shadowMapPasses = 0;
     float cpuMilliseconds = 0.0f; // time spent inside render()
+    // Subsets of cpuMilliseconds, including driver waits inside the corresponding calls.
+    float prepareMilliseconds = 0; // camera culling, sorting and object uploads
+    float shadowMilliseconds = 0;
+    float sceneMilliseconds = 0;
+    float finishMilliseconds = 0; // post, upscale and UI
     // Measured on the GPU a few frames after the work was submitted (so the CPU never waits), so they describe a
     // slightly older frame; 0 until the first measurement arrives.
     float gpuMilliseconds = 0.0f;
@@ -339,6 +395,9 @@ struct RendererStats
     // GPU memory the renderer has allocated for textures and render targets, and for buffers.
     uint64_t textureBytes = 0;
     uint64_t bufferBytes = 0;
+    // Age in submissions on this target when a new GPU sample arrives. Zero means no fresh sample.
+    uint32_t gpuSampleLag = 0;
+    RenderCpuDetail cpuDetail;
 };
 
 struct RendererInfo

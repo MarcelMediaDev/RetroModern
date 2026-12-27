@@ -1,0 +1,13 @@
+{
+  "format": "rm.meta",
+  "version": 1,
+  "data": {
+    "id": "ebfa964f4a8557dc8927add45fa201ef",
+    "importer": "material",
+    "importerVersion": 2,
+    "settings": {
+      "glazing": true
+    },
+    "subAssets": {}
+  }
+}

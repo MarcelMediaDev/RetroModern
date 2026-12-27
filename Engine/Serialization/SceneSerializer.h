@@ -30,7 +30,8 @@ class Scene;
 inline constexpr std::string_view kSceneFormat = "rm.scene";
 // Increment when the shape or meaning of scene files changes, and add a migration from the previous version.
 // Version 2 added folders, version 3 prefab instances, version 4 curved ramps that fill their size box.
-inline constexpr uint32_t kSceneFormatVersion = 4;
+// Version 5 adds an optional named render preset to the environment.
+inline constexpr uint32_t kSceneFormatVersion = 5;
 
 inline constexpr std::string_view kPrefabFormat = "rm.prefab";
 // Version 2 made curved ramps fill their size box.

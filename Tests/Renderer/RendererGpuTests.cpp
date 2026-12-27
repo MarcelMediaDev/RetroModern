@@ -12,10 +12,14 @@
 // =====================================================================================================================
 
 #include "Editor/Assets/Thumbnails.h"
+#include "Engine/Application/GuestWorld.h"
+#include "Engine/Application/ProjectWorld.h"
 #include "Engine/Application/ShowcaseScene.h"
 #include "Engine/Assets/AssetDatabase.h"
 #include "Engine/Assets/BuiltinResources.h"
+#include "Engine/Assets/HeightmapIO.h"
 #include "Engine/Assets/ImporterRegistry.h"
+#include "Engine/Assets/TextureImporter.h"
 #include "Engine/Assets/ResourceRegistry.h"
 #include "Engine/Core/FileSystem.h"
 #include "Engine/Geometry/GeometryLibrary.h"
@@ -30,12 +34,20 @@
 #include "Engine/Scene/GeometrySystem.h"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneRenderer.h"
+#include "Engine/Scene/ScriptComponents.h"
 #include "Engine/Scene/WorldComponents.h"
 #include "Engine/Serialization/AssetMetaSerializer.h"
 #include "Engine/Serialization/MaterialSerializer.h"
+#include "Engine/Serialization/SceneSerializer.h"
+#include "Engine/UI/WorldScreens.h"
 #include "Tests/TestFonts.h"
 #include "Tests/TestUtilities.h"
 
+#include <RmlUi/Core/Context.h>
+#include <RmlUi/Core/Core.h>
+#include <RmlUi/Core/Element.h>
+#include <RmlUi/Core/ElementDocument.h>
+#include <RmlUi/Core/RenderInterface.h>
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
 #include <glad/glad.h>
@@ -100,6 +112,7 @@ struct FrameOptions
     std::optional<rm::SkySettings> sky;
     std::span<const rm::Light> lights;
     rm::RenderSettings settings;
+    bool measureDraws = false;
 };
 
 void renderFrame(GpuContext& context, std::span<const rm::DrawItem> draws, const FrameOptions& options = {})
@@ -113,7 +126,8 @@ void renderFrame(GpuContext& context, std::span<const rm::DrawItem> draws, const
                         .grid = options.grid,
                         .sky = options.sky,
                         .lights = options.lights,
-                        .settings = options.settings};
+                        .settings = options.settings,
+                        .measureDraws = options.measureDraws};
     frame.camera.position = {0.0f, 2.0f, 5.0f};
     frame.camera.lookAt({0.0f, 0.0f, 0.0f});
     context.renderer->render(frame);
@@ -184,6 +198,329 @@ TEST_CASE("Renderer starts on an OpenGL 4.5 core context", "[gpu][renderer]")
     const rm::RendererInfo& info = context.renderer->info();
     CHECK(info.majorVersion * 10 + info.minorVersion >= 45);
     CHECK_FALSE(info.device.empty());
+    CHECK(capture.countAtLeast(rm::LogLevel::Error) == 0);
+}
+
+TEST_CASE("A focused mesh maps a press to its local document across scene reloads", "[gpu][renderer][rml]")
+{
+    const rm::test::LogCapture log;
+    GpuContext context = createContext();
+    const rm::test::TemporaryDirectory project;
+    const auto root = project.path() / "Interfaces";
+    std::filesystem::create_directories(root);
+    const std::array<uint8_t, 8> image{255, 0, 0, 128, 0, 255, 0, 255};
+    REQUIRE(stbi_write_png((root / "icon.png").string().c_str(), 1, 2, 4, image.data(), 4) != 0);
+    std::ofstream(root / "toolbar.html") << "<div>Test</div>";
+    std::ofstream(root / "index.rml") << R"(<rml><head></head><body><div id="content"/></body></rml>)";
+    rm::ResourceRegistry resources;
+    const auto data = rm::primitives::plane(2.f);
+    const auto mesh = context.renderer->createMesh(data);
+    REQUIRE(mesh);
+    const auto id = rm::Guid::generate();
+    const auto glass = rm::Guid::generate();
+    REQUIRE(resources.addMesh(id, *mesh, data));
+    const auto world = glm::rotate(glm::mat4(1.f), glm::radians(90.f), glm::vec3(1.f, 0.f, 0.f));
+    rm::Camera camera;
+    camera.position.z = 2.f;
+
+    for (int visit = 0; visit < 2; ++visit)
+    {
+        rm::WorldScreens screens(project.path());
+        CHECK(screens.readTemplate("toolbar.html") == "<div>Test</div>");
+        CHECK(screens.readTemplate("../Interfaces/toolbar.html").empty());
+        CHECK(screens.readTemplate("index.rml").empty());
+        CHECK_FALSE(screens.open(glass, "../bad.rml", 100, 100));
+        CHECK_FALSE(screens.open(glass, "https://bad/index.rml", 100, 100));
+        CHECK_FALSE(screens.open(glass, "index.rml", 4096, 100));
+        CHECK_FALSE(screens.prepare(*context.renderer));
+        REQUIRE(screens.open(glass, "index.rml", 100, 100));
+        CHECK_FALSE(screens.show(glass, std::string(262145, 'x')));
+        for (const auto* action : {"open", "done"})
+        {
+            const std::string markup = std::string("<div id=\"window\" data-action=\"") + action +
+                "\" style=\"position:absolute;top:0px;left:0px;width:100px;height:100px;\"/>";
+            REQUIRE(screens.show(glass, markup));
+            CHECK_FALSE(screens.place(glass, "window", {}, {-1.f, 1.f}));
+            CHECK_FALSE(screens.scroll(glass, "", 0.f, true, {}));
+            CHECK(screens.scroll(glass, "window", 0.f, true, "missing"));
+            REQUIRE(screens.place(glass, "window", {70.f, 0.f}, {0.5f, 0.5f}));
+            REQUIRE(screens.prepare(*context.renderer));
+            auto& backend = context.renderer->documents().interface();
+            Rml::Vector2i extent;
+            CHECK_FALSE(backend.LoadTexture(extent, "../Interfaces/icon.png"));
+            const auto icon = backend.LoadTexture(extent, "icon.png");
+            REQUIRE(icon);
+            CHECK(extent.x == 1);
+            CHECK(extent.y == 2);
+            std::array<uint8_t, 8> pixels{};
+            glGetTextureImage(static_cast<GLuint>(icon), 0, GL_RGBA, GL_UNSIGNED_BYTE, 8, pixels.data());
+            backend.ReleaseTexture(icon);
+            const std::array<uint8_t, 8> expected{128, 0, 0, 128, 0, 255, 0, 255};
+            CHECK(pixels == expected);
+            REQUIRE(screens.surface(glass, id, world, resources, {}).isValid());
+            screens.camera(camera);
+            screens.focus(glass, true);
+            CHECK(screens.hasCollectedSurface());
+            screens.pointer(glm::vec2(0.f), 1.f, true);
+            REQUIRE(screens.input(glass));
+            CHECK(screens.input(glass)->action.empty());
+            screens.pointer(std::nullopt, 1.f, false);
+            REQUIRE(screens.place(glass, "window", {10.f, 10.f}, {0.8f, 0.8f}));
+            REQUIRE(screens.place(glass, "window", {}, {1.f, 1.f}));
+            REQUIRE(screens.prepare(*context.renderer));
+            REQUIRE(screens.surface(glass, id, world, resources, {}).isValid());
+            screens.camera(camera);
+            screens.focus(glass, true);
+            CHECK(screens.hasCollectedSurface());
+            screens.pointer(glm::vec2(0.f), 1.f, true);
+            const auto* hit = screens.input(glass);
+            REQUIRE(hit);
+            CHECK(hit->click);
+            CHECK(hit->action == action);
+            CHECK(std::abs(hit->pixel.x - 50) <= 1);
+            CHECK(std::abs(hit->pixel.y - 50) <= 1);
+            screens.pointer(glm::vec2(0.f), 1.f, true);
+            CHECK_FALSE(hit->click);
+            screens.pointer(std::nullopt, 1.f, false);
+            CHECK(hit->pixel.x == -1);
+            screens.focus(glass, false);
+            CHECK(screens.hasCollectedSurface());
+            CHECK_FALSE(screens.input(glass));
+            // A collected monitor stays detailed after the phone closes. A hidden mesh must
+            // stop requesting the extra transfer on the next frame.
+            REQUIRE(screens.prepare(*context.renderer));
+            CHECK_FALSE(screens.hasCollectedSurface());
+            REQUIRE(screens.surface(glass, id, world, resources, {}).isValid());
+            CHECK(screens.hasCollectedSurface());
+            CHECK_FALSE(screens.input(glass));
+        }
+        // Scroll by a full page and verify the same point now picks a different control.
+        const auto sections = R"(<div id="view" style="position:absolute;top:0;left:0;width:100px;height:100px;overflow:hidden;">
+            <div data-action="first" style="display:block;height:100px;"/>
+            <div data-action="second" id="second" style="display:block;height:100px;"/></div>)";
+        REQUIRE(screens.show(glass, sections));
+        screens.focus(glass, true);
+        const auto pick = [&](float delta, bool reset, std::string_view target)
+        {
+            REQUIRE(screens.scroll(glass, "view", delta, reset, target));
+            REQUIRE(screens.prepare(*context.renderer));
+            REQUIRE(screens.surface(glass, id, world, resources, {}).isValid());
+            screens.pointer(glm::vec2(0.f), 1.f, true);
+            const auto action = screens.input(glass)->action;
+            screens.pointer(std::nullopt, 1.f, false);
+            return action;
+        };
+        CHECK(pick(0.f, true, {}) == "first");
+        CHECK(pick(200.f, false, {}) == "second");
+        CHECK(pick(-100.f, false, {}) == "first");
+        CHECK(pick(0.f, false, "second") == "second");
+#if defined(RM_ENABLE_ASSERTS)
+        uint32_t failed = 0;
+        CHECK(screens.reloadChanged(failed) == 0);
+        writeFile(root / "toolbar.html", "<div>Edited</div>");
+        CHECK(screens.reloadChanged(failed) == 1);
+        CHECK(screens.templateRevision() == 1);
+        CHECK(screens.readTemplate("toolbar.html") == "<div>Edited</div>");
+        writeFile(root / "toolbar.html", "<div>incomplete");
+        uint32_t invalid = 0;
+        CHECK(screens.reloadChanged(invalid) == 0);
+        CHECK(invalid == 1);
+        CHECK(screens.templateRevision() == 1);
+        CHECK(screens.readTemplate("toolbar.html") == "<div>Edited</div>");
+        writeFile(root / "toolbar.html", "<div>Test</div>");
+        CHECK(screens.reloadChanged(failed) == 1);
+        const auto page = R"(<rml><head><link type="text/rcss" href="live.rcss"/></head>
+                             <body><div id="content"/></body></rml>)";
+        writeFile(root / "live.rcss", "#content { display: block; position: absolute; height: 100px; width: 100px; }");
+        writeFile(root / "index.rml", page);
+        REQUIRE(screens.reloadChanged(failed) == 1);
+        CHECK(pick(0.f, false, {}) == "second");
+        auto* live = Rml::GetContext("screen0")->GetDocument(0);
+        REQUIRE(live);
+        auto* control = live->GetElementById("second");
+        REQUIRE(control);
+        writeFile(root / "live.rcss", "#content { display: block; position: absolute; height: 100px; width: 80px; }");
+        REQUIRE(screens.reloadChanged(failed) == 1);
+        CHECK(pick(0.f, false, {}) == "second");
+        CHECK(Rml::GetContext("screen0")->GetDocument(0) == live);
+        CHECK(live->GetElementById("second") == control);
+        CHECK(live->GetElementById("content")->GetOffsetWidth() == 80.f);
+        CHECK(failed == 0);
+        if (visit == 1)
+        {
+            const auto fontRoot =
+                std::filesystem::path(RM_SHOWCASE_PROJECT_DIR).parent_path() / "TNRF" / "Interfaces" / "Fonts";
+            const auto regular = rm::readTextFile(fontRoot / "Lato-Regular.ttf");
+            const auto bold = rm::readTextFile(fontRoot / "Lato-Bold.ttf");
+            REQUIRE(regular);
+            REQUIRE(bold);
+            writeFile(root / "Fonts/face.ttf", *regular);
+            REQUIRE(screens.reloadChanged(failed) == 1);
+            REQUIRE(control->SetProperty("font-family", "Lato"));
+            control->SetInnerRML("Sample");
+            REQUIRE(screens.place(glass, "second", {}, {1.f, 1.f}));
+            REQUIRE(screens.prepare(*context.renderer));
+            writeFile(root / "Fonts/face.ttf", "invalid");
+            CHECK(screens.reloadChanged(invalid) == 0);
+            CHECK(invalid == 2);
+            CHECK(pick(0.f, false, {}) == "second");
+            writeFile(root / "Fonts/face.ttf", *bold);
+            REQUIRE(screens.reloadChanged(failed) == 1);
+            CHECK(pick(0.f, false, {}) == "second");
+            CHECK(live->GetElementById("second") == control);
+            CHECK(failed == 0);
+        }
+        writeFile(root / "index.rml", "<rml><head/><body/></rml>");
+        CHECK(screens.reloadChanged(failed) == 0);
+        CHECK(failed == 1);
+        CHECK(pick(0.f, false, {}) == "second");
+        writeFile(root / "index.rml", R"(<rml><head></head><body><div id="content"/></body></rml>)");
+        REQUIRE(screens.reloadChanged(failed) == 1);
+        CHECK(pick(0.f, false, {}) == "second");
+        CHECK(Rml::GetContext("screen0")->GetDocument(0)->GetElementById("second") == control);
+#endif
+    }
+}
+
+TEST_CASE("Document targets retain separate pages, clip children and resolve on world meshes", "[gpu][renderer][rml]")
+{
+    const rm::test::LogCapture capture;
+    GpuContext context = createContext();
+    auto& documents = context.renderer->documents();
+    Rml::SetRenderInterface(&documents.interface());
+    REQUIRE(Rml::Initialise());
+    struct Session
+    {
+        ~Session() { Rml::Shutdown(); }
+    } session;
+
+    CHECK_FALSE(documents.begin(rm::DocumentRenderer::kSlotCount, 64, 64).isValid());
+    CHECK_FALSE(documents.begin(0, 0, 64).isValid());
+    CHECK_FALSE(documents.material(0).isValid());
+    const auto page = [](const char* name, const char* markup)
+    {
+        auto* ui = Rml::CreateContext(name, {64, 64});
+        REQUIRE(ui);
+        auto* document = ui->LoadDocumentFromMemory(markup);
+        REQUIRE(document);
+        document->Show();
+        REQUIRE(ui->Update());
+        return ui;
+    };
+    auto* first = page("first", R"(<rml><head></head><body style="width:64px;height:64px;background-color:#0000ff;">
+        <div style="display:block;width:64px;height:32px;overflow:hidden;border-radius:12px;">
+            <div style="display:block;width:64px;height:64px;background-color:#ff0000;"/>
+        </div></body></rml>)");
+    auto* second =
+        page("second", R"(<rml><head></head><body style="width:64px;height:64px;background-color:#00ff00;"/></rml>)");
+    const auto draw = [&](uint32_t slot, Rml::Context* ui)
+    {
+        const auto handle = documents.begin(slot, 64, 64);
+        REQUIRE(handle.isValid());
+        CHECK_FALSE(documents.begin(slot, 64, 64).isValid());
+        const bool rendered = ui->Render();
+        documents.end();
+        REQUIRE(rendered);
+        CHECK_FALSE(glIsEnabled(GL_SCISSOR_TEST));
+        CHECK_FALSE(glIsEnabled(GL_STENCIL_TEST));
+        CHECK_FALSE(glIsEnabled(GL_BLEND));
+        return handle;
+    };
+    const auto screen = draw(0, first);
+    const auto phone = draw(1, second);
+    const auto material = documents.material(0);
+    REQUIRE(material.isValid());
+    CHECK(phone != screen);
+    CHECK(draw(0, first) == screen);
+#if defined(RM_ENABLE_ASSERTS)
+    const auto names = context.renderer->captureTargets();
+    CHECK(std::ranges::find(names, "document/0") != names.end());
+    CHECK(std::ranges::find(names, "document/1") != names.end());
+    CHECK_FALSE(context.renderer->capture("document/2"));
+    CHECK_FALSE(context.renderer->capture("document/../0"));
+    const auto captured = context.renderer->capture("document/0");
+    REQUIRE(captured);
+    CHECK(captured->width == 64);
+    CHECK(captured->height == 64);
+    const rm::test::TemporaryDirectory captureFolder;
+    const auto png = captureFolder.path() / "screen.png";
+    CHECK_FALSE(rm::saveCapture(png, rm::CapturedFrame{1, 1, {}}));
+    REQUIRE(rm::saveCapture(png, *captured));
+    const auto encoded = rm::readTextFile(png);
+    REQUIRE(encoded);
+    const auto decoded = rm::decodeImage(*encoded, "screen.png", true);
+    REQUIRE(decoded);
+    CHECK(decoded->pixels.at((56 * 64 + 32) * 4) >= 220);
+    CHECK(decoded->pixels.at((8 * 64 + 32) * 4 + 2) >= 220);
+#endif
+    const auto read = [&](rm::TextureHandle handle)
+    {
+        std::array<uint8_t, 64 * 64 * 4> image{};
+        glGetTextureImage(static_cast<GLuint>(context.renderer->previewTexture(handle)), 0, GL_RGBA, GL_UNSIGNED_BYTE,
+                          static_cast<GLsizei>(image.size()), image.data());
+        return image;
+    };
+    const auto image = read(screen);
+    CHECK(image[(48 * 64 + 32) * 4] >= 250);    // Top centre red.
+    CHECK(image[(62 * 64 + 1) * 4 + 2] >= 250); // Rounded corner blue.
+    CHECK(image[(16 * 64 + 32) * 4 + 2] >= 250);
+    CHECK(read(phone)[1] >= 250);
+
+    const auto plane = context.renderer->createMesh(rm::primitives::plane(2.f));
+    REQUIRE(plane);
+    const auto transform = glm::rotate(glm::mat4(1.f), glm::radians(90.f), glm::vec3(1.f, 0.f, 0.f));
+    const std::array draws{rm::DrawItem{*plane, material, transform}};
+    rm::FrameView frame{.width = 320, .height = 240, .draws = draws};
+    frame.camera.position.z = 2.f;
+    frame.settings.internalHeight = 120;
+    const auto pixels = renderAndRead(context, frame);
+    CHECK(pixels[(170 * 320 + 160) * 4] >= 220);
+    CHECK(pixels[(70 * 320 + 160) * 4 + 2] >= 220);
+    const auto bytes = context.renderer->stats().textureBytes;
+    renderAndRead(context, frame);
+    CHECK(context.renderer->stats().drawCalls == 2); // Original draw and display-density resolve. No new page draws.
+    CHECK(context.renderer->stats().textureBytes == bytes);
+
+    // At 960 output lines the 480p document repeats each sample twice. Check the
+    // interpolated red/blue boundary, where a native resolve gives different colours on each row.
+    auto display = frame;
+    display.output = rm::FrameOutput::Texture;
+    display.width = 960;
+    display.height = 960;
+    display.settings.internalHeight = 240;
+    context.renderer->render(display);
+    std::vector<uint32_t> glass(960 * 960);
+    REQUIRE(context.renderer->readOutput(display.target, glass));
+#if defined(RM_ENABLE_ASSERTS)
+    const auto displayImage = context.renderer->capture("output/" + std::to_string(display.target));
+    REQUIRE(displayImage);
+    CHECK(displayImage->pixels == glass);
+#endif
+    const auto blue = [&](int row) { return static_cast<int>(glass[row * 960 + 480] & 0xffu); };
+    CHECK(std::abs(blue(478) - blue(479)) <= 1);
+    CHECK(std::abs(blue(480) - blue(481)) <= 1);
+    CHECK(std::abs(blue(479) - blue(480)) > 1);
+    // Non-240p scenes still resolve at native output density.
+    display.settings.internalHeight = 480;
+    context.renderer->render(display);
+    REQUIRE(context.renderer->readOutput(display.target, glass));
+    CHECK(std::abs(blue(478) - blue(479)) > 1);
+
+    // The nearer screen is submitted first by the material sort. The farther one must not paint over it.
+    const auto closer =
+        glm::translate(glm::mat4(1.f), glm::vec3(0.f, 0.f, 1.f)) * glm::scale(transform, glm::vec3(0.2f));
+    const std::array overlapping{rm::DrawItem{*plane, material, closer},
+                                 rm::DrawItem{*plane, documents.material(1), transform}};
+    frame.draws = overlapping;
+    const auto occluded = renderAndRead(context, frame);
+    CHECK(occluded[(140 * 320 + 160) * 4] >= 220);
+    CHECK(occluded[(170 * 320 + 160) * 4 + 1] >= 220);
+
+    CHECK(documents.begin(0, 80, 80) == screen);
+    documents.end();
+    CHECK(documents.material(0) == material);
+    CHECK(read(phone)[1] >= 250);
+    CHECK(glGetError() == GL_NO_ERROR);
     CHECK(capture.countAtLeast(rm::LogLevel::Error) == 0);
 }
 
@@ -495,6 +832,238 @@ TEST_CASE("Renderer stats count draws, triangles, shadow passes and memory", "[g
           buffersBefore + cubeData.vertices.size() * sizeof(rm::Vertex) + cubeData.indices.size() * sizeof(uint32_t));
 
     CHECK(capture.countAtLeast(rm::LogLevel::Error) == 0);
+}
+
+TEST_CASE("Camera culling rejects distant draws before upload and preserves offscreen casters", "[gpu][renderer]")
+{
+    GpuContext context = createContext();
+    const auto shader = context.renderer->loadShader("Lit/Standard");
+    const auto mesh = context.renderer->createMesh(rm::primitives::cube());
+    REQUIRE(shader);
+    REQUIRE(mesh);
+    const auto material = makeMaterial(context, {.shader = *shader});
+    const auto place = [&](glm::vec3 position)
+    {
+        return rm::DrawItem{*mesh, material, glm::translate(glm::mat4(1.0f), position)};
+    };
+    const std::array draws{place({0, 0, 0}), place({100, 0, 0}), place({0, 10, 25}), place({0, -4000, -10000})};
+    const auto& stats = context.renderer->stats();
+    renderFrame(context, draws, {.measureDraws = true});
+    CHECK(stats.drawCalls == 1);
+    CHECK(stats.culledDraws == 3);
+    const auto& cpu = stats.cpuDetail;
+    CHECK(cpu.measuredDraws);
+    CHECK(cpu.meshDraws == 1);
+    CHECK(cpu.materialBinds == 1);
+    CHECK(cpu.programBinds == 1);
+    CHECK(cpu.opaqueMs + cpu.skyMs + cpu.transparentMs == Catch::Approx(stats.sceneMilliseconds).margin(0.001));
+    CHECK(cpu.postMs + cpu.upscaleMs + cpu.uiMs == Catch::Approx(stats.finishMilliseconds).margin(0.001));
+    CHECK(cpu.materialMs + cpu.objectMs + cpu.submitMs <= cpu.opaqueMs + 0.001f);
+    renderFrame(context, draws, {.settings = {.shadows = rm::ShadowSettings{}}});
+    CHECK(stats.culledDraws == 3);
+    CHECK_FALSE(cpu.measuredDraws);
+    CHECK(cpu.meshDraws == 0);
+    CHECK(cpu.submitMs == 0);
+    CHECK(stats.drawCalls == 5);
+    renderFrame(context, draws, {.settings = {.debugView = rm::DebugView::Wireframe}});
+    CHECK(stats.drawCalls == 2);
+}
+
+TEST_CASE("The game camera rejects hidden index ranges inside one mesh", "[gpu][renderer]")
+{
+    GpuContext context = createContext();
+    const auto shader = context.renderer->loadShader("Lit/Standard");
+    REQUIRE(shader);
+    const auto material = makeMaterial(context, {.shader = *shader});
+    const auto cube = rm::primitives::cube();
+    const auto piece = [&](rm::MeshData& data, glm::vec3 centre)
+    {
+        const auto base = static_cast<uint32_t>(data.vertices.size());
+        for (auto v : cube.vertices)
+        {
+            v.position += centre;
+            data.vertices.push_back(v);
+        }
+        for (std::size_t i = 0; i < 128 * 3; ++i)
+        {
+            data.indices.push_back(base + cube.indices[i % cube.indices.size()]);
+        }
+    };
+    rm::MeshData set;
+    piece(set, {-2, 0, -6});
+    piece(set, {2, 0, -6});
+    const auto mesh = context.renderer->createMesh(set);
+    REQUIRE(mesh);
+    const std::array draws{rm::DrawItem{*mesh, material, glm::mat4(1.0f)}};
+    rm::FrameView frame{.width = 320, .height = 240, .draws = draws};
+    frame.camera.position = {0, 0, 12};
+    const auto reference = renderAndRead(context, frame);
+    set = {};
+    piece(set, {-2, 0, -6});
+    for (int i = 0; i < 62; ++i)
+    {
+        piece(set, {0, 0, 3});
+    }
+    piece(set, {2, 0, -6});
+    REQUIRE(context.renderer->updateMesh(*mesh, set));
+    CHECK(renderAndRead(context, frame) != reference);
+    const rm::Camera game{.position = {0, 0, 0}};
+    frame.cullingViewProjection = game.projectionMatrix(1.0f) * game.viewMatrix();
+    CHECK(renderAndRead(context, frame) == reference);
+    CHECK(context.renderer->stats().drawCalls == 1);
+    CHECK(context.renderer->stats().triangles == 256);
+    frame.indirectDraws = true;
+    CHECK(renderAndRead(context, frame) == reference);
+    CHECK(context.renderer->stats().drawCalls == 1);
+    CHECK(context.renderer->stats().triangles == 256);
+    frame.settings.shadows = rm::ShadowSettings{};
+    frame.settings.debugView = rm::DebugView::Wireframe;
+    context.renderer->render(frame);
+    CHECK(context.renderer->stats().triangles == 64 * 128 + 2 * 256);
+}
+
+TEST_CASE("Indirect colour submission preserves draw order, pixels, culling and buffer reuse", "[gpu][renderer]")
+{
+    GpuContext context = createContext();
+    const auto shader = context.renderer->loadShader("Lit/Standard");
+    const auto box = context.renderer->createMesh(rm::primitives::cube());
+    REQUIRE(shader);
+    REQUIRE(box);
+    const auto material = makeMaterial(context, {.shader = *shader});
+    const auto place = [&](float x)
+    {
+        return rm::DrawItem{*box, material, glm::translate(glm::mat4(1), glm::vec3(x, 0, -6))};
+    };
+    const std::array draws{place(-1), place(100), place(1)};
+    rm::FrameView frame{.width = 320, .height = 240, .draws = draws};
+    const auto reference = renderAndRead(context, frame);
+    const auto& stats = context.renderer->stats();
+    REQUIRE(stats.drawCalls == 2);
+    const auto triangles = stats.triangles;
+    const auto before = stats.bufferBytes;
+    frame.indirectDraws = true;
+    CHECK(renderAndRead(context, frame) == reference);
+    CHECK(stats.drawCalls == 2);
+    CHECK(stats.culledDraws == 1);
+    CHECK(stats.triangles == triangles);
+    const auto warmed = stats.bufferBytes;
+    CHECK(warmed > before);
+    frame.draws = {};
+    context.renderer->render(frame);
+    CHECK(stats.drawCalls == 0);
+    frame.draws = draws;
+    CHECK(renderAndRead(context, frame) == reference);
+    CHECK(stats.bufferBytes == warmed);
+    frame.indirectDraws = false;
+    CHECK(renderAndRead(context, frame) == reference);
+    CHECK(stats.bufferBytes == warmed);
+}
+
+TEST_CASE("Fine triangle filtering preserves pixel coverage and subsequent unfiltered draws", "[gpu][renderer]")
+{
+    GpuContext context = createContext();
+    const auto shader = context.renderer->loadShader("Lit/Standard");
+    REQUIRE(shader);
+    const auto material = makeMaterial(context, {.shader = *shader});
+    const auto bothSides = makeMaterial(context, {.shader = *shader, .cullMode = rm::CullMode::None});
+    auto data = rm::primitives::cube();
+    const auto original = data.indices;
+    for (int i = 1; i < 16; ++i)
+        data.indices.insert(data.indices.end(), original.begin(), original.end());
+    const auto mesh = context.renderer->createMesh(data);
+    REQUIRE(mesh);
+    std::array draws{rm::DrawItem{*mesh, material, glm::translate(glm::mat4(1), glm::vec3(0, 0, -5))}};
+    rm::FrameView frame{.width = 320, .height = 240, .draws = draws};
+    const auto direct = renderAndRead(context, frame);
+    const auto& stats = context.renderer->stats();
+    const auto baseline = stats.triangles;
+    REQUIRE(baseline == data.indices.size() / 3);
+    frame.filterTriangles = true;
+    CHECK(renderAndRead(context, frame) == direct);
+    CHECK(stats.triangles > 0);
+    CHECK(stats.triangles < baseline);
+    const auto bytes = stats.bufferBytes;
+    CHECK(renderAndRead(context, frame) == direct);
+    CHECK(stats.bufferBytes == bytes);
+    frame.filterTriangles = false;
+    CHECK(renderAndRead(context, frame) == direct);
+    CHECK(stats.triangles == baseline);
+    draws[0].material = bothSides;
+    const auto reference = renderAndRead(context, frame);
+    frame.filterTriangles = true;
+    CHECK(renderAndRead(context, frame) == reference);
+    CHECK(stats.triangles == baseline);
+    draws[0].material = material;
+    frame.settings.vertexSnapPixels = 1;
+    context.renderer->render(frame);
+    CHECK(stats.triangles == baseline);
+}
+
+TEST_CASE("Fine filtering drops the hidden half of a mesh spanning the camera", "[gpu][renderer]")
+{
+    GpuContext context = createContext();
+    const auto shader = context.renderer->loadShader("Lit/Standard");
+    REQUIRE(shader);
+    const auto material = makeMaterial(context, {.shader = *shader, .cullMode = rm::CullMode::None});
+    auto data = rm::primitives::cube();
+    const auto original = data.indices;
+    const auto vertices = data.vertices;
+    for (auto& vertex : data.vertices)
+        vertex.position.z -= 5;
+    for (auto vertex : vertices)
+    {
+        vertex.position.z += 5;
+        data.vertices.push_back(vertex);
+    }
+    data.indices.clear();
+    for (int i = 0; i < 8; ++i)
+    {
+        data.indices.insert(data.indices.end(), original.begin(), original.end());
+        for (const auto index : original)
+            data.indices.push_back(index + static_cast<uint32_t>(vertices.size()));
+    }
+    const auto mesh = context.renderer->createMesh(data);
+    REQUIRE(mesh);
+    std::array draws{rm::DrawItem{*mesh, material}};
+    rm::FrameView frame{.width = 320, .height = 240, .draws = draws};
+    const auto reference = renderAndRead(context, frame);
+    frame.filterTriangles = true;
+    CHECK(renderAndRead(context, frame) == reference);
+    CHECK(context.renderer->stats().triangles == data.indices.size() / 6);
+}
+
+TEST_CASE("An observer shows the game camera draw set without moving or losing shadow casters", "[gpu][renderer]")
+{
+    GpuContext context = createContext();
+    const auto shader = context.renderer->loadShader("Lit/Standard");
+    const auto mesh = context.renderer->createMesh(rm::primitives::cube());
+    REQUIRE(shader);
+    REQUIRE(mesh);
+    const auto material = makeMaterial(context, {.shader = *shader});
+    const auto cube = [&](float x)
+    {
+        return rm::DrawItem{*mesh, material, glm::translate(glm::mat4(1.0f), {x, 0.0f, 0.0f})};
+    };
+    const std::array both{cube(-4), cube(4)};
+    const std::array left{both.front()};
+    rm::FrameView frame{.width = 320, .height = 240, .draws = left};
+    frame.camera.position.z = 12.0f;
+    const auto reference = renderAndRead(context, frame);
+    frame.draws = both;
+    const auto original = renderAndRead(context, frame);
+    CHECK(reference != original);
+    rm::Camera game;
+    game.position = {-4, 0, 3};
+    frame.cullingViewProjection = game.projectionMatrix(1.0f) * game.viewMatrix();
+    CHECK(renderAndRead(context, frame) == reference);
+    CHECK(context.renderer->stats().culledDraws == 1);
+    frame.settings.shadows = rm::ShadowSettings{};
+    frame.settings.debugView = rm::DebugView::Wireframe;
+    context.renderer->render(frame);
+    CHECK(context.renderer->stats().drawCalls == 4);
+    frame.cullingViewProjection.reset();
+    frame.settings = {};
+    CHECK(renderAndRead(context, frame) == original);
 }
 
 TEST_CASE("Renderer stats report GPU time per pass a few frames later", "[gpu][renderer]")
@@ -867,6 +1436,148 @@ TEST_CASE("Imported textures are uploaded and registered under their asset GUID"
     database.unload(resources);
     CHECK_FALSE(resources.findTexture(id).isValid());
     CHECK(database.assets().empty());
+}
+
+#if defined(RM_ENABLE_ASSERTS)
+TEST_CASE("Runtime reload updates only resident textures and retains the last working pixels", "[gpu][assets][reload]")
+{
+    const rm::test::LogCapture capture;
+    GpuContext context = createContext();
+    const rm::test::TemporaryDirectory project;
+    const auto root = project.path() / "Assets";
+    std::filesystem::create_directories(root);
+    const auto source = root / "live.png";
+    const auto other = root / "unused.png";
+    const std::array<uint8_t, 4> red{255, 0, 0, 255};
+    const std::array<uint8_t, 4> green{0, 255, 0, 255};
+    REQUIRE(stbi_write_png(source.string().c_str(), 1, 1, 4, red.data(), 4) != 0);
+    // Keep both PNGs the same size independent of the encoder's compression choices.
+    std::filesystem::resize_file(source, 256);
+    std::filesystem::copy_file(source, other);
+    rm::ImporterRegistry importers;
+    rm::registerBuiltinImporters(importers);
+    rm::AssetDatabase editor;
+    editor.refresh(project.path(), importers);
+    rm::ResourceRegistry editing;
+    REQUIRE(editor.importAll(importers, *context.renderer, editing) == 2);
+    const auto id = editor.findByPath("Assets/live.png")->id;
+    const auto unused = editor.findByPath("Assets/unused.png")->id;
+    const auto sidecar = rm::readTextFile(rm::metaPathFor(source));
+    REQUIRE(sidecar);
+    rm::AssetDatabase runtime;
+    rm::ResourceRegistry resident;
+    runtime.refresh(project.path(), importers, rm::AssetMetadataAccess::Runtime);
+    REQUIRE(runtime.importSceneAssets("\"" + id.toString() + "\"", importers, *context.renderer, resident));
+    const auto handle = resident.findTexture(id);
+    REQUIRE(handle.isValid());
+    const auto pixel = [&]
+    {
+        std::array<uint8_t, 4> colour{};
+        const auto preview = static_cast<GLuint>(context.renderer->previewTexture(handle));
+        glGetTextureImage(preview, 0, GL_RGBA, GL_UNSIGNED_BYTE, 4, colour.data());
+        return colour;
+    };
+    const auto reload = [&] { return runtime.update(importers, *context.renderer, resident); };
+    CHECK(pixel() == red);
+    CHECK(reload().empty());
+    const auto stamp = std::filesystem::last_write_time(source);
+    const auto replacement = root / "replacement.tmp";
+    REQUIRE(stbi_write_png(replacement.string().c_str(), 1, 1, 4, green.data(), 4) != 0);
+    std::filesystem::resize_file(replacement, std::filesystem::file_size(source));
+    std::filesystem::last_write_time(replacement, stamp);
+    std::filesystem::rename(replacement, source);
+    REQUIRE(std::filesystem::last_write_time(source) == stamp);
+    CHECK(editor.update(importers, *context.renderer, editing) == std::vector<rm::Guid>{id});
+    CHECK(editor.update(importers, *context.renderer, editing).empty());
+    CHECK(reload() == std::vector<rm::Guid>{id});
+    CHECK(resident.findTexture(id) == handle);
+    CHECK(pixel() == green);
+    editFile(source, "partial png");
+    CHECK(reload().empty());
+    CHECK_FALSE(runtime.problems().empty());
+    CHECK(pixel() == green);
+    std::filesystem::remove(source);
+    CHECK(reload().empty());
+    CHECK(pixel() == green);
+    std::filesystem::copy_file(other, source);
+    CHECK(reload() == std::vector<rm::Guid>{id});
+    CHECK(pixel() == red);
+    CHECK(runtime.problems().empty());
+    CHECK_FALSE(resident.findTexture(unused).isValid());
+    CHECK(rm::readTextFile(rm::metaPathFor(source)).value() == *sidecar);
+}
+
+TEST_CASE("A project render preset reload leaves its current scene running", "[gpu][assets][reload]")
+{
+    const rm::test::LogCapture capture;
+    GpuContext context = createContext();
+    const rm::test::TemporaryDirectory root;
+    const auto descriptor = root.path() / "Live.rmproject";
+    const auto project = R"({"format":"rm.project","version":2,"data":{"name":"Live","startupScene":"Scenes/Live.rmscene"}})";
+    writeFile(descriptor, project);
+    rm::ComponentRegistry registry;
+    rm::registerSceneTypes(registry);
+    rm::Scene scene;
+    REQUIRE(rm::saveScene(root.path() / "Scenes/Live.rmscene", scene, registry));
+    rm::ProjectWorld world;
+    REQUIRE(world.start(descriptor, *context.renderer, rm::AudioOutput::None));
+    const auto* scripts = world.scripts();
+    uint32_t failed = 0;
+    CHECK(world.reloadResources(failed) == 0);
+    writeFile(descriptor, R"({"format":"rm.project","version":2,"data":{"name":"Live","startupScene":"Scenes/New.rmscene","defaultRenderPreset":"Authentic PS1"}})");
+    CHECK(world.reloadResources(failed) == 1);
+    CHECK(failed == 0);
+    CHECK(world.renderSettings().internalHeight == 240);
+    writeFile(descriptor, "{");
+    CHECK(world.reloadResources(failed) == 0);
+    CHECK(failed == 1);
+    CHECK(world.renderSettings().internalHeight == 240);
+    CHECK(world.scripts() == scripts);
+    CHECK(world.sceneName() == "Live");
+    world.stop();
+}
+#endif
+
+TEST_CASE("Failed multipart uploads restore previous GPU slots and discard new handles", "[gpu][assets][reload]")
+{
+    const rm::test::LogCapture capture;
+    GpuContext context = createContext();
+    auto& renderer = *context.renderer;
+    const rm::TextureData red{.width = 1, .height = 1, .pixels = {255, 0, 0, 255}};
+    const rm::TextureData blue{.width = 1, .height = 1, .pixels = {0, 0, 255, 255}};
+    const auto texture = renderer.createTexture(red);
+    REQUIRE(texture);
+    const auto original = renderer.previewTexture(*texture);
+    const auto shader = renderer.loadShader("Lit/Standard");
+    REQUIRE(shader);
+    const auto mesh = renderer.createMesh(rm::primitives::cube());
+    REQUIRE(mesh);
+    const auto material = renderer.createMaterial({.shader = *shader, .baseColorTexture = *texture});
+    REQUIRE(material);
+    rm::TextureHandle temporary;
+    for (int i = 0; i < 32; ++i)
+    {
+        const auto update = [&]() -> rm::Result<void>
+        {
+            REQUIRE(renderer.updateTexture(*texture, blue));
+            REQUIRE(renderer.updateTexture(*texture, red));
+            REQUIRE(renderer.updateMesh(*mesh, rm::primitives::plane(1.0f, 1)));
+            REQUIRE(renderer.updateMaterial(*material, {.shader = *shader}));
+            const auto added = renderer.createTexture(blue);
+            REQUIRE(added);
+            temporary = *added;
+            return renderer.updateTexture(*texture, {});
+        };
+        CHECK_FALSE(renderer.uploadBatch(update));
+        CHECK(renderer.previewTexture(*texture) == original);
+        CHECK(renderer.previewTexture(temporary) == 0);
+        CHECK(temporary.index == texture->index + 1);
+    }
+    REQUIRE(renderer.uploadBatch([&] { return renderer.updateTexture(*texture, blue); }));
+    const auto preview = static_cast<GLuint>(renderer.previewTexture(*texture));
+    std::array<uint8_t, 4> pixel{};
+    glGetTextureImage(preview, 0, GL_RGBA, GL_UNSIGNED_BYTE, 4, pixel.data());
+    CHECK(pixel == std::array<uint8_t, 4>{0, 0, 255, 255});
 }
 
 TEST_CASE("Imported fonts are registered under their asset GUID and forgotten with it", "[gpu][assets][font]")
@@ -1293,6 +2004,297 @@ TEST_CASE("Fog turns distant surfaces and the sky into the fog colour", "[gpu][r
     CHECK_FALSE(allColorChannelsNear(renderAndRead(context, frame), kFogValue));
 }
 
+TEST_CASE("Cinematic lighting composites without quantization and leaves debug views alone", "[gpu][renderer]")
+{
+    const rm::test::LogCapture capture;
+    GpuContext context = createContext();
+    rm::FrameView frame{.width = 320, .height = 240, .clearColor = {0.24f, 0.14f, 0.07f, 1.0f}};
+    const auto original = renderAndRead(context, frame);
+    frame.settings.cinematicStrength = 1.0f;
+    const auto graded = renderAndRead(context, frame);
+    CHECK_FALSE(original == graded);
+    CHECK(graded[0] < graded[(120 * 320 + 160) * 4]);
+    frame.settings.debugView = rm::DebugView::Depth;
+    const auto diagnostic = renderAndRead(context, frame);
+    frame.settings.cinematicStrength = 0.0f;
+    CHECK(diagnostic == renderAndRead(context, frame));
+    frame.settings.debugView = rm::DebugView::None;
+    CHECK(original == renderAndRead(context, frame));
+    CHECK(capture.countAtLeast(rm::LogLevel::Error) == 0);
+}
+
+TEST_CASE("Standard and wind surfaces keep black albedo black without cinematic lighting", "[gpu][renderer]")
+{
+    GpuContext context = createContext();
+    const auto plane = context.renderer->createMesh(rm::primitives::plane(12.0f));
+    REQUIRE(plane.has_value());
+    const std::array lights{rm::Light{.type = rm::LightType::Directional, .intensity = 5.0f}};
+    for (const auto* name : {"Lit/Standard", "Lit/Wind"})
+    {
+        CAPTURE(name);
+        const auto shader = context.renderer->loadShader(name);
+        REQUIRE(shader.has_value());
+        const auto material = makeMaterial(context, {.shader = *shader, .baseColor = {0.0f, 0.0f, 0.0f, 1.0f}});
+        const std::array draws{rm::DrawItem{*plane, material, glm::mat4(1.0f)}};
+        rm::FrameView frame{.width = 320, .height = 240, .draws = draws, .lights = lights};
+        frame.camera.position = {0.0f, 4.0f, 1.0f};
+        frame.camera.lookAt({0.0f, 0.0f, 0.0f});
+        const auto red = [&] { return renderAndRead(context, frame)[(120 * 320 + 160) * 4]; };
+        CHECK(red() == 0);
+        frame.settings.cinematicStrength = 1.0f;
+        CHECK(red() > 20);
+        frame.settings.cinematicStrength = 0.0f;
+        CHECK(red() == 0);
+    }
+}
+
+TEST_CASE("A dark horizon dims nearby sunlit surfaces only with cinematic lighting", "[gpu][renderer]")
+{
+    GpuContext context = createContext();
+    const auto plane = context.renderer->createMesh(rm::primitives::plane(12.0f));
+    const auto shader = context.renderer->loadShader("Lit/Standard");
+    REQUIRE(plane.has_value());
+    REQUIRE(shader.has_value());
+    const auto material = makeMaterial(context, {.shader = *shader, .baseColor = {0.12f, 0.12f, 0.12f, 1.0f}});
+    const std::array draws{rm::DrawItem{*plane, material, glm::mat4(1.0f)}};
+    rm::FrameView frame{.width = 320, .height = 240, .draws = draws};
+    frame.camera.position = {0.0f, 4.0f, 2.0f};
+    frame.camera.lookAt({0.0f, 0.0f, 0.0f});
+
+    // Keep the entire plane closer than both the distance fog and the post pass's aerial haze.
+    const rm::FogSettings dusk{.color = {0.01f, 0.02f, 0.04f}, .start = 50.0f, .end = 75.0f};
+    const auto red = [&] { return renderAndRead(context, frame)[(120 * 320 + 160) * 4]; };
+    const int neutral = red();
+    frame.settings.fog = dusk;
+    CHECK(red() == neutral);
+    frame.settings.cinematicStrength = 1.0f;
+    const int twilight = red();
+    frame.settings.fog.reset();
+    CHECK(red() > twilight + 10);
+}
+
+TEST_CASE("Scene desaturation preserves coloured UI and restores the original scene", "[gpu][renderer]")
+{
+    GpuContext context = createContext();
+    const std::array ui{rm::UiQuad{.position = {0.0f, 0.0f}, .size = {20.0f, 20.0f}, .color = {0, 1, 0, 1}}};
+    rm::FrameView frame{.width = 320, .height = 240, .clearColor = {1, 0, 0, 1}, .ui = ui};
+    const auto original = renderAndRead(context, frame);
+    constexpr std::size_t kCentre = (120 * 320 + 160) * 4;
+    constexpr std::size_t kHud = (230 * 320 + 10) * 4;
+    REQUIRE(original[kCentre] == 255);
+    frame.settings.desaturation = 0.5f;
+    const auto partial = renderAndRead(context, frame);
+    CHECK(partial[kCentre] > partial[kCentre + 1]);
+    CHECK(partial[kCentre + 1] > 0);
+    frame.settings.desaturation = 1.0f;
+    const auto grey = renderAndRead(context, frame);
+    CHECK(grey[kCentre] == grey[kCentre + 1]);
+    CHECK(grey[kCentre] == grey[kCentre + 2]);
+    CHECK(std::abs(grey[kCentre] - 127) <= 1); // Linear red luminance 0.2126 encoded in sRGB.
+    CHECK(grey[kHud] == 0);
+    CHECK(grey[kHud + 1] == 255);
+    CHECK(grey[kHud + 2] == 0);
+    frame.settings.desaturation = 0.0f;
+    CHECK(renderAndRead(context, frame) == original);
+}
+
+TEST_CASE("Cinematic focus softens an edge and restores sharp pixels without retaining history", "[gpu][renderer]")
+{
+    GpuContext context = createContext();
+    const auto plane = context.renderer->createMesh(rm::primitives::plane(2.0f));
+    const auto shader = context.renderer->loadShader("Lit/Display");
+    REQUIRE(plane);
+    REQUIRE(shader);
+    const auto material = makeMaterial(context, {.shader = *shader, .cullMode = rm::CullMode::None});
+    const auto facing = glm::rotate(glm::mat4(1.0f), glm::radians(90.0f), {1.0f, 0.0f, 0.0f});
+    const std::array draws{rm::DrawItem{*plane, material, facing}};
+    rm::FrameView frame{.width = 320, .height = 240, .draws = draws};
+    frame.camera.position = {0.0f, 0.0f, 4.0f};
+    frame.settings.textureFilter = rm::TextureFilter::Nearest;
+    frame.settings.cinematicStrength = 1.0f;
+    const auto sharp = renderAndRead(context, frame);
+    frame.settings.lensDefocus = 1.0f;
+    const auto soft = renderAndRead(context, frame);
+    const auto steepest = [](const auto& image)
+    {
+        int edge = 0;
+        for (int x = 1; x < 320; ++x)
+        {
+            const std::size_t i = (120 * 320 + x) * 4;
+            edge = std::max(edge, std::abs(image[i] - image[i - 4]));
+        }
+        return edge;
+    };
+    CHECK(steepest(soft) < steepest(sharp));
+    frame.settings.lensDefocus = 0.0f;
+    CHECK(renderAndRead(context, frame) == sharp);
+}
+
+TEST_CASE("Soft particles add light, fade at contact and respect opaque depth", "[gpu][renderer]")
+{
+    const rm::test::LogCapture capture;
+    GpuContext context = createContext();
+    const auto glow = context.renderer->loadShader("Lit/Particle");
+    const auto standard = context.renderer->loadShader("Lit/Standard");
+    const auto mesh = context.renderer->createMesh(rm::primitives::plane(6.0f));
+    REQUIRE(glow);
+    REQUIRE(standard);
+    REQUIRE(mesh);
+    const auto spark = makeMaterial(context, {.shader = *glow, .baseColor = {0.0f, 0.32f, 0.0f, 0.65f},
+                                              .cullMode = rm::CullMode::None});
+    const auto wall = makeMaterial(context, {.shader = *standard, .baseColor = {0.4f, 0.01f, 0.01f, 1.0f}});
+    const auto face = glm::rotate(glm::mat4(1.0f), glm::radians(90.0f), {1.0f, 0.0f, 0.0f});
+    const rm::DrawItem backdrop{*mesh, wall, face};
+    const auto mote = [&](float z)
+    { return rm::DrawItem{*mesh, spark, glm::translate(glm::mat4(1.0f), {0.0f, 0.0f, z}) * face}; };
+    const std::array opaque{backdrop};
+    const std::array front{mote(1.0f), backdrop};
+    const std::array contact{mote(0.18f), backdrop};
+    const std::array hidden{mote(-0.5f), backdrop};
+    const std::array pair{mote(1.0f), backdrop, mote(0.8f)};
+    rm::FrameView frame{.width = 320, .height = 240};
+    frame.camera.position = {0.0f, 0.0f, 4.0f};
+    constexpr std::size_t kCentre = (120 * 320 + 160) * 4;
+    for (const float step : {0.0f, 0.05f})
+    {
+        frame.settings.depthPrecision = step;
+        frame.settings.cinematicStrength = step > 0 ? 1.0f : 0.0f;
+        frame.draws = opaque;
+        const auto base = renderAndRead(context, frame);
+        frame.draws = hidden;
+        CHECK(renderAndRead(context, frame) == base);
+        frame.draws = contact;
+        const auto nearWall = renderAndRead(context, frame);
+        frame.draws = front;
+        const auto one = renderAndRead(context, frame);
+        frame.draws = pair;
+        const auto two = renderAndRead(context, frame);
+        CHECK(nearWall[kCentre + 1] > base[kCentre + 1]);
+        CHECK(one[kCentre + 1] > nearWall[kCentre + 1]);
+        CHECK(two[kCentre + 1] > one[kCentre + 1]);
+        CHECK(two[kCentre + 3] == base[kCentre + 3]);
+        if (step == 0.0f)
+        {
+            CHECK(two[kCentre] == base[kCentre]);
+            CHECK(one[kCentre + 1] > one[kCentre + 1 + 130 * 4]);
+        }
+    }
+    renderFrame(context, front, {.settings = {.shadows = rm::ShadowSettings{}}});
+    CHECK(context.renderer->stats().drawCalls == 3);
+    CHECK(capture.countAtLeast(rm::LogLevel::Error) == 0);
+}
+
+TEST_CASE("Window panes transmit the scene, preserve its mask and stay out of shadow maps", "[gpu][renderer]")
+{
+    const rm::test::LogCapture capture;
+    GpuContext context = createContext();
+    // Load the window first so ordinary shader ordering would draw it before the opaque surface.
+    const auto glass = context.renderer->loadShader("Lit/Window");
+    const auto standard = context.renderer->loadShader("Lit/Standard");
+    const auto mesh = context.renderer->createMesh(rm::primitives::plane(12.0f));
+    REQUIRE(glass);
+    REQUIRE(standard);
+    REQUIRE(mesh);
+    const auto sheet = makeMaterial(context, {.shader = *glass, .cullMode = rm::CullMode::None});
+    const auto wall = makeMaterial(context, {.shader = *standard, .baseColor = {0.8f, 0.01f, 0.01f, 1.0f}});
+    const glm::mat4 facing = glm::rotate(glm::mat4(1.0f), glm::radians(90.0f), {1.0f, 0.0f, 0.0f});
+    const rm::DrawItem backdrop{*mesh, wall, facing};
+    const rm::DrawItem front{*mesh, sheet, glm::translate(glm::mat4(1.0f), {0.0f, 0.0f, 1.0f}) * facing};
+    const rm::DrawItem behind{*mesh, sheet, glm::translate(glm::mat4(1.0f), {0.0f, 0.0f, -1.0f}) * facing};
+    const std::array opaque{backdrop};
+    const std::array visible{front, backdrop};
+    const std::array hidden{behind, backdrop};
+    rm::FrameView frame{.width = 320, .height = 240};
+    frame.camera.position = {0.0f, 0.0f, 4.0f};
+    constexpr std::size_t kCentre = (120 * 320 + 160) * 4;
+    for (const float strength : {0.0f, 1.0f})
+    {
+        CAPTURE(strength);
+        frame.settings.cinematicStrength = strength;
+        frame.draws = opaque;
+        const auto original = renderAndRead(context, frame);
+        frame.draws = visible;
+        const auto image = renderAndRead(context, frame);
+        CHECK(image[kCentre] > image[kCentre + 1] + 50);
+        CHECK(image[kCentre + 1] > original[kCentre + 1]);
+        CHECK(image[kCentre + 3] == original[kCentre + 3]);
+        frame.draws = hidden;
+        CHECK(original == renderAndRead(context, frame));
+    }
+
+    renderFrame(context, visible, {.settings = {.shadows = rm::ShadowSettings{}}});
+    CHECK(context.renderer->stats().shadowMapPasses == 1);
+    CHECK(context.renderer->stats().drawCalls == 3); // One shadow caster, two colour draws.
+    renderFrame(context, visible, {.settings = {.debugView = rm::DebugView::Normals}});
+    CHECK(context.renderer->stats().drawCalls == 2);
+    renderFrame(
+        context, visible,
+        {.sky = rm::SkySettings{}, .settings = {.depthPrecision = 0.05f, .lightingMode = rm::LightingMode::PerVertex}});
+    CHECK(capture.countAtLeast(rm::LogLevel::Error) == 0);
+}
+
+TEST_CASE("Ground mask blends selected surfaces and leaves other draws unchanged", "[gpu][renderer]")
+{
+    GpuContext context = createContext();
+    const auto plane = context.renderer->createMesh(rm::primitives::plane(12.0f));
+    REQUIRE(plane.has_value());
+    auto mask = std::make_shared<rm::GroundMask>();
+    mask->x = mask->z = -32;
+    for (size_t i = 1; i < mask->samples.size(); i += 2)
+        mask->samples[i] = 255;
+    for (const auto* name : {"Lit/Standard", "Lit/Water"})
+    {
+        const auto shader = context.renderer->loadShader(name);
+        REQUIRE(shader.has_value());
+        std::array draws{rm::DrawItem{*plane, makeMaterial(context, {.shader = *shader}), glm::mat4(1.0f)}};
+        rm::FrameView frame{.width = 320, .height = 240, .draws = draws};
+        frame.camera.position = {0.0f, 2.0f, 5.0f};
+        frame.camera.lookAt({0.0f, 0.0f, 0.0f});
+        const auto green = [&] { return renderAndRead(context, frame)[(120 * 320 + 160) * 4 + 1]; };
+        frame.settings.groundMask = mask;
+        draws[0].receivesGroundMask = true;
+        const int clear = green();
+        const auto bytes = context.renderer->stats().textureBytes;
+        frame.settings.elapsedSeconds = 0.05f;
+        const int middle = green();
+        frame.settings.elapsedSeconds = 0.1f;
+        const int dark = green();
+        CHECK(clear > middle);
+        CHECK(middle > dark);
+        draws[0].receivesGroundMask = false;
+        CHECK(green() == clear);
+        CHECK(context.renderer->stats().textureBytes == bytes);
+    }
+}
+
+TEST_CASE("Water reflects an aligned point light only inside its range with cinematic lighting", "[gpu][renderer]")
+{
+    GpuContext context = createContext();
+    const auto plane = context.renderer->createMesh(rm::primitives::plane(12.0f));
+    const auto shader = context.renderer->loadShader("Lit/Water");
+    REQUIRE(plane.has_value());
+    REQUIRE(shader.has_value());
+    const auto material = makeMaterial(context, {.shader = *shader, .baseColor = {0.01f, 0.02f, 0.04f, 1.0f}});
+    const std::array draws{rm::DrawItem{*plane, material, glm::mat4(1.0f)}};
+    std::array lights{rm::Light{.position = {0.0f, 2.0f, -5.0f}, .color = {1.0f, 0.0f, 0.0f}, .intensity = 100.0f}};
+    rm::FrameView frame{.width = 320, .height = 240, .draws = draws, .lights = lights};
+    frame.camera.position = {0.0f, 2.0f, 5.0f};
+    frame.camera.lookAt({0.0f, 0.0f, 0.0f});
+    const auto red = [&] { return renderAndRead(context, frame)[(120 * 320 + 160) * 4]; };
+    const int original = red();
+    lights[0].range = 2.0f;
+    CHECK(red() == original);
+    lights[0].range = 10.0f;
+    frame.settings.cinematicStrength = 1.0f;
+    const int reflected = red();
+    lights[0].range = 2.0f;
+    const int outside = red();
+    CHECK(reflected > outside + 50);
+    lights[0].range = 10.0f;
+    lights[0].position.y = -2.0f;
+    CHECK(red() == outside);
+}
+
 TEST_CASE("Depth precision lets a farther surface win within one step", "[gpu][renderer]")
 {
     GpuContext context = createContext();
@@ -1343,9 +2345,9 @@ TEST_CASE("Renderer draws every render preset in every view", "[gpu][renderer]")
     const std::array<rm::Light, 1> lights{rm::Light{
         .type = rm::LightType::Spot, .position = {0.0f, 3.0f, 0.0f}, .intensity = 5.0f, .castsShadows = true}};
 
-    for (rm::RenderSettings settings :
-         std::array{rm::authenticPs1Preset(), rm::enhancedRetroPreset(), rm::modernLowPolyPreset()})
+    for (const auto& preset : rm::renderPresets())
     {
+        auto settings = preset.settings();
         settings.fog = rm::FogSettings{};
         for (const rm::DebugView view :
              {rm::DebugView::None, rm::DebugView::Wireframe, rm::DebugView::Normals, rm::DebugView::Uvs,
@@ -1539,7 +2541,13 @@ TEST_CASE("Changed shaders reload behind the same handle and keep their last wor
 
     CHECK(context.renderer->reloadChangedShaders() == 0);
 
-    editFile(shaders.path() / "Parts/Tint.glsl", "vec4 tint() { return vec4(0.0, 1.0, 0.0, 1.0); }\n");
+    const auto includePath = shaders.path() / "Parts/Tint.glsl";
+    editFile(includePath, "vec4 tint() { return vec4(1.0, 0.0, 0.0, 1.0); }\n");
+    CHECK(context.renderer->reloadChangedShaders() == 0);
+    const auto replacement = shaders.path() / "replacement.tmp";
+    writeFile(replacement, "vec4 tint() { return vec4(0.0, 1.0, 0.0, 1.0); }\n");
+    std::filesystem::last_write_time(replacement, std::filesystem::last_write_time(includePath));
+    std::filesystem::rename(replacement, includePath);
     CHECK(context.renderer->reloadChangedShaders() == 1);
     CHECK(context.renderer->reloadChangedShaders() == 0);
     const auto again = context.renderer->loadShader("Tint");
@@ -1937,4 +2945,66 @@ TEST_CASE("A large world builds and draws within the budgets", "[.][benchmark][g
                 total / 20.0, stats.drawCalls, stats.culledDraws, static_cast<unsigned long long>(stats.triangles),
                 stats.gpuMilliseconds);
     SUCCEED();
+}
+
+TEST_CASE("A host project runs a guest project live in a document image", "[gpu][renderer][guest]")
+{
+    const rm::test::LogCapture capture;
+    GpuContext context = createContext();
+    const rm::test::TemporaryDirectory host;
+    const auto spin = std::filesystem::path(RM_SHOWCASE_PROJECT_DIR).parent_path() / "TNRF" / "Games" / "Spin";
+    std::filesystem::create_directories(host.path() / "Games");
+    std::filesystem::copy(spin, host.path() / "Games" / "Spin", std::filesystem::copy_options::recursive);
+    writeFile(host.path() / "Scripts/Lua/Launch.lua", R"(
+return { onStart = function(self) assert(rm.guest.start("Spin")) end,
+         onUpdate = function(self)
+             rm.guest.focus(true)
+             if self.waiting then
+                 local name, speed = rm.guest.receive()
+                 assert(name == "speed" and type(speed) == "number")
+             end
+             self.waiting = rm.guest.running()
+         end })");
+    rm::ComponentRegistry registry;
+    rm::registerSceneTypes(registry);
+    rm::Scene scene;
+    scene.createGameObject("Launcher").addComponent<rm::ScriptComponent>().script = "Scripts/Lua/Launch.lua";
+    REQUIRE(rm::saveScene(host.path() / "Scenes/Host.rmscene", scene, registry));
+    writeFile(host.path() / "Host.rmproject",
+              R"({"format":"rm.project","version":2,"data":{"name":"Host","startupScene":"Scenes/Host.rmscene"}})");
+
+    rm::ProjectWorld world;
+    REQUIRE(world.start(host.path() / "Host.rmproject", *context.renderer, rm::AudioOutput::None));
+    rm::InputState input;
+    input.setKey(rm::Key::D, true); // Spin reports its changed speed back to the host.
+    const auto frame = [&]
+    {
+        static_cast<void>(world.update(0.25f, input));
+        world.fixedUpdate(0.25f);
+        rm::FrameView view{.width = 320, .height = 240};
+        world.render(view, *context.renderer, input, 1.0f, 1.0f);
+        context.renderer->render(view);
+        std::vector<uint32_t> pixels(std::size_t{rm::GuestWorld::kWidth} * rm::GuestWorld::kHeight);
+        REQUIRE(context.renderer->readOutput(rm::GuestWorld::kTarget, pixels));
+        return pixels;
+    };
+    const auto first = frame();
+    const auto second = frame();
+    static_cast<void>(frame()); // Host reads the reply from the second update.
+    const auto centre = [](const std::vector<uint32_t>& pixels)
+    { return pixels[std::size_t{rm::GuestWorld::kHeight / 2} * rm::GuestWorld::kWidth + rm::GuestWorld::kWidth / 2]; };
+    // The sky fills the top row while the block turns in the middle.
+    CHECK(centre(second) != second.back());
+    CHECK(first != second);
+
+    Rml::Vector2i size;
+    auto& documents = context.renderer->documents().interface();
+    const auto image = documents.LoadTexture(size, "guest.view");
+    CHECK(image != 0);
+    CHECK(size.x == static_cast<int>(rm::GuestWorld::kWidth));
+    CHECK(size.y == static_cast<int>(rm::GuestWorld::kHeight));
+    world.stop();
+    documents.LoadTexture(size, "guest.view");
+    CHECK(size.x == 16);
+    CHECK(capture.countAtLeast(rm::LogLevel::Error) == 0);
 }

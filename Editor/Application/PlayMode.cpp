@@ -20,6 +20,7 @@
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/ScriptComponents.h"
 #include "Engine/Serialization/SceneSerializer.h"
+#include "Engine/UI/WorldScreens.h"
 
 #include <string>
 #include <utility>
@@ -56,6 +57,7 @@ Result<void> PlayMode::start(const Scene& scene, const ComponentRegistry& regist
 
 void PlayMode::installScene(std::unique_ptr<Scene> scene, int arrival)
 {
+    m_guest.stop();
     m_scripts.reset();
     m_physics.reset();
     if (m_audio)
@@ -71,7 +73,13 @@ void PlayMode::installScene(std::unique_ptr<Scene> scene, int arrival)
     m_scene = std::move(scene);
     m_physics = std::make_unique<PhysicsWorld>();
     m_scripts = std::make_unique<ScriptWorld>(*m_scene, *m_registry, m_projectRoot,
-                                              ScriptServices{m_physics.get(), m_audio.get(), true, arrival});
+                                              ScriptServices{.physics = m_physics.get(),
+                                                             .audio = m_audio.get(),
+                                                             .allowSceneRequests = true,
+                                                             .arrival = arrival,
+                                                             .allowGuests = true});
+    // onStart can play a source on the first script update, including after a scene request.
+    m_audio->update(*m_scene);
     m_prompt.clear();
 }
 
@@ -81,6 +89,7 @@ void PlayMode::stop()
     {
         return;
     }
+    m_guest.stop();
     m_scripts.reset(); // ends the scripts while the objects they work on still exist
     m_audio.reset();
     m_physics.reset();
@@ -105,9 +114,11 @@ void PlayMode::reloadScripts()
     {
         return;
     }
+    m_guest.stop();
     m_scripts.reset(); // onDestroy of every instance, while the objects still exist
-    m_scripts = std::make_unique<ScriptWorld>(*m_scene, *m_registry, m_projectRoot,
-                                              ScriptServices{m_physics.get(), m_audio.get(), true});
+    m_scripts = std::make_unique<ScriptWorld>(
+        *m_scene, *m_registry, m_projectRoot,
+        ScriptServices{.physics = m_physics.get(), .audio = m_audio.get(), .allowSceneRequests = true, .allowGuests = true});
     RM_LOG_INFO("Editor", "Scripts reloaded");
 }
 
@@ -135,8 +146,8 @@ bool PlayMode::wantsInput() const
     return hasPlayer() || !m_scene->registry().view<ScriptComponent>().empty();
 }
 
-void PlayMode::update(float deltaSeconds, const PlayerInput& input, const InputState* keys,
-                      std::optional<ScriptPointer> pointer)
+std::optional<FrameClock::Clock::time_point> PlayMode::update(float deltaSeconds, const PlayerInput& input,
+                                                            const InputState* keys, std::optional<ScriptPointer> pointer)
 {
     if (isPlaying() && !m_paused)
     {
@@ -147,11 +158,12 @@ void PlayMode::update(float deltaSeconds, const PlayerInput& input, const InputS
             if (auto result = loadScene(requested, *m_registry, *scene); result)
             {
                 installScene(std::move(scene), m_scripts->destination());
+                const auto ready = FrameClock::Clock::now();
                 m_scripts->update(0.0f);
                 m_logic = ShowcaseScene{};
                 m_audio->update(*m_scene);
                 RM_LOG_INFO("Editor", "Opened project scene {}", pathToUtf8(requested));
-                return;
+                return ready;
             }
             else
             {
@@ -170,7 +182,9 @@ void PlayMode::update(float deltaSeconds, const PlayerInput& input, const InputS
             m_scripts->interact(target.object, findPlayer(*m_scene).guid());
         }
         m_audio->update(*m_scene);
+        m_guest.update(*m_scripts, deltaSeconds, keys ? *keys : InputState{}, pointer);
     }
+    return std::nullopt;
 }
 
 void PlayMode::click(const Guid& button)
@@ -189,7 +203,17 @@ void PlayMode::fixedUpdate(float stepSeconds, const GeometrySystem& geometry, co
         m_scripts->fixedUpdate(stepSeconds);
         m_physics->step(*m_scene, geometry, library, terrains, resources, stepSeconds);
         m_scripts->physicsStepped();
+        m_guest.fixedUpdate(stepSeconds);
     }
+}
+
+void PlayMode::renderGuest(Renderer& renderer, float alpha)
+{
+    if (!isPlaying())
+        return;
+    m_guest.service(*m_scripts, renderer, m_audioOutput);
+    if (m_guest.render(renderer, alpha))
+        m_scripts->screens().viewRendered();
 }
 
 void PlayMode::interpolate(float alpha)

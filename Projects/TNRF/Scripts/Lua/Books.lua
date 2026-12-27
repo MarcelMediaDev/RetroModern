@@ -7,6 +7,7 @@
 --  Description: Validates books and hands the selected slot to a stage.
 -- =====================================================================================================================
 
+local WebBook=require("WebBook")
 local J={}
 local function clamp(x,a,b) return math.max(a,math.min(x,b)) end
 local function smooth(t)
@@ -31,7 +32,8 @@ end
 function J.readBooks(s)
     s.slots,s.labels={},{}
     for i=1,3 do
-        local value=rm.save.read(i)
+        local raw=rm.save.read(i)
+        local value=WebBook.unpack(raw)
         local file={empty=value=="",bad=value~=""}
         for n=332,334 do
             if value==record(n,false) then file={chapter=0,opening=n} end
@@ -103,7 +105,7 @@ function J.readBooks(s)
         end
         if value==record(240,false) then file={chapter=1,solved=true,court=true} end
         if value==record(39,true) then file={chapter=1,solved=true,cat=true} end
-        file.original=value
+        file.original=raw
         s.slots[i]=file
         if s.objects.book1 then
         s.objects["empty"..i].active=file.empty==true
@@ -133,7 +135,6 @@ function J.launch(s,i)
     local f=s.slots[i]
     if f.bad then return end
     s.slot=i
-    s.bonus=f.cat or false
     if f.empty and not checkpoint(s,332,false) then
         s.pending=nil
         s.saveError=true
@@ -142,10 +143,6 @@ function J.launch(s,i)
 
     local o=s.objects
     s.mode,s.clock="page",0
-    s.first=f.empty or f.opening==332
-    s.destination=(s.first or f.opening) and "Marcel"
-        or f.chapter==0 and not f.reach and not f.solved and f.downs~=174 and "Larkspur"
-        or chapter[f.chapter]
     o.back.active=false
     o.erase.active=false
     o["empty"..i].active=false
@@ -171,11 +168,8 @@ function J.page(s,dt,skip)
     o.flare.active=t>2.1
     o.flare:setProperty("UiPanel","opacity",smooth((t-2.1)/1.04))
     if t>=3.25 or skip then
-        if s.first and not skip then
-            travel(s,"Foregate")
-        else
-            travel(s,s.destination,s.first and 3 or 0)
-        end
+        -- A page skip shortens the book flight. Old checkpoints stay intact and replay the same film.
+        travel(s,"Heaven")
     end
 end
 J.travel=travel

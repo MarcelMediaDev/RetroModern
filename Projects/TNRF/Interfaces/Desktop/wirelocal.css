@@ -1,0 +1,79 @@
+/* =====================================================================================================================
+   RetroModern Engine
+   ---------------------------------------------------------------------------------------------------------------------
+   Author:      Marcel Ratajewski
+   Date:        2026-12-16
+   File:        Projects/TNRF/Interfaces/Desktop/wirelocal.css
+   Description: The Wire's small ads, neighbourhood weather service and letters pages.
+   ===================================================================================================================== */
+.wwlocalPage { font-family: Lato; color: #101f32; background-color: #ffffff; font-size: 23px; line-height: 31px; padding-bottom: 22px; }
+.wwlocalPage img { display: block; flex-shrink: 0; }
+.wwlocalColumns, .wwlocalNav, .wwlocalPreview, .wwlocalTabs, .wwlocalTitleLine, .wwlocalLead, .wwlocalChart, .wwlocalConditions { display: flex; align-items: flex-start; }
+.wwlocalMain { width: 730px; flex-shrink: 0; }
+.wwlocalSide { width: 346px; flex-shrink: 0; margin-left: 26px; padding-left: 26px; border-left: 1px #c9d1db; }
+.wwlocalHeading { font-size: 42px; line-height: 47px; font-weight: bold; padding: 5px 0 6px; }
+.wwlocalTitle { font-size: 29px; line-height: 32px; font-weight: bold; padding-bottom: 5px; }
+.wwlocalBy, .wwlocalMeta, .wwlocalLegal { font-size: 19px; line-height: 25px; font-weight: bold; color: #52637a; padding: 4px 0; }
+.wwlocalBy { color: #ae1229; }
+.wwlocalMeta { margin-bottom: 12px; }
+.wwlocalSub { color: #39465a; line-height: 28px; padding-bottom: 8px; }
+.wwlocalBar { color: white; background-color: #073d72; border-top: 5px #ca1831; font-size: 26px; line-height: 30px; padding: 9px 11px; font-weight: bold; }
+.wwlocalCopy { padding: 12px 0; }
+.wwlocalQuote { margin: 4px 0 12px; padding: 9px 16px; background-color: #eff4fb; color: #073d72; border-left: 4px #073d72; }
+.wwlocalLink { font-weight: bold; color: #073d72; text-decoration: underline; padding: 8px 0; }
+.wwlocalAction, .wwlocalVoted, .wwlocalSave { color: #073d72; background-color: #ffffff; font-weight: bold; border: 2px #073d72; padding: 7px 12px; margin: 7px 0; font-size: 21px; line-height: 26px; }
+.wwlocalVoted, .wwlocalSave { display: inline-block; }
+.wwlocalVoted { background-color: #073d72; color: white; }
+.wwlocalNav { align-items: center; justify-content: space-between; border-top: 1px #bec8cf; margin-top: 5px; padding-bottom: 6px; }
+.wwlocalTabs { margin: 11px 0 18px; flex-wrap: wrap; border-bottom: 3px #073d72; }
+.wwlocalTab, .wwlocalSelected { color: #073d72; font-size: 22px; line-height: 28px; font-weight: bold; padding: 8px 20px; }
+.wwlocalSelected { background-color: #073d72; color: white; }
+.wwlocalBrief { flex: 1; margin-left: 17px; }
+.wwlocalLetter { border-top: 2px #101f32; margin-top: 12px; padding: 15px 0; }
+.wwlocalTitleLine { align-items: center; }
+
+/* Set the adverts like a two-column paper insert. */
+.wwlocalYellow { background-color: #ffdf51; border-top: 5px #101f32; padding: 7px 19px; }
+.wwlocalYellow .wwlocalSub { color: #101f32; }
+.wwlocalClassified { display: flex; flex-wrap: wrap; align-items: stretch; }
+.wwlocalListing { width: 531px; margin-right: 30px; padding: 16px 0 8px; border-top: 2px #101f32; }
+.wwlocalPrice { display: inline-block; padding: 1px 9px; color: #101f32; background-color: #ffdf51; font-size: 24px; font-weight: bold; line-height: 31px; }
+.wwlocalLead .wwlocalPrice { margin: 11px 18px 0 0; flex-shrink: 0; }
+.wwlocalLead .wwlocalHeading { flex: 1; }
+.wwlocalLegal { border-top: 4px #101f32; padding: 8px 0; }
+
+/* The bar chart is drawn directly from this station's hourly rain probabilities. */
+.wwlocalConditions { align-items: center; background-color: #073d72; color: white; }
+.wwlocalCloud { flex-shrink: 0; }
+.wwlocalReading { flex: 1; padding: 0 20px; }
+.wwlocalDegrees { font-size: 74px; line-height: 78px; font-weight: bold; }
+.wwlocalCondition { font-size: 30px; font-weight: bold; line-height: 36px; color: #ffdf51; }
+.wwlocalFeels { color: #e4f2ff; line-height: 28px; }
+.wwlocalForecast { padding: 13px 16px; margin-bottom: 13px; color: #073d72; background-color: #eaf3fc; }
+.wwlocalChart { padding: 10px 0; border-top: 3px #073d72; }
+.wwlocalHour { width: 120px; text-align: center; }
+.wwlocalTrack { position: relative; width: 56px; height: 100px; margin: 5px auto; background-color: #e1eff9; }
+.wwlocalRain { position: absolute; left: 0; bottom: 0; width: 100%; background-color: #0076b6; }
+.wwlocalPercent { color: #073d72; font-weight: bold; }
+.wwlocalHourText { color: #334560; }
+
+.netmobile .wwlocalPage { font-size: 20px; line-height: 26px; }
+.netmobile .wwlocalHeading { font-size: 31px; line-height: 34px; }
+.netmobile .wwlocalTitle { font-size: 22px; line-height: 25px; }
+.netmobile .wwlocalBar { font-size: 22px; line-height: 26px; margin-top: 18px; }
+.netmobile .wwlocalBy, .netmobile .wwlocalMeta, .netmobile .wwlocalLegal { font-size: 17px; line-height: 22px; }
+.netmobile .wwlocalSub { font-size: 18px; line-height: 21px; }
+.netmobile .wwlocalYellow { padding: 6px 10px; }
+.netmobile .wwlocalBrief { margin-left: 11px; }
+.netmobile .wwlocalTab, .netmobile .wwlocalSelected { font-size: 18px; line-height: 24px; padding: 9px 8px; }
+.netmobile .wwlocalClassified, .netmobile .wwlocalLead { display: block; }
+.netmobile .wwlocalListing { width: auto; margin-right: 0; }
+.netmobile .wwlocalPrice { font-size: 20px; line-height: 26px; }
+.netmobile .wwlocalAction, .netmobile .wwlocalVoted, .netmobile .wwlocalSave { font-size: 19px; line-height: 24px; }
+.netmobile .wwlocalReading { padding: 7px 11px; }
+.netmobile .wwlocalDegrees { font-size: 40px; line-height: 44px; }
+.netmobile .wwlocalCondition { font-size: 21px; line-height: 25px; }
+.netmobile .wwlocalFeels { font-size: 17px; line-height: 21px; }
+.netmobile .wwlocalHour { width: 57px; font-size: 18px; line-height: 21px; }
+.netmobile .wwlocalTrack { width: 32px; }
+.wwlocalAction:hover, .wwlocalSave:hover, .wwlocalVoted:hover, .wwlocalLink:hover, .wwlocalTab:hover, .wwlocalSelected:hover, .wwlocalPreview:hover { background-color: #ffdf51; color: #101f32; }

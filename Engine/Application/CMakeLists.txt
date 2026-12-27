@@ -8,8 +8,15 @@
 # ======================================================================================================================
 
 target_sources(rm_engine PRIVATE
+    HotReload.h
     Application.h
     Application.cpp
+    GuestWorld.h
+    GuestWorld.cpp
+    ProjectWorld.h
+    ProjectWorld.cpp
+    RuntimeWork.h
+    SurfaceScale.h
     ShowcaseScene.h
     ShowcaseScene.cpp)
 

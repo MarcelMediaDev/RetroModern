@@ -1,0 +1,35 @@
+{
+  "format": "rm.meta",
+  "version": 1,
+  "data": {
+    "id": "0edf8dca419b50e9856cc91358596d8b",
+    "importer": "gltf",
+    "importerVersion": 1,
+    "settings": {},
+    "subAssets": {
+      "mesh/Pat_FootL_CastTrim": "de32b201160b597dba621407bea85740",
+      "mesh/Pat_FootR_CastTrim": "6c8a7da690a75e5eb2eaef76ff88816d",
+      "mesh/Pat_ForearmL_CastTrim": "3d0f049b17c85c14ace556bcffd06489",
+      "mesh/Pat_ForearmR_CastTrim": "5dc0cd45a6b458d6b32ba02a13eee2ef",
+      "mesh/Pat_HandL_CastTrim": "95e97e9b99445262a0f1581c1b1a20e7",
+      "mesh/Pat_HandR_CastTrim": "8f85d6b7564f526387fd098036ceb2ff",
+      "mesh/Pat_Head_CastFaces": "1f34092d8b245fdc8cb2a22277aa18e9",
+      "mesh/Pat_Head_CastTrim": "f30c53f4083452759f31de9e5adae2bb",
+      "mesh/Pat_Hips_CastDress": "2d22d6ee7dd65fce977847916c219d2d",
+      "mesh/Pat_Hips_CastTrim": "d63ae8d307145e8da7fff5c9512233a7",
+      "mesh/Pat_ShinL_CastDress": "b4a568e0ed6d5a6e9447c7cf85d12fb8",
+      "mesh/Pat_ShinL_CastTrim": "38842146dbf455da803a0d21f2261bf5",
+      "mesh/Pat_ShinR_CastDress": "a05542fcd8c356a18e0f9f031bd5465a",
+      "mesh/Pat_ShinR_CastTrim": "b2f6a8735fd254319b00cf9963cf7d9b",
+      "mesh/Pat_Standard_CastTrim": "3a89ad0a989d5f02b3376e2f93b13e55",
+      "mesh/Pat_ThighL_CastDress": "2c9b97c64d785d0499a8b75e124028ba",
+      "mesh/Pat_ThighL_CastTrim": "015271d54fe954878daf58a3b6db483a",
+      "mesh/Pat_ThighR_CastDress": "bd544091f7105a43b96a18f6166d8ac8",
+      "mesh/Pat_ThighR_CastTrim": "1859d6ed2e3a5b5faa8cfad6e41fa021",
+      "mesh/Pat_Torso_CastDress": "ab9ec569c62d512a9dfd19199358ef5b",
+      "mesh/Pat_Torso_CastTrim": "0695d409fa205de68681201775985118",
+      "mesh/Pat_UpperL_CastTrim": "3be2b4219c96530c827079b8b6899b2f",
+      "mesh/Pat_UpperR_CastTrim": "32830b22966854a1adba4e1a9f58a9bb"
+    }
+  }
+}

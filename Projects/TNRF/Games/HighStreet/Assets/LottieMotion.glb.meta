@@ -1,0 +1,38 @@
+{
+  "format": "rm.meta",
+  "version": 1,
+  "data": {
+    "id": "3617d660638d590fb1b0e8bc88438fc6",
+    "importer": "gltf",
+    "importerVersion": 1,
+    "settings": {},
+    "subAssets": {
+      "mesh/Lottie_Card0_CastLottie": "aff4b868cda1568ca5115311cdfe26cb",
+      "mesh/Lottie_Card1_CastLottie": "44f792d0402b51768f69b1d3b56f3007",
+      "mesh/Lottie_Card2_CastLottie": "fbe72e98f67e5f89b5c11bf9df49c86e",
+      "mesh/Lottie_Card3_CastLottie": "fb8c5d3a0d245ecfa7843a1fba3a244e",
+      "mesh/Lottie_Deal_CastLottie": "8676c2406f045c44b50f5ced7380db77",
+      "mesh/Lottie_FootL_CastLottie": "0d3cdf59385251ca9b94b0c1ab05de06",
+      "mesh/Lottie_FootR_CastLottie": "62bb73f435e8535182c544f60699208e",
+      "mesh/Lottie_ForearmL_CastLottie": "a6f03e45b0b85cafb538246eed75cd5c",
+      "mesh/Lottie_ForearmR_CastLottie": "e5821205a3ae50139d253d9a89ba2574",
+      "mesh/Lottie_HandL_CastLottie": "1f1a58f0d8ab57fea0b8f53098beb9f1",
+      "mesh/Lottie_HandR_CastLottie": "2960e7002ae45bf6a715c28922833261",
+      "mesh/Lottie_Head_CastLottie": "80513c2111235e06875b11102ba5491e",
+      "mesh/Lottie_Hips_CastLottie": "b70d6a47141952f594bd82a81b2bb7eb",
+      "mesh/Lottie_LockL_CastLottie": "20b35d948d6d5545876be48ba5ef13f7",
+      "mesh/Lottie_LockR_CastLottie": "40f41efac0b856aea029909abad999c4",
+      "mesh/Lottie_ShinL_CastLottie": "277ecbf404d95d29bec665b30d1a9c77",
+      "mesh/Lottie_ShinR_CastLottie": "d218b7a18fa85869b9625f3268a271e2",
+      "mesh/Lottie_SilkL_CastLottie": "59c943ed169051efb00bd68fbeb9e68d",
+      "mesh/Lottie_SilkR_CastLottie": "baf138ff27cf5ef5b760e4edbf9cff5e",
+      "mesh/Lottie_Skirt_CastLottie": "4a44c6ee36c556ecab37ec35e47cc72d",
+      "mesh/Lottie_ThighL_CastLottie": "29a0f33be7f553f390f0338bfbeb60c0",
+      "mesh/Lottie_ThighR_CastLottie": "af0a500d609f5beda1373e9be6fc7240",
+      "mesh/Lottie_Torso_CastLottie": "7f275c6490b459beac0ce0b905b1b250",
+      "mesh/Lottie_Train_CastLottie": "afb9f464fa09565d8c9c2fac3f6d2465",
+      "mesh/Lottie_UpperL_CastLottie": "4b87726fdd325a529ba9afb3f3001522",
+      "mesh/Lottie_UpperR_CastLottie": "2a64dfff64c058408b863e35901b9a9a"
+    }
+  }
+}

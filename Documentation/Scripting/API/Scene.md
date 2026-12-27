@@ -64,8 +64,54 @@ Call `rm.scene.captureMouse(true)` for relative camera movement and `rm.scene.ca
 
 ## In-game presentation
 
-`rm.scene.setSmoothRendering(true)` enables filtered native-resolution rendering in Game View and the project player, subject to the active render budget. Pass false to restore the selected presentation. The setting does not edit project preferences.
+`rm.scene.setSmoothRendering(true)` requests filtered native-resolution rendering for inherited scenes in the standalone player, subject to the active render budget. Pass false to restore the default presentation. A saved **Game preset** or the editor preview takes priority. For example, a smooth camera flight can still be previewed in **PS1 Widescreen**. The setting does not edit preferences.
 
 `rm.scene.setRenderBudget(height)` limits the internal scene height and disables shadow maps for this running scene. Use an integer from 240 to 4320 or pass 0 to restore the host settings. The renderer preserves the aspect ratio and any lower resolution already selected. The output window, UI and frame rate limit stay unchanged.
 
+To keep soft shadows at a capped resolution, use `rm.scene.setRenderBudget(1080, 2048)`. The optional second argument selects a sun map size of 256, 512, 1024, 2048 or 4096 texels. Each shadowed spotlight uses half that resolution. A zero or omitted second argument keeps the original behaviour. Calling `rm.scene.setRenderBudget(0)` clears both overrides. Use `rm.scene.setRenderBudget(0, 1024)` for soft shadows at the host's scene resolution.
+
 `rm.scene.setFog(Vec3(r, g, b), start, finish)` assigns distance fog to the running scene. Use finite non-negative components and distances with finish greater than start. `rm.scene.clearFog()` removes it.
+
+## Lens focus
+
+Use `rm.scene.setLensDefocus(amount)` during cinematic lighting to soften the entire camera image before UI. Pass a finite value from 0 (sharp) to 1 (full blur). Animate the amount back to 0 when the lens settles. The cue resets on scene changes and has no effect with cinematic lighting disabled.
+
+```lua
+function Shot:onStart()
+    self.time = 0
+    rm.scene.setCinematicLighting(1)
+end
+
+function Shot:onUpdate(dt)
+    self.time = self.time + dt
+    rm.scene.setLensDefocus(math.max(0, 1 - self.time / 0.6))
+end
+```
+
+## Cinematic lighting
+
+`rm.scene.setCinematicLighting(0.8)` blends in the scene post effect. Use a finite number between 0 and 1. The default of 0 preserves diffuse Standard and Wind lighting and the original water tint. Any positive value enables per-pixel highlights and local water reflections. The setting resets with the scene. The post effect adds glow, light haze, local contact shading, colour grading and screen-space reflections on water. The UI is drawn afterwards. Combine it with `rm.scene.setRenderBudget(1080, 2048)` to cap the scene height and retain soft shadows.
+
+## rm.scene.setDesaturation(amount)
+
+`rm.scene.setDesaturation(amount: number)` blends the world towards greyscale while keeping the HUD in colour. Pass a finite value between 0 (normal colour) and 1 (greyscale). The value persists until changed or the scene closes. A guest can change its own scene without affecting the host. This works independently of cinematic lighting.
+
+```lua
+rm.scene.setDesaturation(0.8)
+-- Restore normal colour when the effect ends.
+rm.scene.setDesaturation(0)
+```
+
+## Ground visibility
+
+`rm.scene.setGroundMask(firstMaterial, secondMaterial, x, z, bytes)` selects up to two material GUIDs using the Standard or Water shader. Repeat one GUID for a single material. The first sample is at integer world coordinates x and z in metres, each within plus or minus 1,000,000. Supply exactly 4096 bytes, one per metre in 64 rows of increasing Z with X increasing across each row. Zero leaves the surface clear and 255 shades it fully. Samples outside the grid clamp to the nearest edge. Updates blend over 0.1 seconds. Send a complete grid on camera jumps. The mask is visual only and resets with the world.
+
+```lua
+local function shadeArea(materialGuid)
+    local bytes = string.rep(string.char(180), 64 * 64)
+    rm.scene.setGroundMask(materialGuid, materialGuid, -32, -32, bytes)
+end
+
+-- Call when the effect ends.
+rm.scene.clearGroundMask()
+```

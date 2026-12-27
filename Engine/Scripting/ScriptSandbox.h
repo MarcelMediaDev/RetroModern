@@ -18,6 +18,7 @@
 
 #include <chrono>
 #include <filesystem>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <unordered_map>
@@ -43,6 +44,13 @@ public:
     // Runs the script file and returns the table it returns. The message of the error starts with the file and line.
     [[nodiscard]] Result<sol::table> loadModule(std::string_view script);
 
+#if defined(RM_ENABLE_ASSERTS)
+    [[nodiscard]] std::vector<std::string> changes() const;
+    [[nodiscard]] bool usesModules() const { return !m_required.empty(); }
+    Result<void> reloadDefinitions(const std::vector<std::string>& changed);
+    void beginReload();
+    void finishReload(bool commit);
+#endif
     // Gives what runs next (a callback, a script's top level) the time it is allowed. Scripts that use more are
     // stopped with an error.
     void startBudget();
@@ -65,6 +73,14 @@ private:
     std::chrono::steady_clock::time_point m_deadline;
     std::unordered_map<std::string, sol::object> m_required;
     std::unordered_set<std::string> m_requiring;
+#if defined(RM_ENABLE_ASSERTS)
+    std::unordered_map<std::string, size_t> m_sources;
+    std::unordered_map<std::string, size_t> m_previousSources;
+    std::unordered_map<std::string, sol::object> m_previousRequired;
+    std::optional<sol::environment> m_stage;
+    sol::function m_prepareStage;
+    sol::function m_activateStage;
+#endif
 };
 
 } // namespace rm

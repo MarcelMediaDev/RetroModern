@@ -1,0 +1,16 @@
+{
+  "format": "rm.meta",
+  "version": 1,
+  "data": {
+    "id": "3e22999baab150149777f987036c3b6f",
+    "importer": "gltf",
+    "importerVersion": 1,
+    "settings": {
+      "scale": 1
+    },
+    "subAssets": {
+      "mesh/FloorMark": "910576a3c7a25b06a1b985228adaa13d",
+      "mesh/MasterMark": "5f2f66561351547782b90db721dccd56"
+    }
+  }
+}

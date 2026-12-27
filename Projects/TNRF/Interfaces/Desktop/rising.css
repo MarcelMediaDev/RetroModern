@@ -1,0 +1,64 @@
+.riseHome { width:1052px; height:592px; position:relative; background-color:#020a13; }
+.riseHome .lrFeatureArt { top:-49px; }
+.riseShade { left:0; top:0; width:740px; height:592px; opacity:.94; }
+.riseFloor { bottom:0; left:0; width:1052px; height:285px; }
+.riseMenu { position:absolute; top:0; left:0; width:1020px; padding-left:32px; height:48px; background-color:#020b16b0; border-bottom:1px #c89b514f; }
+.riseLink { display:inline-block; margin-right:33px; line-height:45px; font-size:16px; font-weight:bold; letter-spacing:1px; color:#bfb8a5; }
+.riseLink:hover,.riseLink.chosen { color:#fff2cf; border-bottom:3px #eabf70; }
+.riseTime { position:absolute; right:32px; top:0; line-height:48px; font-size:16px; color:#f1e2c3; font-weight:bold; letter-spacing:1px; }
+.riseCopy { position:absolute; left:23px; top:85px; width:432px; height:302px; text-align:center; color:#f4ebd8; font-effect:shadow(1px 2px #050915); }
+.riseLogo { width:346px; height:132px; top:0; left:43px; animation:.6s cubic-out lrRise1; }
+.riseKicker { font-size:17px; line-height:28px; color:#e2b765; letter-spacing:3px; font-weight:bold; }
+.riseHeadline { font-family:PT Serif; font-size:42px; font-weight:bold; line-height:48px; animation:.28s cubic-out lrRise1; }
+.riseDeck { position:absolute; top:144px; left:14px; width:404px; font-size:19px; line-height:24px; animation:.32s cubic-out lrRise2; }
+.riseButton { position:absolute; top:228px; left:118px; width:186px; padding:4px; border:1px #c39954; background-color:#080e15e0; animation:.37s cubic-out lrRise3; }
+.riseButton div { background-color:#d4ad65; border-top:2px #ffeba3; border-bottom:2px #886139; color:#11151f; font-effect:none; font-family:PT Serif; line-height:39px; font-weight:bold; font-size:18px; letter-spacing:2px; transition:background-color .16s cubic-out; }
+.riseButton:hover div { background-color:#ffe1a0; }
+.riseButton:active { transform:scale(.96); }
+.riseRail { position:absolute; top:395px; left:30px; width:992px; height:184px; animation:.33s cubic-out lrRise2; }
+.riseSection { font-weight:bold; line-height:36px; font-size:17px; color:#f9edce; letter-spacing:2px; }
+.riseRule { position:absolute; top:17px; left:132px; width:723px; height:1px; background-color:#cbab68a6; }
+.riseArrow { position:absolute; top:0; right:0; width:35px; height:34px; text-align:center; color:#ebd59d; font-size:31px; line-height:28px; background-color:#020b14cd; border:1px #8c734a; }
+.riseArrow.prev { right:44px; }
+.riseArrow:hover { color:white; border-color:#ffdf94; }
+.riseCount { position:absolute; right:94px; line-height:34px; top:0; color:#e6dabe; font-size:16px; }
+.riseStory { position:absolute; top:45px; width:318px; height:129px; overflow:hidden; border:2px #896d40; background-color:#060f19; transition:transform .19s cubic-out; }
+.risePicture { width:318px; height:129px; top:0; left:0; }
+.riseStory:hover { border-color:#ffdf99; transform:translateY(-4px); }
+.riseStory:hover .riseFade { opacity:.8; }
+.riseStory.current { border-color:#59cbcd; }
+.riseFade { left:0; bottom:0; width:318px; height:129px; transition:opacity .25s cubic-out; }
+.riseLabel,.riseHead { position:absolute; left:15px; width:300px; font-weight:bold; font-effect:shadow(1px 1px #000000); }
+.riseLabel { bottom:36px; font-size:14px; letter-spacing:1px; color:#ffd17c; }
+.riseHead { bottom:9px; line-height:26px; font-family:PT Serif; font-size:21px; color:#fff5dc; }
+.riseTip { display:none; position:absolute; top:55px; left:-47px; text-align:center; width:134px; font-size:16px; line-height:34px; background-color:#010b16; border:1px #aa8952; color:#f0dfb8; pointer-events:none; }
+.lrIcon:hover .riseTip { display:block; }
+
+.riseHome.keep .riseRail,.riseHome.keep .riseButton,.riseHome.keep .riseLogo,.riseHome.keep .riseDeck,.riseHome.keep .riseHeadline { animation:none; }
+.riseHome.storyMode .lrFeatureArt,.riseHome.passMode .lrFeatureArt { width:825px; height:464px; left:227px; top:46px; }
+.riseHome.storyMode .riseShade,.riseHome.passMode .riseShade { width:830px; opacity:1; }
+.storyMode .riseCopy,.passMode .riseCopy { top:99px; }
+.storyMode .riseDeck,.passMode .riseDeck { top:132px; }
+.storyMode .riseButton,.passMode .riseButton { top:211px; }
+.passMode .riseRail { display:none; }
+.risePass { position:absolute; left:0; bottom:0; width:1052px; height:187px; background-color:#010b16ed; border-top:1px #927842; }
+.risePassTitle { position:absolute; left:32px; top:14px; color:#efd699; font-size:17px; font-weight:bold; letter-spacing:2px; }
+.riseXp { position:absolute; top:14px; right:32px; color:#efe2c3; font-size:17px; }
+.riseTrack { position:absolute; left:191px; top:22px; width:604px; height:5px; background-color:#354555; }
+.riseTrack div { width:68%; height:5px; background-color:#52d4d9; }
+.riseReward { position:absolute; top:49px; width:114px; height:88px; border:2px #65563a; color:#c9bd9d; text-align:center; font-weight:bold; }
+.riseReward img { width:114px; height:88px; left:0; top:0; }
+.riseReward div { position:absolute; left:0; top:96px; width:114px; }
+.riseReward.chosen,.riseReward:hover { color:#ffebaf; border-color:#ffdb86; }
+
+.riseHome.passMode .lrFeatureArt { width:600px; height:776px; left:452px; top:-28px; }
+.passMode .riseShade { width:1000px; }
+.passMode .riseCopy { top:108px; }
+.passMode .riseDeck { top:101px; }
+.passMode .riseButton { top:186px; }
+.riseReward img { left:0; top:0; }
+.riseHome .riseReward:hover { transform:translateY(-3px); }
+.riseHome .riseReward { transition:transform .14s cubic-out; }
+.riseSpecial { position:absolute; left:0; top:0; width:1052px; height:592px; }
+.riseSpecial .riseCopy { top:158px; }
+.riseSpecial .riseDeck { top:118px; }

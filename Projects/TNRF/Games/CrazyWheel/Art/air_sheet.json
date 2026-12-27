@@ -1,0 +1,1860 @@
+{
+  "fx": {
+    "blast_win": {
+      "frames": 210576,
+      "sha256": "1a4ee7ac7fa8df08ff89a40364eb07e6d12baef6bdce656d2fa5aac5b0e8ffba"
+    },
+    "bonus": {
+      "frames": 114768,
+      "sha256": "98fe92a59ed065335da5137149a1bba4b9c1c9a2c660a26127c8132c739f6575"
+    },
+    "boost": {
+      "frames": 65156,
+      "sha256": "7557040d204acc076ef299b37ba555651107ddf6a1411531b6f6bd68359eb7be"
+    },
+    "chip1": {
+      "frames": 12600,
+      "sha256": "636851ff87b7c25f658184f037ae7ac1772062b3d1aab5f78c75ec6cf7102b19"
+    },
+    "chip2": {
+      "frames": 13531,
+      "sha256": "11af68622cf7f992f0aae71c1603b1fde8d7fab882d8bde53c2b7921cbc2b4ed"
+    },
+    "chip3": {
+      "frames": 13113,
+      "sha256": "1ffa11425ed6288dacba70714735b504d0c067bc018db7efdbe3fc16ca0b5569"
+    },
+    "chute": {
+      "frames": 23885,
+      "sha256": "a40786b05d821606e522766c386f5afed73c8b2b8d58295fd708a0a7ee88d002"
+    },
+    "clear": {
+      "frames": 29280,
+      "sha256": "591e287a7a1ef8d211f4acb16b8c3018119935466966708e4790313544159142"
+    },
+    "close": {
+      "frames": 45029,
+      "sha256": "2b69044ed57a1a50b5d8d5b80e18ecef52114ad554d71adcbfa3f247779a73bb"
+    },
+    "coin": {
+      "frames": 48184,
+      "sha256": "b9a8202b50a8802ef886ddc21fda78049f8e6e44f8d10f07695c89405b13be7c"
+    },
+    "confirm": {
+      "frames": 30856,
+      "sha256": "20be28562e7c812aeba67de0b6cffb817c6a8a7c8f3e0f6464b48314433fdf8e"
+    },
+    "countdown": {
+      "frames": 137633,
+      "sha256": "481a86e01828302c4b16c3ee02b8713282f6b85c7d80adea82be3d732f056ebc"
+    },
+    "doors": {
+      "frames": 83440,
+      "sha256": "a8a9918cfe96f49c6d4ccdbe3998fe1d52941be1f26fb3a5e9a5d48b889a12e7"
+    },
+    "drop": {
+      "frames": 23576,
+      "sha256": "1e99f5a4b3cade6d4075a49ea94983d76a2162ca7f7e6ddc25068db299a0ffbd"
+    },
+    "flip": {
+      "frames": 36467,
+      "sha256": "b30952abf20e35fa57f94e246710a523283f02f81f5fc4fc5587d09120ba5038"
+    },
+    "glass1": {
+      "frames": 33645,
+      "sha256": "7c235adfffa46b2ba95c3a5c44a0f2a844b3d9fcdabfe847d04d0908c4413906"
+    },
+    "glass2": {
+      "frames": 33120,
+      "sha256": "b480f57d5aeb6e6a3b1b56e94b998bf2ea0b3be3b7302d4d8345fb707d0f2cac"
+    },
+    "glass3": {
+      "frames": 32616,
+      "sha256": "1bd2ee47bea1314cf2d1642b0f3a3e851c90df5aeef13d822ee586a14deda982"
+    },
+    "grip": {
+      "frames": 26326,
+      "sha256": "94903f141f0e240fc2e6a38e4bb7c811329a309fe2cabba6dfbb5265212d0164"
+    },
+    "ignition": {
+      "frames": 302204,
+      "sha256": "f47593b5e11421e79092f40b6465672b606fb6340ac4096c19d0944f61912773"
+    },
+    "latch1": {
+      "frames": 29970,
+      "sha256": "bf536227a9cb9f3352fc8ef605d0f6335f9653835b4892909725ab05aa540e9e"
+    },
+    "latch2": {
+      "frames": 27100,
+      "sha256": "9f5f88638e8bba7fda24a968a7ca139e32136cd6ae1ea9709cb92de78e53bbb8"
+    },
+    "lock": {
+      "frames": 82080,
+      "sha256": "e5453ffb9ae2ce67419dd992f69bb4a5e52da6639109af0ae7e471b9b3b059f9"
+    },
+    "number1": {
+      "frames": 67688,
+      "sha256": "c523fb78302114631b036e154f37fb6407bfa39979eb954ea6a7d9d811567f45"
+    },
+    "number2": {
+      "frames": 113081,
+      "sha256": "21889e55b9792a90c0f7018087cce988d05b35d9b843ef483056c231a1ed4522"
+    },
+    "number3": {
+      "frames": 52952,
+      "sha256": "986a5389140fb3dcfe17ca1fe63e70e69c3079ec6199528cedaadb8c965e5e8f"
+    },
+    "open": {
+      "frames": 35656,
+      "sha256": "39d76751cfad13ac1a9aaa778c9494c4d9b6b6ea03c807e2a8a39e21e708c256"
+    },
+    "orbit": {
+      "frames": 208800,
+      "sha256": "420ab6278f5d10672db5067e6958e048449a72f5cfb02a687fedf634afc6c3cd"
+    },
+    "pair": {
+      "frames": 23879,
+      "sha256": "c23c0e266c710bdeb353cbcadeac23066e2ee8abf5485b1ebcb7406a600e1dc1"
+    },
+    "payday_win": {
+      "frames": 107174,
+      "sha256": "c47cf41387014f1acbd85240e1ce103dbf31b961b527e67263e66396c0ee0403"
+    },
+    "peg1": {
+      "frames": 21404,
+      "sha256": "5dd55cbec9e3f6d34c6a5a5c1b50b4635926e2ed0dead005321f8812ba38c2c8"
+    },
+    "peg2": {
+      "frames": 26004,
+      "sha256": "c19d234518be961851365719d1133358bab8dde596c2f07ef165cda03b33ff1f"
+    },
+    "peg3": {
+      "frames": 24270,
+      "sha256": "17ba4faf3e802cacd6b84d3e8428e05f9cfd2664ffe0c5293ca5de6653b75cf0"
+    },
+    "peg4": {
+      "frames": 21035,
+      "sha256": "3127be259aaff683395a8d5546256657feceb6ba6686f4df78fee18744e06979"
+    },
+    "peg5": {
+      "frames": 16101,
+      "sha256": "8c6326f131c93077502460afe7f6f4e8da9670318e028f1e04b2a251cd757ce0"
+    },
+    "pink_win": {
+      "frames": 181968,
+      "sha256": "bbd223e7b3f5363926e6d366a34dc20138504ff9b80715724a601b4db328512a"
+    },
+    "pointer1": {
+      "frames": 48241,
+      "sha256": "00f6cc8602ec4591f5870c83e8c7f76ed2908b4156c5df427981f0965f8a4131"
+    },
+    "pointer2": {
+      "frames": 38112,
+      "sha256": "22e76348eef041648a2af23c20781fea06d2759cf0e77dbb4780b0c1cc03bba5"
+    },
+    "pointer3": {
+      "frames": 32134,
+      "sha256": "8ceaad69eb1ca6d6e5dd64aeb674201e73e14bfebe6c7893ea5d47d32801cfaa"
+    },
+    "recoil": {
+      "frames": 3416,
+      "sha256": "8816303f81438bb4e2a095fa075db3f8a64aa97ead65e013a628ad2467d3df9c"
+    },
+    "reelMotor1": {
+      "frames": 54048,
+      "sha256": "ecb42fdd979b5c3535812adcf2f635033444264ad371fe5a52a6b6e0200c8354"
+    },
+    "reelMotor2": {
+      "frames": 65856,
+      "sha256": "161a52bb88412132830ebe5605bff33633f8300d9a18928f0fa34a4ce3e8c4a5"
+    },
+    "reelTick1": {
+      "frames": 4234,
+      "sha256": "fc901f71b730b64bc4e1fceca14b8c063c64f560679e78c110a1ecf75d527550"
+    },
+    "reelTick2": {
+      "frames": 3934,
+      "sha256": "6930a4ec0d33fb98c58d6725a93bae811b696e30af5b6962de76e2a9d1bfae56"
+    },
+    "remote": {
+      "frames": 16752,
+      "sha256": "51f1ea5864ef845a487f2ec059e3b86ca43af3536d11caf53928c97f2bfb88bd"
+    },
+    "return": {
+      "frames": 106734,
+      "sha256": "1d28b07afba7f7f27f933d07a507a85d1a959c8c0b0a225f85f48d4db0ec3640"
+    },
+    "safes": {
+      "frames": 107085,
+      "sha256": "1c413d3412f7bb94722c3c6291a6ca0ef2e3c8f324a18a07bdc69703e22b440e"
+    },
+    "select": {
+      "frames": 30116,
+      "sha256": "5c6d4caebd3745be1dc2842a9ae04947b2d2b752e10747fb1406dc056df68caa"
+    },
+    "settle": {
+      "frames": 40662,
+      "sha256": "91fe92948b21a3981ee854dd224ceab03328941d8bc19d5fc92688fbcb9e66a9"
+    },
+    "shuffle": {
+      "frames": 69877,
+      "sha256": "380cc29dacd801c5737c6d4efb15395eb621c5824029409a06188d97e8c20685"
+    },
+    "shutter1": {
+      "frames": 21239,
+      "sha256": "2b86cea3ce48464d283eec90378eab840be5ff0d91bce8c5ca88be3b6bed70a7"
+    },
+    "shutter2": {
+      "frames": 27192,
+      "sha256": "949ea2da86f439be337fe656d70c5c64368f1e3cd3b9252b1b7834d17b61a5fe"
+    },
+    "spin": {
+      "frames": 104640,
+      "sha256": "60ee33e7241b8984d06faa8e67d3b93f583933285b236cb09a3a4bb1632eb003"
+    },
+    "step1": {
+      "frames": 24758,
+      "sha256": "d9714cdc5da5f76f0d481a997d6eafc2a2989cf914daf60fa3ed930077fadb21"
+    },
+    "step2": {
+      "frames": 19590,
+      "sha256": "b9c54e6d0d592006f527207f0d8fff0e77a5e7babc907a5bf15cd560fb07605c"
+    },
+    "step3": {
+      "frames": 23746,
+      "sha256": "8007ae7ee1b777c3d0660da684d417a304ce7d9d2a3663e3559b4e212847b039"
+    },
+    "step4": {
+      "frames": 21693,
+      "sha256": "787a6c339316bd16855ee6d35a16ad3532b8ddbcec7e6e682229562a9f6290f7"
+    },
+    "tick1": {
+      "frames": 11281,
+      "sha256": "0da2004a8cc77b346fef8d4a67aa343982e03cf4dc830d677a19e6c35b83a0fc"
+    },
+    "tick2": {
+      "frames": 11625,
+      "sha256": "2dbd1d9e14ddab33024d8f09c4cd6c3e11570fc8366bb753a0bc67d11d1c2648"
+    },
+    "tick3": {
+      "frames": 12153,
+      "sha256": "b7eb7153933c45be7d4707b092980cefec51e895f7f16aa6af86d4465eb60a40"
+    },
+    "tick4": {
+      "frames": 12357,
+      "sha256": "e9bf5fcf0ead5e4a50c69abfb2f704a2cc5fd35528b210c32258a601c9ad9e0d"
+    },
+    "tick5": {
+      "frames": 13429,
+      "sha256": "fde134e7ab5c256005db5d609792d353cd78df7f300a8c0761b472ec6709ed6c"
+    },
+    "tick6": {
+      "frames": 13267,
+      "sha256": "e9fcc81ef6a299ccba0fdd46f3d76ffa3666cc899df815821e8b203f7417cdaf"
+    },
+    "timer": {
+      "frames": 12773,
+      "sha256": "981add421bee2d3dffb51267eb4ca7f6d5c6f483acd9df60f32902913d0f5a14"
+    },
+    "tray": {
+      "frames": 73200,
+      "sha256": "b6e67ae61d946b48eb9ab472089254e7b4ed8ed2af647a0883ff7876f343c3b1"
+    },
+    "undo": {
+      "frames": 15343,
+      "sha256": "71a61ab606625a6e35850552aeb3effaa08fc749fab73efca6cae4523bb6b560"
+    },
+    "vault_win": {
+      "frames": 205509,
+      "sha256": "513bb1302e0c2640e0d8940cb6abb492c29be11e1cdc2b373b4a5dee18c9dc64"
+    }
+  },
+  "beds": {
+    "blast": {
+      "frames": 2733559,
+      "sha256": "c49830c208a31f3a266970b73ccf68b2c0986a799545cdf0df2df54437356df2"
+    },
+    "payday": {
+      "frames": 743226,
+      "sha256": "468afe7f1c18f3d65dd926528d61878684a1bb38b01cf727fbb17ea89499afee"
+    },
+    "pink": {
+      "frames": 1536000,
+      "sha256": "259a5b48b98a55e62eec23c85b13d00553dc69be3b3a237c8b86507e66a5aed9"
+    },
+    "room": {
+      "frames": 624000,
+      "sha256": "c1e8dc3f0c333d71233426ab56441690564c94664c07a650120c35fa4f587640"
+    },
+    "vault": {
+      "frames": 1378462,
+      "sha256": "d315546728254e1cb299af72b9aa1c8c5f4c8926746fb6ca0127ec5f7193e2fd"
+    },
+    "wheel": {
+      "frames": 3648000,
+      "sha256": "faa8c64439d2ccc50a3471e7264825752d84de356027c2ef1ad858ca60e7def3"
+    }
+  },
+  "lines": {
+    "AS-01": {
+      "frames": 149520,
+      "sha256": "9f303462d1daf17ad3f608139caa63000ab29f8c729a11be836199674e05b6ae",
+      "text": "I felt that one all the way up my arm."
+    },
+    "AS-02": {
+      "frames": 149280,
+      "sha256": "1cb522d0ea71d597c5bfd769a9ea7410791ba1dd30dbaa78298e59b27562366c",
+      "text": "They’ve put me in heels and given me stairs. Lovely."
+    },
+    "AS-03": {
+      "frames": 163200,
+      "sha256": "415e0561ec026392c3810fa7fba4ba993f925b654b43ef8fc784926d30fc4290",
+      "text": "I do like this bit. Everything’s still for about a second."
+    },
+    "AS-04": {
+      "frames": 175680,
+      "sha256": "81b646bd25fdabec477c3246f521a6d22a54a7aec6448d28b154ef4c1986c42a",
+      "text": "They asked which side was my good side. Nobody asked the wheel."
+    },
+    "AS-05": {
+      "frames": 196320,
+      "sha256": "d64327035ca0b12a9ec406062170c9729679690d879f55e722f2ab34688af393",
+      "text": "I know every inch of this floor. You would too, in these shoes."
+    },
+    "AS-06": {
+      "frames": 123120,
+      "sha256": "2060fd9358668cf3f61d701bf81e22de7e24eb3f5a1047e7271cc9ae806235d1",
+      "text": "The dress code was apparently “visible from space”."
+    },
+    "AS-07": {
+      "frames": 97680,
+      "sha256": "bed48e67fa3fda9e23eb03d8cb937068c9784360749d709d2b017eeecb95b794",
+      "text": "Well, that’s my gym membership sorted."
+    },
+    "AS-08": {
+      "frames": 140640,
+      "sha256": "d11828362e7b3d31b015a2f2426a4fbabe64faaeee7e7b4bf62093490a5fe8c3",
+      "text": "I get one microphone. She gets all those lights."
+    },
+    "AS-09": {
+      "frames": 197280,
+      "sha256": "fcca781f57c5485b63a0d04623703e7d62e572a058bdb4f5a2c0944a16577f3b",
+      "text": "Have you seen how many bulbs there are? Glad I don’t change them."
+    },
+    "AS-10": {
+      "frames": 164880,
+      "sha256": "f84a035dc2e38847153d36c6994d81baac1201e99143733416c93533835f0a7f",
+      "text": "I’m supposed to make this look effortless. How am I doing?"
+    },
+    "AS-11": {
+      "frames": 112800,
+      "sha256": "b16ea84de68ec70cbc9c4a386b4948514f2a3960f4af53e5fa720b81cccbf19e",
+      "text": "I always lean with it. Doesn’t help."
+    },
+    "AS-12": {
+      "frames": 121440,
+      "sha256": "885e5164a4c35df4bc8d85067d6bb32f627fc95882ac89eb69f76135c8b83966",
+      "text": "I can hear that tune in my sleep."
+    },
+    "AS-13": {
+      "frames": 128160,
+      "sha256": "fb80a529740bb0bc93d7d172d125042a23c081b11066b85f3bee8ffd0ff10c5e",
+      "text": "Oh, I love that bit with the brass."
+    },
+    "AS-14": {
+      "frames": 107520,
+      "sha256": "f64e1745526a6e7f0d20b3774705f4b62d4006f1abfaf59d857d0a42eef0c023",
+      "text": "Oh, we’re over here now. Hello."
+    },
+    "AS-15": {
+      "frames": 129840,
+      "sha256": "e9c0312a06a1d9bb99cde1a6823c4cb7550cdf4d65aef0ff1b849762fd03d7d3",
+      "text": "Ooh. I was a little bit keen there."
+    },
+    "AS-16": {
+      "frames": 117600,
+      "sha256": "880f29e1e2ee8792d5a0e2392ec3664bc67678020d1ba118e63439738d48e592",
+      "text": "They did say there’d be some travel involved."
+    },
+    "AS-17": {
+      "frames": 151440,
+      "sha256": "282ecc4c60d49ab99313244f346c1e5d26ec535a4636a2963707f56f2d0af138",
+      "text": "Here we go. These stairs and I have an understanding."
+    },
+    "AS-18": {
+      "frames": 118320,
+      "sha256": "c0551dbaabd09b8593dcea44df770f7a0a3cebbb250dfd0c0ba8333346f08ea5",
+      "text": "One button. Even I can manage that."
+    },
+    "BC-01": {
+      "frames": 172320,
+      "sha256": "3d7e52e06c32fc5acda12044029eeb7cdbd5084297b24564c9fd4b927be4fdff",
+      "text": "If you’ve just joined us, you’ve caught me getting my breath back."
+    },
+    "BC-02": {
+      "frames": 132240,
+      "sha256": "3611646007b5ae33dfafe62ad4a9a46ddce9415c3979b75bd8ca2dddbdf89db4",
+      "text": "Morning, evening… I think that’s most of you covered."
+    },
+    "BC-03": {
+      "frames": 158880,
+      "sha256": "359a80d87e525fba572a3a28152f32a0792e97a6ae9169f8675b15a819525ae4",
+      "text": "If you’re listening in the background, I’ll call it for you."
+    },
+    "BC-04": {
+      "frames": 100080,
+      "sha256": "082c109753c31669d501ac5cd1b261df69d8b54e1b9d23b65ad033b085c4ff01",
+      "text": "Welcome along, wherever you’re watching from."
+    },
+    "BC-05": {
+      "frames": 184320,
+      "sha256": "3ba9ced860ee9895ab53a4bc1e4b3696392b18e0ee5be19b533dfe6054d09d02",
+      "text": "Some of you are up early. Some of you are still up."
+    },
+    "BC-06": {
+      "frames": 169440,
+      "sha256": "8cb8384032ffd6caad762a7d78acbeeab226a4c1c48331c5fc3715b172efab56",
+      "text": "Hello to the early shift and the very, very late shift."
+    },
+    "BC-07": {
+      "frames": 140160,
+      "sha256": "84b71e65310efffe157b7384e84ab257933cd52e2eacb22960e4ba27d2ad4d3a",
+      "text": "If you’re just tuning in, this is Crazy Wheel."
+    },
+    "BC-08": {
+      "frames": 167760,
+      "sha256": "c4db4b90573de75bd11ff11f954ad13781f8f6057f4f83bd29fe21eb9f2ed6fa",
+      "text": "You’re with us live in the studio. Here’s the next spin."
+    },
+    "BC-09": {
+      "frames": 169200,
+      "sha256": "e8d1b77b186fc70ffab557f028e24b271d0c2b44733ba236fde7d4fc865ff575",
+      "text": "For anyone joining us, the two reels are right above me."
+    },
+    "BC-10": {
+      "frames": 181680,
+      "sha256": "4d783c736574c79af558d41354e9f72f87a2ba9edc2027818316b9b088db11a6",
+      "text": "It’s that pointer at the top that decides it, if you’re new."
+    },
+    "BC-11": {
+      "frames": 166320,
+      "sha256": "978196ca7fbf0554d2694652de3ba59935f81cf43444136c507b9f10e313842f",
+      "text": "If you’re catching up, the last few results are on screen."
+    },
+    "BC-12": {
+      "frames": 200880,
+      "sha256": "f604faed240b887f3af0508de9100d9fd1413f8ec724f43de1feb52793356eec",
+      "text": "Wherever you are in the world, it’s good to have you with us."
+    },
+    "BO-01": {
+      "frames": 41520,
+      "sha256": "5f453ef3cb84830a130544200561d3e2f6a0e4d36078d553c3ab5a76cacbc186",
+      "text": "Blast Off!"
+    },
+    "BO-02": {
+      "frames": 103440,
+      "sha256": "13cb6836e0e3207d89d8807720bf1e65dedf674787cd6ef92356e6951e90514f",
+      "text": "Right, we’re going through the doors."
+    },
+    "BO-03": {
+      "frames": 107280,
+      "sha256": "ec7320481403069f566c63d05df888a6fe291d2bb7b03070ea77b4c547467efa",
+      "text": "I’ll meet you up on the bridge."
+    },
+    "BO-04": {
+      "frames": 108000,
+      "sha256": "a38c06421146a61946ad5dd91eb8830d53f0f682b487ddad369a8fc6b3f57d3f",
+      "text": "Here we go. Mind the doors."
+    },
+    "BO-05": {
+      "frames": 101760,
+      "sha256": "c5b20d279fdf3493a4b904fb19ebc61c633048d65102618f675a8bdee88b35c6",
+      "text": "I always say I won’t look down."
+    },
+    "BO-06": {
+      "frames": 131760,
+      "sha256": "11806d0bd7beafc9528a570f537817758e00b080467fffef6250efe2ec7fe098",
+      "text": "You can see straight through the floor up here."
+    },
+    "BO-07": {
+      "frames": 128160,
+      "sha256": "324c2762e2fd8ad8647d6994ac7ef0b866584123f18a6ec404c764dcbc572aca",
+      "text": "Lovely view. Terrible place to drop your keys."
+    },
+    "BO-08": {
+      "frames": 137280,
+      "sha256": "fc14ad7f48bc3d62b8ab9ea28fab1c4a04bd545207f1cf7edcfdc5e041f05a55",
+      "text": "There’s the wheel. Look at the size of it."
+    },
+    "BO-09": {
+      "frames": 156480,
+      "sha256": "a7190147f22e40e9dd331e4ae0acb8321ee487c69fcbc0328e3d159b508a4cdf",
+      "text": "There are three pointers. Choose one when they light up."
+    },
+    "BO-10": {
+      "frames": 120240,
+      "sha256": "8583696bd18b1bb3d034d4a33593a2cbb4d48c4f5f7c9db56fb72f915527ff31",
+      "text": "Emerald, Aqua or Gold. Pick a colour."
+    },
+    "BO-11": {
+      "frames": 145920,
+      "sha256": "987cef7bbc2c493646a00ae51dd921318ad26d3d27e520631963721b1645dba0",
+      "text": "Leave it to the machine and it’ll choose for you."
+    },
+    "BO-12": {
+      "frames": 93840,
+      "sha256": "d475cac8926cf5a5170c99d75dd970608bae4c8f5ec41d8869b430b134463b26",
+      "text": "You can choose your colour now."
+    },
+    "BO-13": {
+      "frames": 80400,
+      "sha256": "966c7118843bd5af7f5c94294f884775921448271c33cb72b26d64bee2fb3ec1",
+      "text": "Which pointer are you following?"
+    },
+    "BO-14": {
+      "frames": 77280,
+      "sha256": "328dd49de88b9beb89f2110394267cca874522ade219ccdfb48e38a3ce6a5c10",
+      "text": "One colour each, folks."
+    },
+    "BO-15": {
+      "frames": 46560,
+      "sha256": "5f54ebe78bfaa3d06c0da059470c8f18e3b080d8f08010207da161f06c8af7c6",
+      "text": "Colours locked."
+    },
+    "BO-16": {
+      "frames": 133200,
+      "sha256": "0edad62ccfc4a289818d5399a1d04d7b0da3db9660280d99b373df627d09f31f",
+      "text": "Three, two, one…"
+    },
+    "BO-17": {
+      "frames": 64320,
+      "sha256": "697d98fc58b9142868d833ba3dbd4d9fcf5cd70986ff15a65106dfa27a3c42d6",
+      "text": "Let’s light it up."
+    },
+    "BO-18": {
+      "frames": 74640,
+      "sha256": "2ae422a6581656d8e14986a2da7d15cce7697a39e0ffb8a4a197ce218dc9f39e",
+      "text": "And off we go!"
+    },
+    "BO-19": {
+      "frames": 80880,
+      "sha256": "7799e6898def58b482ec522866df954aacbc006287456374b35ed98347febbb7",
+      "text": "There are all three results!"
+    },
+    "BO-20": {
+      "frames": 84720,
+      "sha256": "44b573b7e22adae7d6d88f62681c2f211e16f1c168edd3e163d899fc6911fabc",
+      "text": "Look just under your colour."
+    },
+    "BO-21": {
+      "frames": 89040,
+      "sha256": "c07dc8857bb13281c63d3776de0ca9290af864d4351fa5b07d1c90c73cd0e5c5",
+      "text": "Oh, look at that wheel!"
+    },
+    "BO-22": {
+      "frames": 137280,
+      "sha256": "dc8723072d8c5f81e4cd69a31f378a0b06b0b49400015b2168a29ea065507eb4",
+      "text": "I’ll be honest. I quite like it up here."
+    },
+    "BO-23": {
+      "frames": 95280,
+      "sha256": "4d95918906197ed071259c2c5e00aebcfb5c61e7f88090d058b39fa69779cf34",
+      "text": "Back across the glass we go."
+    },
+    "BO-24": {
+      "frames": 144240,
+      "sha256": "64aed0e1d08a7b4e593d2eaaa6626c4fa5f3f8355762936e4ff82e0c63dca1f0",
+      "text": "Right, I’ve got my feet back on solid ground."
+    },
+    "CHUTE-01": {
+      "frames": 35520,
+      "sha256": "49a1d9e752624c7e2598e74a2087d7c4269753beeb7b8587c027176c252fa5ce",
+      "text": "Chute one."
+    },
+    "CHUTE-02": {
+      "frames": 59040,
+      "sha256": "862882071ef03b7d25dcc88341ccba79c56dda578722e825aa926bafe6ff7af1",
+      "text": "It’s chute two."
+    },
+    "CHUTE-03": {
+      "frames": 81840,
+      "sha256": "f8c046a64bdf016dc9f7b8b4a2e74754f16bada35095423bcf6d3b0f5976e599",
+      "text": "Number three for this drop."
+    },
+    "CHUTE-04": {
+      "frames": 41760,
+      "sha256": "8bf3f101cad80a6aa643a8f41feffc18e4620de961176329dbad91d09f191dc9",
+      "text": "Chute four."
+    },
+    "CHUTE-05": {
+      "frames": 53520,
+      "sha256": "71e3a85c2bad5a7bf5bb4c99fc1608f5437a0c8bba34d59d5979f830918c0862",
+      "text": "It’s chute five."
+    },
+    "CHUTE-06": {
+      "frames": 82320,
+      "sha256": "13c576755a513d6d13e751ff98f8af1b3a6b94eddd2bc184afbaa5a13df05afa",
+      "text": "Number six for this drop."
+    },
+    "CHUTE-07": {
+      "frames": 45600,
+      "sha256": "4b9cbb34f370e4e3ed4ca689bba73a1388a9deea2a6b7cc2e0d8ee42f2626992",
+      "text": "Chute seven."
+    },
+    "CHUTE-08": {
+      "frames": 55440,
+      "sha256": "6c47ca04f37ae51747d14355b4e7e4a9727a93f11a51d369b496124dca2c33cd",
+      "text": "It’s chute eight."
+    },
+    "CHUTE-09": {
+      "frames": 83760,
+      "sha256": "fe7fc0b8819b04a6b4ae1b0405d414920909e19f2026550b32f2549679257ce1",
+      "text": "Number nine for this drop."
+    },
+    "CHUTE-10": {
+      "frames": 43920,
+      "sha256": "0ed046bf98abd4fa8d0149635e236de5a31b83834b43578a1feb00d31e53c673",
+      "text": "Chute ten."
+    },
+    "CHUTE-11": {
+      "frames": 58080,
+      "sha256": "f54f9fcc37142613db69b74343c86f0b653315529955a8ac5acfbd65135c9262",
+      "text": "It’s chute eleven."
+    },
+    "CHUTE-12": {
+      "frames": 83280,
+      "sha256": "740ebf83e5085a9f3afbb6ac3b839c5434eb259aabd50f3fde656b9b2381614c",
+      "text": "Number twelve for this drop."
+    },
+    "CHUTE-13": {
+      "frames": 54960,
+      "sha256": "2c5dbb243efbc1d977c85eedd48fcfe813cecf9506ecc5ff554210d622493f76",
+      "text": "Chute thirteen."
+    },
+    "CR-01": {
+      "frames": 102480,
+      "sha256": "4de760181cadf6f33c63eaf4f00d19ef7fadd3f115174cdf48563d85167e6293",
+      "text": "Oh, the rockets are out already."
+    },
+    "CR-02": {
+      "frames": 110640,
+      "sha256": "50e2ee78cdac250cb45e04c50c4a0bf50cfa71ebeaf63834b84a66ad49a70178",
+      "text": "Quite a mix of colours coming through."
+    },
+    "CR-03": {
+      "frames": 134160,
+      "sha256": "7f8e6586696c1e42ae41a98e8b1342ea16721ea9b5b6b8755859633f86f4cdeb",
+      "text": "I can see a little row of pink envelopes."
+    },
+    "CR-04": {
+      "frames": 128880,
+      "sha256": "086dce3bc07dc9c2b5ef15202a0da4e818b909dcfaa8009e884d4fb9c7febb66",
+      "text": "Red and blue. Bit of both coming through."
+    },
+    "CR-05": {
+      "frames": 133200,
+      "sha256": "73ea4302e1be1d497b8a4a3cad3b14949f105d7d8d52dcc1ed0ffd9db85a9651",
+      "text": "Hello back! Oh, that’s a lot of hellos."
+    },
+    "CR-06": {
+      "frames": 151920,
+      "sha256": "ab91ee563871e44fb91b096e67e1be584345d8f1b40e2c9aeaacff77dcd7657c",
+      "text": "You’ve got the little wheels spinning in there as well."
+    },
+    "N1-01": {
+      "frames": 30720,
+      "sha256": "2491cf2a1935a1e49d62e8418bd3ad21cc1d1b144bcc78ff9e1965e6eb5d1a24",
+      "text": "One."
+    },
+    "N1-02": {
+      "frames": 47280,
+      "sha256": "abfcebf36500f9168a9c6f41bd8434e31e93f4b719a6c946610b74fb9110ddec",
+      "text": "And it’s one."
+    },
+    "N1-03": {
+      "frames": 54000,
+      "sha256": "b4159e8e6c57ede80a13b3f30498d9e5deca3cf55e3acd3a53d8f7763986cccb",
+      "text": "Number one, there."
+    },
+    "N1-04": {
+      "frames": 47520,
+      "sha256": "aa99c379d30ab1cba138c2f5fbf0866e4b3c448ca09bce95944c761dc5377bc4",
+      "text": "That’s a one."
+    },
+    "N1-05": {
+      "frames": 57600,
+      "sha256": "f14dcb68190a6e1481e8a9159d2da9d6a5123f1d776e9c510fbda404fea560ba",
+      "text": "One it is."
+    },
+    "N1-06": {
+      "frames": 70080,
+      "sha256": "d63cb4464ff1f658714a70a80437a1e424e3434430714f10545a9e95f29d0349",
+      "text": "There we are. One."
+    },
+    "N1-07": {
+      "frames": 53760,
+      "sha256": "2131fee33b78baf26c23f34ab766865719fd91f1290c082eea3259d6184a6377",
+      "text": "Just the one."
+    },
+    "N1-08": {
+      "frames": 72720,
+      "sha256": "9ce93f43f08512eafbdcaf294b100245bcd2c7aedc1a9c0fa673af0a52e45af6",
+      "text": "It’s settled on one."
+    },
+    "N1-09": {
+      "frames": 59760,
+      "sha256": "f0580bec97c50ba64843d4cba2138bb4a16bfaf459212ec7772266f2031cba07",
+      "text": "One, right there."
+    },
+    "N1-10": {
+      "frames": 71280,
+      "sha256": "aedac16ef653d19580de71cd44f8ffc0cecf70e328ca40f4d72557f9a5076012",
+      "text": "We’ve got a one."
+    },
+    "N1-11": {
+      "frames": 74880,
+      "sha256": "354c7c103f7c3fd7698da4d17f896a0b744a842260bdfcf39fa97cbfe930b1f7",
+      "text": "All right, number one."
+    },
+    "N1-12": {
+      "frames": 72000,
+      "sha256": "5b627029d4fe05b378a0ec5e491cceb1a6c637b30b83eb9dd4975852365f8eef",
+      "text": "The wheel says one."
+    },
+    "N1-13": {
+      "frames": 55680,
+      "sha256": "a8a5acb1c6d2f08aee7f692da83a8683345d8b3d4edc4f578ef0ea770e3bc895",
+      "text": "There’s our one."
+    },
+    "N1-14": {
+      "frames": 73680,
+      "sha256": "b25d77e29a955126386607bc64565ef56026d7d373031babd0d4b5861e583c10",
+      "text": "It’s a one, folks."
+    },
+    "N1-15": {
+      "frames": 58320,
+      "sha256": "f4bccd5775ffaf0c7f508943b8c7cdd0997016308a2c633ac9bf3452f10567ab",
+      "text": "One, this time."
+    },
+    "N1-16": {
+      "frames": 56400,
+      "sha256": "cdfd441e67463b201911b8c34ba8c8bc3ff35b9dc273d4483ff79184f9b4d2df",
+      "text": "That’ll be one."
+    },
+    "N1-17": {
+      "frames": 73200,
+      "sha256": "ceda840e75eb6bab903cc292304b1ea80d8ce5d6fdfffc71a8b56415e7939bdc",
+      "text": "We’ve landed on one."
+    },
+    "N1-18": {
+      "frames": 45600,
+      "sha256": "332dec0ed2ff8960911a6cf4ab3bde5c1d72f8fbf95502f59d2a69e713484363",
+      "text": "Right. One."
+    },
+    "N1-19": {
+      "frames": 83520,
+      "sha256": "e61afaa60d6de23dee40ca8d1f29c1a207fe9627b89bcda96f9abcf2da6737ac",
+      "text": "And we finish on one."
+    },
+    "N10-01": {
+      "frames": 33600,
+      "sha256": "550a69a2bbaf9d98b2929dcaf825eee294b9fe3698a01452dbe7753e72820759",
+      "text": "Ten!"
+    },
+    "N10-02": {
+      "frames": 50880,
+      "sha256": "09b827892f8650173c9a948eb8f66ad2b106acafa19bcf45dcdf6344fee725d1",
+      "text": "That’s a ten."
+    },
+    "N10-03": {
+      "frames": 59520,
+      "sha256": "1ac6265eb42ac35bf6282cb32925b3243e0b0c945c1fdfc970029bf43665f0d2",
+      "text": "There’s the ten."
+    },
+    "N10-04": {
+      "frames": 47040,
+      "sha256": "34a5e3935b94fec1588a7f800c8420f9e60ba819b113241b3c923f442c5d7b31",
+      "text": "Number ten."
+    },
+    "N10-05": {
+      "frames": 72720,
+      "sha256": "5c97bee53b390c79e45e4aef02cc8382c02eff75266d291fb2dc26dea8a8a59b",
+      "text": "We’ve got a ten."
+    },
+    "N10-06": {
+      "frames": 88080,
+      "sha256": "728b033162809e057eb469a544e561fa38d4a7c4de00cedd3f92c3ab3613ab77",
+      "text": "And it stops on ten."
+    },
+    "N2-01": {
+      "frames": 32400,
+      "sha256": "fc0db3f7e7f5ac2be113f883129e8c2b0ccb7c05f8ec72625aa7153c48b7e3cf",
+      "text": "Two."
+    },
+    "N2-02": {
+      "frames": 47760,
+      "sha256": "3914655c6ae38ced7b3924a66cc18ffb74567181e971620842912c22c03e319f",
+      "text": "It’s a two."
+    },
+    "N2-03": {
+      "frames": 46800,
+      "sha256": "6ecbd9d41e3ca7521b85a4f36d91787cf58233dc96ff059530dfb0c328d3bf2a",
+      "text": "Number two."
+    },
+    "N2-04": {
+      "frames": 61440,
+      "sha256": "d38631a1bd4841192d16a3ea601577a45c60267a8b3fa0a06c61368e7fd9a0b9",
+      "text": "There’s the two."
+    },
+    "N2-05": {
+      "frames": 57840,
+      "sha256": "4eb88864e54e8197a5123d96d44c4fac529126bba25f6a030c2ff3de0f915814",
+      "text": "Two it is."
+    },
+    "N2-06": {
+      "frames": 58320,
+      "sha256": "860cbcaecbeed739fad88e7227510b693f4b40e4769dbaa9c6a4b6ef50b3f6ee",
+      "text": "We’ve got two."
+    },
+    "N2-07": {
+      "frames": 60720,
+      "sha256": "603d88720325b2d1fc71b4ee6515139cdf6fdbfc9394e8886d94442c2a8b90f1",
+      "text": "That’s number two."
+    },
+    "N2-08": {
+      "frames": 83520,
+      "sha256": "8e75e98844dd1bcadad26cc949846f8595f6cf1c443cf60798dd31fc4308f6ed",
+      "text": "And it lands on two."
+    },
+    "N2-09": {
+      "frames": 74400,
+      "sha256": "3c051056947439997df0a9c17157137e5ffdab30b4f2263cb219a95f906c5b7a",
+      "text": "Two, there we are."
+    },
+    "N2-10": {
+      "frames": 61680,
+      "sha256": "8342b62b2260fdfb447989ba691905a7d3df038d6d9f433fff48717dfbd00c10",
+      "text": "Settled on two."
+    },
+    "N2-11": {
+      "frames": 73440,
+      "sha256": "069e992284062d54143658a040fe454504e36bde174d57318c817bdc286dc3f4",
+      "text": "There you go. Two."
+    },
+    "N2-12": {
+      "frames": 70560,
+      "sha256": "0373760121e1eb1dfb61e2d947481b20a77daf22ec929a79da784ff256ac8f98",
+      "text": "Two on the wheel."
+    },
+    "N2-13": {
+      "frames": 71280,
+      "sha256": "767f18c0a051e62ecf167940b5492b19ed9df2898e456d0f850d1597d36069b8",
+      "text": "That’ll be a two."
+    },
+    "N2-14": {
+      "frames": 55680,
+      "sha256": "798c196f3d55bd707b050ac03287c593a29b3e9ce6e7e6876b3dbc6cc8392f62",
+      "text": "Right, two."
+    },
+    "N5-01": {
+      "frames": 29280,
+      "sha256": "db200eb9e07ef44bbb0536fd81648b5cae627f13dfbd2e61e032c03419f85fda",
+      "text": "Five."
+    },
+    "N5-02": {
+      "frames": 39600,
+      "sha256": "130d795da5ccae07edb9749aa1a2a6f6e62d56c37a81bac68fa1da768b5c0acc",
+      "text": "And it’s five."
+    },
+    "N5-03": {
+      "frames": 57600,
+      "sha256": "cc95019f469710793cc87b29617294ee3deabc4e2e589159640c9d302a3d0a08",
+      "text": "That’s number five."
+    },
+    "N5-04": {
+      "frames": 55440,
+      "sha256": "96a8505e01a430f507abfb3596dfdeafcda7c4356742786457ee2ce998bbc0c8",
+      "text": "Five it is."
+    },
+    "N5-05": {
+      "frames": 59520,
+      "sha256": "b8060b5fec814d7bf41031b3ba1c822f243b8daac6c77e1f17adb84f3cf37a59",
+      "text": "There’s a five."
+    },
+    "N5-06": {
+      "frames": 50160,
+      "sha256": "7b1edffcec70f3f13528dee47d7dbb38a15b59435c142a9dcc89e8356291231f",
+      "text": "Oh, five!"
+    },
+    "N5-07": {
+      "frames": 71760,
+      "sha256": "84e88746860038a0cb2e8d30ea86747ba485010258603956d48fa10287b66b92",
+      "text": "We’ve landed on five."
+    },
+    "N5-08": {
+      "frames": 70320,
+      "sha256": "adbb182da45bfbaf008651cc5e88c3d3b4b4f20209c557d8cafe0bdc5cd19f7b",
+      "text": "That one’s a five."
+    },
+    "N5-09": {
+      "frames": 60480,
+      "sha256": "d24184617e1d6612a14f5d9193c9b30d9c8f619d38a4fa70bbee81ed9e08afe7",
+      "text": "Number five, folks."
+    },
+    "PD-01": {
+      "frames": 42333,
+      "sha256": "7baeb41235859952fe0fd65041e50fba9e269d3bab412f9a99ec3a31b908d0e3",
+      "text": "Payday!"
+    },
+    "PD-02": {
+      "frames": 83040,
+      "sha256": "8cdbbf92cb5e20017c0ea0a21ce5744ce88e0b44859ed8110c0e5a25d4e08136",
+      "text": "Let’s go over to Payday."
+    },
+    "PD-03": {
+      "frames": 114960,
+      "sha256": "ce49c6f45ab32bcdf744feb6eddaa1530cabf28101c3f42bcf73df9443fe8df7",
+      "text": "Red or blue. I’ve got the remote."
+    },
+    "PD-04": {
+      "frames": 64080,
+      "sha256": "bbf3222e3204ca6db2f7a01b0d52c760b455f74f15e823887287f4705037b033",
+      "text": "Red side up."
+    },
+    "PD-05": {
+      "frames": 47520,
+      "sha256": "93f4c05fb687ce59717c6508f9eef56b8c1c71b93bb2e16f3abfb469a139243c",
+      "text": "It’s blue!"
+    },
+    "PD-06": {
+      "frames": 81155,
+      "sha256": "98a796356c1713e2fc79cb10339852ec6c6938db853e618dc322cf54b53bcf6f",
+      "text": "And… up she goes!"
+    },
+    "PD-07": {
+      "frames": 99983,
+      "sha256": "7e10cfa6a5e406c7dcc8893e26378d046beecf525bd3a36cbff13695c26b07b5",
+      "text": "Back to the wheel we go."
+    },
+    "PD-08": {
+      "frames": 91200,
+      "sha256": "1dd20c9b00136022ce483858bbf7be9d051a0f9327b007a20f16ebc3d669e7a7",
+      "text": "With a five times boost!"
+    },
+    "PD-17": {
+      "frames": 29520,
+      "sha256": "fa0d99b33d2f55ebdfca467fe64ef89c1e4bb23aa385e672007c58ddf881bbec",
+      "text": "Red!"
+    },
+    "PD-18": {
+      "frames": 88080,
+      "sha256": "df525dc9ea02b98c28c359904e47c51bd824282537b0b7a11309e3da8e08b417",
+      "text": "That’s the sun, red side."
+    },
+    "PD-19": {
+      "frames": 75840,
+      "sha256": "d301a8146ddacf6fe102315e629f1104c71eedb95fd85460f22065783b01d1a5",
+      "text": "There it is. Red."
+    },
+    "PD-20": {
+      "frames": 75360,
+      "sha256": "f729ab148b2b9b1e06e5c1eb4d96599f2ecee488b7cccfacdda037ce18a6b6e9",
+      "text": "Moon side. That’s blue."
+    },
+    "PD-21": {
+      "frames": 57360,
+      "sha256": "3c6ae2ec194632a9b291cb21d5d99e1e8df397713aaec57f48165d160c4b33b0",
+      "text": "Blue it is."
+    },
+    "PD-22": {
+      "frames": 54720,
+      "sha256": "a710da42610a6f1513f82c76537f3d406868eb3c280ed417a8791206fe44b39d",
+      "text": "There’s the blue."
+    },
+    "PD-23": {
+      "frames": 162480,
+      "sha256": "2039ad0c99957bdf9dd9c6c524d0ec83439a1df5e71dbe600254229bafebdfd2",
+      "text": "Fifteen times five, that’s seventy-five times on Payday!"
+    },
+    "PD-24": {
+      "frames": 124560,
+      "sha256": "c67ed178c3f1ae97ed190ecfb68bec48cafa3b75ae9d4398c7d9d410964432c4",
+      "text": "I’ll put this back before I lose it."
+    },
+    "PS-01": {
+      "frames": 42000,
+      "sha256": "b9d4de1656a978cfae3fface175b4a85ccfea71944dd14ad146818d700628e55",
+      "text": "Pink Slip!"
+    },
+    "PS-02": {
+      "frames": 101280,
+      "sha256": "637704838ad75eec50389958084c233c229e6052bfd57a66df8f8c9387e88294",
+      "text": "Right. Up the stairs we go."
+    },
+    "PS-03": {
+      "frames": 130320,
+      "sha256": "6388eecc94c4bc2eb99c4e4c018c05df877a0dcf25764a40b47e2679a1f73b03",
+      "text": "I counted these steps twice on my first day."
+    },
+    "PS-04": {
+      "frames": 119760,
+      "sha256": "60c74878cb0d0aaf9a5457e7dc50e3724dcda68f97bced8b165e45dafc37e2df",
+      "text": "Give me a second to get up here."
+    },
+    "PS-05": {
+      "frames": 84720,
+      "sha256": "d00813aec82caa558991e6c7f4109be92467654ad700361bf0ca9aa86414e4bd",
+      "text": "It’s always the last step."
+    },
+    "PS-06": {
+      "frames": 66960,
+      "sha256": "50f18096fc89cccfdacd2aafc1846b0054733de26779c426b3d898488cc3de54",
+      "text": "Watch the little light."
+    },
+    "PS-07": {
+      "frames": 57600,
+      "sha256": "674a57c55ffe3e017bdfba51e47595a8aff287d2d7d5dfbed0792eb9f9c80851",
+      "text": "Here she goes."
+    },
+    "PS-08": {
+      "frames": 51600,
+      "sha256": "046c72e8bf96e6925673a3ee7235330cc23d96b2640704953edc9cf0e15992ec",
+      "text": "And… drop."
+    },
+    "PS-09": {
+      "frames": 104160,
+      "sha256": "d8f80c1a95602e77f0dd34bf6c5266ec9fd315070afada7f5591d69af1df8f8e",
+      "text": "There it is. Right in the tray."
+    },
+    "PS-10": {
+      "frames": 70560,
+      "sha256": "5a63cc0c09bdbbd128c5ddf13cc13d02865471dfa51fca57acd31832ede39c4e",
+      "text": "That’s where it’s staying."
+    },
+    "PS-11": {
+      "frames": 115440,
+      "sha256": "5187b9bdb5db5255f39b1b0544b0743f09a32476cb222768291a5a96bb55400c",
+      "text": "Now for the difficult bit. Getting down."
+    },
+    "RL01-02": {
+      "frames": 71760,
+      "sha256": "9176cc34a8c12be70d696e2e38925dc3edba5d7fe48c9036662436671a01ca65",
+      "text": "Two times on Payday."
+    },
+    "RL01-03": {
+      "frames": 62640,
+      "sha256": "0288c490a4c405403b7926ddb5e85944018caee1678791c6e90f1d9c5b179473",
+      "text": "Payday, three times."
+    },
+    "RL01-04": {
+      "frames": 72480,
+      "sha256": "461c68839cd4e6c5c1d2057d344e25928b0a623a939ffe2e4814f8f18f886f48",
+      "text": "Four times on Payday."
+    },
+    "RL01-05": {
+      "frames": 67440,
+      "sha256": "f7ecf4d3eb76072e83152f82945644ea9fb78ef42e366f1d6d43ffd272c2e876",
+      "text": "Five times on Payday."
+    },
+    "RL01-08": {
+      "frames": 74400,
+      "sha256": "77d3c678ce34883f6031e9bc8afcb9fc2543fd972610f980d0dea404854edb2a",
+      "text": "Eight times on Payday."
+    },
+    "RL01-10": {
+      "frames": 76560,
+      "sha256": "2e2f8a50d4314f8ec1c88761a8de12d5eb6616ef9f5c15c3cf3373492e4057bd",
+      "text": "Payday, ten times."
+    },
+    "RL01-12": {
+      "frames": 73440,
+      "sha256": "b563c85d441724cc24b4ff3b141ec3e073ace1e2642056d10d1a4b612e2793b5",
+      "text": "Twelve times on Payday."
+    },
+    "RL01-15": {
+      "frames": 79920,
+      "sha256": "44d2fb1f85c8593025be9c21a6225853546ea0c44d893f386979157ab8642c37",
+      "text": "Fifteen times on Payday."
+    },
+    "RL01-20": {
+      "frames": 74160,
+      "sha256": "aada9d0da52c6103871516ed6d487ec79eb8bbd64263fdcbfa926c664e9f5cac",
+      "text": "Twenty times on Payday."
+    },
+    "RL01-25": {
+      "frames": 82320,
+      "sha256": "71c59e069d02c68ef6b9d5eef0a00c1f4d2c668388a9f6c7bbb75cc19b42a7dd",
+      "text": "Payday, twenty-five times."
+    },
+    "RL02-02": {
+      "frames": 61920,
+      "sha256": "f8e28a804e384693d6fb223f161b9637f0a75016b2fff2f4d4b6ade701a422fd",
+      "text": "Ten, two times."
+    },
+    "RL02-03": {
+      "frames": 64320,
+      "sha256": "2497b8670d13cf85d9635afbf2b96e8fa7c60753d596fd89db4e0de65ef7dc94",
+      "text": "Three times on ten."
+    },
+    "RL02-04": {
+      "frames": 70320,
+      "sha256": "c2ae4045823ca40add5580b300c15a8353a3e738029fb30fb8139d3ea74477d9",
+      "text": "Four times on ten."
+    },
+    "RL02-05": {
+      "frames": 73680,
+      "sha256": "8732a032d7f38f7be2b903d7573810fb4466283500a82059dd0b77553e17ded7",
+      "text": "Five times on ten."
+    },
+    "RL02-08": {
+      "frames": 63840,
+      "sha256": "5207f567df9dacf771f39f970bbe49cc1355fff8dde4b367fb0a2b398eaffbb3",
+      "text": "Ten, eight times."
+    },
+    "RL02-10": {
+      "frames": 73680,
+      "sha256": "f899d7b844770a3ee418b7dcbf5ecba01d0bcf9dc6b32c689681386cf57e5e9f",
+      "text": "Ten times on ten."
+    },
+    "RL02-12": {
+      "frames": 72240,
+      "sha256": "ca3ce986a8975abf45f7f28d73d90d82669d42fe4f1e33bd2adf815aaff6c9e0",
+      "text": "Twelve times on ten."
+    },
+    "RL02-15": {
+      "frames": 81120,
+      "sha256": "970bf974c89a0f6cbc96847ba7b223a800d14da7be5212b6d46a03505cf2b4b3",
+      "text": "Fifteen times on ten."
+    },
+    "RL02-20": {
+      "frames": 62640,
+      "sha256": "4e4085c767d22674d44564cd96a9933294ae08072e05c6983c824d7e6e3d5c5d",
+      "text": "Ten, twenty times."
+    },
+    "RL02-25": {
+      "frames": 79680,
+      "sha256": "c4043a2279db65fbab369ac6a9bdbc56caa291d68c13383575e8320ea09e673c",
+      "text": "Twenty-five times on ten."
+    },
+    "RL03-02": {
+      "frames": 84000,
+      "sha256": "44ef5ffec1e6f52cdb2770ac79018eaddb5e03ab3f9ed095c906eb6c7995a3d8",
+      "text": "Two times on the Vault."
+    },
+    "RL03-03": {
+      "frames": 85440,
+      "sha256": "fc8672a24752eeb6344d1c2c13735de1ddc5925e87b83657491b89c2f2edcd6f",
+      "text": "Three times on the Vault."
+    },
+    "RL03-04": {
+      "frames": 82560,
+      "sha256": "cd376543a61f52f9f0e4bea9ba7775343768cf40077c0b73c842adeef2577faf",
+      "text": "Four times on the Vault."
+    },
+    "RL03-05": {
+      "frames": 86880,
+      "sha256": "7985d0c1af22446ef4fe10579c01ec9c92ad0300c5feb16e5c241682dd46f6df",
+      "text": "The Vault, five times."
+    },
+    "RL03-08": {
+      "frames": 67200,
+      "sha256": "370fa164dcc04af5f481ec7c713d8b4d1b34ffcd9e5046f3b7570bc6640fc9ec",
+      "text": "Eight times on the Vault."
+    },
+    "RL03-10": {
+      "frames": 85440,
+      "sha256": "f67d32357ab1ad9b5af3e40e034955b0f7069ac61a1afc3ac31277aa1634e247",
+      "text": "Ten times on the Vault."
+    },
+    "RL03-12": {
+      "frames": 86400,
+      "sha256": "8a888e93b8ab5f3946102d38c37b1892f5f56f027a1b4c6f83254b3882e9bd91",
+      "text": "Twelve times on the Vault."
+    },
+    "RL03-15": {
+      "frames": 73200,
+      "sha256": "83471cd65a535710f260e57d5d9ceaa61d1329302f6d698ad805aa9b3ac1371d",
+      "text": "The Vault, fifteen times."
+    },
+    "RL03-20": {
+      "frames": 85440,
+      "sha256": "355c8281739793f4f91e560a4ad0a9cdce2683acff8e5081e3980b680d7d8766",
+      "text": "Twenty times on the Vault."
+    },
+    "RL03-25": {
+      "frames": 95520,
+      "sha256": "814f367ae9a26e9fec77c5645d23e3795a377decc3646bdbfa036b15e1cd57b9",
+      "text": "Twenty-five times on the Vault."
+    },
+    "RL04-02": {
+      "frames": 71520,
+      "sha256": "e24f4e01f8c15172ec59a1f96ecb527064107c44fd2306fe11459a03aa8c42c4",
+      "text": "Two times on five."
+    },
+    "RL04-03": {
+      "frames": 67920,
+      "sha256": "cbaee34ce944b59876ed3e0ac134403798d664bfb9d66f4ce21e23c6806f33ea",
+      "text": "Three times on five."
+    },
+    "RL04-04": {
+      "frames": 65280,
+      "sha256": "51429a13116c30a6026c4ff95166c113af594d26ed9b1f3f934658d53faaed78",
+      "text": "Five, four times."
+    },
+    "RL04-05": {
+      "frames": 84720,
+      "sha256": "b836ef59c60f46fd9b3aa9ff5ff66bc39b2ba34bdfafbbd306253cfc1cf05f1a",
+      "text": "Five times on five."
+    },
+    "RL04-08": {
+      "frames": 71520,
+      "sha256": "d556436518dbc803e6162d5afbc6afab8e24b014057bcb75fe134dbfafd91617",
+      "text": "Eight times on five."
+    },
+    "RL04-10": {
+      "frames": 70800,
+      "sha256": "4780b5a837b9e096520be48c2c8f054363bba8c20bb6c239397bb4582400259b",
+      "text": "Ten times on five."
+    },
+    "RL04-12": {
+      "frames": 73200,
+      "sha256": "b9e6a9b0593030f3d8a962d4189141272637e73b9bba21c263c3faa91707a900",
+      "text": "Twelve times on five."
+    },
+    "RL04-15": {
+      "frames": 78720,
+      "sha256": "8162fc2ff8c881dd6e6975a94154a95347520ec1ce7431890a874279a98f3887",
+      "text": "Fifteen times on five."
+    },
+    "RL04-20": {
+      "frames": 78480,
+      "sha256": "159da501cf6ba6a9f9e474eddd369c451c389f6675f18e49e668bcb09867537e",
+      "text": "Twenty times on five."
+    },
+    "RL04-25": {
+      "frames": 83520,
+      "sha256": "d1fa9499d9efc0238886b222368297c5fb1d980be9554f5dbcb189ff62bc650f",
+      "text": "Twenty-five times on five."
+    },
+    "RL05-02": {
+      "frames": 79440,
+      "sha256": "e67a0c42be5edc9df380a430c95a36c53705d186b565f6f7e716fcfab2422eaa",
+      "text": "Two times on Pink Slip."
+    },
+    "RL05-03": {
+      "frames": 93840,
+      "sha256": "e8dd830ee796464b30c73fb129a0d79200df6169260247573d3f5f3d7633e8c4",
+      "text": "Pink Slip, three times."
+    },
+    "RL05-04": {
+      "frames": 80880,
+      "sha256": "66833eadbbd122f80e117dac6e79b877545383647cfd024450af5e198d152603",
+      "text": "Four times on Pink Slip."
+    },
+    "RL05-05": {
+      "frames": 84000,
+      "sha256": "d07ea681eecc197f57424e51babdd4a472555b07609d3f5a929a39902d93d4e4",
+      "text": "Five times on Pink Slip."
+    },
+    "RL05-08": {
+      "frames": 87600,
+      "sha256": "a8198f406a7d81c2b316627928dea2ffe41894d132943aaefaafbe234af23d12",
+      "text": "Eight times on Pink Slip."
+    },
+    "RL05-10": {
+      "frames": 76320,
+      "sha256": "7e3a99f1759268daf020e6175bb0066c64b08df20923200285718af57e0d51ea",
+      "text": "Pink Slip, ten times."
+    },
+    "RL05-12": {
+      "frames": 98640,
+      "sha256": "60b0a800ec12d783d711c5cddfe6e57ebdcbbe1c36c410c3eb52f5a420dcdd32",
+      "text": "Twelve times on Pink Slip."
+    },
+    "RL05-15": {
+      "frames": 94320,
+      "sha256": "bd937b7621789b301089d2faaafd832e25ab8d524482078fe986568a8794fc67",
+      "text": "Fifteen times on Pink Slip."
+    },
+    "RL05-20": {
+      "frames": 91680,
+      "sha256": "57a2dea2d4e6f67ab5725f8c81f83c7cf08b15644309dd8d369f8b07a4c22989",
+      "text": "Twenty times on Pink Slip."
+    },
+    "RL05-25": {
+      "frames": 106320,
+      "sha256": "bca5371dcd3fba2cb6f571b2f073e987684bc41335661e58b3f22f0d78ba0e4d",
+      "text": "Pink Slip, twenty-five times."
+    },
+    "RL06-02": {
+      "frames": 73440,
+      "sha256": "7e714d961daa560d57e03eaa542de36f190ed4065b84555f98b776241131897a",
+      "text": "Two times on two."
+    },
+    "RL06-03": {
+      "frames": 76800,
+      "sha256": "79c9efa4b55cf9d0c9a8c9a4b7fc897f2fd816a4faf1c3b05b921eaaffd3f482",
+      "text": "Three times on two."
+    },
+    "RL06-04": {
+      "frames": 70560,
+      "sha256": "352ee2fab53ff65b6c55842a3ca4f70b6820036a55e92548ef0f9dc0c7582fc6",
+      "text": "Four times on two."
+    },
+    "RL06-05": {
+      "frames": 75600,
+      "sha256": "1ece6f5e3d234bb1365620f236a954b039a60d8ea40f06538ae22ea3a40811b8",
+      "text": "Five times on two."
+    },
+    "RL06-08": {
+      "frames": 61200,
+      "sha256": "3530c87874e312f96f590ecf31463c399d368085d37c12b19b1f19a0c6fc51ac",
+      "text": "Two, eight times."
+    },
+    "RL06-10": {
+      "frames": 73440,
+      "sha256": "a747abc12034787204cd5ecc77e62385332f17234df2253080a50b4d4c6856d3",
+      "text": "Ten times on two."
+    },
+    "RL06-12": {
+      "frames": 75840,
+      "sha256": "a05514064dc7f5b59cd28fbc106502b73b954717602eddc683e75abf9e5ff95a",
+      "text": "Twelve times on two."
+    },
+    "RL06-15": {
+      "frames": 81360,
+      "sha256": "464263dd3855b80a5b23344b6462036675fa2706bc724654b2804ac886686a61",
+      "text": "Fifteen times on two."
+    },
+    "RL06-20": {
+      "frames": 60480,
+      "sha256": "4a46b7449fa90ff679c76dac30d3135793e47c2068e0d21a4f17f60a94e2a433",
+      "text": "Two, twenty times."
+    },
+    "RL06-25": {
+      "frames": 78960,
+      "sha256": "86d474eed887d90f29db697a1e9c7f82f9221a6641de3c9c0c141e17a60c93c5",
+      "text": "Twenty-five times on two."
+    },
+    "RL07-02": {
+      "frames": 81120,
+      "sha256": "57496bdc5592f5b0060795f54efe5f06664c56ea941e59b0815206e4d0c3b376",
+      "text": "Two times on Blast Off."
+    },
+    "RL07-03": {
+      "frames": 80160,
+      "sha256": "0b9728113f73c4d5c310716186fe30cc47cb09047be72823280c0bd55e49e074",
+      "text": "Three times on Blast Off."
+    },
+    "RL07-04": {
+      "frames": 86400,
+      "sha256": "cc9c0d6be68c6960b7f4e34ab3619892f3559876e18c8b9f2562e37e9952704c",
+      "text": "Four times on Blast Off."
+    },
+    "RL07-05": {
+      "frames": 74640,
+      "sha256": "b5cecf9cf8468a6dfe730892a22758b70b2eff9be54ddf0e88bafc65f6ce1487",
+      "text": "Blast Off, five times."
+    },
+    "RL07-08": {
+      "frames": 89760,
+      "sha256": "a49b7bbb253a13e950a9fd2937cb2e6eb600e5adff58fe5c52b17d3dccb8126f",
+      "text": "Eight times on Blast Off."
+    },
+    "RL07-10": {
+      "frames": 84240,
+      "sha256": "66ecdf6e8e3535c8fced3deab8a9ab230b45a4b35b67d8187224d6682101ca6e",
+      "text": "Ten times on Blast Off."
+    },
+    "RL07-12": {
+      "frames": 90480,
+      "sha256": "56a0607a3b6c3141522629b2db36fe6ed8ebc5aeda8ebe06bd91eb6c72231f40",
+      "text": "Twelve times on Blast Off."
+    },
+    "RL07-15": {
+      "frames": 72720,
+      "sha256": "3ec4ef83021585f0b6f8a4eee392bf7723dafc5aeb7d78ae7e666cbaff62c6cb",
+      "text": "Blast Off, fifteen times."
+    },
+    "RL07-20": {
+      "frames": 83280,
+      "sha256": "64cd8a62d85f0d33ca2fbcd6ed11fb4dcbd986c8a150cadc46b08dd0f6e8def3",
+      "text": "Twenty times on Blast Off."
+    },
+    "RL07-25": {
+      "frames": 86640,
+      "sha256": "ee56b700a90ee084c188cf69c3125c3755e86398a89a6cfdc289322752f49876",
+      "text": "Twenty-five times on Blast Off."
+    },
+    "RL08-02": {
+      "frames": 72720,
+      "sha256": "3414a1d558585cbdef517de5c4a5e4613610a64016e18b9532f677b0980b4475",
+      "text": "Two times on one."
+    },
+    "RL08-03": {
+      "frames": 70320,
+      "sha256": "6b8edc22319ebaecb91db91dff379999ce7c374d81c796d8e3b54c9b501cc5be",
+      "text": "Three times on one."
+    },
+    "RL08-04": {
+      "frames": 82800,
+      "sha256": "c314f446a3ad7ebc70385608035294669c49f0d7c6b6d4db746601022efdfffc",
+      "text": "One, four times."
+    },
+    "RL08-05": {
+      "frames": 69120,
+      "sha256": "9b64f3d11c52b805fcadadd01d420ecbf36e4e6f67336f251af96b9e0df5da50",
+      "text": "Five times on one."
+    },
+    "RL08-08": {
+      "frames": 76080,
+      "sha256": "8597002caa91cadc76451eaf87375fe186fefd898c818b19eabe001c2573d350",
+      "text": "Eight times on one."
+    },
+    "RL08-10": {
+      "frames": 73200,
+      "sha256": "120439cfaceaf43939628014691499d8d236ef5e7999d34dc25110f42c49733d",
+      "text": "Ten times on one."
+    },
+    "RL08-12": {
+      "frames": 59520,
+      "sha256": "90c66b6e58755567b60f5d589abb6eb4691b7c642eedc153de97e5e94840fb06",
+      "text": "One, twelve times."
+    },
+    "RL08-15": {
+      "frames": 83520,
+      "sha256": "25be40892652b78ea499bc0293dbaa2ce71678179c0b6842adc5b7d2274811cf",
+      "text": "Fifteen times on one."
+    },
+    "RL08-20": {
+      "frames": 70080,
+      "sha256": "5f5046b9fa19a6545a147d63decefe42209286768e1931a8c7bfb908dcf65ed4",
+      "text": "Twenty times on one."
+    },
+    "RL08-25": {
+      "frames": 83760,
+      "sha256": "4048d617aaa7186d34be3845c3f92a0d1e6957c65260f4ceb552d30b13818db6",
+      "text": "Twenty-five times on one."
+    },
+    "ST-01": {
+      "frames": 60000,
+      "sha256": "3096691875de47fb816e78414c9c162809d7baca1be872f946c8f653c6b6b917",
+      "text": "We’re open again."
+    },
+    "ST-02": {
+      "frames": 69600,
+      "sha256": "ce3ace31ed1b0f6dcda3735780d791be066e6dcdd5ac7a84b81727ae99c8829b",
+      "text": "Right, bets are open again."
+    },
+    "ST-03": {
+      "frames": 61200,
+      "sha256": "5d2f00a7228b61f67c06534dcad3a81f034a135ae9385c8e8db15d12a8730c9f",
+      "text": "Right, bets are closed."
+    },
+    "ST-04": {
+      "frames": 66000,
+      "sha256": "c1d72ef3701d7f3268d2d5708128ca1229c75913ba088995d66762004cfd9951",
+      "text": "That’s us closed."
+    },
+    "ST-05": {
+      "frames": 63120,
+      "sha256": "f2665d29df162dfcc8e7f6a4973a8ddd6479361805821c40031f90cd032bb87e",
+      "text": "No more bets, please."
+    },
+    "ST-06": {
+      "frames": 47040,
+      "sha256": "afae19732c27940f9fb0a003156c028b4a8a875c17fb2cb2fc0deff82c5d9ef1",
+      "text": "There we go."
+    },
+    "ST-07": {
+      "frames": 79200,
+      "sha256": "a897d537d5828c45af7ebf8b0562df97a6a20c09470f4755e170c14f0f2c8126",
+      "text": "I’ll let that go round."
+    },
+    "ST-08": {
+      "frames": 71760,
+      "sha256": "e4f6622edac4c87e309b9989d41c65a6feb94f8b5b29bd7280cede618af11e65",
+      "text": "That matches the reels."
+    },
+    "ST-09": {
+      "frames": 85680,
+      "sha256": "23d98d53dcb66467d5bfcf255bf4af9e6733472f241f6f5c5d3af4bd2d8b3edf",
+      "text": "We’re back at the wheel."
+    },
+    "ST-10": {
+      "frames": 70560,
+      "sha256": "5972b48fa1763a0eb85b9912684bf02da1d9a59db8fd1e926bbb896447ffff11",
+      "text": "That’s the table open."
+    },
+    "ST-11": {
+      "frames": 58800,
+      "sha256": "7b0e4c43e9668981338a9e87d7a8913ff99b54b842610ec0ae8440659705d02e",
+      "text": "Right, next round."
+    },
+    "ST-12": {
+      "frames": 70800,
+      "sha256": "c1768557a8ad805802eb615431df77c57e01e6d781d975aa18ecc375c0cd9893",
+      "text": "Back round we go."
+    },
+    "ST-13": {
+      "frames": 80880,
+      "sha256": "5bf8756c3e04a26597b24b9eed3ee0fe39dc10f1ebce9445ce876c727efa7064",
+      "text": "We’ve got a fresh board."
+    },
+    "ST-14": {
+      "frames": 71280,
+      "sha256": "c22ca2992c6c2e14707b7b3bfc23f815da819de0fc53157bed21438f955ea1a5",
+      "text": "We’re off again, folks."
+    },
+    "ST-15": {
+      "frames": 48000,
+      "sha256": "a7064373421145dd742a5b9a0ff5e57101e90ec9f570ade5e648932ecc77cf03",
+      "text": "That’s time."
+    },
+    "ST-16": {
+      "frames": 48960,
+      "sha256": "43bce98ec390cf8ad8e654a0c8bcbe4e6d4af3864348f1dbd1a7bde8baa22c19",
+      "text": "All closed."
+    },
+    "ST-17": {
+      "frames": 62880,
+      "sha256": "de2a14b70c4142b62f5510f6866b82530222f0bddb2ec9ed39a54b331ccd75c3",
+      "text": "And we’re closed."
+    },
+    "ST-18": {
+      "frames": 69600,
+      "sha256": "04dfb55da8c1058b4555e8b8504fdab91dd608bc1d589bbcb4e81930128040cc",
+      "text": "That’s the table closed."
+    },
+    "ST-19": {
+      "frames": 61920,
+      "sha256": "da1f77ddc7a9f1619efa54b6c5fa574ca947944b8af89c0489e7723a9b6a0d8c",
+      "text": "Time’s up, folks."
+    },
+    "ST-20": {
+      "frames": 55440,
+      "sha256": "13ad1ccded7399a6fac0bc58a92cc8a7e0ac007d7e6e416c9c5ea5b9bc2418e0",
+      "text": "Right, that’s that."
+    },
+    "ST-21": {
+      "frames": 85680,
+      "sha256": "27dcaadb81744d212c593069c7089afa616ac29013abe34a4cff3eee78745047",
+      "text": "All done for this round."
+    },
+    "ST-22": {
+      "frames": 92400,
+      "sha256": "0e2a1bd50501c6e049b82168136e883f32cea9a293bcaa0863ea68ae91cc513a",
+      "text": "And that’s time on the board."
+    },
+    "ST-23": {
+      "frames": 122880,
+      "sha256": "2d7506a45192b892b781e36548770721b8a6b1b928acbbd12c11c2caf37ecf7b",
+      "text": "Ooh, there’s a bit of weight to that."
+    },
+    "ST-24": {
+      "frames": 54960,
+      "sha256": "d47287e39ac7f6d7708bb6ebd29e9bd073b6f08bf3e5d0f016f88c758c128807",
+      "text": "And we’re away."
+    },
+    "ST-25": {
+      "frames": 108960,
+      "sha256": "265b592041d57a16e20e0cc5d0430b3d6b2426d1e63f47726186291db2a607ef",
+      "text": "I can feel that in my shoulder."
+    },
+    "ST-26": {
+      "frames": 60000,
+      "sha256": "d3219eee3e704c547b0e08b189e708cacbae06aff9fe83d22583347e7813f78f",
+      "text": "Round she goes."
+    },
+    "ST-27": {
+      "frames": 135840,
+      "sha256": "daa33a88ea6b8af1f98d559aa6d881725df4d3eeb0ecc49facb4fca0b6c9745b",
+      "text": "I’ll catch up with you lot in a second."
+    },
+    "ST-28": {
+      "frames": 86400,
+      "sha256": "e46e35e769db61b9642e1b778328ba5a0980e4e840dbb75dfa3b0e47eb7e41bd",
+      "text": "Let’s see where that settles."
+    },
+    "ST-29": {
+      "frames": 59760,
+      "sha256": "b45d28e6b90e52ea36a8b8d77da323dc450ceb891c9fd2670d547b26e34e7adb",
+      "text": "There’s our match."
+    },
+    "ST-30": {
+      "frames": 56640,
+      "sha256": "345043f7a0fe8a42263ca18bad18ea97fe6457ff8b80ba7071fa7dd455f2e352",
+      "text": "Both the same!"
+    },
+    "ST-31": {
+      "frames": 64560,
+      "sha256": "1284539c4ff1445cba0072908ac3ac2f42db1e7e2ab02f1d77079ee2da71ec05",
+      "text": "That boost counts."
+    },
+    "ST-32": {
+      "frames": 61536,
+      "sha256": "dadaf6400119b313c2b938b8b1d1f73e79129a36b7cf130d173ef915d1b1cf87",
+      "text": "We’ve matched it."
+    },
+    "VT-01": {
+      "frames": 41760,
+      "sha256": "96400176e6c4d08c1f0652da4da8f9fe92fcf0888080a6a22fbc4bd95d0dd015",
+      "text": "The Vault!"
+    },
+    "VT-02": {
+      "frames": 147600,
+      "sha256": "cf2764faed28675c196d00bf2df670d09ca34b28674d377c89a1a64e27606f79",
+      "text": "There are a hundred and eight safes on that wall."
+    },
+    "VT-03": {
+      "frames": 118560,
+      "sha256": "47294bae24b71688b61e65fe3d428cd1d3b06edf588213d258ba3bbbf1f4ef0c",
+      "text": "Watch the safes. They’re about to move."
+    },
+    "VT-04": {
+      "frames": 139200,
+      "sha256": "63b5e59d2bb22aeba251bba5859664821b6b747e0f35d1856a54410c41393dfb",
+      "text": "Now, remember where everything is. Easy, isn’t it?"
+    },
+    "VT-05": {
+      "frames": 142320,
+      "sha256": "b5bc73110f1b3f60b9d19e9794b60013418272295f820f96dee24557ed8edd43",
+      "text": "When they stop, choose one safe on your screen."
+    },
+    "VT-06": {
+      "frames": 154080,
+      "sha256": "d4f68f679957ff72faf18fe34f2a81173491a1d9ba28f55aa500c40df77461c4",
+      "text": "If you leave it, the machine picks one for you."
+    },
+    "VT-07": {
+      "frames": 112560,
+      "sha256": "c24fbec7a2805f72c6d6e28ad63275bcb757401633e55a21b57b2df181b39649",
+      "text": "Eight seconds to choose once they settle."
+    },
+    "VT-08": {
+      "frames": 91440,
+      "sha256": "b32ae7e4fdb1e9e7ee9887ca06b72e13d56910a5790263de03a191dff3fce7ad",
+      "text": "Safes are ready. Pick one."
+    },
+    "VT-09": {
+      "frames": 98400,
+      "sha256": "fc90077217e4b183c5b435ab6fc279722e454d43a79952412d302d9730607250",
+      "text": "One safe each. Take your time."
+    },
+    "VT-10": {
+      "frames": 77760,
+      "sha256": "a0817f9fd057c06b9e4b409713c470ca070e314461d1cce41e935ee32b38cc2c",
+      "text": "Which one’s caught your eye?"
+    },
+    "VT-11": {
+      "frames": 40046,
+      "sha256": "c20dbc742bdf79c5e7ccefc969b10af083f4b0089312eeaec411b50fc4e86a8c",
+      "text": "Locked in."
+    },
+    "VT-12": {
+      "frames": 81600,
+      "sha256": "380ead559843519fa684725d216780b194478b62c5004c6ba424f390f5b1fdb4",
+      "text": "And there’s the whole board!"
+    },
+    "VT-13": {
+      "frames": 94320,
+      "sha256": "d321bfc18abcca17ec2ebe71859012ce4d10e5c980ed7e6263a027f535c46f2f",
+      "text": "Have a look at your safe."
+    },
+    "VT-14": {
+      "frames": 89520,
+      "sha256": "b3e6215f58964942e0b51b07b0430b64fdc20d40af760a5655d4c963a4479f84",
+      "text": "There they are. All open."
+    },
+    "VT-15": {
+      "frames": 96960,
+      "sha256": "8ab85d6ebaa4b56a33128b55b154a7815d0dbf75ccd3b010810066f7e426ad84",
+      "text": "I’m leaving the keys with you."
+    },
+    "VT-16": {
+      "frames": 104640,
+      "sha256": "6ddb7bc3522f68291babf25b7c100ea94d4c16f42621d9b466b9c34d3aab4c8c",
+      "text": "That’s the Vault. Let’s get back."
+    },
+    "WH-01": {
+      "frames": 100080,
+      "sha256": "08d72cada758c4c9c1d49b15b98d70142d2dac988aca6eb3fa06772a704ce58f",
+      "text": "One again. Same number, different spin."
+    },
+    "WH-02": {
+      "frames": 112320,
+      "sha256": "10dd2cb486252ac460f5b8e6bfa23492677a81f9e1b0c8482b7c5baf0dc6b388",
+      "text": "One again. I do know other numbers."
+    },
+    "WH-03": {
+      "frames": 73920,
+      "sha256": "ce747281f65cb35c516b317cc45feccc0435e96ac9dd8a18a312136c2c359495",
+      "text": "Two. That’s two twos."
+    },
+    "WH-04": {
+      "frames": 106560,
+      "sha256": "bf3bce30d2b55f209ced539077bdfdad371512acb00faf5442186806c3dbea8b",
+      "text": "Twenty-five times. That woke me up."
+    },
+    "WH-05": {
+      "frames": 110160,
+      "sha256": "2cc8fe7e2930edbc2ec58f5f4def1f06828fadd574d9913055aac3e5f2deb488",
+      "text": "There’s the coin, up at the top."
+    },
+    "WH-06": {
+      "frames": 133440,
+      "sha256": "10a805cac90f699a3c3bd91e8d04e3dfc3bcc6e3f3d3bd1171dbec0433cc7038",
+      "text": "That ten took its time getting here, didn’t it?"
+    },
+    "WH-07": {
+      "frames": 104880,
+      "sha256": "fae9d7853bb3c30c05a24523f290a5ec1fe4c981aa3a3f412995d7af074bcbc7",
+      "text": "Two. I nearly said one again."
+    },
+    "WH-08": {
+      "frames": 126720,
+      "sha256": "0ae024858018031f7343ac43e5eacd4997fc97802405600b7b44ca2ee11a3bd2",
+      "text": "One. There goes our little run of twos."
+    },
+    "WH-09": {
+      "frames": 112080,
+      "sha256": "49a5a2801bf716c179b0ecf1e49a9f8cd9a78ca1ccaf78ba44e585c22437656a",
+      "text": "Five. That’s two fives in a row!"
+    },
+    "WH-10": {
+      "frames": 114960,
+      "sha256": "ee12fd744cf28bcc6ea520c9b0b816c11e92271b26941eb32b17de9cb0874657",
+      "text": "Ten again! Had to look twice there."
+    },
+    "WH-11": {
+      "frames": 117360,
+      "sha256": "1dabea19fb9e2860de95488ad25d2b957de73ca232364e476f99cb9f881983f4",
+      "text": "One, two… five. Missed a couple."
+    },
+    "WH-12": {
+      "frames": 109680,
+      "sha256": "e07d46cb787de95a81f6913898e819485ac2e13eda254cc7d4782b12611dd68b",
+      "text": "Two. Oh, are we counting now?"
+    },
+    "WH-13": {
+      "frames": 143760,
+      "sha256": "98d4a7de9ab01f872ffa42a7e553a95e4812fd5fdb7089456cda068def3b21c6",
+      "text": "Same number twice there. You did see two spins."
+    },
+    "WH-14": {
+      "frames": 159360,
+      "sha256": "b28b460e99ece784ba412fc5f8c4d7ff2e0d2d082bf2af55a7b2718712fcec5c",
+      "text": "One, two, one, two. Sounds like a mic check."
+    },
+    "WH-15": {
+      "frames": 109440,
+      "sha256": "8315f412c28f9c89a8a61e22fe867666b5a4b316f2c632991f7d2ae0b4d3ca2b",
+      "text": "That’s all four numbers in four spins."
+    },
+    "WH-16": {
+      "frames": 116160,
+      "sha256": "5018a84e41765444f71110cf25eae0fdd80051cdeae92a44fb8b738b74658f68",
+      "text": "Oh, the little safe’s come up again."
+    },
+    "WH-17": {
+      "frames": 153360,
+      "sha256": "05d4a377e1e0e877b6b508d624643eeef069007d22247b8e111d68b442dd2d13",
+      "text": "Little pink envelope up top. Keep an eye on that."
+    },
+    "WH-18": {
+      "frames": 119040,
+      "sha256": "209b01257e64e3d1a9da0ff160f98b498d0118048d5c0e79263b7de83c53acc6",
+      "text": "Oh, hello. Rocket up top."
+    },
+    "WH-19": {
+      "frames": 167280,
+      "sha256": "93f450df1ae3e27050d61286cc5f38f1974541b4ab382d8dbec666ad13084ffb",
+      "text": "Hang on. That’s exactly what we had up there last time."
+    },
+    "WH-20": {
+      "frames": 115680,
+      "sha256": "08b07d4a987904cc6732a27bbf60f21e6e2c417a75ad1bac2dff0ca2cb5e3281",
+      "text": "Five times on five. Nice and tidy."
+    },
+    "WH-21": {
+      "frames": 127680,
+      "sha256": "933c1d79379a737bad0170de94b90f947db06a1ebea020ccaf850e5161284b75",
+      "text": "Two times on two. Easy enough to remember."
+    },
+    "WH-22": {
+      "frames": 137040,
+      "sha256": "a66e87f708ba0ff7383ec62dce102304a577818bbbba78ac3de767cf4b706bb4",
+      "text": "Ten times on ten. Quite a mouthful, that."
+    },
+    "WH-23": {
+      "frames": 95520,
+      "sha256": "e9460a300f65490afd14fb75a82ce18811db72f661ce469326798b673aaf0b99",
+      "text": "One’s got the boost this time."
+    },
+    "WH-24": {
+      "frames": 121680,
+      "sha256": "9cbba356741320ec357562d00fd9c50ff11486526c2788699a56647a6f10deb2",
+      "text": "Same multiplier. It’s the symbol that’s changed."
+    },
+    "WH-25": {
+      "frames": 119040,
+      "sha256": "61f1c30eab892258f6ed50b6aeea9e50db8b51487daa96f2df87a5107e2a1d61",
+      "text": "That last number matched the reels up top."
+    },
+    "WH-26": {
+      "frames": 143280,
+      "sha256": "ca35935e96ba29cfc18849e211fc5e67e4cd541a47a76a99bda84191387809c8",
+      "text": "The reels said five. The wheel had other ideas."
+    },
+    "WH-27": {
+      "frames": 146400,
+      "sha256": "ff2f8cf0ecefd2f0b14406fb4555522602f9c03205ac806d8fc34b30ce00acab",
+      "text": "That last bonus had a boost on it as well."
+    },
+    "WH-28": {
+      "frames": 115920,
+      "sha256": "140e72b6ed411c2aaa5df190c6b29e4fe273e1c2e4e02213be65b72465760900",
+      "text": "Coin’s settled. My ears are still ringing."
+    },
+    "WH-29": {
+      "frames": 144240,
+      "sha256": "55047843ae2e38b6d7c17dd191e18116fec1ca5b205a544e21e86d78e186f7ef",
+      "text": "A hundred and eight safes later, here we are."
+    },
+    "WH-30": {
+      "frames": 184080,
+      "sha256": "1622e804aa0f8f0cd99dd7eac6961cf7c56b8eb243e2d53a7c55ad20b8648656",
+      "text": "That little ball gets down there a lot quicker than I do."
+    },
+    "WH-31": {
+      "frames": 166560,
+      "sha256": "005013db25d64d9a6b72579154336b1325f7e7e7ec1bfb4a4dcf9a9d286b4086",
+      "text": "Back to the little wheel. Never thought I’d call it little."
+    },
+    "WH-32": {
+      "frames": 168720,
+      "sha256": "9927942241e07996e027876a250a6dfed1c8641e185d0a3e7663f539f091faad",
+      "text": "Two bonus trips back to back. I’m counting that as cardio."
+    },
+    "WH-33": {
+      "frames": 107040,
+      "sha256": "f6948166f8dc61d3594c92ac632ab3c03f05daa246b82e14adbef315b78a4d74",
+      "text": "I’ve only just put that remote down."
+    },
+    "WH-34": {
+      "frames": 167760,
+      "sha256": "89c3be69f465d10093874198689c3a89ab9c3bd93889f3dcbdcb88e65aa4b22d",
+      "text": "Five last time, ten this time. There’s the pair of them."
+    },
+    "WH-35": {
+      "frames": 150000,
+      "sha256": "d6164d93e3c0ae5ab08009c075dce51f92e2bd728dabdfc904905bb53ee179c4",
+      "text": "It’s the little clicks at the end I listen for."
+    },
+    "WH-36": {
+      "frames": 156720,
+      "sha256": "473d88cab8e70526854896a7ae5022c31d3aecdd600f075de83e151294a856e8",
+      "text": "Watch the pointer at the very top. There it is."
+    }
+  }
+}

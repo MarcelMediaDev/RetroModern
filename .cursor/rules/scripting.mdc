@@ -32,7 +32,7 @@ A behaviour script is a Lua module returning a table. Callbacks are methods of t
 
 - Exposed script fields (`properties = { speed = 5.0 }`, boolean, number or string) appear in the Inspector under the Script component and are serialized per object in `ScriptComponent::values` (property type `Table`); runtime locals are not. `self.properties` is the declared table with the object's values of the same type on top. Settings are listed in name order.
 - Every callback is invoked through a protected call with `debug.traceback` as message handler. On error, log `path:line: message` plus traceback to the console (category `Script`), disable that instance only, and continue the game.
-- Instances are made at the first update in which the object is active, ordered depth-first in hierarchy order; a destroyed object or a changed script ends its instance with `onDestroy`. Scripts are read once per Play session or per `PlayMode::reloadScripts()`.
+- Instances are made at the first update in which the object is active, ordered depth-first in hierarchy order; a destroyed object or a changed script ends its instance with `onDestroy`. Debug and Dev can stage changes through `ScriptWorld::reloadChanged`. Keep persistent data on self, check migration errors and never call world bindings during staging. Rebuild subscriptions with the temporary subscribe function in onAfterReload. Mark disposable fields with reloadTransient and recreate jobs after commit. `PlayMode::reloadScripts()` still replaces the entire script world. See Documentation/Developer/LiveDevelopment.md.
 
 ## Visual scripting
 

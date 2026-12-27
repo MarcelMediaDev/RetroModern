@@ -15,6 +15,7 @@
 #include "Engine/Core/Assert.h"
 #include "Engine/Core/FileSystem.h"
 #include "Engine/Core/Log.h"
+#include "Engine/Renderer/Backend/OpenGL/GLDocumentRenderer.h"
 #include "Engine/Renderer/Backend/OpenGL/GLFrameTimer.h"
 #include "Engine/Renderer/Backend/OpenGL/GLObjects.h"
 #include "Engine/Renderer/Backend/OpenGL/GLShaderCompiler.h"
@@ -26,6 +27,7 @@
 #include "Engine/Renderer/UpscaleLayout.h"
 
 #include <glad/glad.h>
+#include <emmintrin.h>
 #include <glm/geometric.hpp>
 #include <glm/gtc/constants.hpp>
 #include <glm/gtc/matrix_inverse.hpp>
@@ -47,7 +49,7 @@
 #include <limits>
 #include <span>
 #include <string>
-#include <system_error>
+#include <optional>
 #include <tuple>
 #include <unordered_map>
 #include <utility>
@@ -82,8 +84,9 @@ struct ObjectUniforms
 {
     glm::mat4 model;
     glm::mat4 normalMatrix;
+    glm::vec4 groundMask;
 };
-static_assert(sizeof(ObjectUniforms) == 128);
+static_assert(sizeof(ObjectUniforms) == 144);
 
 // std140 mirror of Shaders/Common/Material.glsl.
 struct MaterialUniforms
@@ -198,6 +201,18 @@ void main()
 }
 )";
 
+// Index ranges preserve triangle order, including transparent surfaces. A single word per
+// instance is enough to reuse the camera decision across the colour and wireframe passes.
+constexpr uint64_t kEntireMesh = ~uint64_t{0};
+constexpr std::size_t kMaxRanges = 64;
+struct IndexRange
+{
+    glm::vec3 centre;
+    glm::vec3 extent;
+    GLsizei first;
+    GLsizei count;
+};
+
 struct GLMesh
 {
     gl::GLVertexArray vertexArray;
@@ -208,6 +223,116 @@ struct GLMesh
     // The box around the vertices, for culling.
     glm::vec3 boundsMin{0.0f};
     glm::vec3 boundsMax{0.0f};
+    std::vector<IndexRange> ranges;
+    std::vector<glm::vec3> positions;
+    std::vector<uint32_t> indices;
+};
+
+// OpenGL DrawElementsIndirectCommand layout. firstIndex is an index, not a byte offset.
+struct IndexedCommand
+{
+    GLuint count;
+    GLuint instanceCount = 1;
+    GLuint firstIndex;
+    GLint baseVertex = 0;
+    GLuint baseInstance = 0;
+};
+static_assert(sizeof(IndexedCommand) == 20);
+
+struct CommandSpan
+{
+    std::size_t offset = 0;
+    GLsizei count = 0;
+    GLsizei indices = 0;
+};
+
+// Both submission paths must draw exactly the same runs in the same order.
+template <typename Emit>
+void forVisibleRuns(const GLMesh& mesh, uint64_t visible, Emit emit)
+{
+    if (visible == kEntireMesh)
+    {
+        emit(0, mesh.indexCount);
+        return;
+    }
+    while (visible)
+    {
+        const auto first = static_cast<std::size_t>(std::countr_zero(visible));
+        const auto last = first + std::countr_one(visible >> first) - 1;
+        const auto& end = mesh.ranges[last];
+        const auto begin = mesh.ranges[first].first;
+        emit(begin, end.first + end.count - begin);
+        visible = last == kMaxRanges - 1 ? 0 : visible & (kEntireMesh << (last + 1));
+    }
+}
+
+// Project once per vertex. The four lanes hold x, y and the distances from the
+// opposite two edges. The maximum over three vertices gives all four bounds.
+// SSE2 is baseline on x64. Each pixel is sampled at n + 0.5, with 1/8 pixel
+// extra slack on both sides to cover rasterizer rounding and ties.
+struct ScreenPoint
+{
+    __m128 edges;
+};
+
+struct SampleGrid
+{
+    static constexpr float kNearGuard = 65536.0f;
+    static constexpr float kBehind = 131072.0f;
+
+    __m128 col0, col1, col2, col3;
+    __m128 scale, bias;
+    __m128i size;
+
+    SampleGrid(const glm::mat4& m, float width, float height)
+        : col0(_mm_loadu_ps(&m[0].x)), col1(_mm_loadu_ps(&m[1].x)),
+          col2(_mm_loadu_ps(&m[2].x)), col3(_mm_loadu_ps(&m[3].x)),
+          scale(_mm_setr_ps(width * .5f, height * .5f, -width * .5f, -height * .5f)),
+          bias(_mm_add_ps(_mm_set1_ps(0.626f), _mm_movelh_ps(scale, scale))),
+          size(_mm_cvttps_epi32(_mm_setr_ps(width, height, width, height)))
+    {
+    }
+
+    ScreenPoint project(const glm::vec3& p) const
+    {
+        const auto xy = _mm_add_ps(_mm_mul_ps(col0, _mm_set1_ps(p.x)), _mm_mul_ps(col1, _mm_set1_ps(p.y)));
+        const auto clip = _mm_add_ps(xy, _mm_add_ps(_mm_mul_ps(col2, _mm_set1_ps(p.z)), col3));
+        const auto w = _mm_shuffle_ps(clip, clip, _MM_SHUFFLE(3, 3, 3, 3));
+        // Separate definite rejections from the near-plane guard. A large mesh can wrap
+        // behind the camera even when its bounding box and most ranges intersect the view.
+        if (_mm_cvtss_f32(w) <= 0.01f)
+            return {_mm_set1_ps(_mm_cvtss_f32(w) < -0.01f ? kBehind : kNearGuard)};
+        const auto ndc = _mm_div_ps(_mm_movelh_ps(clip, clip), w);
+        return {_mm_add_ps(_mm_mul_ps(ndc, scale), bias)};
+    }
+
+    bool coversSample(ScreenPoint a, ScreenPoint b, ScreenPoint c, bool backface) const
+    {
+        const auto bounds = _mm_max_ps(a.edges, _mm_max_ps(b.edges, c.edges));
+        // Only sentinel points have all four lanes large together. Keep straddling
+        // triangles intact for hardware clipping, including double-sided materials.
+        if (_mm_movemask_ps(_mm_cmpge_ps(bounds, _mm_set1_ps(kNearGuard))) != 0)
+        {
+            const auto minimum = _mm_min_ps(a.edges, _mm_min_ps(b.edges, c.edges));
+            return _mm_movemask_ps(_mm_cmpge_ps(minimum, _mm_set1_ps(kBehind))) != 0xf;
+        }
+        const auto cells = _mm_cvttps_epi32(bounds);
+        const auto flipped = _mm_shuffle_epi32(cells, _MM_SHUFFLE(1, 0, 3, 2));
+        // Positive counts from both sides must overlap on at least one pixel in each axis.
+        const auto overlap = _mm_cmpgt_epi32(_mm_add_epi32(cells, flipped), size);
+        const auto inside = _mm_and_si128(overlap, _mm_cmpgt_epi32(cells, _mm_setzero_si128()));
+        const bool onGrid = _mm_movemask_epi8(inside) == 0xffff;
+        if (!backface)
+            return onGrid;
+        const auto d = _mm_sub_ps(b.edges, a.edges);
+        const auto e = _mm_sub_ps(c.edges, a.edges);
+        const auto products = _mm_mul_ps(d, _mm_shuffle_ps(e, e, _MM_SHUFFLE(2, 3, 0, 1)));
+        const auto mask = _mm_set1_ps(-0.0f);
+        const auto erosion = _mm_add_ps(_mm_andnot_ps(mask, d), _mm_andnot_ps(mask, e));
+        const float area = _mm_cvtss_f32(products) - _mm_cvtss_f32(_mm_shuffle_ps(products, products, 1));
+        const float slack = _mm_cvtss_f32(erosion) + _mm_cvtss_f32(_mm_shuffle_ps(erosion, erosion, 1));
+        return onGrid & (area >= -0.25f * (slack + 1));
+    }
 };
 
 struct GLTextureSlot
@@ -216,32 +341,36 @@ struct GLTextureSlot
     // An RGBA8 view of an sRGB texture, so UI code samples its stored bytes; empty for other textures.
     gl::GLTexture preview;
     uint64_t bytes = 0;
+    bool document = false;
 };
 
 struct WatchedFile
 {
     std::filesystem::path path;
-    // file_time_type::min() when the file did not exist.
-    std::filesystem::file_time_type writeTime;
+    std::optional<size_t> content;
 };
 
-std::filesystem::file_time_type writeTimeOf(const std::filesystem::path& path)
+std::optional<size_t> fingerprint(const Result<std::string>& source)
 {
-    std::error_code error;
-    const std::filesystem::file_time_type time = std::filesystem::last_write_time(path, error);
-    return error ? std::filesystem::file_time_type::min() : time;
+    if (!source)
+    {
+        return std::nullopt;
+    }
+    return std::hash<std::string>{}(*source);
 }
 
 bool anyChanged(std::span<const WatchedFile> files)
 {
-    return std::ranges::any_of(files, [](const WatchedFile& file) { return writeTimeOf(file.path) != file.writeTime; });
+    return std::ranges::any_of(files, [](const WatchedFile& file)
+                               { return fingerprint(readTextFile(file.path)) != file.content; });
 }
 
-// Records the write time before reading, so a change during the read is still detected next time.
+// Record precisely the bytes passed to the compiler, including a distinct missing-file state.
 Result<std::string> readWatched(const std::filesystem::path& path, std::vector<WatchedFile>& files)
 {
-    files.push_back(WatchedFile{.path = path, .writeTime = writeTimeOf(path)});
-    return readTextFile(path);
+    auto source = readTextFile(path);
+    files.push_back(WatchedFile{.path = path, .content = fingerprint(source)});
+    return source;
 }
 
 std::filesystem::path stagePath(const std::filesystem::path& directory, std::string_view name, std::string_view stage)
@@ -279,9 +408,11 @@ struct GLMaterial
 // Offscreen colour (sRGB) + 32-bit float depth target the scene is drawn into, sized to the frame.
 struct SceneTarget
 {
+    gl::GLFramebuffer particleTarget; // Shares colour only so the depth attachment can be sampled.
     gl::GLFramebuffer framebuffer;
     gl::GLTexture color;
     gl::GLTexture depth;
+    GLsizei levels = 1;
     uint32_t width = 0;
     uint32_t height = 0;
 };
@@ -348,6 +479,13 @@ GLMesh uploadMesh(const MeshData& data, uint32_t meshIndex)
     mesh.indexBuffer =
         gl::createStaticBuffer(std::as_bytes(std::span(data.indices)), std::format("Mesh {} indices", meshIndex));
     mesh.indexCount = static_cast<GLsizei>(data.indices.size());
+    if (mesh.indexCount >= 3 * 128)
+    {
+        mesh.positions.reserve(data.vertices.size());
+        for (const auto& vertex : data.vertices)
+            mesh.positions.push_back(vertex.position);
+        mesh.indices = data.indices;
+    }
     mesh.bytes = data.vertices.size() * sizeof(Vertex) + data.indices.size() * sizeof(uint32_t);
     if (!data.vertices.empty())
     {
@@ -356,6 +494,29 @@ GLMesh uploadMesh(const MeshData& data, uint32_t meshIndex)
         {
             mesh.boundsMin = glm::min(mesh.boundsMin, vertex.position);
             mesh.boundsMax = glm::max(mesh.boundsMax, vertex.position);
+        }
+    }
+
+    // Only subdivide substantial meshes. Existing index buffers stay untouched.
+    constexpr std::size_t kTrianglesPerRange = 128;
+    const auto triangles = data.indices.size() / 3;
+    if (triangles >= 3 * kTrianglesPerRange)
+    {
+        const auto step = 3 * std::max(kTrianglesPerRange, (triangles + kMaxRanges - 1) / kMaxRanges);
+        mesh.ranges.reserve((data.indices.size() + step - 1) / step);
+        for (std::size_t first = 0; first < data.indices.size(); first += step)
+        {
+            const auto end = std::min(first + step, data.indices.size());
+            auto lo = data.vertices[data.indices[first]].position;
+            auto hi = lo;
+            for (auto i = first + 1; i < end; ++i)
+            {
+                const auto& position = data.vertices[data.indices[i]].position;
+                lo = glm::min(lo, position);
+                hi = glm::max(hi, position);
+            }
+            mesh.ranges.push_back({(lo + hi) * 0.5f, (hi - lo) * 0.5f, static_cast<GLsizei>(first),
+                                   static_cast<GLsizei>(end - first)});
         }
     }
 
@@ -693,10 +854,14 @@ struct Renderer::Impl
     gl::GLProgram errorProgram;
     std::vector<GLTextureSlot> textures;
     gl::GLTexture whiteTexture;
+    gl::GLTexture groundMaskTexture;
     // Indexed by TextureFilter.
     std::array<gl::GLSampler, kTextureFilterCount> textureSamplers;
+    gl::GLSampler cinematicNearest;
     GLint maxTextureSize = 0;
     std::vector<GLMaterial> materials;
+    struct UploadJournal;
+    UploadJournal* uploads = nullptr;
     std::unordered_map<uint32_t, ViewTargets> views;
     ColorTarget surfaceOverlay;
     // The target of the frame being rendered; set for the whole of render().
@@ -714,6 +879,34 @@ struct Renderer::Impl
     LazyShader debugShader;
     LazyShader retroColorShader;
     LazyShader uiShader;
+    LazyShader documentSurfaceShader;
+    std::unique_ptr<gl::GLDocumentRenderer> documentRenderer;
+#if defined(RM_ENABLE_ASSERTS)
+    template <typename Visit>
+    void visitCaptureTargets(Visit visit) const
+    {
+        for (const auto& [index, view] : views)
+        {
+            const auto& out = view.output;
+            if (out.color.id())
+            {
+                visit(std::format("output/{}", index),
+                      gl::GLDocumentRenderer::ViewImage{out.color.id(), out.width, out.height});
+            }
+        }
+        if (documentRenderer)
+        {
+            for (uint32_t slot = 0; slot < DocumentRenderer::kSlotCount; ++slot)
+            {
+                const auto source = documentRenderer->captureSource(slot);
+                if (source.texture)
+                    visit(std::format("document/{}", slot), source);
+            }
+        }
+    }
+#endif
+    std::vector<std::size_t> documentDraws;
+    ShaderHandle displayShader;
     gl::GLUiPass uiPass;
     // Colour steps per channel of the current frame's retro colour pass; 0 when it is off.
     uint32_t colorLevels = 0;
@@ -743,6 +936,20 @@ struct Renderer::Impl
 
     // Reused every frame so steady-state rendering does not allocate.
     std::vector<uint32_t> drawOrder;
+    std::vector<uint64_t> visibleRanges;
+    std::vector<IndexedCommand> commands;
+    std::vector<CommandSpan> commandSpans;
+    gl::GLBuffer indirectBuffer;
+    std::size_t indirectCapacity = 0;
+    std::vector<ScreenPoint> projected;
+    std::vector<CommandSpan> filteredSpans;
+    std::vector<uint32_t> filteredIndices;
+    gl::GLBuffer filteredBuffer;
+    std::size_t filteredCapacity = 0;
+    ShaderHandle windowShader;
+    ShaderHandle particleShader;
+    std::size_t particleStart = 0;
+    std::size_t opaqueCount = 0;
     std::vector<std::byte> objectUniformData;
 
     [[nodiscard]] bool isValid(const DrawItem& item) const
@@ -794,17 +1001,27 @@ struct Renderer::Impl
                                                    : whiteTexture.id();
     }
 
-    void resizeSceneTarget(uint32_t width, uint32_t height)
+    void resizeSceneTarget(uint32_t width, uint32_t height, bool cinematic)
     {
         SceneTarget& sceneTarget = currentView->scene;
-        if (sceneTarget.framebuffer && sceneTarget.width == width && sceneTarget.height == height)
+        const GLsizei levels = cinematic ? static_cast<GLsizei>(std::bit_width(std::max(width, height))) : 1;
+        if (sceneTarget.framebuffer && sceneTarget.width == width && sceneTarget.height == height &&
+            sceneTarget.levels == levels)
         {
             return;
         }
-        constexpr uint64_t kSceneBytesPerPixel = 4 + 4; // sRGB8 alpha8 colour + 32-bit float depth
-        textureBytes -= uint64_t{sceneTarget.width} * sceneTarget.height * kSceneBytesPerPixel;
-        textureBytes += uint64_t{width} * height * kSceneBytesPerPixel;
-        sceneTarget.color = gl::createTexture2D(width, height, 1, GL_SRGB8_ALPHA8, "Scene colour");
+        if (sceneTarget.framebuffer)
+        {
+            textureBytes -= textureByteSize(sceneTarget.width, sceneTarget.height, sceneTarget.levels, 4) +
+                            uint64_t{sceneTarget.width} * sceneTarget.height * 4;
+        }
+        textureBytes += textureByteSize(width, height, levels, 4) + uint64_t{width} * height * 4;
+        sceneTarget.particleTarget = {};
+        sceneTarget.levels = levels;
+        sceneTarget.color = gl::createTexture2D(width, height, levels, GL_SRGB8_ALPHA8, "Scene colour");
+        glTextureParameteri(sceneTarget.color.id(), GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
+        glTextureParameteri(sceneTarget.color.id(), GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+        glTextureParameteri(sceneTarget.color.id(), GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
         sceneTarget.depth = gl::createTexture2D(width, height, 1, GL_DEPTH_COMPONENT32F, "Scene depth");
         GLuint framebuffer = 0;
         glCreateFramebuffers(1, &framebuffer);
@@ -871,13 +1088,17 @@ struct Renderer::Impl
     [[nodiscard]] SunLight uploadFrameUniforms(const FrameView& frame, const UpscaleLayout& layout,
                                                const SkySettings* sky, bool shadows);
     // Validates and sorts the draws and uploads their object uniforms, for the shadow and scene passes.
-    void prepareDraws(const FrameView& frame);
-    // Draws every prepared item with `program` and its material's cull mode (shadow maps, wireframe).
-    void drawAllWith(const FrameView& frame, GLuint program);
+    void prepareDraws(const FrameView& frame, const glm::mat4& viewProjection, bool keepCasters);
+    // Shadow maps use the opaque prefix. Wireframe includes all prepared items.
+    void drawAllWith(const FrameView& frame, GLuint program, std::size_t count, bool shadowPass);
     // Draws the prepared items with their materials, or all with `overrideProgram` when it is not 0.
-    // Items whose box is wholly outside the view of iewProjection are skipped.
-    void drawItems(const FrameView& frame, GLuint overrideProgram, const glm::mat4& viewProjection);
+    void drawItems(const FrameView& frame, GLuint overrideProgram, std::size_t first,
+                   std::size_t end);
     void drawWireframe(const FrameView& frame, GLuint program);
+    void prepareCommands(const FrameView& frame);
+    void filterVisibleTriangles(const FrameView& frame, const glm::mat4& viewProjection);
+    void drawRanges(const GLMesh& mesh, uint64_t visible);
+    void drawDocumentSurfaces(const FrameView& frame, const PixelRect& output, GLuint program);
     void countDraw(GLsizei indexCount)
     {
         ++currentView->stats.drawCalls;
@@ -969,18 +1190,24 @@ Result<std::unique_ptr<Renderer>> Renderer::create(const RendererDesc& desc)
     impl->whiteTexture = uploadTexture(white, "Built-in white");
     impl->textureBytes += uploadedTextureBytes(white);
 
-    for (const TextureFilter filter : {TextureFilter::Nearest, TextureFilter::Bilinear, TextureFilter::Trilinear})
+    const auto makeSampler = [](TextureFilterModes modes)
     {
         GLuint sampler = 0;
         glCreateSamplers(1, &sampler);
-        impl->textureSamplers[static_cast<std::size_t>(filter)] = gl::GLSampler(sampler);
-        const TextureFilterModes modes = textureFilterModes(filter);
         glSamplerParameteri(sampler, GL_TEXTURE_MIN_FILTER, modes.minFilter);
         glSamplerParameteri(sampler, GL_TEXTURE_MAG_FILTER, modes.magFilter);
         glSamplerParameteri(sampler, GL_TEXTURE_WRAP_S, GL_REPEAT);
         glSamplerParameteri(sampler, GL_TEXTURE_WRAP_T, GL_REPEAT);
         gl::setObjectLabel(GL_SAMPLER, sampler, std::format("{} texture sampler", modes.label));
+        return gl::GLSampler(sampler);
+    };
+    for (const TextureFilter filter : {TextureFilter::Nearest, TextureFilter::Bilinear, TextureFilter::Trilinear})
+    {
+        impl->textureSamplers[static_cast<std::size_t>(filter)] = makeSampler(textureFilterModes(filter));
     }
+    // Retain crisp texels up close while filtering subpixel masonry and fabric on moving cameras.
+    impl->cinematicNearest = makeSampler(
+        {.minFilter = GL_LINEAR_MIPMAP_LINEAR, .magFilter = GL_NEAREST, .label = "Cinematic nearest"});
 
     RM_LOG_INFO("Renderer", "OpenGL {} on {} ({})", impl->info.version, impl->info.device, impl->info.vendor);
     return std::make_unique<Renderer>(PrivateTag{}, std::move(impl));
@@ -1035,6 +1262,38 @@ bool Renderer::readOutput(uint32_t target, std::span<uint32_t> pixels) const
     return it != m_impl->views.end() && readColorTarget(it->second.output, pixels);
 }
 
+#if defined(RM_ENABLE_ASSERTS)
+std::vector<std::string> Renderer::captureTargets() const
+{
+    std::vector<std::string> names;
+    m_impl->visitCaptureTargets([&](std::string name, auto) { names.push_back(std::move(name)); });
+    std::ranges::sort(names);
+    return names;
+}
+
+Result<CapturedFrame> Renderer::capture(std::string_view target) const
+{
+    gl::GLDocumentRenderer::ViewImage found;
+    m_impl->visitCaptureTargets(
+        [&](const std::string& name, auto source)
+        {
+            if (name == target)
+                found = source;
+        });
+    if (!found.texture)
+        return makeError(ErrorCode::NotFound, "No rendered image for target '{}'", target);
+
+    const size_t count = size_t{found.width} * found.height;
+    if (!count || count > 4096u * 4096u)
+        return makeError(ErrorCode::Unsupported, "Capture requires between 1 and 16777216 pixels");
+
+    CapturedFrame image{found.width, found.height, std::vector<uint32_t>(count)};
+    glGetTextureImage(found.texture, 0, GL_BGRA, GL_UNSIGNED_BYTE, static_cast<GLsizei>(count * sizeof(uint32_t)),
+                      image.pixels.data());
+    return image;
+}
+#endif
+
 void Renderer::beginSurfaceOverlay(uint32_t width, uint32_t height)
 {
     auto& overlay = m_impl->surfaceOverlay;
@@ -1082,11 +1341,24 @@ Result<ShaderHandle> Renderer::loadShader(std::string_view name)
     const ShaderHandle handle{static_cast<uint32_t>(m_impl->shaders.size())};
     m_impl->shaders.push_back(std::move(slot));
     m_impl->shaderByName.emplace(std::string(name), handle);
+    if (name == "Lit/Window")
+    {
+        m_impl->windowShader = handle;
+    }
+    else if (name == "Lit/Particle")
+    {
+        m_impl->particleShader = handle;
+    }
+    else if (name == "Lit/Display")
+    {
+        m_impl->displayShader = handle;
+    }
     return handle;
 }
 
-uint32_t Renderer::reloadChangedShaders()
+uint32_t Renderer::reloadChangedShaders(uint32_t* failed)
 {
+    if (failed) { *failed = 0; }
     Impl& impl = *m_impl;
     uint32_t rebuilt = 0;
     for (ShaderSlot& slot : impl.shaders)
@@ -1100,6 +1372,7 @@ uint32_t Renderer::reloadChangedShaders()
         slot.files = std::move(files);
         if (!build || !*build)
         {
+            if (failed) { ++*failed; }
             RM_LOG_ERROR("Renderer", "{}\nShader '{}' keeps its previous version.",
                          build ? build->error().message : build.error().message, slot.name);
             continue;
@@ -1110,7 +1383,7 @@ uint32_t Renderer::reloadChangedShaders()
         RM_LOG_INFO("Renderer", "Reloaded shader '{}'", slot.name);
     }
     for (LazyShader* shader : {&impl.gridShader, &impl.skyShader, &impl.shadowShader, &impl.debugShader,
-                               &impl.retroColorShader, &impl.uiShader})
+                               &impl.retroColorShader, &impl.uiShader, &impl.documentSurfaceShader})
     {
         if (shader->unavailable && anyChanged(shader->missingFiles))
         {
@@ -1118,6 +1391,77 @@ uint32_t Renderer::reloadChangedShaders()
         }
     }
     return rebuilt;
+}
+
+// Keep ownership of the original objects until every upload in this asset succeeds. Indices survive
+// reallocations and restoring in reverse order also handles multiple writes to the same slot.
+struct Renderer::Impl::UploadJournal
+{
+    explicit UploadJournal(Impl& owner)
+        : impl(owner)
+        , meshCount(owner.meshes.size())
+        , textureCount(owner.textures.size())
+        , materialCount(owner.materials.size())
+        , buffers(owner.bufferBytes)
+        , pixels(owner.textureBytes)
+    {
+        impl.uploads = this;
+    }
+
+    UploadJournal(const UploadJournal&) = delete;
+    UploadJournal& operator=(const UploadJournal&) = delete;
+
+    template <typename Slot>
+    static void undo(std::vector<Slot>& slots, std::vector<std::pair<uint32_t, Slot>>& edits, size_t count)
+    {
+        while (!edits.empty())
+        {
+            auto& [index, original] = edits.back();
+            slots[index] = std::move(original);
+            edits.pop_back();
+        }
+        slots.resize(count);
+    }
+
+    ~UploadJournal()
+    {
+        impl.uploads = nullptr;
+        if (!committed)
+        {
+            undo(impl.meshes, meshes, meshCount);
+            undo(impl.materials, materials, materialCount);
+            undo(impl.textures, textures, textureCount);
+            impl.bufferBytes = buffers;
+            impl.textureBytes = pixels;
+        }
+    }
+
+    Impl& impl;
+    size_t meshCount;
+    size_t textureCount;
+    size_t materialCount;
+    uint64_t buffers;
+    uint64_t pixels;
+    bool committed = false;
+    std::vector<std::pair<uint32_t, GLMesh>> meshes;
+    std::vector<std::pair<uint32_t, GLTextureSlot>> textures;
+    std::vector<std::pair<uint32_t, GLMaterial>> materials;
+};
+
+Result<void> Renderer::uploadBatch(const std::function<Result<void>()>& upload)
+{
+    if (m_impl->uploads || !upload)
+    {
+        return makeError(ErrorCode::InvalidArgument, "A renderer upload batch must be nonempty and cannot nest");
+    }
+    Impl::UploadJournal journal(*m_impl);
+    auto result = upload();
+    if (const GLenum error = glGetError(); error != GL_NO_ERROR)
+    {
+        return makeError(ErrorCode::Internal, "OpenGL error {} at asset upload. Rolled back the batch.", error);
+    }
+    journal.committed = result.has_value();
+    return result;
 }
 
 Result<MeshHandle> Renderer::createMesh(const MeshData& data)
@@ -1144,6 +1488,10 @@ Result<void> Renderer::updateMesh(MeshHandle mesh, const MeshData& data)
     }
     GLMesh& slot = m_impl->meshes[mesh.index];
     m_impl->bufferBytes -= slot.bytes;
+    if (m_impl->uploads)
+    {
+        m_impl->uploads->meshes.emplace_back(mesh.index, std::move(slot));
+    }
     slot = uploadMesh(data, mesh.index);
     m_impl->bufferBytes += slot.bytes;
     return {};
@@ -1152,25 +1500,74 @@ Result<void> Renderer::updateMesh(MeshHandle mesh, const MeshData& data)
 namespace
 {
 
+void makePreview(GLTextureSlot& slot, uint32_t textureIndex, GLsizei levels)
+{
+    // Views need a name that was never bound, so glGenTextures rather than glCreateTextures.
+    GLuint view = 0;
+    glGenTextures(1, &view);
+    glTextureView(view, GL_TEXTURE_2D, slot.texture.id(), GL_RGBA8, 0, static_cast<GLuint>(levels), 0, 1);
+    slot.preview = gl::GLTexture(view);
+    gl::setObjectLabel(GL_TEXTURE, view, std::format("Texture {} preview", textureIndex));
+}
+
 // `data` must already be validated.
 GLTextureSlot uploadTextureSlot(const TextureData& data, uint32_t textureIndex)
 {
     GLTextureSlot slot{.texture = uploadTexture(data, std::format("Texture {}", textureIndex)),
                        .bytes = uploadedTextureBytes(data)};
     if (data.srgb)
-    {
-        // Views need a name that was never bound, so glGenTextures rather than glCreateTextures.
-        GLuint view = 0;
-        glGenTextures(1, &view);
-        glTextureView(view, GL_TEXTURE_2D, slot.texture.id(), GL_RGBA8, 0, static_cast<GLuint>(mipLevelCount(data)), 0,
-                      1);
-        slot.preview = gl::GLTexture(view);
-        gl::setObjectLabel(GL_TEXTURE, view, std::format("Texture {} preview", textureIndex));
-    }
+        makePreview(slot, textureIndex, mipLevelCount(data));
     return slot;
 }
 
 } // namespace
+
+DocumentRenderer& Renderer::documents()
+{
+    auto& documents = m_impl->documentRenderer;
+    if (!documents)
+    {
+        const auto program = [this]() -> GLuint
+        {
+            const auto handle = loadShader("Ui/Document");
+            if (!handle)
+            {
+                RM_LOG_ERROR("Renderer", "Document shader unavailable: {}", handle.error().message);
+                return 0;
+            }
+            return m_impl->shaders[handle->index].program.id();
+        };
+        const auto publish =
+            [this](TextureHandle handle, gl::GLTexture color, uint32_t width, uint32_t height, GLsizei levels)
+        {
+            auto& textures = m_impl->textures;
+            if (!handle.isValid())
+            {
+                handle.index = static_cast<uint32_t>(textures.size());
+                textures.emplace_back();
+            }
+            auto& slot = textures[handle.index];
+            m_impl->textureBytes -= slot.bytes;
+            slot.texture = std::move(color);
+            slot.bytes = textureByteSize(width, height, levels, 4);
+            slot.document = true;
+            makePreview(slot, handle.index, levels);
+            m_impl->textureBytes += slot.bytes;
+            return handle;
+        };
+        const auto views = [this](uint32_t target) -> gl::GLDocumentRenderer::ViewImage
+        {
+            const auto it = m_impl->views.find(target);
+            if (it == m_impl->views.end())
+                return {};
+            const ColorTarget& output = it->second.output;
+            return {output.color.id(), output.width, output.height};
+        };
+        documents =
+            std::make_unique<gl::GLDocumentRenderer>(*this, m_impl->whiteTexture.id(), program, publish, views);
+    }
+    return *documents;
+}
 
 Result<TextureHandle> Renderer::createTexture(const TextureData& data)
 {
@@ -1195,7 +1592,13 @@ Result<void> Renderer::updateTexture(TextureHandle texture, const TextureData& d
         return valid;
     }
     GLTextureSlot& slot = m_impl->textures[texture.index];
+    if (slot.document)
+        return makeError(ErrorCode::InvalidArgument, "Document targets are renderer-owned");
     m_impl->textureBytes -= slot.bytes;
+    if (m_impl->uploads)
+    {
+        m_impl->uploads->textures.emplace_back(texture.index, std::move(slot));
+    }
     slot = uploadTextureSlot(data, texture.index);
     m_impl->textureBytes += slot.bytes;
     return {};
@@ -1262,6 +1665,10 @@ Result<void> Renderer::updateMaterial(MaterialHandle material, const MaterialDes
     {
         return valid;
     }
+    if (m_impl->uploads)
+    {
+        m_impl->uploads->materials.emplace_back(material.index, std::move(m_impl->materials[material.index]));
+    }
     m_impl->materials[material.index] = uploadMaterial(desc, material.index);
     return {};
 }
@@ -1285,6 +1692,9 @@ void Renderer::render(const FrameView& frame)
     view.stats.triangles = 0;
     view.stats.culledDraws = 0;
     view.stats.shadowMapPasses = 0;
+    auto& detail = view.stats.cpuDetail;
+    detail = {};
+    detail.measuredDraws = frame.measureDraws;
     view.frameTimer.beginFrame();
     Impl::resetState();
 
@@ -1304,7 +1714,7 @@ void Renderer::render(const FrameView& frame)
                 for (const std::string_view stage : {".vert", ".frag"})
                 {
                     const std::filesystem::path path = stagePath(impl.shaderDirectory, name, stage);
-                    shader.missingFiles.push_back(WatchedFile{.path = path, .writeTime = writeTimeOf(path)});
+                    shader.missingFiles.push_back(WatchedFile{.path = path, .content = fingerprint(readTextFile(path))});
                 }
             }
         }
@@ -1332,6 +1742,8 @@ void Renderer::render(const FrameView& frame)
     const auto maxTextureSize = static_cast<uint32_t>(impl.maxTextureSize);
     layout.internalWidth = std::min(layout.internalWidth, maxTextureSize);
     layout.internalHeight = std::min(layout.internalHeight, maxTextureSize);
+    view.stats.internalWidth = layout.internalWidth;
+    view.stats.internalHeight = layout.internalHeight;
     const float aspectRatio = static_cast<float>(layout.internalWidth) / static_cast<float>(layout.internalHeight);
     impl.retroVertex = retroVertexUniform(settings);
     impl.retroDepth = impl.retroVertex.w > 0.0f;
@@ -1369,7 +1781,14 @@ void Renderer::render(const FrameView& frame)
     glBindBufferBase(GL_UNIFORM_BUFFER, shader_bindings::kUniformBlockDebug, impl.debugUniforms.id());
 
     const SunLight sun = impl.uploadFrameUniforms(frame, layout, sky, shadows != nullptr);
-    impl.prepareDraws(frame);
+    const glm::mat4 viewProjection = frame.camera.projectionMatrix(aspectRatio) * frame.camera.viewMatrix();
+    const auto prepareStart = std::chrono::steady_clock::now();
+    impl.prepareDraws(frame, frame.cullingViewProjection ? *frame.cullingViewProjection : viewProjection,
+                      shadows != nullptr);
+    if (frame.indirectDraws)
+        impl.prepareCommands(frame);
+    impl.filterVisibleTriangles(frame, viewProjection);
+    const auto shadowStart = std::chrono::steady_clock::now();
     if (shadows != nullptr)
     {
         const uint32_t passCount = impl.shadowMaps.prepare(gl::ShadowView{
@@ -1384,7 +1803,7 @@ void Renderer::render(const FrameView& frame)
         for (uint32_t pass = 0; pass < passCount; ++pass)
         {
             impl.shadowMaps.beginPass(pass);
-            impl.drawAllWith(frame, shadowProgram);
+            impl.drawAllWith(frame, shadowProgram, impl.opaqueCount, true);
         }
         impl.shadowMaps.endPasses();
         view.stats.shadowMapPasses = passCount;
@@ -1395,8 +1814,10 @@ void Renderer::render(const FrameView& frame)
     }
     impl.shadowMaps.bind();
     view.frameTimer.endPass(RenderPass::Shadows);
+    const auto sceneStart = std::chrono::steady_clock::now();
 
-    impl.resizeSceneTarget(layout.internalWidth, layout.internalHeight);
+    const bool cinematic = settings.cinematicStrength > 0.0f && settings.debugView == DebugView::None;
+    impl.resizeSceneTarget(layout.internalWidth, layout.internalHeight, cinematic);
     const GLuint sceneFramebuffer = view.scene.framebuffer.id();
     glBindFramebuffer(GL_FRAMEBUFFER, sceneFramebuffer);
     glViewport(0, 0, static_cast<GLsizei>(layout.internalWidth), static_cast<GLsizei>(layout.internalHeight));
@@ -1408,13 +1829,12 @@ void Renderer::render(const FrameView& frame)
     constexpr float kFarDepth = 0.0f;
     glClearNamedFramebufferfv(sceneFramebuffer, GL_DEPTH, 0, &kFarDepth);
 
-    impl.drawItems(frame, dataView ? debugProgram : 0,
-                   frame.camera.projectionMatrix(aspectRatio) * frame.camera.viewMatrix());
-    if (debugView == DebugView::Wireframe)
-    {
-        impl.drawWireframe(frame, debugProgram);
-    }
+    if (frame.indirectDraws && !impl.commands.empty())
+        glBindBuffer(GL_DRAW_INDIRECT_BUFFER, impl.indirectBuffer.id());
+    impl.drawItems(frame, dataView ? debugProgram : 0, 0,
+                   dataView ? impl.drawOrder.size() : impl.opaqueCount);
     view.frameTimer.endPass(RenderPass::Opaque);
+    const auto skyStart = std::chrono::steady_clock::now();
 
     // The data views show only the objects.
     if (!dataView && sky != nullptr && ensureShader(impl.skyShader, kSkyShaderName, "sky"))
@@ -1422,6 +1842,49 @@ void Renderer::render(const FrameView& frame)
         impl.drawSky(*sky, frame.camera, aspectRatio);
     }
     view.frameTimer.endPass(RenderPass::Sky);
+    const auto transparentStart = std::chrono::steady_clock::now();
+    // Composite thin windows over the completed background. The post pass needs the underlying
+    // scene depth and material mask (destination alpha), including for views through a pane.
+    if (!dataView && impl.opaqueCount < impl.drawOrder.size())
+    {
+        glEnable(GL_BLEND);
+        glBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_ZERO, GL_ONE);
+        glDepthMask(GL_FALSE);
+        if (impl.opaqueCount < impl.particleStart)
+        {
+            impl.drawItems(frame, 0, impl.opaqueCount, impl.particleStart);
+        }
+        if (impl.particleStart < impl.drawOrder.size())
+        {
+            // Separate attachments avoid a depth feedback loop without copying the scene.
+            if (!view.scene.particleTarget)
+            {
+                GLuint target = 0;
+                glCreateFramebuffers(1, &target);
+                view.scene.particleTarget = gl::GLFramebuffer(target);
+                gl::setObjectLabel(GL_FRAMEBUFFER, target, "Particle colour target");
+                glNamedFramebufferTexture(target, GL_COLOR_ATTACHMENT0, view.scene.color.id(), 0);
+                RM_ASSERT(glCheckNamedFramebufferStatus(target, GL_FRAMEBUFFER) == GL_FRAMEBUFFER_COMPLETE,
+                          "Particle target is incomplete");
+            }
+            glBindFramebuffer(GL_FRAMEBUFFER, view.scene.particleTarget.id());
+            glBindSampler(shader_bindings::kTextureSceneDepth, 0);
+            glBindTextureUnit(shader_bindings::kTextureSceneDepth, view.scene.depth.id());
+            glBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE, GL_ZERO, GL_ONE);
+            impl.drawItems(frame, 0, impl.particleStart, impl.drawOrder.size());
+            glBindTextureUnit(shader_bindings::kTextureSceneDepth, 0);
+            glBindFramebuffer(GL_FRAMEBUFFER, sceneFramebuffer);
+        }
+        glDepthMask(GL_TRUE);
+        glDisable(GL_BLEND);
+        glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+    }
+    if (frame.indirectDraws && !impl.commands.empty())
+        glBindBuffer(GL_DRAW_INDIRECT_BUFFER, 0);
+    if (debugView == DebugView::Wireframe)
+    {
+        impl.drawWireframe(frame, debugProgram);
+    }
     if (!dataView && frame.grid)
     {
         const bool validGrid = isValid(*frame.grid);
@@ -1432,16 +1895,24 @@ void Renderer::render(const FrameView& frame)
         }
     }
     view.frameTimer.endPass(RenderPass::Grid);
+    const auto finishStart = std::chrono::steady_clock::now();
 
     // Both targets hold display-encoded values from here on; nothing below converts them.
     glDisable(GL_FRAMEBUFFER_SRGB);
     GLuint imageFramebuffer = sceneFramebuffer;
-    if (impl.colorLevels > 0 && ensureShader(impl.retroColorShader, kRetroColorShaderName, "retro colour pass"))
+    const bool desaturate = settings.desaturation > 0.0f && debugView == DebugView::None;
+    if ((impl.colorLevels > 0 || cinematic || desaturate) &&
+        ensureShader(impl.retroColorShader, kRetroColorShaderName, "retro colour pass"))
     {
         impl.resizeColorTarget(view.post, layout.internalWidth, layout.internalHeight, "Retro colour");
+        if (cinematic)
+        {
+            glGenerateTextureMipmap(view.scene.color.id());
+        }
         imageFramebuffer = impl.drawRetroColor(sceneFramebuffer);
     }
     view.frameTimer.endPass(RenderPass::Post);
+    const auto upscaleStart = std::chrono::steady_clock::now();
 
     // Scale the image into the window's back buffer or the output texture (bilinear upscaling therefore blends in
     // display space), on black where the image does not cover it.
@@ -1463,6 +1934,20 @@ void Renderer::render(const FrameView& frame)
                            static_cast<GLint>(output.y), static_cast<GLint>(output.x + output.width),
                            static_cast<GLint>(output.y + output.height), GL_COLOR_BUFFER_BIT,
                            blitFilter(settings.upscaleFilter));
+    const auto uiStart = std::chrono::steady_clock::now();
+    // Redraw visible document meshes on their own grid. Their low-resolution originals still
+    // contribute to scene depth and lighting. Preserve debugging, lens defocus and quantized depth.
+    if (!impl.documentDraws.empty() && debugView == DebugView::None && !impl.retroDepth && !desaturate &&
+        output.height > layout.internalHeight && settings.lensDefocus == 0.f &&
+        ensureShader(impl.documentSurfaceShader, "Ui/Surface", "document surface pass"))
+    {
+        const GLuint program = impl.shaders[impl.documentSurfaceShader.handle.index].program.id();
+        if (program)
+        {
+            glBindFramebuffer(GL_FRAMEBUFFER, outputFramebuffer);
+            impl.drawDocumentSurfaces(frame, output, program);
+        }
+    }
     // The interface goes over the scaled image, in output pixels.
     if (!frame.ui.empty() && ensureShader(impl.uiShader, kUiShaderName, "interface"))
     {
@@ -1486,12 +1971,26 @@ void Renderer::render(const FrameView& frame)
     view.frameTimer.endPass(RenderPass::Present);
 
     RendererStats& stats = view.stats;
+    stats.gpuSampleLag = view.frameTimer.sampleLag();
     stats.gpuMilliseconds = view.frameTimer.frameMilliseconds();
     stats.passGpuMilliseconds = view.frameTimer.passMilliseconds();
     stats.textureBytes = impl.textureBytes + impl.shadowMaps.textureBytes();
     stats.bufferBytes = impl.bufferBytes + impl.shadowMaps.bufferBytes() + impl.uiPass.bufferBytes();
-    stats.cpuMilliseconds =
-        std::chrono::duration<float, std::milli>(std::chrono::steady_clock::now() - cpuStart).count();
+    if (impl.documentRenderer)
+        impl.documentRenderer->addStats(stats);
+    const auto end = std::chrono::steady_clock::now();
+    using Milliseconds = std::chrono::duration<float, std::milli>;
+    stats.prepareMilliseconds = Milliseconds(shadowStart - prepareStart).count();
+    stats.shadowMilliseconds = Milliseconds(sceneStart - shadowStart).count();
+    stats.sceneMilliseconds = Milliseconds(finishStart - sceneStart).count();
+    stats.finishMilliseconds = Milliseconds(end - finishStart).count();
+    stats.cpuMilliseconds = Milliseconds(end - cpuStart).count();
+    detail.opaqueMs = Milliseconds(skyStart - sceneStart).count();
+    detail.skyMs = Milliseconds(transparentStart - skyStart).count();
+    detail.transparentMs = Milliseconds(finishStart - transparentStart).count();
+    detail.postMs = Milliseconds(upscaleStart - finishStart).count();
+    detail.upscaleMs = Milliseconds(uiStart - upscaleStart).count();
+    detail.uiMs = Milliseconds(end - uiStart).count();
 }
 
 const SkyLighting& Renderer::Impl::skyLighting(const SkySettings& sky)
@@ -1537,8 +2036,11 @@ SunLight Renderer::Impl::uploadFrameUniforms(const FrameView& frame, const Upsca
         .retroVertex = retroVertex,
         .internalSize =
             glm::vec4(static_cast<float>(layout.internalWidth), static_cast<float>(layout.internalHeight),
-                      frame.settings.elapsedSeconds, 0.0f),
-        .retroColor = glm::vec4(static_cast<float>(colorLevels), frame.settings.dithering ? 1.0f : 0.0f, 0.0f, 0.0f),
+                      frame.settings.elapsedSeconds,
+                      frame.settings.debugView == DebugView::None ? frame.settings.desaturation : 0.0f),
+        .retroColor = glm::vec4(static_cast<float>(colorLevels), frame.settings.dithering ? 1.0f : 0.0f,
+                                frame.settings.debugView == DebugView::None ? frame.settings.cinematicStrength : 0.0f,
+                                frame.settings.lensDefocus),
         .fogColor = fogColor,
         .fogRange = fogRange,
     };
@@ -1593,15 +2095,102 @@ SunLight Renderer::Impl::uploadFrameUniforms(const FrameView& frame, const Upsca
     return SunLight{.directionToSun = glm::vec3(frameData.sunDirection), .shines = glm::dot(sunColor, sunColor) > 0.0f};
 }
 
-void Renderer::Impl::prepareDraws(const FrameView& frame)
+namespace
 {
+
+glm::vec4 rowOf(const glm::mat4& matrix, int row)
+{
+    return {matrix[0][row], matrix[1][row], matrix[2][row], matrix[3][row]};
+}
+
+// Reverse Z in a zero-to-one clip volume. Keep one metre of slack for animated and snapped vertices.
+using Frustum = std::array<glm::vec4, 6>;
+Frustum cameraPlanes(const glm::mat4& matrix)
+{
+    const auto x = rowOf(matrix, 0);
+    const auto y = rowOf(matrix, 1);
+    const auto z = rowOf(matrix, 2);
+    const auto w = rowOf(matrix, 3);
+    Frustum planes{w + x, w - x, w + y, w - y, w - z, z};
+    for (auto& plane : planes)
+    {
+        plane /= glm::length(glm::vec3(plane));
+    }
+    return planes;
+}
+
+uint64_t cameraRanges(const Frustum& planes, const glm::mat4& model, const GLMesh& mesh)
+{
+    constexpr float kMarginMetres = 1.0f;
+    const glm::vec4 centre = model * glm::vec4((mesh.boundsMin + mesh.boundsMax) * 0.5f, 1.0f);
+    const glm::vec3 extent = (mesh.boundsMax - mesh.boundsMin) * 0.5f;
+    const glm::mat3 toLocal = glm::transpose(glm::mat3(model));
+    // Only test subranges against planes that actually cross the outer box.
+    Frustum crossing;
+    std::size_t count = 0;
+    for (const auto& plane : planes)
+    {
+        const glm::vec3 normal = toLocal * glm::vec3(plane);
+        const float radius = glm::dot(glm::abs(normal), extent);
+        const float distance = glm::dot(centre, plane) + kMarginMetres;
+        if (distance < -radius)
+        {
+            return 0;
+        }
+        if (distance < radius && !mesh.ranges.empty())
+        {
+            crossing[count++] = glm::vec4(normal, glm::dot(model[3], plane) + kMarginMetres);
+        }
+    }
+    if (count == 0)
+    {
+        return kEntireMesh;
+    }
+    uint64_t visible = kEntireMesh;
+    for (std::size_t i = 0; i < mesh.ranges.size(); ++i)
+    {
+        const auto& range = mesh.ranges[i];
+        for (std::size_t j = 0; j < count; ++j)
+        {
+            const glm::vec3 normal(crossing[j]);
+            const float radius = glm::dot(glm::abs(normal), range.extent);
+            if (glm::dot(normal, range.centre) + crossing[j].w < -radius)
+            {
+                visible &= ~(uint64_t{1} << i);
+                break;
+            }
+        }
+    }
+    // Bits above the last range are unused, including the case of exactly 64 ranges.
+    return visible == kEntireMesh ? visible : visible & (kEntireMesh >> (kMaxRanges - mesh.ranges.size()));
+}
+
+} // namespace
+
+void Renderer::Impl::prepareDraws(const FrameView& frame, const glm::mat4& viewProjection, bool keepCasters)
+{
+    const auto planes = cameraPlanes(viewProjection);
+    visibleRanges.resize(frame.draws.size());
     drawOrder.clear();
+    documentDraws.clear();
+    opaqueCount = particleStart = 0;
     for (uint32_t index = 0; index < frame.draws.size(); ++index)
     {
         const bool valid = isValid(frame.draws[index]);
         RM_ASSERT(valid, "Draw item has an invalid mesh or material handle");
         if (valid)
         {
+            const DrawItem& item = frame.draws[index];
+            const GLMesh& mesh = meshes[item.mesh.index];
+            visibleRanges[index] = cameraRanges(planes, item.transform, mesh);
+            if (visibleRanges[index] == 0)
+            {
+                ++currentView->stats.culledDraws;
+                if (!keepCasters)
+                {
+                    continue; // Skip sorting, normal matrix construction and object upload too.
+                }
+            }
             drawOrder.push_back(index);
         }
     }
@@ -1609,7 +2198,36 @@ void Renderer::Impl::prepareDraws(const FrameView& frame)
     {
         return;
     }
-    std::ranges::sort(drawOrder, {},
+    // Additive particles commute. Keep them after back-to-front windows and out of the caster range.
+    particleStart = drawOrder.size();
+    if (particleShader.isValid())
+    {
+        const auto particles = std::ranges::partition(
+            drawOrder, [this, &frame](uint32_t index)
+            { return materials[frame.draws[index].material.index].desc.shader != particleShader; });
+        particleStart -= particles.size();
+    }
+    opaqueCount = particleStart;
+    if (windowShader.isValid())
+    {
+        const auto windows = std::ranges::partition(
+            std::span(drawOrder).first(particleStart), [this, &frame](uint32_t index)
+            { return materials[frame.draws[index].material.index].desc.shader.index != windowShader.index; });
+        opaqueCount -= windows.size();
+        if (windows.size() > 1)
+        {
+            const glm::mat4 view = frame.camera.viewMatrix();
+            std::ranges::sort(windows, {},
+                              [this, &frame, &view](uint32_t index)
+                              {
+                                  const DrawItem& item = frame.draws[index];
+                                  const GLMesh& mesh = meshes[item.mesh.index];
+                                  const glm::vec4 centre((mesh.boundsMin + mesh.boundsMax) * 0.5f, 1.0f);
+                                  return std::pair((view * (item.transform * centre)).z, index);
+                              });
+        }
+    }
+    std::ranges::sort(std::span(drawOrder).first(opaqueCount), {},
                       [this, &frame](uint32_t index)
                       {
                           const DrawItem& item = frame.draws[index];
@@ -1617,24 +2235,215 @@ void Renderer::Impl::prepareDraws(const FrameView& frame)
                                             item.mesh.index);
                       });
 
+    glm::vec4 maskParams{0.0f};
+    if (const auto& mask = frame.settings.groundMask)
+    {
+        constexpr int side = GroundMask::kSize;
+        if (!groundMaskTexture.id())
+        {
+            groundMaskTexture = gl::createTexture2D(side, side, 1, GL_RG8, "Ground visibility");
+            glTextureParameteri(groundMaskTexture.id(), GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+            glTextureParameteri(groundMaskTexture.id(), GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+            glTextureParameteri(groundMaskTexture.id(), GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+            glTextureParameteri(groundMaskTexture.id(), GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+            textureBytes += side * side * 2;
+        }
+        glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
+        glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
+        glPixelStorei(GL_UNPACK_SKIP_ROWS, 0);
+        glPixelStorei(GL_UNPACK_SKIP_PIXELS, 0);
+        glTextureSubImage2D(groundMaskTexture.id(), 0, 0, 0, side, side, GL_RG, GL_UNSIGNED_BYTE, mask->samples.data());
+        glBindSampler(shader_bindings::kTextureGroundMask, 0);
+        glBindTextureUnit(shader_bindings::kTextureGroundMask, groundMaskTexture.id());
+        maskParams = {static_cast<float>(mask->x), static_cast<float>(mask->z), 1.0f / side,
+                      std::clamp((frame.settings.elapsedSeconds - mask->updated) / GroundMask::kBlendSeconds, 0.0f, 1.0f)};
+    }
     reserveObjectUniforms(drawOrder.size());
     objectUniformData.resize(drawOrder.size() * objectUniformStride);
     for (std::size_t slot = 0; slot < drawOrder.size(); ++slot)
     {
         const glm::mat4& model = frame.draws[drawOrder[slot]].transform;
-        const ObjectUniforms object{model, glm::mat4(glm::inverseTranspose(glm::mat3(model)))};
+        const ObjectUniforms object{model, glm::mat4(glm::inverseTranspose(glm::mat3(model))),
+                                    frame.draws[drawOrder[slot]].receivesGroundMask ? maskParams : glm::vec4(0.0f)};
         std::memcpy(objectUniformData.data() + slot * objectUniformStride, &object, sizeof(object));
     }
     glNamedBufferSubData(objectUniforms.id(), 0, static_cast<GLsizeiptr>(objectUniformData.size()),
                          objectUniformData.data());
 }
 
-void Renderer::Impl::drawAllWith(const FrameView& frame, GLuint program)
+void Renderer::Impl::filterVisibleTriangles(const FrameView& frame, const glm::mat4& viewProjection)
+{
+    filteredSpans.clear();
+    if (!frame.filterTriangles || frame.indirectDraws || frame.cullingViewProjection ||
+        frame.settings.debugView != DebugView::None || retroVertex.x > 0 || retroVertex.y > 0)
+        return;
+
+    const float width = static_cast<float>(currentView->stats.internalWidth);
+    const float height = static_cast<float>(currentView->stats.internalHeight);
+    if (height > 480 || width > 1024)
+        return;
+
+    std::size_t written = 0;
+    filteredSpans.resize(drawOrder.size());
+    for (std::size_t slot = 0; slot < drawOrder.size(); ++slot)
+    {
+        const auto index = drawOrder[slot];
+        const auto& item = frame.draws[index];
+        const auto& mesh = meshes[item.mesh.index];
+        if (!visibleRanges[index] || mesh.positions.empty())
+            continue;
+        // Moving water, wind, unknown vertex programs and failed shaders use their original indices.
+        const auto& material = materials[item.material.index].desc;
+        const auto& shader = shaders[material.shader.index];
+        if (!shader.program || (shader.name != "Lit/Standard" && shader.name != "Lit/Relief" &&
+            shader.name != "Lit/Glazing" && shader.name != "Lit/Window" && shader.name != "Lit/Display"))
+            continue;
+
+        const SampleGrid grid(viewProjection * item.transform, width, height);
+        const bool backface = material.cullMode == CullMode::Back;
+        if (projected.size() < mesh.positions.size())
+            projected.resize(mesh.positions.size());
+        for (std::size_t i = 0; i < mesh.positions.size(); ++i)
+            projected[i] = grid.project(mesh.positions[i]);
+
+        const auto start = written;
+        if (filteredIndices.size() < written + mesh.indices.size())
+            filteredIndices.resize(std::max(written + mesh.indices.size(), filteredIndices.size() * 2));
+        auto& span = filteredSpans[slot];
+        span.offset = start * sizeof(uint32_t);
+        span.count = 1;
+        forVisibleRuns(mesh, visibleRanges[index], [&](GLsizei first, GLsizei count)
+        {
+            for (GLsizei i = first; i < first + count; i += 3)
+            {
+                const auto a = mesh.indices[i], b = mesh.indices[i + 1], c = mesh.indices[i + 2];
+                filteredIndices[written] = a;
+                filteredIndices[written + 1] = b;
+                filteredIndices[written + 2] = c;
+                const bool keep = grid.coversSample(projected[a], projected[b], projected[c], backface);
+                written += keep ? 3 : 0;
+            }
+        });
+        span.indices = static_cast<GLsizei>(written - start);
+    }
+    if (!written)
+        return;
+    const auto bytes = written * sizeof(uint32_t);
+    if (bytes > filteredCapacity)
+    {
+        bufferBytes -= filteredCapacity;
+        filteredCapacity = std::max(bytes, filteredCapacity * 2);
+        filteredBuffer = gl::createDynamicBuffer(filteredCapacity, "Visible triangles");
+        bufferBytes += filteredCapacity;
+    }
+    glNamedBufferSubData(filteredBuffer.id(), 0, static_cast<GLsizeiptr>(bytes), filteredIndices.data());
+}
+
+void Renderer::Impl::prepareCommands(const FrameView& frame)
+{
+    commands.clear();
+    commandSpans.resize(drawOrder.size());
+    for (std::size_t slot = 0; slot < drawOrder.size(); ++slot)
+    {
+        const auto index = drawOrder[slot];
+        const auto& mesh = meshes[frame.draws[index].mesh.index];
+        auto& span = commandSpans[slot];
+        span = {.offset = commands.size() * sizeof(IndexedCommand)};
+        forVisibleRuns(mesh, visibleRanges[index], [&](GLsizei first, GLsizei count)
+        {
+            commands.push_back({.count = static_cast<GLuint>(count), .firstIndex = static_cast<GLuint>(first)});
+            ++span.count;
+            span.indices += count;
+        });
+    }
+    if (commands.empty())
+        return;
+
+    const auto bytes = commands.size() * sizeof(IndexedCommand);
+    if (bytes > indirectCapacity)
+    {
+        bufferBytes -= indirectCapacity;
+        indirectCapacity = std::max({bytes, indirectCapacity * 2, sizeof(IndexedCommand) * 256});
+        indirectBuffer = gl::createDynamicBuffer(indirectCapacity, "Visible index runs");
+        bufferBytes += indirectCapacity;
+    }
+    glNamedBufferSubData(indirectBuffer.id(), 0, static_cast<GLsizeiptr>(bytes), commands.data());
+}
+
+void Renderer::Impl::drawRanges(const GLMesh& mesh, uint64_t visible)
+{
+    if (visible == kEntireMesh)
+    {
+        glDrawElements(GL_TRIANGLES, mesh.indexCount, GL_UNSIGNED_INT, nullptr);
+        countDraw(mesh.indexCount);
+        return;
+    }
+
+    std::array<GLsizei, kMaxRanges> counts;
+    std::array<const void*, kMaxRanges> offsets;
+    GLsizei runs = 0;
+    GLsizei submitted = 0;
+    forVisibleRuns(mesh, visible, [&](GLsizei first, GLsizei count)
+    {
+        counts[runs] = count;
+        offsets[runs] = reinterpret_cast<const void*>(static_cast<uintptr_t>(first) * sizeof(uint32_t));
+        ++runs;
+        submitted += count;
+    });
+    if (runs == 1)
+    {
+        glDrawElements(GL_TRIANGLES, counts[0], GL_UNSIGNED_INT, offsets[0]);
+    }
+    else
+    {
+        glMultiDrawElements(GL_TRIANGLES, counts.data(), GL_UNSIGNED_INT, offsets.data(), runs);
+    }
+    countDraw(submitted);
+}
+
+void Renderer::Impl::drawDocumentSurfaces(const FrameView& frame, const PixelRect& output, GLuint program)
+{
+    glViewport(static_cast<GLint>(output.x), static_cast<GLint>(output.y), static_cast<GLsizei>(output.width),
+               static_cast<GLsizei>(output.height));
+    glDisable(GL_DEPTH_TEST);
+    glUseProgram(program);
+    glUniform4f(0, static_cast<float>(output.x), static_cast<float>(output.y), static_cast<float>(output.width),
+                static_cast<float>(output.height));
+    // The transfer size can vary between hosts. Give every screen in a scene below this grid a
+    // consistent intermediate resolution while keeping geometry and depth on the world grid.
+    constexpr uint32_t documentHeight = 480;
+    const bool limit = frame.settings.internalHeight > 0 && frame.settings.internalHeight < documentHeight &&
+                       output.height > documentHeight;
+    const float height = static_cast<float>(limit ? documentHeight : output.height);
+    glUniform2f(1, std::round(static_cast<float>(output.width) * height / static_cast<float>(output.height)), height);
+    glBindSampler(shader_bindings::kTextureSceneDepth, 0);
+    glBindTextureUnit(shader_bindings::kTextureSceneDepth, currentView->scene.depth.id());
+    glBindSampler(shader_bindings::kTextureBaseColor, 0);
+    for (const std::size_t slot : documentDraws)
+    {
+        const DrawItem& item = frame.draws[drawOrder[slot]];
+        const GLMaterial& material = materials[item.material.index];
+        const GLMesh& mesh = meshes[item.mesh.index];
+        applyCullMode(material.desc.cullMode);
+        glBindBufferBase(GL_UNIFORM_BUFFER, shader_bindings::kUniformBlockMaterial, material.uniforms.id());
+        glBindTextureUnit(shader_bindings::kTextureBaseColor, baseColorTextureFor(material.desc));
+        glBindVertexArray(mesh.vertexArray.id());
+        glBindBufferRange(GL_UNIFORM_BUFFER, shader_bindings::kUniformBlockObject, objectUniforms.id(),
+                          static_cast<GLintptr>(slot * objectUniformStride), sizeof(ObjectUniforms));
+        drawRanges(mesh, visibleRanges[drawOrder[slot]]);
+    }
+}
+
+void Renderer::Impl::drawAllWith(const FrameView& frame, GLuint program, std::size_t count, bool shadowPass)
 {
     glUseProgram(program);
     uint32_t currentMaterial = MaterialHandle::kInvalidIndex;
-    for (std::size_t slot = 0; slot < drawOrder.size(); ++slot)
+    for (std::size_t slot = 0; slot < count; ++slot)
     {
+        if (!shadowPass && visibleRanges[drawOrder[slot]] == 0)
+        {
+            continue;
+        }
         const DrawItem& item = frame.draws[drawOrder[slot]];
         if (item.material.index != currentMaterial)
         {
@@ -1645,8 +2454,7 @@ void Renderer::Impl::drawAllWith(const FrameView& frame, GLuint program)
         glBindVertexArray(mesh.vertexArray.id());
         glBindBufferRange(GL_UNIFORM_BUFFER, shader_bindings::kUniformBlockObject, objectUniforms.id(),
                           static_cast<GLintptr>(slot * objectUniformStride), sizeof(ObjectUniforms));
-        glDrawElements(GL_TRIANGLES, mesh.indexCount, GL_UNSIGNED_INT, nullptr);
-        countDraw(mesh.indexCount);
+        drawRanges(mesh, shadowPass ? kEntireMesh : visibleRanges[drawOrder[slot]]);
     }
 }
 
@@ -1661,85 +2469,51 @@ void Renderer::Impl::drawWireframe(const FrameView& frame, GLuint program)
     glEnable(GL_POLYGON_OFFSET_LINE);
     glPolygonOffset(1.0f, 1.0f);
 
-    drawAllWith(frame, program);
+    drawAllWith(frame, program, drawOrder.size(), false);
 
     glDisable(GL_POLYGON_OFFSET_LINE);
     glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
     glDepthMask(GL_TRUE);
 }
 
-namespace
+void Renderer::Impl::drawItems(const FrameView& frame, GLuint overrideProgram,
+                               std::size_t first, std::size_t end)
 {
-
-glm::vec4 rowOf(const glm::mat4& matrix, int row)
-{
-    return {matrix[0][row], matrix[1][row], matrix[2][row], matrix[3][row]};
-}
-
-// The four side planes of a view (inward normals, unit length, in world space).
-std::array<glm::vec4, 4> sidePlanes(const glm::mat4& viewProjection)
-{
-    const glm::vec4 left = rowOf(viewProjection, 3) + rowOf(viewProjection, 0);
-    const glm::vec4 right = rowOf(viewProjection, 3) - rowOf(viewProjection, 0);
-    const glm::vec4 bottom = rowOf(viewProjection, 3) + rowOf(viewProjection, 1);
-    const glm::vec4 top = rowOf(viewProjection, 3) - rowOf(viewProjection, 1);
-    std::array<glm::vec4, 4> planes{left, right, bottom, top};
-    for (glm::vec4& plane : planes)
-    {
-        plane /= glm::length(glm::vec3(plane));
-    }
-    return planes;
-}
-
-// True when the box transformed by `model` lies wholly outside one of the planes, with a margin that covers vertex
-// snapping and the like so nothing visible is skipped.
-bool boxOutside(const std::array<glm::vec4, 4>& planes, const glm::mat4& model, const glm::vec3& boxMin,
-                const glm::vec3& boxMax)
-{
-    constexpr float kMarginMetres = 1.0f;
-    std::array<glm::vec3, 8> corners{};
-    for (std::size_t corner = 0; corner < corners.size(); ++corner)
-    {
-        const glm::vec3 local((corner & 1U) != 0 ? boxMax.x : boxMin.x, (corner & 2U) != 0 ? boxMax.y : boxMin.y,
-                              (corner & 4U) != 0 ? boxMax.z : boxMin.z);
-        corners[corner] = glm::vec3(model * glm::vec4(local, 1.0f));
-    }
-    return std::ranges::any_of(planes,
-                               [&](const glm::vec4& plane)
-                               {
-                                   return std::ranges::all_of(
-                                       corners, [&](const glm::vec3& corner)
-                                       { return glm::dot(glm::vec3(plane), corner) + plane.w < -kMarginMetres; });
-                               });
-}
-
-} // namespace
-
-void Renderer::Impl::drawItems(const FrameView& frame, GLuint overrideProgram, const glm::mat4& viewProjection)
-{
-    if (drawOrder.empty())
+    if (first == end)
     {
         return;
     }
-    const std::array<glm::vec4, 4> planes = sidePlanes(viewProjection);
     glEnable(GL_DEPTH_TEST);
     glDepthFunc(GL_GREATER);
     glFrontFace(GL_CCW);
 
+    const bool filterDistance = frame.settings.textureFilter == TextureFilter::Nearest &&
+                                frame.settings.cinematicStrength > 0.0f && frame.settings.debugView == DebugView::None &&
+                                frame.settings.affineTextureMapping == 0.0f;
     glBindSampler(shader_bindings::kTextureBaseColor,
-                  textureSamplers[static_cast<std::size_t>(frame.settings.textureFilter)].id());
+                  filterDistance ? cinematicNearest.id()
+                                 : textureSamplers[static_cast<std::size_t>(frame.settings.textureFilter)].id());
+    auto& detail = currentView->stats.cpuDetail;
+    using Clock = std::chrono::steady_clock;
+    using Milliseconds = std::chrono::duration<float, std::milli>;
     GLuint currentProgram = 0;
     uint32_t currentMaterial = MaterialHandle::kInvalidIndex;
-    for (std::size_t slot = 0; slot < drawOrder.size(); ++slot)
+    for (std::size_t slot = first; slot < end; ++slot)
     {
         const DrawItem& item = frame.draws[drawOrder[slot]];
-        const GLMesh& drawnMesh = meshes[item.mesh.index];
-        if (boxOutside(planes, item.transform, drawnMesh.boundsMin, drawnMesh.boundsMax))
+        if (visibleRanges[drawOrder[slot]] == 0)
         {
-            ++currentView->stats.culledDraws;
             continue;
         }
+        // These are CPU wall times including any waits in the driver. No GPU synchronisation.
+        auto start = frame.measureDraws ? Clock::now() : Clock::time_point{};
+        const CommandSpan* filtered = !filteredSpans.empty() && filteredSpans[slot].count ? &filteredSpans[slot] : nullptr;
+        if (filtered && !filtered->indices)
+            continue;
         const GLMaterial& material = materials[item.material.index];
+        if (material.desc.shader == displayShader && material.desc.baseColorTexture.isValid() &&
+            textures[material.desc.baseColorTexture.index].document)
+            documentDraws.push_back(slot);
         if (item.material.index != currentMaterial)
         {
             const GLuint program = overrideProgram != 0 ? overrideProgram : programFor(material.desc);
@@ -1747,18 +2521,57 @@ void Renderer::Impl::drawItems(const FrameView& frame, GLuint overrideProgram, c
             {
                 glUseProgram(program);
                 currentProgram = program;
+                if (frame.measureDraws)
+                    ++detail.programBinds;
             }
             glBindBufferBase(GL_UNIFORM_BUFFER, shader_bindings::kUniformBlockMaterial, material.uniforms.id());
             glBindTextureUnit(shader_bindings::kTextureBaseColor, baseColorTextureFor(material.desc));
             applyCullMode(material.desc.cullMode);
             currentMaterial = item.material.index;
+            if (frame.measureDraws)
+            {
+                ++detail.materialBinds;
+                const auto now = Clock::now();
+                detail.materialMs += Milliseconds(now - start).count();
+                start = now;
+            }
         }
         const GLMesh& mesh = meshes[item.mesh.index];
         glBindVertexArray(mesh.vertexArray.id());
         glBindBufferRange(GL_UNIFORM_BUFFER, shader_bindings::kUniformBlockObject, objectUniforms.id(),
                           static_cast<GLintptr>(slot * objectUniformStride), sizeof(ObjectUniforms));
-        glDrawElements(GL_TRIANGLES, mesh.indexCount, GL_UNSIGNED_INT, nullptr);
-        countDraw(mesh.indexCount);
+        if (frame.measureDraws)
+        {
+            const auto now = Clock::now();
+            detail.objectMs += Milliseconds(now - start).count();
+            start = now;
+        }
+        if (filtered)
+        {
+            glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, filteredBuffer.id());
+            glDrawElements(GL_TRIANGLES, filtered->indices, GL_UNSIGNED_INT, reinterpret_cast<const void*>(filtered->offset));
+            glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, mesh.indexBuffer.id());
+            countDraw(filtered->indices);
+        }
+        else if (frame.indirectDraws)
+        {
+            const auto& span = commandSpans[slot];
+            const auto* offset = reinterpret_cast<const void*>(span.offset);
+            if (span.count == 1)
+                glDrawElementsIndirect(GL_TRIANGLES, GL_UNSIGNED_INT, offset);
+            else
+                glMultiDrawElementsIndirect(GL_TRIANGLES, GL_UNSIGNED_INT, offset, span.count, 0);
+            countDraw(span.indices);
+        }
+        else
+        {
+            drawRanges(mesh, visibleRanges[drawOrder[slot]]);
+        }
+        if (frame.measureDraws)
+        {
+            detail.submitMs += Milliseconds(Clock::now() - start).count();
+            ++detail.meshDraws;
+        }
     }
 }
 
@@ -1815,7 +2628,10 @@ GLuint Renderer::Impl::drawRetroColor(GLuint sceneFramebuffer)
     glDisable(GL_DEPTH_TEST);
     glDisable(GL_CULL_FACE);
     glDisable(GL_BLEND);
+    glBindSampler(shader_bindings::kTextureSceneColor, 0);
+    glBindSampler(shader_bindings::kTextureSceneDepth, 0);
     glBindTextureUnit(shader_bindings::kTextureSceneColor, currentView->scene.color.id());
+    glBindTextureUnit(shader_bindings::kTextureSceneDepth, currentView->scene.depth.id());
     glUseProgram(program.id());
     glBindVertexArray(emptyVertexArray.id());
     glDrawArrays(GL_TRIANGLES, 0, 3);

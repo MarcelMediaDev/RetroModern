@@ -5,7 +5,7 @@
 //  Date:        2026-12-09
 //  File:        Engine/Platform/Window.h
 //  Description: An OS window with an OpenGL 4.5 core context. Provides the GL function loader for the renderer,
-//               the drawable size in pixels and buffer swapping.
+//               the drawable size in pixels, buffer swapping and a check that the client area shows the frame.
 // =====================================================================================================================
 
 #pragma once
@@ -75,6 +75,10 @@ public:
     void show();
     void swapBuffers();
     [[nodiscard]] bool presentSurface(std::span<const uint32_t> pixels, PixelSize size);
+    // After a native swap, true when the OpenGL front buffer has colour and the Windows client area is still black.
+    [[nodiscard]] bool clientStayedBlack() const;
+    // True when the Windows client area shows a non-black pixel. False while the frame is black or cannot be read.
+    [[nodiscard]] bool clientShowsFrame() const;
 
     // While captured the mouse cursor is hidden and held in the window, and only its movement is reported (see
     // InputState::mouseDelta), so the player can turn without limit.

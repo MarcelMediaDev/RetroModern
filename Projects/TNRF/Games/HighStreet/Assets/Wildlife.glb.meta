@@ -1,0 +1,32 @@
+{
+  "format": "rm.meta",
+  "version": 1,
+  "data": {
+    "id": "e4a5247157795969a84fd5c8be78ac77",
+    "importer": "gltf",
+    "importerVersion": 1,
+    "settings": {},
+    "subAssets": {
+      "mesh/WildCap": "6da3930512fb5814abdac22b76453b01",
+      "mesh/WildCapL": "cb46732feb925db89fc168cbfac9fd11",
+      "mesh/WildCapR": "7f74a8ca6cc255b39194d283951339c7",
+      "mesh/WildCrown": "e425d9bc467a5396a87f882660095328",
+      "mesh/WildCrownL": "f0b2de0bc20058198b544f5b7de31a00",
+      "mesh/WildCrownR": "541c7154819b5001af0a223994dc8e74",
+      "mesh/WildFurnace": "cb143686b20452f692964c20fb130e4e",
+      "mesh/WildFurnaceL": "6bef6508655f569e88488a966ca5beb6",
+      "mesh/WildFurnaceR": "dba590a0d1705b5ca5f871e1df5913de",
+      "mesh/WildKite": "97a2b3b8895b5602905b5eaca714fd4d",
+      "mesh/WildKiteL": "77447a6c0b4c57128c699017df8d1247",
+      "mesh/WildKiteR": "ecdd791d697b5990b47449c78eb32717",
+      "mesh/WildPulse": "972879b7d3135abe87b83af0f77fd745",
+      "mesh/WildSpring": "7f124f3bf2af5c73994b4f66dbce9fc4",
+      "mesh/WildSpringL": "2e975b44beb950e98c56452d8695bae5",
+      "mesh/WildSpringR": "3ad0376be97851dba9123814019c0bbd",
+      "mesh/WildToll": "fca8a6b6484f557092efd8bd7eb9f10c",
+      "mesh/WildTollL": "6a390c1181875eab8ded57caeb522c53",
+      "mesh/WildTollR": "e1d1c710480a55029c2ce0c55daf6484",
+      "mesh/WildWarning": "0aa971cc538e56159381cf865a22063f"
+    }
+  }
+}

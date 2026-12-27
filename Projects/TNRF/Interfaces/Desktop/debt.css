@@ -1,0 +1,302 @@
+/* =====================================================================================================================
+   RetroModern Engine
+   ---------------------------------------------------------------------------------------------------------------------
+   Author:      Marcel Ratajewski
+   Date:        2026-12-26
+   File:        Projects/TNRF/Interfaces/Desktop/debt.css
+   Description: Debt365 sports, slots and live casino on the monitor and handset.
+   ===================================================================================================================== */
+
+.dbFlex,.dbLive { display:flex; align-items:center; }
+.dbFlex > img,.dbLive { flex-shrink:0; }
+.dbSite,.dbFeature { position:relative; color:white; background-color:#0b1c20; font-size:19px; line-height:24px; }
+.dbSite { min-height:576px; width:1280px; overflow:hidden; }
+.dbSite img,.dbFeature img { pointer-events:none; }
+.dbFlex,.dbFeature,.dbBrand,.dbIcon { position:relative; }
+.dbFill { position:absolute; left:0; top:0; width:100%; height:100%; }
+.dbIcon { width:25px; height:25px; }
+.dbFeature { margin:4px; width:1192px; height:60px; border-radius:11px; overflow:hidden; font-weight:bold; }
+.dbFeature .dbBrand { margin:0 26px 0 18px; width:153px; height:35px; }
+.dbHeadline,.dbVisit { position:relative; font-size:21px; }
+.dbVisit { margin-left:auto; color:#d3f7e8; font-size:19px; margin-right:22px; }
+.dbVisit img { margin-left:15px; }
+.dbFeature:hover .dbFill,#netpick.dbFeature .dbFill { opacity:.55; }
+#netpick.dbFeature { color:white; background-color:#039768; }
+.dbHead { position:relative; height:68px; background-color:#005c49; }
+.dbLogo { position:absolute; top:13px; left:24px; width:181px; height:42px; }
+.dbBrand { width:100%; height:100%; }
+.dbMenu { position:absolute; height:68px; left:239px; top:0; }
+.dbNav { height:64px; padding:0 20px; font-size:21px; font-weight:bold; border-bottom:4px transparent; }
+.dbNav .dbIcon { margin-right:8px; width:23px; height:23px; }
+.dbNav:hover,.dbSport:hover,.dbQuestion:hover { background-color:#ffffff14; }
+.dbCurrent { color:#ffed52; border-bottom-color:#ffe335; background-color:#00241e40; }
+.dbWallet { position:absolute; right:22px; top:12px; height:42px; padding:0 14px; background-color:#012f29;
+    border:1px #248068; border-radius:9px; color:#cfefe3; font-size:17px; }
+.dbWallet span { margin-left:11px; color:#ffeb44; font-size:23px; font-weight:bold; }
+.dbWallet img { margin-right:8px; }
+.dbRed,.dbDot { width:9px; height:9px; margin-right:7px; border-radius:5px; background-color:white;
+    animation:1.2s sine-in-out infinite alternate dbSignal; }
+.dbRed { background-color:#ff5164; }
+@keyframes dbSignal { from { opacity:1; } to { opacity:.5; } }
+.dbLive { height:26px; border-radius:5px; background-color:#e4294c; color:white; font-weight:bold;
+    padding:0 10px; font-size:16px; line-height:26px; letter-spacing:1px; }
+.dbError { background-color:#5b242b; color:#fff3d5; padding:9px 25px; }
+.dbBox { background-color:#182f34; overflow:hidden; border-radius:11px; }
+.dbBook { display:flex; padding:14px 16px 0; align-items:flex-start; }
+.dbLeft { width:200px; }
+.dbMiddle { width:726px; margin:0 14px; }
+.dbRight { width:294px; }
+.dbSports { padding-bottom:8px; }
+.dbRailTitle,.dbBar,.dbSlipTitle,.dbShelfTitle { font-size:22px; line-height:45px; font-weight:bold; padding:0 16px; }
+.dbRailTitle,.dbSlipTitle { background-color:#214148; border-bottom:1px #315057; }
+.dbSport { padding:0 12px 0 10px; border-left:4px transparent; height:54px; font-weight:bold; }
+.dbSport span { font-size:16px; color:#9bbbb9; margin-left:auto; }
+.dbActive { background-color:#125248; border-left-color:#ffec41; color:#ffef6c; }
+.dbSprite { width:32px; height:32px; margin-right:10px; }
+.dbPromos { height:150px; margin-bottom:12px; justify-content:space-between; }
+.dbZoom { position:relative; overflow:hidden; border-radius:10px; background-color:#043c34; }
+.dbZoom .dbFill,.dbPrize { transition:transform .22s cubic-out; }
+.dbZoom:hover .dbFill,.dbTile:hover .dbPrize { transform:scale(1.055); }
+.dbDerby { width:448px; height:150px; font-weight:bold; }
+.dbDerbyTitle { position:absolute; left:16px; top:18px; width:271px; height:41px; }
+.dbTagline { position:absolute; top:64px; left:19px; font-size:19px; }
+.dbSpecial,.dbTune span,.dbGold,.dbPrint,.dbPlay { background-color:#ffdf26; color:#102722; font-weight:bold; }
+.dbSpecial { position:absolute; bottom:15px; left:19px; padding:0 14px; line-height:35px; border-radius:6px; font-size:17px; }
+.dbStream { width:266px; height:150px; }
+.dbShade { position:absolute; left:0; bottom:0; width:100%; height:90px; }
+.dbStream .dbLive { position:absolute; top:10px; left:11px; font-size:14px; height:22px; padding:0 7px; }
+.dbTune { position:absolute; left:0; bottom:0; width:100%; height:50px; font-weight:bold; }
+.dbTune > div { margin-left:13px; font-size:22px; font-effect:shadow(1px 1px #001814); }
+.dbTune span { margin-left:auto; margin-right:10px; padding:0 12px; line-height:31px; border-radius:6px; font-size:17px; }
+.dbBar { background-color:#185248; }
+.dbBar img { width:27px; height:27px; }
+.dbFormat { margin-left:auto; font-weight:normal; font-size:16px; color:#fff28a; line-height:28px; padding:0 11px;
+    border:1px #497971; border-radius:6px; }
+.dbFormat:hover { background-color:#2e7260; }
+.dbColumns { color:#c1d7da; background-color:#213e44; height:29px; font-size:16px; font-weight:bold; }
+.dbColumns div { padding-left:17px; margin-right:auto; }
+.dbColumns span { width:105px; text-align:center; margin-right:7px; }
+.dbColumns,.dbFixture { padding-right:4px; }
+.dbFixture { height:63px; border-bottom:1px #2b464b; }
+.dbFixture:hover { background-color:#1f393e; }
+.dbClock { flex-shrink:0; width:78px; font-size:16px; line-height:20px; color:#bad1cd; text-align:center; }
+.dbClock img { width:22px; height:22px; margin:0 auto 2px; }
+.dbMiniLive { width:45px; margin:0 auto 2px; background-color:#562736; color:#ff96a1; border-radius:4px;
+    font-size:13px; font-weight:bold; line-height:19px; }
+.dbToday { font-size:14px; }
+.dbSides { flex:1; margin-right:16px; }
+.dbTeam { height:26px; font-size:18px; font-weight:bold; }
+.dbTeam span { margin-left:auto; color:#6bf0c5; }
+.dbTeam img { width:21px; height:21px; margin-right:9px; }
+.dbOdd,.dbChip,.dbClear { background-color:#2b484f; border-radius:6px; color:#ffe950; font-weight:bold;
+    text-align:center; transition:background-color .12s cubic-out; }
+.dbOdd { flex-shrink:0; width:105px; line-height:46px; margin-right:7px; font-size:21px; }
+.dbOdd:hover,.dbChip:hover,.dbClear:hover { background-color:#42646c; }
+.dbNoPrice,.dbNoPrice:hover { color:#688c92; background-color:#203a40; }
+.dbOn,.dbOn:hover { background-color:#ffea47; color:#143029; }
+.dbSlip { min-height:234px; }
+.dbSlipTitle .dbIcon { margin-right:9px; width:23px; height:23px; }
+.dbCount { margin-left:11px; font-size:16px; width:23px; line-height:23px; text-align:center; border-radius:12px; color:#112521; background-color:#ffe430; }
+.dbDemo { margin-left:auto; color:#9ee7d6; font-size:13px; letter-spacing:1px; }
+.dbPaper { margin:9px auto 3px; width:135px; height:79px; }
+.dbEmpty { font-size:21px; font-weight:bold; text-align:center; }
+.dbHint { text-align:center; color:#bcd4d1; font-size:17px; line-height:22px; padding:5px 11px 12px; }
+.dbMatchName { font-size:14px; color:#b0d6cf; margin:6px 12px 0; line-height:17px; }
+.dbPrinted { background-color:#fff7dc; color:#102c2c; padding-top:1px; border-bottom:3px #fabe2d; }
+.dbPrinted .dbMatchName,.dbPrinted .dbSelection span,.dbPrinted .dbTotal,.dbPrinted .dbTotal span { color:#06614b; }
+.dbPrinted .dbSelection,.dbPrinted .dbTotal { height:27px; }
+.dbSelection,.dbTotal { margin:0 13px; height:35px; font-weight:bold; font-size:17px; }
+.dbTotal { color:#c1ddda; font-weight:normal; }
+.dbSelection span,.dbTotal span { margin-left:auto; font-size:19px; color:#ffeb54; font-weight:bold; }
+.dbStakes,.dbButtons { margin:0 12px; justify-content:space-between; }
+.dbChip { width:63px; line-height:36px; font-size:18px; }
+.dbClear { width:75px; line-height:42px; color:white; }
+.dbPrint { line-height:42px; text-align:center; margin:0 12px 11px; font-size:18px; border-radius:6px; }
+.dbButtons .dbPrint { margin:0; width:187px; }
+.dbShelf { margin-top:12px; padding:0 11px 7px; }
+.dbShelfTitle { padding:0 3px; }
+.dbMore { color:#ffea5c; margin-left:auto; font-size:17px; font-weight:bold; }
+.dbMore:hover,.dbSub:hover { text-decoration:underline; color:white; }
+.dbGrid { display:flex; flex-wrap:wrap; justify-content:space-between; }
+.dbCard { width:131px; height:92px; border-radius:7px; margin-bottom:7px; }
+.dbShelf .dbGrid { margin-bottom:-7px; }
+.dbNews { background-color:#18373a; padding:12px 18px; border-radius:9px; margin:14px 16px; }
+.dbNews:hover { background-color:#1e4147; }
+.dbKicker { color:#82ebcb; font-size:16px; font-weight:bold; letter-spacing:1px; }
+.dbStory { flex:1; margin:0 20px; font-size:18px; }
+.dbFoot { color:#9bbab9; text-align:center; padding:3px 10px 19px; font-size:16px; }
+.dbPrint:hover,.dbGold:hover,.dbDerby:hover .dbSpecial,.dbStream:hover .dbTune span { background-color:#fff875; }
+
+/* Slot jackets, desk and live casino. */
+.dbSection { padding:26px 38px; }
+.dbTitle { font-size:42px; line-height:54px; font-weight:bold; letter-spacing:-1px; }
+.dbIntro { font-size:22px; line-height:30px; color:#c1ded9; margin-bottom:19px; }
+.dbGallery { margin-top:16px; justify-content:flex-start; }
+.dbGallery .dbCard { width:384px; height:269px; margin:0 8px 16px; border-radius:13px; }
+.dbSample { background-color:#183237; border-radius:13px; overflow:hidden; }
+.dbPoster { width:380px; height:266px; }
+.dbBlurb { padding:0 26px; flex:1; }
+.dbSymbol { width:64px; height:58px; margin-right:6px; background-color:#fff3d5; border-radius:7px; }
+.dbSymbolPic { width:60px; height:51px; margin:3px auto; }
+.dbGold { padding:0 18px; line-height:50px; border-radius:7px; margin-left:10px; }
+.dbQuestion { background-color:#183237; border-radius:8px; margin:7px 0; padding:13px 20px; font-size:21px; font-weight:bold; }
+.dbQuestion span { margin-left:auto; color:#ffea5a; font-size:26px; }
+.dbAnswer { color:#b7d9d4; font-size:19px; line-height:27px; font-weight:normal; padding:12px 40px 3px 0; }
+.dbCasino { padding:16px 24px 0; }
+.dbStage { position:relative; height:306px; overflow:hidden; border-radius:12px; }
+.dbMarquee { position:absolute; left:0; top:0; width:707px; height:306px; text-align:center; }
+.dbStrap { margin:16px 0 0; justify-content:center; color:#eaffeb; height:28px; font-size:18px; font-weight:bold; }
+.dbStrap .dbLive { margin-right:12px; }
+.dbWheelTitle { position:absolute; top:36px; left:84px; width:540px; height:140px; }
+.dbHook { position:absolute; top:177px; width:100%; font-weight:bold; font-size:25px; line-height:33px; font-effect:shadow(1px 2px #001512); }
+.dbPlay { width:258px; height:56px; border-bottom:4px #ae6904; border-radius:11px; }
+.dbMarquee .dbPlay { position:absolute; top:222px; left:225px; }
+.dbPlayLabel { justify-content:center; font-size:25px; height:56px; }
+.dbPlayLabel img { margin-right:10px; }
+.dbPicture { position:absolute; left:712px; top:9px; width:512px; height:288px; overflow:hidden; border-radius:6px; }
+.dbMute { position:absolute; bottom:13px; right:15px; background-color:#001512cb; padding:6px; border-radius:20px; }
+.dbPicture:hover .dbMute { background-color:#007d61; }
+.dbRecent { height:59px; }
+.dbRecentLabel { margin:0 17px 0 9px; font-weight:bold; font-size:20px; }
+.dbWaiting { font-size:17px; color:#adcbc6; }
+.dbBall,.dbBadge { width:34px; height:34px; flex-shrink:0; margin-right:8px; }
+.dbBall { width:30px; height:30px; line-height:30px; text-align:center; border:2px #ffffff99; border-radius:17px;
+    font-weight:bold; font-size:18px; font-effect:shadow(1px 1px #0a1825); }
+.dbN1 { background-color:#0a826c; }
+.dbN2 { background-color:#a96906; }
+.dbN3 { background-color:#c53a44; }
+.dbN4 { background-color:#7751b1; }
+.dbTile { width:296px; height:111px; }
+.dbTileText { position:absolute; top:27px; left:17px; font-weight:bold; font-size:29px; line-height:34px; font-effect:shadow(1px 2px #0c1027); }
+.dbTileText span { font-size:19px; line-height:28px; }
+.dbPrize { position:absolute; width:132px; height:110px; right:3px; top:0; }
+.dbSubmenu { justify-content:center; height:58px; }
+.dbSub { padding:8px 24px; font-weight:bold; color:#83edd1; }
+.dbExplain { background-color:#183237; border-radius:12px; margin-bottom:18px; padding:20px; }
+.dbStill { width:603px; height:302px; border-radius:9px; }
+.dbText { flex:1; padding:0 12px 0 25px; }
+.dbCopy { line-height:26px; font-size:20px; }
+.dbExtra { font-size:18px; color:#b6d8d5; line-height:23px; margin:7px 0 13px; }
+.dbHistory { justify-content:flex-start; margin-bottom:20px; }
+.dbResult { background-color:#1b393e; font-weight:bold; border-radius:7px; padding:8px 12px; width:210px; margin:0 10px 9px 0; }
+.dbResult span { color:#abcdc9; font-size:16px; margin-left:auto; }
+.dbSite #netpick { background-color:#ffe647; color:#102624; }
+.dbSite #netpick.dbZoom,.dbSite #netpick.dbPicture { opacity:.72; }
+.dbSite #netpick.dbSport span { color:#102624; }
+.luStill .dbDot,.luStill .dbRed,.stillPhone .dbDot,.stillPhone .dbRed { animation:none; }
+.luStill .dbZoom .dbFill,.luStill .dbPrize,.luStill .dbOdd,.luStill .dbChip,.luStill .dbClear,
+.stillPhone .dbZoom .dbFill,.stillPhone .dbPrize,.stillPhone .dbOdd,.stillPhone .dbChip,.stillPhone .dbClear { transition:none; }
+.luStill .dbZoom:hover .dbFill,.luStill .dbTile:hover .dbPrize,.stillPhone .dbZoom:hover .dbFill,.stillPhone .dbTile:hover .dbPrize { transform:none; }
+
+/* Keep the tab strip, window controls and a narrow exit rail outside the live surface. */
+.gBrowser.dbTheatre .gbar { display:none; }
+.gBrowser.netpc.dbTheatre .gViewport,.gBrowser.netpc.dbTheatre .resolving { height:628px; }
+.dbTheatre .resolving { top:44px; }
+.dbTheatre .gTransfer { top:40px; }
+.dbPlayer { display:flex; width:1278px; overflow:hidden; background-color:#020b0d; color:white; }
+.dbPlayer img { pointer-events:none; }
+.dbMonitor { position:relative; flex-shrink:0; height:100%; }
+.dbConnecting { height:100%; justify-content:center; color:#dcfff1; font-size:27px; }
+.dbWatchRail { position:relative; flex-shrink:0; height:100%; background-color:#102529; }
+.dbWatchHead { position:relative; height:66px; justify-content:space-between; border-bottom:2px #28bb89; }
+.dbWatchHead .dbBrand { width:129px; height:30px; margin-left:15px; }
+.dbWatchHead .dbLive { position:relative; font-size:13px; height:22px; margin-right:15px; padding:0 8px; }
+.dbWatchCaption { margin:0 16px; line-height:47px; font-size:14px; font-weight:bold; color:#83e2c0; }
+.dbQuickRow { margin:0 12px; border-top:1px #335051; color:#aac5c2; }
+.dbQuickFace { position:relative; height:65px; }
+.dbQuickName { color:white; font-size:19px; font-weight:bold; line-height:24px; }
+.dbQuickLine,.dbQuickTip { font-size:15px; line-height:19px; }
+.dbPrizeIcon { width:50px; height:42px; margin:0 11px 0 3px; }
+.dbQuickPlus { position:absolute; right:6px; font-size:21px; line-height:65px; top:0; color:#7edaaf; }
+.dbQuickTip { padding:0 8px 10px; color:#e2f4ef; }
+.dbQuickRow:hover,#netpick.dbQuickRow,.dbQuickOpen { background-color:#193c3d; }
+.dbWatchActions { position:absolute; left:13px; right:13px; bottom:15px; }
+.dbWatchButton { height:44px; justify-content:center; border-radius:7px; font-size:18px; font-weight:bold;
+    color:white; background-color:#22514d; border:1px #3a756a; }
+.dbWatchButton:hover,#netpick.dbWatchButton { background-color:#297062; }
+.dbScreenIcon { width:20px; height:13px; margin-right:10px; border-radius:3px; border:2px #e8fff8; }
+.dbScreenIcon > div { background-color:#9ff8d8; margin:2px; height:9px; }
+.dbWatchBack { margin-top:8px; background-color:#ffdf46; border-color:#ffdf46; color:#102a28; }
+.dbWatchBack:hover,#netpick.dbWatchBack { background-color:#ffed8c; }
+.dbWatchButton:active { opacity:.84; }
+.dbTheatre .dbWatchHead { height:79px; flex-direction:column; justify-content:center; }
+.dbTheatre .dbWatchHead .dbBrand { margin:0 0 7px; width:111px; height:26px; }
+.dbTheatre .dbWatchHead .dbLive { margin:0; height:19px; font-size:12px; }
+.dbTheatre .dbQuickRow { margin:0 7px; }
+.dbTheatre .dbQuickFace { height:72px; }
+.dbTheatre .dbPrizeIcon { width:35px; height:30px; margin:0 5px 0 1px; }
+.dbTheatre .dbQuickName { font-size:16px; }
+.dbTheatre .dbQuickLine { font-size:13px; }
+.dbTheatre .dbQuickPlus { right:0; top:1px; font-size:14px; line-height:17px; }
+.dbTheatre .dbQuickTip { font-size:14px; line-height:17px; }
+
+
+/* The handset can browse practice markets and guides. Only the PC takes studio input. */
+.netmobile .dbFeature { width:372px; height:53px; }
+.netmobile .dbFeature .dbBrand { margin:0 12px; width:119px; height:27px; }
+.netmobile .dbHeadline { font-size:17px; }
+.netmobile .dbSite { width:390px; min-height:638px; }
+.netmobile .dbHead { height:93px; }
+.netmobile .dbLogo { width:126px; height:29px; top:12px; left:12px; }
+.netmobile .dbWallet { right:10px; top:9px; padding:0 9px; height:32px; font-size:14px; }
+.netmobile .dbWallet img { width:19px; height:19px; margin-right:5px; }
+.netmobile .dbWallet span { font-size:17px; margin-left:5px; }
+.netmobile .dbMenu { left:0; top:52px; height:41px; width:390px; justify-content:space-around; background-color:#05352d; }
+.netmobile .dbNav { font-size:16px; height:38px; padding:0 6px; border-bottom-width:3px; }
+.netmobile .dbRed { width:6px; height:6px; margin-right:4px; }
+.netmobile .dbPromos { margin:9px auto; display:block; width:370px; height:168px; }
+.netmobile .dbDerby { width:370px; height:122px; }
+.netmobile .dbDerbyTitle { width:214px; height:32px; left:11px; top:16px; }
+.netmobile .dbTagline { font-size:15px; top:51px; left:13px; }
+.netmobile .dbSpecial { left:13px; bottom:12px; line-height:30px; font-size:15px; }
+.netmobile .dbStream { width:370px; height:40px; margin-top:6px; }
+.netmobile .dbStream .dbFill { top:-64px; height:208px; opacity:.38; }
+.netmobile .dbTune { height:40px; }
+.netmobile .dbTune > div { font-size:19px; }
+.netmobile .dbTune span { line-height:27px; font-size:15px; }
+.netmobile .dbSports,.netmobile .dbMarkets,.netmobile .dbSlip,.netmobile .dbShelf { margin:8px 10px; }
+.netmobile .dbSports { padding:0; }
+.netmobile .dbRailTitle,.netmobile .dbSport span,.netmobile .dbBar img,.netmobile .dbRecentLabel { display:none; }
+.netmobile .dbList { display:flex; flex-wrap:wrap; }
+.netmobile .dbSport { width:92px; padding:4px 0; height:50px; display:block; text-align:center; font-size:14px; line-height:20px; border-width:0; }
+.netmobile .dbSport img { width:27px; height:27px; margin:0 auto; }
+.netmobile .dbBar { line-height:37px; font-size:18px; }
+.netmobile .dbOdd,.netmobile .dbColumns span { width:50px; margin-right:3px; font-size:15px; }
+.netmobile .dbClock { width:45px; font-size:13px; }
+.netmobile .dbMiniLive { font-size:11px; width:35px; }
+.netmobile .dbSides { margin-right:5px; min-width:0; }
+.netmobile .dbTeam { font-size:14px; height:30px; line-height:15px; }
+.netmobile .dbTeam img { display:none; }
+.netmobile .dbTeam > div { flex:1; }
+.netmobile .dbTeam span { margin-left:3px; }
+.netmobile .dbColumns div { font-size:13px; line-height:14px; padding-left:8px; }
+.netmobile .dbCard { width:170px; height:119px; }
+.netmobile .dbNews { margin:10px; padding:10px; display:block; }
+.netmobile .dbStory { margin:5px 0 0; font-size:16px; line-height:22px; }
+.netmobile .dbNews .dbIcon { position:absolute; top:9px; right:13px; }
+.netmobile .dbFoot { font-size:14px; line-height:19px; }
+.netmobile .dbSection,.netmobile .dbCasino { padding:12px; }
+.netmobile .dbGallery .dbCard { width:177px; height:124px; margin:0 0 10px; }
+.netmobile .dbGallery { justify-content:space-between; }
+.netmobile .dbSample,.netmobile .dbExplain { display:block; padding:0; }
+.netmobile .dbPoster { width:366px; height:256px; }
+.netmobile .dbBlurb,.netmobile .dbText { padding:12px; }
+.netmobile .dbKicker { font-size:14px; letter-spacing:0px; }
+.netmobile .dbTitle { font-size:31px; line-height:40px; }
+.netmobile .dbIntro,.netmobile .dbCopy,.netmobile .dbExtra,.netmobile .dbQuestion,.netmobile .dbAnswer { font-size:17px; line-height:23px; }
+.netmobile .dbAnswer { padding-right:0; }
+.netmobile .dbGold { font-size:16px; padding:0 9px; margin-left:0; }
+.netmobile .dbStage { height:222px; }
+.netmobile .dbMarquee { width:366px; height:222px; }
+.netmobile .dbWheelTitle { width:328px; height:85px; left:19px; top:42px; }
+.netmobile .dbHook { font-size:17px; line-height:24px; top:131px; }
+.dbPC { font-size:17px; line-height:26px; color:#ffeb63; font-weight:bold; }
+.dbMarquee .dbPC { position:absolute; top:172px; width:100%; }
+.netmobile .dbRecent .dbIcon { margin-right:8px; }
+.netmobile .dbTile { width:178px; height:76px; margin-bottom:10px; }
+.netmobile .dbPrize { height:57px; width:68px; top:11px; right:0; }
+.netmobile .dbTileText { font-size:19px; line-height:24px; left:8px; top:14px; }
+.netmobile .dbTileText span { font-size:14px; line-height:18px; }
+.netmobile .dbStill { width:366px; height:183px; }
+.netmobile .dbSub { padding:5px 10px; font-size:16px; }
+.netmobile .dbResult { width:331px; }

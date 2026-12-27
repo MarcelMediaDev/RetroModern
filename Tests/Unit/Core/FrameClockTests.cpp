@@ -38,6 +38,28 @@ TEST_CASE("FrameClock clamps long frames", "[core][time]")
     CHECK(clock.tick(start + 5s) == Catch::Approx(rm::FrameClock::kMaxDeltaSeconds));
 }
 
+TEST_CASE("Scene load time does not advance the incoming soundtrack or simulation", "[core][time]")
+{
+    rm::FrameClock clock;
+    const auto start = rm::FrameClock::Clock::time_point{} + 10s;
+    clock.tick(start);
+    clock.tick(start + 16ms);
+    const auto ready = start + 16ms + 2400ms;
+    clock.resumeAt(ready);
+    CHECK(clock.frameIndex() == 1);
+    CHECK(clock.elapsedSeconds() == Catch::Approx(0.016));
+    CHECK(clock.deltaSeconds() == Catch::Approx(0.016f));
+    CHECK(clock.tick(ready + 12ms) == Catch::Approx(0.012f));
+    CHECK(clock.elapsedSeconds() == Catch::Approx(0.028));
+    CHECK(clock.frameIndex() == 2);
+
+    // A stale timestamp cannot rewind the clock. Short loads need the same treatment as long ones.
+    clock.resumeAt(ready);
+    CHECK(clock.tick(ready + 28ms) == Catch::Approx(0.016f));
+    clock.resumeAt(ready + 65ms);
+    CHECK(clock.tick(ready + 72ms) == Catch::Approx(0.007f));
+}
+
 TEST_CASE("FixedStepAccumulator runs whole steps and keeps the remainder", "[core][time]")
 {
     rm::FixedStepAccumulator fixed(0.01, 8);

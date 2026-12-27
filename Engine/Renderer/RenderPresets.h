@@ -4,7 +4,7 @@
 //  Author:      Marcel Ratajewski
 //  Date:        2026-12-09
 //  File:        Engine/Renderer/RenderPresets.h
-//  Description: Ready-made RenderSettings for the engine's three looks. Presets are plain values: callers may change
+//  Description: Ready-made RenderSettings for the engine's looks. Presets are plain values: callers may change
 //               any field afterwards, and the renderer only ever sees the individual settings.
 // =====================================================================================================================
 
@@ -40,7 +40,10 @@ struct RenderPresetInfo
     RenderSettings (*settings)();
 };
 
-// The three presets, from the most retro to the most modern, for tools that offer a choice.
+// The order also determines the number keys in the runtime showcase.
 [[nodiscard]] std::span<const RenderPresetInfo> renderPresets();
+
+// Scene files and editor preferences refer to presets by name. Empty or unavailable names inherit the host look.
+[[nodiscard]] const RenderPresetInfo* findRenderPreset(std::string_view name);
 
 } // namespace rm

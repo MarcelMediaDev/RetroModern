@@ -1,0 +1,91 @@
+/* =====================================================================================================================
+   RetroModern Engine
+   ---------------------------------------------------------------------------------------------------------------------
+   Author:      Marcel Ratajewski
+   Date:        2026-12-17
+   File:        Projects/TNRF/Interfaces/Desktop/divine.css
+   Description: Divine Intervention reception, visitor services and internal dispatch.
+   ===================================================================================================================== */
+.diSite { background-color:#fff6df; color:#122e53; font-family:Lato; font-size:22px; line-height:29px; min-height:538px; }
+.diHeader,.diMark,.diNav,.diHero,.diActions,.diNotice,.diTiles,.diTile,.diFooter,.diInterior { display:flex; align-items:center; }
+.diHeader { height:83px; padding:0 48px; background-color:#0d2450; color:#fff7de; border-bottom:3px #edbc71; }
+.diMark { margin-right:auto; }
+.diSeal { width:77px; height:45px; margin-right:13px; }
+.diBrand,.diHeadline,.diService,.diQuote,.diSub,.diSite .odtitle { font-family:PT Serif; }
+.diBrand { font-size:36px; line-height:46px; letter-spacing:-1px; }
+.diLtd { margin:12px 0 0 8px; font-size:16px; letter-spacing:2px; color:#ffe09a; }
+.diNavItem { margin-left:32px; font-size:22px; font-weight:bold; line-height:43px; }
+.diNavItem:hover,.diActive,.diMark:hover,.diUnder:hover,.diBack:hover { color:#ffcc7c; }
+.diHero { color:#fffbef; background-color:#133b77; }
+.diSky { width:660px; height:371px; flex-shrink:0; }
+.diPromise { width:536px; padding:0 34px 0 50px; }
+.diKicker,.diAlert,.diSite .odlabel { font-weight:bold; font-size:17px; letter-spacing:2px; color:#ffd788; line-height:26px; }
+.diHeadline { font-size:60px; font-weight:bold; line-height:73px; padding-top:9px; letter-spacing:-2px; }
+.diSub { color:#ffdb97; font-size:32px; line-height:40px; }
+.diPitch { margin:18px 0 24px; font-size:23px; line-height:30px; }
+.diGold { padding:11px 25px; background-color:#ffcf79; color:#0c2653; font-weight:bold; border-radius:3px; }
+.diGold:hover { background-color:#ffe3aa; }
+.diUnder { font-weight:bold; margin-left:28px; border-bottom:1px #ecc684; }
+.diNotice { background-color:#ffdb8c; padding:0 50px; height:68px; }
+.diAlert { color:#372706; margin-right:25px; border-right:1px #af8242; padding-right:24px; }
+.diArrow { font-size:36px; margin-left:auto; }
+.diNotice:hover { background-color:#ffd06f; }
+.diTiles { padding:42px 31px; }
+.diTile { width:362px; padding:22px; border-right:1px #cfbb99; }
+.diTile:hover { background-color:#fce8bc; }
+.diIndex { font-size:20px; color:#875414; padding-right:14px; }
+.diBody { flex:1; }
+.diService { font-weight:bold; font-size:27px; line-height:35px; }
+.diCaption,.diLegal { font-size:19px; line-height:26px; }
+.diPress { padding:42px 147px; color:#fff5db; background-color:#133b77; text-align:center; }
+.diQuote { font-size:35px; line-height:45px; padding:16px 0 23px; }
+.diPress .diUnder { display:inline-block; margin:0; }
+.diFooter { padding:20px 48px; color:#fff6dc; background-color:#0d2450; }
+.diBack { margin-right:auto; font-weight:bold; }
+.diInterior { align-items:flex-start; padding:42px 50px; min-height:379px; }
+.diPage { width:710px; margin-right:70px; }
+.diHelp { width:398px; border:1px #d8c393; background-color:#fffdf4; }
+.diThumb { width:398px; height:224px; }
+.diLinks { padding:22px 26px; }
+.diLinks .diKicker,.diSite .odlabel { color:#825111; }
+.diSite .odtitle { font-size:45px; font-weight:bold; line-height:54px; margin:6px 0 20px; padding:0; }
+.diSite .odcopy { line-height:32px; margin:10px 0 17px; }
+.diSite .odstrong { font-size:26px; font-weight:bold; line-height:34px; margin:11px 0 0; }
+.diSite .odsmall { font-size:20px; line-height:27px; }
+.diSite .odact { display:block; padding:13px 18px; font-size:22px; font-weight:bold; line-height:29px; background-color:#123b77; color:#fff9e6; margin:7px 0 14px; border-radius:3px; }
+.diSite .odact:hover { background-color:#245795; }
+.diSite .odjump,.diTextLink { display:block; padding:10px 0; margin:0 0 9px; color:#17498c; font-size:21px; line-height:27px; border-bottom:1px #ddc598; }
+.diSite .odjump:hover,.diTextLink:hover { color:#79490c; }
+.diSite .odactions { display:block; }
+.diSite .odwarning { color:#aa301f; }
+.netmobile .diSite { font-size:18px; line-height:24px; min-height:640px; }
+.netmobile .diHeader,.netmobile .diHero,.netmobile .diTiles,.netmobile .diFooter,.netmobile .diInterior,.netmobile .diNotice { display:block; height:auto; padding:0; }
+.netmobile .diMark { justify-content:center; height:57px; }
+.netmobile .diSeal { width:52px; height:30px; margin-right:9px; }
+.netmobile .diBrand { font-size:26px; line-height:35px; }
+.netmobile .diLtd { font-size:12px; margin-top:7px; }
+.netmobile .diNav { justify-content:space-between; padding:0 19px; background-color:#142f5f; }
+.netmobile .diNavItem { margin:0; font-size:17px; line-height:38px; }
+.netmobile .diSky { display:block; width:390px; height:219px; }
+.netmobile .diPromise { padding:16px 20px 19px; width:350px; }
+.netmobile .diKicker,.netmobile .diAlert,.netmobile .diSite .odlabel { font-size:14px; line-height:20px; letter-spacing:1px; }
+.netmobile .diHeadline { font-size:40px; padding-top:3px; line-height:48px; letter-spacing:-1px; }
+.netmobile .diSub { font-size:23px; line-height:29px; }
+.netmobile .diPitch,.netmobile .diSite .odcopy { margin:10px 0 13px; font-size:18px; line-height:24px; }
+.netmobile .diGold { padding:9px 16px; }
+.netmobile .diUnder { margin-left:20px; }
+.netmobile .diNotice { padding:11px 20px; }
+.netmobile .diNotice .diArrow { display:none; }
+.netmobile .diAlert { border:0; }
+.netmobile .diTile { padding:17px 20px; width:350px; border-right:0; border-bottom:1px #dbc399; }
+.netmobile .diService { font-size:22px; line-height:27px; }
+.netmobile .diCaption,.netmobile .diLegal,.netmobile .diSite .odsmall { font-size:16px; line-height:22px; }
+.netmobile .diPress,.netmobile .diFooter,.netmobile .diLinks { padding:19px; }
+.netmobile .diQuote { font-size:23px; line-height:30px; }
+.netmobile .diPage { padding:24px 20px; width:350px; margin:0; }
+.netmobile .diHelp { width:390px; border:0; }
+.netmobile .diThumb { display:none; }
+.netmobile .diSite .odtitle { font-size:31px; line-height:38px; margin-bottom:12px; }
+.netmobile .diSite .odstrong { font-size:22px; line-height:29px; }
+.netmobile .diSite .odact { padding:10px 12px; font-size:18px; line-height:24px; }
+.netmobile .diSite .odjump,.netmobile .diTextLink { font-size:18px; line-height:24px; }

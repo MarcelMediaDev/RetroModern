@@ -19,6 +19,8 @@
 #include <glm/gtc/constants.hpp>
 
 #include <algorithm>
+#include <filesystem>
+#include <fstream>
 #include <string>
 #include <vector>
 
@@ -253,3 +255,169 @@ return S)");
     CHECK(stage.printed() == rm::test::Lines{"hello Newcomer"});
     CHECK(stage.errors().empty());
 }
+
+TEST_CASE("rm.guest asks the host for a project in the Games folder and reports whether it runs",
+          "[scripting][scene][guest]")
+{
+    rm::test::ScriptStage stage;
+    const auto games = stage.project.path() / "Games";
+    std::filesystem::create_directories(games / "Probe");
+    std::ofstream(games / "Probe" / "Probe.rmproject") << "{}";
+    std::ofstream(stage.project.path() / "Outside.rmproject") << "{}";
+    stage.write("launcher.lua", R"(
+local S = {}
+function S:onStart()
+    print(tostring(rm.guest.running()))
+    print(select(2, pcall(rm.guest.start, "../Outside")))
+    print(select(2, pcall(rm.guest.start, "")))
+    print(tostring(rm.guest.start("Missing")))
+    print(tostring(rm.guest.start("Probe")))
+    self.frames = 0
+end
+function S:onUpdate()
+    self.frames = self.frames + 1
+    if self.frames == 2 then
+        print(tostring(rm.guest.running()))
+        rm.guest.stop()
+    end
+end
+return S)");
+    stage.object("Launcher", "launcher.lua");
+
+    SECTION("A host world queues requests")
+    {
+        stage.start(rm::ScriptServices{.allowGuests = true});
+        CHECK_FALSE(stage.world->takeGuestRequest().has_value());
+        stage.world->update(kStep);
+        const auto started = stage.world->takeGuestRequest();
+        REQUIRE(started.has_value());
+        CHECK(started->filename() == "Probe.rmproject");
+        CHECK(std::filesystem::equivalent(*started, games / "Probe" / "Probe.rmproject"));
+        stage.world->setGuestRunning(true);
+        stage.world->update(kStep);
+        const auto stopped = stage.world->takeGuestRequest();
+        REQUIRE(stopped.has_value());
+        CHECK(stopped->empty());
+        const rm::test::Lines lines = stage.printed();
+        REQUIRE(lines.size() == 6);
+        CHECK(lines[0] == "false");
+        CHECK_THAT(lines[1], ContainsSubstring("project folder name"));
+        CHECK_THAT(lines[2], ContainsSubstring("project folder name"));
+        CHECK(lines[3] == "false");
+        CHECK(lines[4] == "true");
+        CHECK(lines[5] == "true");
+    }
+    SECTION("A world without guests refuses them")
+    {
+        stage.start();
+        stage.world->update(kStep);
+        CHECK_FALSE(stage.world->takeGuestRequest().has_value());
+        CHECK(stage.printed()[4] == "false");
+    }
+    CHECK(stage.errors().empty());
+}
+
+TEST_CASE("rm.guest and rm.host pass bounded messages of plain values", "[scripting][scene][guest]")
+{
+    rm::test::ScriptStage stage;
+    stage.write("channel.lua", R"(
+local S = {}
+function S:onUpdate()
+    self.frames = (self.frames or 0) + 1
+    if self.frames == 1 then
+        print(tostring(rm.guest.send("early", 1)))
+        print(tostring(rm.host.send("up", 7, 0.5, "hi", true, nil)))
+        print(select(2, pcall(rm.host.send, "bad", {})))
+        print(select("#", rm.host.receive()))
+    else
+        local n, a, b, c, d, e = rm.host.receive()
+        print(n, math.type(a), math.type(b), c, d, e)
+        print(select("#", rm.host.receive()))
+        local sent = 0
+        for i = 1, 300 do
+            if rm.host.send("flood", i) then sent = sent + 1 end
+        end
+        print(sent)
+        print(tostring(rm.guest.send("now")))
+    end
+end
+return S)");
+    stage.object("Channel", "channel.lua");
+    stage.start(rm::ScriptServices{.hosted = true});
+    stage.world->update(kStep);
+
+    auto messages = stage.world->takeMessages();
+    REQUIRE(messages.size() == 1);
+    CHECK(messages[0].name == "up");
+    REQUIRE(messages[0].values.size() == 5);
+    CHECK(std::get<int64_t>(messages[0].values[0]) == 7);
+    CHECK(std::get<double>(messages[0].values[1]) == 0.5);
+    CHECK(std::get<std::string>(messages[0].values[2]) == "hi");
+    CHECK(std::get<bool>(messages[0].values[3]));
+    CHECK(std::holds_alternative<std::monostate>(messages[0].values[4]));
+    stage.world->deliver(std::move(messages));
+    stage.world->setGuestRunning(true);
+    stage.world->update(kStep);
+    CHECK(stage.world->takeMessages().size() == rm::kMaxQueuedMessages);
+
+    const rm::test::Lines lines = stage.printed();
+    REQUIRE(lines.size() == 8);
+    CHECK(lines[0] == "false");
+    CHECK(lines[1] == "true");
+    CHECK_THAT(lines[2], ContainsSubstring("only nil, booleans, numbers and strings"));
+    CHECK(lines[3] == "0");
+    CHECK(lines[4] == "up\tinteger\tfloat\thi\ttrue\tnil");
+    CHECK(lines[5] == "0");
+    CHECK(lines[6] == "256");
+    CHECK(lines[7] == "false");
+    CHECK(stage.errors().empty());
+}
+
+TEST_CASE("Delivered messages beyond the queue limit drop the oldest", "[scripting][scene][guest]")
+{
+    rm::test::ScriptStage stage;
+    stage.write("reader.lua", R"(
+local S = {}
+function S:onUpdate()
+    local count, first = 0, nil
+    while true do
+        local name, value = rm.guest.receive()
+        if not name then break end
+        first = first or value
+        count = count + 1
+    end
+    print(count, first)
+end
+return S)");
+    stage.object("Reader", "reader.lua");
+    stage.start();
+    std::vector<rm::ScriptMessage> messages;
+    for (int64_t i = 1; i <= 300; ++i)
+        messages.push_back({.name = "n", .values = {i}});
+    stage.world->deliver(std::move(messages));
+    stage.world->update(kStep);
+    CHECK(stage.printed() == rm::test::Lines{"256\t45"});
+}
+#if defined(RM_ENABLE_ASSERTS)
+TEST_CASE("A screen controller can gate template reads by revision", "[reload][scripting]")
+{
+    rm::test::ScriptStage stage;
+    std::filesystem::create_directories(stage.project.path() / "Interfaces");
+    std::ofstream(stage.project.path() / "Interfaces" / "toolbar.html") << "<div>Toolbar</div>";
+    stage.write("controller.lua", R"(
+return {onUpdate=function(self)
+    local version = rm.screen.templateRevision and rm.screen.templateRevision() or 0
+    if self.version ~= version then
+        self.toolbar = rm.screen.template("toolbar.html")
+        self.version = version
+        print(self.toolbar)
+    end
+end})");
+    stage.object("Screen", "controller.lua");
+    stage.start();
+    stage.world->update(0.016f);
+    stage.world->update(0.016f);
+    CHECK(stage.errors().empty());
+    CHECK(stage.printed() == rm::test::Lines{"<div>Toolbar</div>"});
+}
+#endif

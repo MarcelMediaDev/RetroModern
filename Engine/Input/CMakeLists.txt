@@ -8,6 +8,8 @@
 # ======================================================================================================================
 
 target_sources(rm_platform PRIVATE
+    DevelopmentInput.h
+    DevelopmentInput.cpp
     Input.h
     InputMap.h
     InputMap.cpp

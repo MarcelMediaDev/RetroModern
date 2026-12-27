@@ -1,0 +1,248 @@
+/* =====================================================================================================================
+   RetroModern Engine
+   ---------------------------------------------------------------------------------------------------------------------
+   Author:      Marcel Ratajewski
+   Date:        2026-12-16
+   File:        Projects/TNRF/Interfaces/Desktop/odd.css
+   Description: SlopTube, Plenty of Piss, visitor services and Universal Discredit.
+   ===================================================================================================================== */
+.sv,.popOuter,.odgov { min-height:538px; font-size:23px; line-height:29px; }
+.netmobile .sv,.netmobile .popOuter,.netmobile .odgov { min-height:643px; font-size:20px; line-height:25px; }
+
+/* A 2004 singles directory, powered by Linda's spare bedroom. */
+.popOuter { background-color:#682367; padding:12px 0 28px; color:#4a1549; }
+.pop { background-color:#fff3fa; width:1136px; margin:0 auto; border:4px #ffcfdc; }
+.popMast { position:relative; height:110px; background-color:#c41468; border-bottom:4px #fb77aa; }
+.popBrand { font-family:PT Serif; font-size:62px; font-weight:bold; color:white; line-height:73px; font-effect:shadow(3px 4px #630239); margin-left:28px; }
+.popBrand span { font-size:39px; color:#ffe543; }
+.popSlogan { color:#ffe981; font-weight:bold; font-size:19px; margin-left:30px; }
+.popAdvert { position:absolute; top:4px; right:20px; width:410px; }
+.popBanner { width:100%; }
+.popNav,.popSpread,.popGrid,.popFilters,.popDetail { display:flex; }
+.popNav { background-color:#6a145b; }
+.popTab { flex:1; line-height:42px; text-align:center; color:white; font-weight:bold; font-size:21px; border-right:2px #ad4593; }
+.popSpread { padding:16px; align-items:flex-start; }
+.popDeck { width:804px; margin-right:16px; }
+.popSide { width:282px; }
+.popBar { background-color:#db176d; color:white; font-weight:bold; font-size:22px; line-height:36px; padding-left:13px; text-align:left; border-top:2px #ff83b2; border-bottom:3px #870f47; }
+.popGrid { flex-wrap:wrap; }
+.popFilters { justify-content:center; background-color:#ffd4df; margin-bottom:8px; }
+.popFilter { font-size:20px; margin:0 15px; font-weight:bold; text-decoration:underline; line-height:37px; color:#244696; }
+.popCard { width:182px; border:2px #e6afc4; background-color:white; text-align:center; margin:4px 7px 12px; padding-bottom:8px; }
+.popPhoto { position:relative; width:182px; height:182px; }
+.popPic { width:100%; height:100%; display:block; }
+.popState { position:absolute; bottom:5px; left:5px; color:white; background-color:#007744; padding:0 8px; font-size:15px; line-height:22px; font-weight:bold; }
+.popUser,.popLink { color:#2b3b9e; text-decoration:underline; font-weight:bold; margin-top:5px; }
+.popUser { font-size:21px; }
+.popPlace { font-size:18px; line-height:25px; }
+.popNote,.popMail,.popQuiz { text-align:center; background-color:#fffad6; border:2px #dc98b3; margin-bottom:14px; padding-bottom:14px; }
+.popDave { display:block; width:114px; height:114px; margin:14px auto 0; border:4px #ffa3cb; }
+.popBio { margin:10px 12px; font-size:21px; line-height:25px; }
+.popDetail { align-items:flex-start; width:650px; margin-right:25px; }
+.popFace { width:228px; height:228px; border:5px white; margin-right:15px; }
+.popText { flex:1; }
+.popH { font-size:32px; line-height:38px; font-weight:bold; color:#b3005c; padding:10px 0; }
+.popStrong { color:#7f1e61; font-weight:bold; }
+.popText .popBio { margin:6px 0 17px; }
+.popMail { width:422px; }
+.popChoice,.popBtn { background-color:#b81468; border-top:2px #ff75c0; border-bottom:3px #740849; color:white; font-size:21px; font-weight:bold; line-height:25px; margin:10px; padding:8px 13px; }
+.popBtn { display:inline-block; margin:0 8px 6px 0; }
+.popMine,.popReply { text-align:left; padding:12px; margin:11px; border:1px #da9cb6; background-color:white; }
+.popReply { background-color:#ffdfed; }
+.popQuiz { width:640px; margin:18px auto; }
+.popQuiz .popCard { margin:0 auto; }
+.popLink:hover,.popCard:hover,.popTab:hover,.popFilter:hover,.popChoice:hover,.popBtn:hover,.pop #netpick { background-color:#ffe959; color:#2b1561; }
+.popFoot { background-color:#faafd0; text-align:center; padding:15px; font-size:18px; }
+.netmobile .popOuter { padding:0; }
+.netmobile .pop { width:390px; border-width:0; }
+.netmobile .popBrand,.netmobile .popSlogan { margin:0; text-align:center; }
+.netmobile .popBrand { font-size:46px; line-height:55px; }
+.netmobile .popSlogan { font-size:16px; }
+.netmobile .popMast { height:85px; }
+.netmobile .popTab { font-size:17px; }
+.netmobile .popDeck,.netmobile .popSide,.netmobile .popDetail { width:372px; margin:0 0 12px; }
+.netmobile .popSpread { display:block; padding:8px; }
+.netmobile .popAdvert { display:none; }
+.netmobile .popFilter { margin:0 8px; font-size:18px; }
+.netmobile .popBar { font-size:20px; padding-left:9px; }
+.netmobile .popCard { width:174px; margin:4px 4px 6px; }
+.netmobile .popPhoto { width:174px; height:174px; }
+.netmobile .popUser { font-size:19px; }
+.netmobile .popPlace { font-size:17px; }
+.netmobile .popDetail { display:block; text-align:center; }
+.netmobile .popFace { width:135px; height:135px; margin:0 auto; display:block; }
+.netmobile .popH { font-size:25px; line-height:29px; }
+.netmobile .popBio,.netmobile .popBtn,.netmobile .popChoice { font-size:19px; line-height:23px; }
+.netmobile .popMail,.netmobile .popQuiz { width:366px; }
+
+/* Common type and reading widths for long-form service pages */
+.odsplit { display:flex; align-items:flex-start; padding:22px 73px 37px; }
+.odmain { width:653px; margin-right:71px; }
+.odside { width:399px; }
+.odlabel { margin:9px 0 11px; font-weight:bold; font-size:18px; line-height:24px; }
+.odtitle { font-size:42px; line-height:47px; margin:0 0 18px; font-weight:bold; }
+.odstrong { font-size:26px; font-weight:bold; line-height:32px; margin-top:10px; }
+.odcopy,.odsmall { margin:8px 0 15px; }
+.odsmall { font-size:20px; line-height:26px; }
+.odact { display:block; width:auto; padding:9px 19px; font-size:23px; font-weight:bold; line-height:30px; margin:5px 8px 10px 0; }
+.odactions { display:flex; align-items:center; margin:9px 0; }
+.odactions .odstrong { margin:0 17px 4px 10px; }
+.odjump { margin:6px 0; padding:5px 0; text-decoration:underline; }
+.dWide { display:block; width:100%; height:auto; }
+
+.odwarning { color:#992b21; font-weight:bold; }
+
+/* Universal Discredit */
+.odgov { background-color:white; color:#0b0c0c; }
+.udHead,.udBeta,.udCrumb { display:flex; align-items:center; }
+.udHead { background-color:#111213; color:white; padding:0 72px; height:72px; border-bottom:9px #15589f; font-weight:bold; }
+.udLogo { font-size:40px; line-height:50px; }
+.udService { font-size:24px; margin-left:32px; padding-left:28px; border-left:1px #dddddd; }
+.udBeta { margin:0 73px; padding:10px 0; border-bottom:1px #b1b4b6; font-size:20px; }
+.udPill { display:block; color:white; font-weight:bold; background-color:#1d70b8; padding:0 9px; margin-right:14px; font-size:18px; }
+.udCrumb { padding:4px 73px 0; font-size:19px; }
+.udTrail { margin-left:12px; }
+.udTag { font-size:30px; color:#505a5f; line-height:38px; }
+.odgov .odtitle { font-size:49px; line-height:53px; margin:5px 0 16px; }
+.odgov .odside { padding-top:3px; border-top:5px #1d70b8; }
+.odgov .dWide { margin-top:18px; }
+.udReveal,.odgov .odjump { color:#0058a6; font-weight:bold; text-decoration:underline; }
+.udReveal { padding:14px 0; border-top:1px #a5a6ac; }
+.odgov .odact { display:inline-block; background-color:#006c38; color:white; border-bottom:5px #00331a; margin-bottom:15px; }
+.odgov .odact:hover,.odgov .odjump:hover,.odgov .udReveal:hover,.odgov #netpick { color:#101114; background-color:#ffdd00; }
+.udBottom { background-color:#e6edf2; border-top:1px #a8b6c3; padding:28px 72px; font-size:19px; }
+.udSheet,.udCaution { background-color:#f3f4f5; border-left:8px #b1b4b6; padding:10px 20px; margin:22px 0; }
+.udDecision { background-color:#007759; color:white; padding:22px; text-align:center; margin-bottom:25px; }
+
+/* Portrait reading order */
+.netmobile .odsplit { display:block; padding:13px 16px; }
+.netmobile .odmain,.netmobile .odside { width:355px; margin:0 0 17px; padding:0; border-left-width:0; }
+.netmobile .odsmall,.netmobile .odlabel { font-size:18px; line-height:23px; }
+.netmobile .odtitle { font-size:32px; line-height:36px; margin:5px 0 10px; }
+.netmobile .odstrong { font-size:21px; line-height:26px; }
+.netmobile .odact { font-size:20px; line-height:25px; margin-right:5px; padding:9px 11px; }
+.netmobile .udHead { display:block; height:auto; padding:7px 16px; }
+.netmobile .udLogo { font-size:31px; line-height:35px; }
+.netmobile .udService { font-size:18px; margin:0; padding:0; border-width:0; }
+.netmobile .udBeta { margin:0 16px; font-size:17px; line-height:21px; }
+.netmobile .udLines { flex:1; }
+.netmobile .udCrumb { padding:0 16px; font-size:16px; }
+.netmobile .udTrail { margin-left:6px; }
+.netmobile .udTag { font-size:24px; line-height:29px; }
+.netmobile .udBottom { padding:20px 16px; }
+.netmobile .odgov .odactions .odstrong { margin:0 9px 8px 6px; }
+/* SlopTube */
+.sv { background-color:#0f0f0f; color:#ffffff; white-space:normal; font-size:21px; line-height:26px; }
+.sv img { display:block; }
+.stHead,.stBrand,.stSearch,.stRow,.stFilters,.stNav,.stChannel,.stTools,.stControls,.stDock { display:flex; align-items:center; }
+.stLayout,.stLine,.stUnder,.stWatch,.stNext { display:flex; align-items:flex-start; }
+.stHead { height:72px; padding:0 23px; }
+.stGlyph { width:30px; height:30px; }
+.stTouch { width:37px; padding:4px; }
+.stBrand { width:260px; }
+.stLogo { width:52px; height:52px; }
+.stWord { font-weight:bold; font-size:36px; letter-spacing:-2px; line-height:43px; }
+.stSearch { width:480px; background-color:#121212; border:1px #404040; border-radius:28px; color:#aaaaaa; padding-left:19px; margin:0 auto; }
+.stLens { padding:8px 22px; background-color:#272727; border-radius:0 24px 24px 0; }
+.stAccount { width:35px; height:35px; border-radius:19px; }
+.stGrow { flex:1; min-width:0; }
+.stSide { width:202px; padding:4px 14px; }
+.stNav { height:48px; border-radius:12px; padding-left:9px; font-size:20px; }
+.stNav .stGlyph { width:26px; height:26px; margin-right:17px; }
+.stCurrent,.stChip,.stPill,.stKey,.stDesc { background-color:#272727; }
+.stCurrent,.stPill,.stTitle,.stChannel,.stChip,.stNav.stCurrent { font-weight:bold; }
+.stChip,.stPill { font-size:19px; line-height:25px; padding:7px 14px; margin-right:10px; border-radius:9px; }
+.stPill { border-radius:22px; }
+.stSelected { background-color:#f1f1f1; color:#0f0f0f; }
+.stNav:hover,.stChip:hover,.stPill:hover,.stTouch:hover,.stCtl:hover,.stKey:hover { background-color:#404040; color:white; }
+.stRule { height:1px; margin:13px 0; background-color:#383838; }
+.stTitle { font-size:25px; line-height:30px; margin-bottom:9px; }
+.stFeed { width:1026px; margin-left:4px; }
+.stFilters { height:56px; margin-bottom:9px; }
+.stCard { width:329px; margin:0 13px 22px 0; }
+.stPic { position:relative; }
+.stPhoto { width:100%; height:auto; border-radius:12px; }
+.stTime { position:absolute; right:7px; bottom:7px; padding:0 5px; background-color:#000000df; font-size:17px; line-height:23px; font-weight:bold; border-radius:5px; }
+.stSeen,.stProgress { background-color:#ff0033; height:4px; }
+.stSeen { position:absolute; bottom:0; left:0; }
+.stUnder { margin-top:10px; }
+.stAvatar { width:41px; height:41px; border-radius:21px; margin-right:10px; }
+.stNav .stAvatar { width:31px; height:31px; }
+.stWho { width:51px; }
+.stName { font-size:21px; font-weight:bold; line-height:25px; }
+.stMeta,.stBy { color:#b2b2b2; font-weight:normal; font-size:18px; line-height:22px; }
+.stBy { margin-top:5px; }
+.stBy:hover,.stName:hover { color:#dddddd; }
+.stTiny { width:21px; height:21px; }
+.stDots { width:22px; }
+.stPad { padding:15px; }
+.stWatch { padding:0 21px; }
+.stMain { width:711px; }
+.stAside { width:485px; margin-left:23px; }
+.stNext { margin-bottom:15px; }
+.stNext .stPic { width:182px; margin-right:11px; }
+.stNext .stName { font-size:19px; line-height:23px; }
+.stNext .stBy,.stNext .stMeta { font-size:16px; line-height:21px; }
+.stPlayer { position:relative; }
+.stPlayer .stPhoto { height:400px; }
+.stPlay { width:31px; position:absolute; top:43%; left:45%; padding:10px 22px; background-color:#ff0033; border-radius:13px; }
+.stCaption,.stAd,.stOverlay { position:absolute; bottom:12px; background-color:#000000cd; padding:4px 10px; left:15px; right:15px; text-align:center; font-size:21px; line-height:27px; }
+.stAd { color:#ffcf58; }
+.stTrack { height:4px; background-color:#535353; }
+.stControls { height:48px; padding:0 8px; justify-content:space-between; background-color:#000000; }
+.stCtl { padding:4px 12px; font-weight:bold; }
+.stActive { border-bottom:3px #ff0033; }
+.stClock { font-size:18px; }
+.stLink { color:#54acff; padding:9px 0; }
+.stHeadline { font-size:24px; line-height:29px; font-weight:bold; padding:12px 0; margin-right:auto; }
+.stChannel { padding:8px 0; }
+.stTools { padding:8px 0; }
+.stDesc { padding:13px; border-radius:12px; margin:11px 0 22px; }
+.stBlurb { padding:4px 0 10px; }
+.stKey { flex:1; margin:3px; border-radius:6px; text-align:center; padding:5px 0; }
+.stSponsor { width:80%; }
+.stFull { width:1280px; }
+.stFull .stPlayer .stPhoto { width:868px; height:488px; margin:0 auto; }
+.stFull .stPlayer { background-color:black; }
+.stShort { width:600px; margin:0 auto; }
+.stShort .stPhoto { height:337px; }
+.netmobile .sv { font-size:18px; line-height:23px; }
+.netmobile .stHead { height:57px; padding:0 10px; }
+.netmobile .stTouch { width:27px; }
+.netmobile .stGlyph { width:26px; height:26px; }
+.netmobile .stLogo { width:41px; height:41px; }
+.netmobile .stBrand { width:228px; }
+.netmobile .stWord { font-size:30px; letter-spacing:-1px; }
+.netmobile .stFilters { height:46px; margin:0 0 8px 10px; }
+.netmobile .stChip,.netmobile .stPill { font-size:16px; padding:5px 10px; line-height:22px; margin-right:7px; }
+.netmobile .stCard { width:390px; margin:0 0 18px; }
+.netmobile .stUnder { margin:10px 11px 0; }
+.netmobile .stPhoto { border-radius:0; }
+.netmobile .stName { font-size:19px; line-height:23px; }
+.netmobile .stBy,.netmobile .stMeta { font-size:16px; line-height:20px; }
+.netmobile .stBy { margin-top:2px; }
+.netmobile .stTitle { font-size:21px; line-height:26px; }
+.netmobile .stHeadline { font-size:19px; }
+.netmobile .stWatch { display:block; padding:0; }
+.netmobile .stMain,.netmobile .stFull,.netmobile .stShort { width:390px; }
+.netmobile .stPlayer .stPhoto,.netmobile .stFull .stPlayer .stPhoto { width:390px; height:219px; }
+.netmobile .stCaption,.netmobile .stAd { font-size:16px; line-height:20px; bottom:5px; left:7px; right:7px; }
+.netmobile .stCtl { padding:3px 5px; font-size:16px; }
+.netmobile .stClock { font-size:15px; }
+.netmobile .stPad { padding:11px; }
+.netmobile .stAside { width:366px; margin:15px 12px; }
+.netmobile .stNext .stPic { width:142px; }
+.netmobile .stNext .stName { font-size:17px; line-height:21px; }
+.netmobile .stReel { width:390px; position:relative; background-color:#070708; }
+.netmobile .stReelNav { position:absolute; top:0; left:0; right:0; background-color:#06060899; padding-left:12px; }
+.netmobile .stReel .stPhoto,.netmobile .stBlank { width:390px; height:490px; }
+.netmobile .stReelInfo { padding:0 11px; }
+.netmobile .stReel .stPlay { left:40%; }
+.netmobile .stFull .stPlayer { padding:152px 0; }
+.netmobile .stFull .stCaption { bottom:157px; }
+.netmobile .stKey { margin:2px; }
+.netmobile.stWithDock #webscroll { height:578px; }
+.stDock { background-color:#101010; color:white; height:59px; border-top:1px #353535; }
+.stMiniTab { text-align:center; flex:1; }
+.stMiniTab .stGlyph { margin:0 auto; }
+.stLabel { font-size:15px; line-height:20px; }

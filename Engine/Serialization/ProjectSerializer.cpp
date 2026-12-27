@@ -30,7 +30,12 @@ constexpr std::size_t kMaxProjectNameLength = 64;
 constexpr std::string_view kForbiddenNameCharacters = "<>:\"/\\|?*";
 constexpr std::string_view kSceneExtension = ".rmscene";
 
-constexpr std::array<detail::Migration, kProjectFormatVersion - 1> kProjectMigrations{};
+void migrateProjectVersion1To2(Json& /*data*/)
+{
+    // Missing defaultRenderPreset already means inherit from the host.
+}
+
+constexpr std::array<detail::Migration, kProjectFormatVersion - 1> kProjectMigrations{&migrateProjectVersion1To2};
 constexpr detail::FileFormat kProjectFile{kProjectFormat, kProjectFormatVersion, kProjectMigrations};
 
 Result<std::string> readString(const Json& data, std::string_view field, std::string_view sourceName)
@@ -104,6 +109,10 @@ std::string serializeProject(const ProjectDescriptor& project)
     Json data = Json::object();
     data["name"] = project.name;
     data["startupScene"] = project.startupScene;
+    if (!project.defaultRenderPreset.empty())
+    {
+        data["defaultRenderPreset"] = project.defaultRenderPreset;
+    }
     return detail::documentToText(kProjectFile, std::move(data));
 }
 
@@ -137,14 +146,25 @@ Result<ProjectDescriptor> deserializeProject(std::string_view text, std::string_
     {
         return makeError(ErrorCode::ParseError, "{}: /data/startupScene: {}", sourceName, problem);
     }
+    std::string preset;
+    if (data.contains("defaultRenderPreset"))
+    {
+        auto value = readString(data, "defaultRenderPreset", sourceName);
+        if (!value)
+        {
+            return std::unexpected(value.error());
+        }
+        preset = std::move(*value);
+    }
     for (const auto& [field, value] : data.items())
     {
-        if (field != "name" && field != "startupScene")
+        if (field != "name" && field != "startupScene" && field != "defaultRenderPreset")
         {
             RM_LOG_WARN("Serialization", "{}: /data/{}: unknown field, ignored", sourceName, field);
         }
     }
-    return ProjectDescriptor{.name = std::move(*name), .startupScene = std::move(*startupScene)};
+    return ProjectDescriptor{.name = std::move(*name), .startupScene = std::move(*startupScene),
+                             .defaultRenderPreset = std::move(preset)};
 }
 
 Result<void> saveProject(const std::filesystem::path& path, const ProjectDescriptor& project)

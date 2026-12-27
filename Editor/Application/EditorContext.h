@@ -36,6 +36,7 @@
 #include <cstddef>
 #include <filesystem>
 #include <functional>
+#include <optional>
 #include <span>
 #include <string>
 #include <utility>
@@ -93,13 +94,35 @@ struct EditorContext
     // What the Place tool places; the Shapes panel chooses it.
     PlaceSettings place;
     ui::Guidance guidance;
-    // The look the Scene View and the Game View render with, and the entry of renderPresets() it was made from (the
+    // The Scene View look and default Game View look, and the entry of renderPresets() it was made from (the
     // debug view aside). The editor remembers the preset between sessions.
     std::size_t renderPreset = defaultRenderPreset();
     RenderSettings renderSettings = renderPresets()[renderPreset].settings();
     // The aspect ratio of the Game View's image when it was last rendered; the Scene View shapes camera markers with
     // it.
     float gameAspectRatio = 16.0f / 9.0f;
+    // Scene View inspection only. Never saved into a scene or used to render Game View.
+    // Keep the full set available for editing. In Play follow the primary camera by default,
+    // including scripted cinematics and paused frames. Each mode remembers its own toolbar choice.
+    bool inspectEditCulling = false;
+    bool inspectPlayCulling = true;
+    [[nodiscard]] bool& gameCullingToggle() { return play.isPlaying() ? inspectPlayCulling : inspectEditCulling; }
+
+    std::optional<Camera> inspectedCamera;
+    std::size_t cullingCandidates = 0;
+
+    void prepareSceneView(FrameView& frame, bool hasCamera)
+    {
+        inspectedCamera.reset();
+        frame.cullingViewProjection.reset();
+        cullingCandidates = frame.draws.size();
+        if (gameCullingToggle() && hasCamera)
+        {
+            inspectedCamera = frame.camera;
+            frame.cullingViewProjection = frame.camera.projectionMatrix(gameAspectRatio) * frame.camera.viewMatrix();
+        }
+        frame.camera = camera.camera();
+    }
     // The Asset Browser's model thumbnails; EditorApplication renders those asked for.
     ThumbnailCache thumbnails;
     // The Shapes panel's thumbnails of the shape kinds.
@@ -119,6 +142,7 @@ struct EditorContext
     std::vector<std::function<void()>> afterAssetRefresh;
     // The open project's folder; empty while no project is open.
     std::filesystem::path projectRoot;
+    std::string projectRenderPreset;
     // A visual script ("Scripts/Lua/door.rmgraph") the Inspector asks the editor to open; the application shows it in
     // the Visual Script panel and clears this.
     std::string graphToOpen;
@@ -126,6 +150,27 @@ struct EditorContext
     // The scene the panels show: the running copy while playing, otherwise the edited scene.
     [[nodiscard]] Scene& activeScene() { return play.isPlaying() ? play.scene() : scene; }
     [[nodiscard]] const Scene& activeScene() const { return play.isPlaying() ? play.scene() : scene; }
+
+    [[nodiscard]] RenderSettings gameRenderSettings() const
+    {
+        RenderSettings settings = renderSettings;
+        const auto& name = activeScene().environment().renderPreset;
+        const auto* preset = findRenderPreset(name);
+        if (!preset)
+        {
+            preset = findRenderPreset(projectRenderPreset);
+        }
+        if (preset)
+        {
+            settings = preset->settings();
+            settings.debugView = renderSettings.debugView;
+        }
+        if (play.isPlaying())
+        {
+            play.applyPresentation(settings);
+        }
+        return settings;
+    }
 };
 
 } // namespace rm::editor

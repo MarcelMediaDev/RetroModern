@@ -1,0 +1,19 @@
+<div class="{theme} {motion}"><div class="wall" data-action="desk">
+    <img class="background" src="art/{wall}"/>[[shortcuts]]
+</div>
+[[glass]][[windows]]
+<div class="taskbar" id="luBar">
+    <div class="sysWeather" data-action="weather"><img src="art/luma-pc-cloud.png"/><div>8°C<div class="sysSmall">Light rain</div></div></div>
+    <div class="tasks" style="left:{taskLeft}px;">
+        <div class="start" data-action="start"><img src="art/luma-start.png"/><div class="tip">Luma</div></div>
+        <div class="pcSearch row" data-action="find"><img src="art/luma-pc-search.png"/><span>Search</span></div>
+        <div class="luView" data-action="overview"><div></div></div>
+        [[tasks]]
+    </div>
+    <div class="tray" data-action="tray"><img class="sysUp" data-action="processes" src="art/desk-up.png"/>
+        <img class="lcMic {muted}" src="art/luma-pc-mic.png" data-action="mic"/><img src="art/luma-pc-wifi.png"/><img src="art/luma-pc-sound.png"/>
+        <div class="time">{clock}<br/>{date}</div><img src="art/luma-pc-bell.png"/>
+    </div>
+    <div class="peek" data-action="all"></div>
+</div>
+[[snap]]<div id="luLayer" class="luLayer">[[menu]]</div></div>

@@ -15,7 +15,9 @@
 
 #include <sol/sol.hpp>
 
+#include <deque>
 #include <filesystem>
+#include <memory>
 
 namespace rm
 {
@@ -23,13 +25,16 @@ namespace rm
 class AudioWorld;
 class ComponentRegistry;
 class GameObject;
+struct GroundMask;
 class InputState;
 class PhysicsWorld;
 class Scene;
+class WorldScreens;
 
 // What the bound functions work on; owned by the ScriptWorld and valid as long as the Lua state it binds.
 struct ScriptApiContext
 {
+    WorldScreens* screens = nullptr;
     Scene* scene = nullptr;
     const ComponentRegistry* registry = nullptr;
     PhysicsWorld* physics = nullptr;   // null: rm.physics raises an error
@@ -46,9 +51,22 @@ struct ScriptApiContext
     std::filesystem::path saveDirectory;
     int arrival = 0;
     int destination = 0;
+    std::filesystem::path guestRoot; // empty when the world cannot run guest projects
+    std::optional<std::filesystem::path> guestRequest;
+    bool guestRunning = false;
+    bool guestFocused = false;
+    bool hosted = false;
+    std::vector<ScriptMessage> outbox; // rm.guest.send or rm.host.send
+    std::deque<ScriptMessage> inbox;   // rm.guest.receive or rm.host.receive
+    bool droppingMessages = false;     // warned once per world
     bool captureMouse = false;
     bool smoothRendering = false;
+    std::shared_ptr<GroundMask> groundMask;
     uint32_t renderBudget = 0;
+    uint32_t shadowResolution = 0;
+    float cinematicStrength = 0.0f;
+    float lensDefocus = 0.0f;
+    float desaturation = 0.0f;
 };
 
 // What a script holds for an object: its GUID, so it never refers to an object that has been destroyed; using it then
@@ -61,6 +79,9 @@ struct ScriptObject
 
 // Adds `rm` (scene and time) and the types to `lua`. `context` must outlive it.
 void bindScriptApi(sol::state& lua, ScriptApiContext& context);
+
+// Adds interactive documents on world meshes.
+void bindScreenApi(sol::state& lua, ScriptApiContext& context);
 
 // Adds the three per-user save slots.
 void bindSaveApi(sol::state& lua, ScriptApiContext& context);

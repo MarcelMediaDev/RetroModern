@@ -138,6 +138,7 @@ target_sources(RetroModernEditor PRIVATE
     UI/Workspaces.cpp)
 
 rm_configure_executable(RetroModernEditor)
+add_dependencies(RetroModernEditor RetroModernRuntime)
 
 target_link_libraries(RetroModernEditor PRIVATE RetroModern::Engine imgui::imgui imguizmo::imguizmo
     unofficial::imgui-node-editor::imgui-node-editor)

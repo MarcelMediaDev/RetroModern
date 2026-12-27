@@ -16,6 +16,7 @@
 #include "Editor/Inspector/InspectorRules.h"
 #include "Editor/UI/Dockspace.h"
 #include "Editor/UI/Theme.h"
+#include "Engine/Renderer/RenderPresets.h"
 #include "Engine/Scene/ComponentRegistry.h"
 #include "Engine/Scene/Components.h"
 #include "Engine/Scene/GameObject.h"
@@ -273,6 +274,42 @@ void InspectorPanel::drawEnvironment(Scene& scene)
     ImGui::Spacing();
 
     SceneEnvironment& environment = scene.environment();
+    const auto& current = environment.renderPreset;
+    const auto inherited = m_context.projectRenderPreset.empty() ? std::string("Inherit")
+                                                                : "Inherit - " + m_context.projectRenderPreset;
+    if (ImGui::BeginCombo("Game preset", current.empty() ? inherited.c_str() : current.c_str()))
+    {
+        const auto option = [&](std::string_view name, const char* description)
+        {
+            const bool selected = name == current;
+            if (ImGui::Selectable(name.empty() ? inherited.c_str() : name.data(), selected) && !selected)
+            {
+                SceneEnvironment after = environment;
+                after.renderPreset = name;
+                m_context.history.endEdit();
+                m_context.history.execute(std::make_unique<SetEnvironmentCommand>(
+                    m_context.scene, environment, std::move(after), "Change Game Preset"));
+                m_context.history.endEdit();
+            }
+            ImGui::SetItemTooltip("%s", description);
+            if (selected)
+            {
+                ImGui::SetItemDefaultFocus();
+            }
+        };
+        option({}, "Use the project default when set. Otherwise follow the viewport or player.");
+        for (const auto& preset : renderPresets())
+        {
+            option(preset.name, preset.description.data());
+        }
+        ImGui::EndCombo();
+    }
+    ImGui::SetItemTooltip("Save this scene's look for Game View and the standalone player.");
+    if (!current.empty() && !findRenderPreset(current))
+    {
+        ImGui::TextWrapped("Preset unavailable. This scene inherits the default look.");
+    }
+    ImGui::Spacing();
     const auto section =
         [&]<typename Settings>(std::optional<Settings> SceneEnvironment::* member, const char* offTooltip)
     {

@@ -53,8 +53,10 @@ inline constexpr uint32_t kTextureSunShadow = 1;
 inline constexpr uint32_t kTextureSpotShadows = 2;
 // The finished scene image, read by the retro colour pass.
 inline constexpr uint32_t kTextureSceneColor = 3;
+inline constexpr uint32_t kTextureSceneDepth = 4;
+inline constexpr uint32_t kTextureGroundMask = 5;
 
-inline constexpr std::array<Define, 19> kDefines = {{
+inline constexpr std::array<Define, 21> kDefines = {{
     {"RM_ATTRIB_POSITION", kAttribPosition},
     {"RM_ATTRIB_NORMAL", kAttribNormal},
     {"RM_ATTRIB_UV", kAttribUv},
@@ -74,6 +76,8 @@ inline constexpr std::array<Define, 19> kDefines = {{
     {"RM_TEX_SUN_SHADOW", kTextureSunShadow},
     {"RM_TEX_SPOT_SHADOWS", kTextureSpotShadows},
     {"RM_TEX_SCENE_COLOR", kTextureSceneColor},
+    {"RM_TEX_SCENE_DEPTH", kTextureSceneDepth},
+    {"RM_TEX_GROUND_MASK", kTextureGroundMask},
 }};
 
 } // namespace rm::shader_bindings

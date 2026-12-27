@@ -1,0 +1,24 @@
+{
+  "format": "rm.meta",
+  "version": 1,
+  "data": {
+    "id": "13b86c891070576188bbb33ba3bcd0d7",
+    "importer": "gltf",
+    "importerVersion": 1,
+    "settings": {
+      "scale": 1
+    },
+    "subAssets": {
+      "mesh/PearlHand0": "b71aba54cbea5b65a8d1863178314c1c",
+      "mesh/PearlHand1": "716027dceea0511c89f91a4962f94294",
+      "mesh/PearlHand2": "69d89fab12a85bdb8b5f922799664e80",
+      "mesh/PearlHand3": "81ea098add1155aab3a151267552b91a",
+      "mesh/PearlHand4": "9ea75f8465945fc8b1fb96e83c77870f",
+      "mesh/PearlHand5": "d32a02efde10557c80f8908b45c25f98",
+      "mesh/PearlHand6": "b602be5147f85269a41a95837cfa1033",
+      "mesh/PearlHand7": "a26300272aae55659d5fa6eb82737161",
+      "mesh/PearlHand8": "92ea2b0cbadf55bd83dbaea992df2f76",
+      "mesh/PearlHand9": "9325e1e6658b56e49060a94554268f8e"
+    }
+  }
+}

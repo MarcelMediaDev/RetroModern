@@ -1,0 +1,36 @@
+{
+  "format": "rm.meta",
+  "version": 1,
+  "data": {
+    "id": "1458ccb82e6e50f5bdde1cd2c353fb6d",
+    "importer": "gltf",
+    "importerVersion": 1,
+    "settings": {},
+    "subAssets": {
+      "mesh/RedMeleeArm": "37e872b7d3ae5432bdf399f75c27e190",
+      "mesh/RedMeleeBody": "d8c3640284da5d37843497f8737ae5d3",
+      "mesh/RedMeleeLegL": "e3c6d0231a1456418aeccd9b3aba2dc4",
+      "mesh/RedMeleeLegR": "cf0ce5206aa2565c9d2041bb4a112a6c",
+      "mesh/RedRangedArm": "76708b20c66d5e0189cfd85c1f70e156",
+      "mesh/RedRangedBody": "a5d272c55b315e50b693d319d5155018",
+      "mesh/RedRangedLegL": "4432aa22134c58ea9a4d61761bcba0dc",
+      "mesh/RedRangedLegR": "8ae556ed69a2528bb977b3ee53004a68",
+      "mesh/RedSiegeArm": "3912bb066e635488b3bc53f54813df75",
+      "mesh/RedSiegeBody": "5474441114055dedb06c89c6283e4042",
+      "mesh/RedSiegeLegL": "cb52f98b31a956faa5012ffa926f1ae2",
+      "mesh/RedSiegeLegR": "bd1ebd0d77f457829b5e54443cb75ad1",
+      "mesh/TealMeleeArm": "426df54b1d0a5e9bae405256d8f3ad2a",
+      "mesh/TealMeleeBody": "2a55dae2f9b45ef8be0367850d50e018",
+      "mesh/TealMeleeLegL": "bc142297871f5ce4919954b00aabd6e1",
+      "mesh/TealMeleeLegR": "96a58015aa4b5bdaab8a9f9c7c56c600",
+      "mesh/TealRangedArm": "6c69733527ee5a7d8a4ccee18fabc3f6",
+      "mesh/TealRangedBody": "5512d6a4f3c15d599704b5482e7064ec",
+      "mesh/TealRangedLegL": "cec6aaba44cc5a1a97d62fbf09b5bbc7",
+      "mesh/TealRangedLegR": "918574df001055b2b672685f77ca8872",
+      "mesh/TealSiegeArm": "38671868624353f3b50a9a9e4217d24d",
+      "mesh/TealSiegeBody": "eff39a90b35954228f752425dd071c10",
+      "mesh/TealSiegeLegL": "eea3ceca76e252bc88fa4f6453a1fcba",
+      "mesh/TealSiegeLegR": "de58f4d8785d5a01aaecb7c8842eaeff"
+    }
+  }
+}

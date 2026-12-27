@@ -10,14 +10,17 @@
 
 #pragma once
 
+#include "Engine/Application/GuestWorld.h"
 #include "Engine/Application/ShowcaseScene.h"
 #include "Engine/Audio/AudioWorld.h"
+#include "Engine/Core/FrameClock.h"
 #include "Engine/Core/Result.h"
 #include "Engine/Gameplay/PlayerControllers.h"
 #include "Engine/Scripting/ScriptWorld.h"
 
 #include <filesystem>
 #include <memory>
+#include <optional>
 #include <string>
 
 namespace rm
@@ -26,6 +29,7 @@ class ComponentRegistry;
 class GeometrySystem;
 class InputState;
 class PhysicsWorld;
+class Renderer;
 class ResourceRegistry;
 class Scene;
 
@@ -65,6 +69,9 @@ public:
     // changed take effect. What the scripts did to the scene stays; what they remembered (variables) is lost. Does
     // nothing while not playing.
     void reloadScripts();
+#if defined(RM_ENABLE_ASSERTS)
+    [[nodiscard]] ScriptWorld* scripts() const { return m_scripts.get(); }
+#endif
 
     // The running copy. Only valid while playing.
     [[nodiscard]] Scene& scene();
@@ -72,6 +79,7 @@ public:
 
     // Whether the running copy has a player that takes input. Only valid while playing.
     [[nodiscard]] bool hasPlayer() const;
+    [[nodiscard]] WorldScreens* screens() const { return m_scripts ? &m_scripts->screens() : nullptr; }
     [[nodiscard]] bool wantsRelativeMouse() const { return hasPlayer() || (m_scripts && m_scripts->wantsRelativeMouse()); }
     // Whether the running copy does something with the keys and the mouse: it has a player, or an object with a script
     // (which may read them). Only valid while playing.
@@ -79,9 +87,10 @@ public:
 
     // Advances the game by one frame unless paused: the scripts run (reading `keys`, null when nothing is pressed),
     // the players act on `input`, the player's target is found (E in `keys` uses it) and the sounds are brought in line
-    // with the scene.
-    void update(float deltaSeconds, const PlayerInput& input = {}, const InputState* keys = nullptr,
-                std::optional<ScriptPointer> pointer = {});
+    // with the scene. On a scene change, return the start of the incoming scene's zero-time update.
+    std::optional<FrameClock::Clock::time_point> update(float deltaSeconds, const PlayerInput& input = {},
+                                                       const InputState* keys = nullptr,
+                                                       std::optional<ScriptPointer> pointer = {});
     // Runs the scripts' fixed update, advances the physics by one fixed step and tells the scripts what happened in it,
     // unless paused.
     void fixedUpdate(float stepSeconds, const GeometrySystem& geometry, const geometry::GeometryLibrary& library,
@@ -94,7 +103,7 @@ public:
     {
         if (m_scripts)
         {
-            m_scripts->applyPresentation(settings);
+            m_scripts->applyPresentation(settings, true);
         }
     }
 
@@ -103,6 +112,11 @@ public:
 
     // Draws simulated objects `alpha` (0 to 1) of the way from the last fixed step to the next.
     void interpolate(float alpha);
+
+    // Starts or stops the guest project the scripts asked for (rm.guest) and draws it for their documents. Call before
+    // the session's documents are prepared. The guest ends with the scene.
+    void renderGuest(Renderer& renderer, float alpha);
+    [[nodiscard]] const GuestWorld& guest() const { return m_guest; }
 
 private:
     void installScene(std::unique_ptr<Scene> scene, int arrival = 0);
@@ -118,6 +132,7 @@ private:
     ShowcaseScene m_logic;
     bool m_paused = false;
     std::string m_prompt;
+    GuestWorld m_guest;
 };
 
 } // namespace rm::editor

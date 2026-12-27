@@ -1,0 +1,25 @@
+{
+  "format": "rm.meta",
+  "version": 1,
+  "data": {
+    "id": "2393635c7b755e50980f5f927f1892f4",
+    "importer": "gltf",
+    "importerVersion": 1,
+    "settings": {
+      "scale": 1
+    },
+    "subAssets": {
+      "mesh/Station": "98f0080b092b513ca21aed488bd9b052",
+      "mesh/Gangway": "9dd10d207aa45304b47bf855612d7fcc",
+      "mesh/Crystal": "6d59ca94c1f35a4ebd3efd11f0e54480",
+      "mesh/Guide0": "7c73fd806b545e8a80345397e971674d",
+      "mesh/Guide1": "9e2a3a3bcf805cbe8f0687acbba25bbb",
+      "mesh/Guide2": "459e11169361505d9e4549b30ee34a39",
+      "mesh/Podium": "735cb3e554355f3d963c49694b25036a",
+      "mesh/Comet": "cb56f73a61de5e70ab962143f9053ebc",
+      "mesh/Relay": "077084584039542185f54e9f3b084c1b",
+      "mesh/Basalt": "83cb767df7125f15858c3568ef5cfbf4",
+      "mesh/Streak": "27a63f7ce2095337956f2abb3bb504f2"
+    }
+  }
+}

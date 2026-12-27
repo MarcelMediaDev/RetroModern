@@ -2,6 +2,10 @@
 
 Project save erasure uses the same three-slot resolver as reads and writes. The script owns confirmation. Pass the original nonempty bytes and check the result before changing the book display.
 
+## Scene colour
+
+Each ScriptWorld keeps its own [desaturation amount](../Scripting/API/Scene.md#rmscenesetdesaturationamount). `applyPresentation` copies it to the frame after resolving the scene preset. Changing scenes creates a fresh world in normal colour. No preset or saved data changes.
+
 ## Scene changes
 
 An accepted request carries a path and optional integer to the next ScriptWorld. Both hosts consume the two together. A zero-time update establishes the destination camera and presentation without replaying input. Only request relative mouse input while the active mode owns camera movement. Clear the request on maps and pause.
@@ -47,7 +51,7 @@ A `.rmgraph` file in `Scripts/Lua` is compiled to Lua when it is loaded, so `res
 
 ## Limitations
 
-- Scripts are read once per `ScriptWorld`: a Play session, or after `PlayMode::reloadScripts()`, which replaces the world (the old one calls `onDestroy` first) and so loses all script state; the scene keeps what scripts did to it.
+- Without development reload, scripts are read once per `ScriptWorld`: a Play session, or after `PlayMode::reloadScripts()`, which replaces the world (the old one calls `onDestroy` first) and so loses all script state; the scene keeps what scripts did to it.
 - One script per object; settings of a single object at a time in the Inspector.
 - `RetroModernRuntime --project` runs scripts from the project. In both hosts `rm.scene.requestLoad` queues a validated scene path. A successful load replaces the active script world.
 - No debugger, no breakpoints, no coroutine scheduler; coroutines exist in the language but the engine does not drive them.
@@ -56,3 +60,7 @@ A `.rmgraph` file in `Scripts/Lua` is compiled to Lua when it is loaded, so `res
 - Gameplay API tests: `Tests/Unit/Scripting/ScriptGameplayTests.cpp` (shared setup in `ScriptStage.h`, `Tests/TestSounds.h`), `Tests/Unit/Input/InputNamesTests.cpp`, and a Play session in `PlayModeTests.cpp`. Keys in the Game View and real audio output are not tried by hand.
 - Scripts can read named controller button presses. Named actions, rebinding and script reparenting are still unavailable.
 - Tested headless by `Tests/Unit/Scripting/ScriptWorldTests.cpp` (callback order, world end, inactive objects, an error disabling one instance, load failures, sandbox and `require`, path rules, settings and overrides, scene round trip, moving an object, finding and destroying, properties and their checks, the time limit, a changed script) and `Tests/Unit/Editor/PlayModeTests.cpp` (a script running on the play copy only, paused, ending on stop; no project). The Inspector drawer and the Console output have not been tried by hand.
+
+## Development reload
+
+Application routes project changes to the host and running guest. ScriptSandbox records input fingerprints including require dependencies. Without required modules only directly changed behavior files participate. Shared modules invalidate the entire script world conservatively. A fresh require cache and isolated environment stage the replacement. ScriptWorld validates callbacks, copies supported instance fields and prepares every candidate before swapping any lookup table. It retains the previous cache on failure. See [migration callbacks](../Scripting/API/Callbacks.md) for limitations. The explicit Editor Reload Scripts button still replaces the world.

@@ -1,0 +1,41 @@
+.ltRoot { width:1052px; height:592px; position:relative; overflow:hidden; color:#efe3ca; background-color:#030e19; }
+.ltFeature { width:862px; height:484px; top:1px; right:0; animation:.35s cubic-out lrRise1; }
+.ltShade { left:0; top:0; width:730px; height:510px; }
+.ltFade { left:0; top:220px; width:1052px; height:280px; }
+.ltCopy { position:absolute; left:41px; top:93px; font-effect:shadow(1px 2px #050915); }
+.ltOver,.ltLabel { font-size:17px; letter-spacing:2px; color:#ddb875; font-weight:bold; line-height:28px; }
+.ltHeading { font-family:PT Serif; font-size:52px; font-weight:bold; color:#fff2d6; line-height:68px; }
+.ltOwner { font-size:23px; color:#dcc69c; line-height:30px; }
+.ltDesc { font-size:19px; line-height:65px; }
+.ltAction { display:inline-block; position:relative; width:193px; height:45px; text-align:center; line-height:45px; font-size:17px; font-weight:bold; color:#fff5d6; background-color:#0d3042; border:2px #d2af6a; transition:background-color .15s cubic-out; }
+.ltAction:hover { background-color:#135674; border-color:#ffdd8d; }
+.ltAction:active { background-color:#061824; }
+.ltCancel,.ltSalvage { border-color:#877354; margin-left:12px; background-color:#071723; }
+.ltCurrency { position:relative; width:19px; height:19px; margin-right:6px; vertical-align:middle; }
+.ltRoot .ltCurrency { position:absolute; top:3px; left:61px; }
+.ltRoot .ltAction .ltCurrency { top:13px; left:106px; }
+.ltShelf { position:absolute; left:0; top:371px; width:1030px; padding-left:23px; height:221px; background-color:#030d19df; border-top:1px #917141; }
+.ltShelf .ltLabel { line-height:49px; }
+.ltOffer { display:inline-block; position:relative; vertical-align:top; width:190px; height:146px; margin-right:11px; border:1px #5d4e39; text-align:center; background-color:#071422; }
+.ltOffer:hover,.ltOffer.active,.ltShard:hover,.ltShard.active { border-color:#eac57d; background-color:#102c39; }
+.ltPicture { left:0; top:0; width:190px; height:88px; }
+.ltOfferLabel { margin-top:91px; font-weight:bold; font-size:18px; line-height:25px; }
+.ltPrice { position:absolute; top:116px; left:0; width:164px; padding-left:26px; color:#a3e4ef; line-height:25px; font-size:16px; }
+.ltEmpty { color:#acb9bc; font-size:19px; }
+.ltBackdrop { top:0; left:0; width:1052px; height:592px; opacity:.48; }
+.ltDock { position:absolute; left:0; top:0; width:369px; height:592px; padding-left:27px; background-color:#020d19d9; border-right:1px #705939; }
+.ltDock .ltLabel { border-bottom:1px #705939; margin-top:28px; margin-bottom:16px; line-height:36px; width:338px; }
+.ltShard { position:relative; display:inline-block; vertical-align:top; width:96px; height:96px; overflow:hidden; margin:0 15px 9px 0; border:2px #685535; background-color:#081b2c; }
+.ltThumb { top:0; left:0; width:96px; height:96px; }
+.ltGold { top:20px; left:20px; width:56px; height:56px; }
+.ltQty { position:absolute; bottom:0; right:0; padding:0 7px; line-height:23px; background-color:#020911dc; color:#f7e4c6; font-size:17px; font-weight:bold; }
+.ltHelp { position:absolute; bottom:30px; width:323px; font-size:17px; line-height:25px; color:#a7b9be; }
+.ltForge { position:absolute; left:397px; top:0; width:655px; height:592px; text-align:center; }
+.ltForge .ltOver { position:absolute; top:26px; width:655px; }
+.ltSeal { left:126px; top:42px; width:403px; height:403px; opacity:.74; animation:70s linear infinite ltTurn; }
+@keyframes ltTurn { from { transform:rotate(0deg); } to { transform:rotate(360deg); } }
+.ltBox { left:150px; top:54px; width:355px; height:355px; animation:2.3s sine-in-out alternate infinite ltFloat; }
+@keyframes ltFloat { from { transform:translateY(0px); } to { transform:translateY(11px); } }
+.ltCard { left:226px; top:100px; width:196px; height:268px; border:3px #e5bf76; animation:.4s cubic-out lrRise1; }
+.ltName { position:relative; margin-top:407px; font-family:PT Serif; font-size:34px; line-height:50px; font-weight:bold; font-effect:shadow(1px 2px #030812); }
+.ltSub { position:relative; color:#b5c8cf; font-size:19px; line-height:28px; margin-bottom:22px; }

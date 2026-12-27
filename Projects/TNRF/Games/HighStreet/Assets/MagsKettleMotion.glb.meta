@@ -1,0 +1,30 @@
+{
+  "format": "rm.meta",
+  "version": 1,
+  "data": {
+    "id": "c1eb7f8646155522889caa0fab5ed2ef",
+    "importer": "gltf",
+    "importerVersion": 1,
+    "settings": {},
+    "subAssets": {
+      "mesh/MagsKettle_China_CastMags": "3cefbe9d2ad45077a4b512d62b9818c2",
+      "mesh/MagsKettle_FootL_CastMags": "7bd04e707fd654788a225ced763b2e0e",
+      "mesh/MagsKettle_FootR_CastMags": "904211e4b7575d1383697f7210ee4ee8",
+      "mesh/MagsKettle_ForearmL_CastMags": "776233cd4c9f538e8348efba568a5d4a",
+      "mesh/MagsKettle_ForearmR_CastMags": "5ea4a803f789591b9110ecbf3a0d16c3",
+      "mesh/MagsKettle_HandL_CastMags": "5a40d49e67505eb69a9535f98ba1a205",
+      "mesh/MagsKettle_HandR_CastMags": "9948090b2ae65262a0c5ef8a7f289d8e",
+      "mesh/MagsKettle_Head_CastMags": "155c29a3240253efa73327610ae04555",
+      "mesh/MagsKettle_Hips_CastMags": "3e518b7f4eb555ef9a26ab4c8bfbc205",
+      "mesh/MagsKettle_Kettle_CastMags": "5915db372bd6553e816dd7d540c7b685",
+      "mesh/MagsKettle_Mug_CastMags": "8e96bdb6d13f58eeb559986923f54a06",
+      "mesh/MagsKettle_ShinL_CastMags": "a5614af198625cdda71bfa4076239000",
+      "mesh/MagsKettle_ShinR_CastMags": "f6eadaae7e7c5277bc13069d5f271d68",
+      "mesh/MagsKettle_Skirt_CastMags": "866c0a6a021254159169ef2e7cde1b47",
+      "mesh/MagsKettle_Torso_CastMags": "ac93ccb4b7c85bf5993f26a9f476c5ff",
+      "mesh/MagsKettle_Towel_CastMags": "2a5b4de9ffc95fe483d5621edd037f6a",
+      "mesh/MagsKettle_UpperL_CastMags": "d0a90b7591f95ade97603c8c43953373",
+      "mesh/MagsKettle_UpperR_CastMags": "94fd5adec661539a93b49922d0c3a593"
+    }
+  }
+}

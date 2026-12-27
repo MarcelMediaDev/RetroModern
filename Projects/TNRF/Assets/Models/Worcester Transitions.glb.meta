@@ -1,0 +1,29 @@
+{
+  "format": "rm.meta",
+  "version": 1,
+  "data": {
+    "id": "e44f096efdfd5db2a39e13cab21b0648",
+    "importer": "gltf",
+    "importerVersion": 1,
+    "settings": {},
+    "subAssets": {
+      "mesh/Window_Workspace": "3ed3f37c33225b889308406389d21b55",
+      "mesh/Window_Viewport": "eb13705432b2538683f676cc92926004",
+      "mesh/Window_Desk": "d3ccc0bd98d05a5499c89ddf829cd3c6",
+      "mesh/Window_Messages": "9f887237faac5dd4b0fa8d167ecad84f",
+      "mesh/Headphones_Brushed": "9682daae8745553aa85eb6520d38a536",
+      "mesh/rain_Brushed": "ad7abc5b21825ac8892fb5951d250b8e",
+      "mesh/rainB_Brushed": "2a7b133467bb502ba13d2cc0d9be811c",
+      "mesh/Passing pier_Paving": "7c85807768e2562e845ebc0f22b3c7a0",
+      "mesh/Passing pier_Iron": "67f656d0341457f88d43a6e84d5ef79f",
+      "mesh/Proscenium_Velvet": "d058382d01c65e768c724188304a991b",
+      "mesh/Proscenium_Brass": "64842f2e89fe5a2f9f777eed6e103b07",
+      "mesh/Oak_Timber": "4bc41272d61f5a0aaee473c060fc119b",
+      "mesh/Oak_Brass": "fa1b44a6d7b05460981ba6af2b87b66c",
+      "mesh/Coachwork_Varnish": "97f8fbc779bb5303929fa2d9d84d9568",
+      "mesh/Coachwork_Iron": "4332bcab63225971a5a4ca1c8e5e0b68",
+      "mesh/Umbrella_Velvet": "76688357deab5f7ca4053f033f9ec915",
+      "mesh/Umbrella_Brass": "2f5ebb545ceb54b2bccd7e61a1ea8d86"
+    }
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "format": "rm.meta",
+  "version": 1,
+  "data": {
+    "id": "e0fb1d680af35e379b846a9b49dff665",
+    "importer": "gltf",
+    "importerVersion": 1,
+    "settings": {
+      "scale": 1
+    },
+    "subAssets": {
+      "mesh/BlastBurn0": "426958f92c015fc69c6a416f5f803ac8",
+      "mesh/BlastBurn1": "53b0a5299d61510c9c7295b9a503bae6",
+      "mesh/BlastBurn2": "4179acba986d5613a4b453868a379723",
+      "mesh/BlastChase0": "6d149d695b66522dbeb3255726152d23",
+      "mesh/BlastChase1": "9257aca9698956b2b77168ccbd3a0fff",
+      "mesh/BlastChase2": "63573e038b395e1bab89a7d055c27f54",
+      "mesh/BlastDial": "5fae57dd2d375ae480e4a9f7d4ca38e5",
+      "mesh/BlastHub": "94533f88c1575ba2a3abfe79f740cb66",
+      "mesh/BlastOrbit": "08fca20fc3065c01b6ed02c28dbcc98a",
+      "mesh/BlastRocket0": "240e68e61c24522797ec99e317b1c78f",
+      "mesh/BlastRocket1": "6dfd2deba07657b693116d1ba5b0894e",
+      "mesh/BlastRocket2": "0cbff7db5cfe55c18c980592eda13b38",
+      "mesh/BlastSky": "34ddd17dc859536889121256941f3e39"
+    }
+  }
+}

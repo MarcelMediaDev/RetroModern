@@ -1,0 +1,23 @@
+<div class="fx" data-action="drive:blank">
+    <div class="fxTools row">
+        <div class="fxFile" data-action="menu:files">File</div>
+        <div class="row" data-action="drive:folder"><img src="art/luma-pc-folder.png"/><span>New folder</span></div>
+        <div class="row" data-action="drive:note"><img src="art/luma-pc-txt.png"/><span>New text document</span></div>
+        <div class="fxDiv" data-action="drive:cut">Cut</div><div data-action="drive:copy">Copy</div><div data-action="drive:paste">Paste</div>
+        <div class="fxDiv" data-action="drive:rename">Rename</div><div class="row" data-action="drive:delete"><span class="fxX">×</span><span>{del}</span></div>
+    </div>
+    <div class="fxNav row"><div data-action="drive:back">←</div><div data-action="drive:ahead">→</div><div data-action="drive:up">↑</div>
+        <div class="fxPath row"><img src="art/luma-pc-folder.png"/><span>{root}&#160;&#160;</span>[[path]]</div>
+        <div class="fxSearch row" data-action="drive:search"><img src="art/luma-pc-search.png"/><span>{search}</span></div>
+    </div>
+    <div class="fxLeft">Quick access</div>[[places]]
+    <div class="fxHead" data-action="drive:sort">Name{byName}</div><div class="fxType" data-action="drive:type">Type{byType}</div>
+    [[rows]]<div class="fxEmpty {empty}">This folder is empty.</div>
+    <div class="fxRight">
+        <div class="fxThumb {preview}"><img src="art/{icon}"/><div>{body}</div></div>
+        <div class="fxName">{name}</div><div>{kind}</div>
+        <div class="fxGo {visible}" data-action="drive:open">{verb}</div>
+    </div>
+    <div class="fxStatus row"><span>{count}&#160;&#160;&#160;&#160;&#160; {status}</span>
+        <div class="{paging}" data-action="drive:prev">‹&#160; Previous</div><div class="{paging}">{page} / {pages}</div><div class="{paging}" data-action="drive:next">Next&#160; ›</div></div>
+</div>

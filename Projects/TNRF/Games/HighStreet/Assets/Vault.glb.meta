@@ -1,0 +1,42 @@
+{
+  "format": "rm.meta",
+  "version": 1,
+  "data": {
+    "id": "85d8e1de2e88556da3330abf3a5c3672",
+    "importer": "gltf",
+    "importerVersion": 1,
+    "settings": {},
+    "subAssets": {
+      "mesh/VaultLockClasp0": "b0c1763b76cd50189b8e8791728a8dfc",
+      "mesh/VaultLockClasp1": "07a5ea234d1f5d9084c271cabd813e5c",
+      "mesh/VaultLockClasp2": "228d118237075dd2bfd6181e924a81e2",
+      "mesh/VaultLockDais": "97f8dc1a672956b483a0a3741356c27c",
+      "mesh/VaultLockLight": "2dcd2b56c6245b31ad8a8a07ce5debc6",
+      "mesh/VaultLockMeridian": "387d6b3bf28652678ba3e1be5037141a",
+      "mesh/VaultLockShard0": "769051a0ac2f5dfa8d60d3e7efa19713",
+      "mesh/VaultLockShard1": "629e589e625e58b3acbe69d31d60f559",
+      "mesh/VaultLockShard2": "a14381ce8a6b5033a7f30283846ec9d7",
+      "mesh/VaultLockShard3": "ed51c70daba05cfc95261f6bf6d4f5ce",
+      "mesh/VaultLockShard4": "1d704c74268d5ac9ba3e237f51a261b2",
+      "mesh/VaultLockShard5": "fa45f2522e1d564f8529620aae1ca450",
+      "mesh/VaultNexusClasp0": "bedc0cc8d6b153fcbcceeda629b612f7",
+      "mesh/VaultNexusClasp1": "1d2a385c613e555aafd84ea13a3edfcb",
+      "mesh/VaultNexusClasp2": "8d1387870da15eafac8a5346ae2ee014",
+      "mesh/VaultNexusClasp3": "f55300e26b6f5d82ac6d1896b3969480",
+      "mesh/VaultNexusClasp4": "2f2ac1b5e0db55f4bb955c54ef8be139",
+      "mesh/VaultNexusClasp5": "3c6e546dd90653ea861fa28613f035cc",
+      "mesh/VaultNexusDais": "e810bf0df29953f9b5dacd171dc221de",
+      "mesh/VaultNexusLight": "d340e2e2d89c5dbeb043854188294b3a",
+      "mesh/VaultNexusMeridian": "9a72d885643c538faed9da2d407bbfa0",
+      "mesh/VaultNexusOrbit": "6ea7183d7c5456a19872757100dbb90c",
+      "mesh/VaultNexusShard0": "9067242120ee5a7b800b5a9913990ddf",
+      "mesh/VaultNexusShard1": "3dfd7c9818a8567580b093a7a292bd43",
+      "mesh/VaultNexusShard2": "10c09ae23a415efbac736112eefd6a52",
+      "mesh/VaultNexusShard3": "0092db77490659e887809dd825628d51",
+      "mesh/VaultNexusShard4": "2d5e2a7415435d6183e53a8fa05b7076",
+      "mesh/VaultNexusShard5": "7a6ef741de305a138945a0d784371d9d",
+      "mesh/VaultNexusShard6": "7480e03091f8542887639a044f5fe73f",
+      "mesh/VaultNexusShard7": "7eddc0f4396c505cbbd6b69b53f38c85"
+    }
+  }
+}

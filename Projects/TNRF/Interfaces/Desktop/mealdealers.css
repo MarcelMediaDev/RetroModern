@@ -1,0 +1,119 @@
+/* =====================================================================================================================
+   RetroModern Engine
+   ---------------------------------------------------------------------------------------------------------------------
+   Author:      Marcel Ratajewski
+   Date:        2026-12-17
+   File:        Projects/TNRF/Interfaces/Desktop/mealdealers.css
+   Description: Worcester takeaway marketplace, late-night menu and bag on both world screens.
+   ===================================================================================================================== */
+.take { background-color:#ffffff; color:#211922; font-size:20px; line-height:25px; min-height:540px; }
+.takeBar,.takeLogo,.takeRow,.takeLine,.takeAdjust,.takeNav,.takeFoot,.takeReview { display:flex; align-items:center; }
+.takeBar { border-bottom:2px #eeeae9; padding:8px 28px; }
+.takeLogo { margin-right:25px; }
+.takeMark { position:relative; width:38px; height:31px; background-color:#ff4812; border-radius:6px 6px 13px 13px; margin:7px 7px 0 0; }
+.takeHandle { position:absolute; top:-8px; left:9px; width:12px; height:12px; border:4px #ff4812; border-radius:9px; }
+.takeGrin { position:absolute; top:10px; left:9px; width:14px; height:8px; border:3px white; border-top:0px white; border-radius:0 0 11px 11px; }
+.takeWord { font-weight:bold; font-size:37px; line-height:42px; letter-spacing:-2px; }
+.takeOrange { color:#ed3b08; }
+.takeText,.takeBlack,.takePlace,.takePay,.takeAdd,.takeLess,.takeCTA,.takeCode,.takeBack,.takeArea { font-weight:bold; padding:9px 17px; border-radius:24px; font-size:19px; line-height:24px; }
+.takeBlack,.takeCTA { color:white; background-color:#201922; }
+.takePlace,.takeLess { background-color:#f2f1ef; }
+.takeBar .takePlace,.takeTitle,.takePrice { margin-right:auto; }
+.takeText:hover,.takeArea:hover,.takePlace:hover,.takeLess:hover { background-color:#ffe8d8; color:#c02e08; }
+.takeBlack:hover,.takeAdd:hover,.takePay:hover,.takeKept { background-color:#cc2b03; color:white; }
+.takePage { margin:12px 28px 24px; }
+.takeBanner,.takeHero,.takeGrid,.takeSplit,.takeProduct { display:flex; }
+.takeHero { background-color:#ff680c; border-radius:19px; overflow:hidden; flex:1; color:#200f12; }
+.takePitch { flex:1; padding:10px 0 0 23px; }
+.takeLabel,.takeVoucherTag { font-weight:bold; font-size:15px; line-height:20px; letter-spacing:2px; }
+.takeShout { font-size:49px; letter-spacing:-2px; font-weight:bold; line-height:55px; }
+.takeTagline { font-size:18px; line-height:23px; }
+.takeCTA,.takeCode { display:inline-block; margin-top:5px; }
+.takeHero:hover .takeCTA,.takeVoucher:hover .takeCode { color:#241528; background-color:white; }
+.takeFeast { width:373px; height:163px; }
+.takeVoucher { background-color:#411966; color:#fffff6; width:293px; margin-left:16px; border-radius:19px; padding:9px 22px; }
+.takeVoucherTag { color:#ffaccd; }
+.takeBig { font-weight:bold; color:#e6fc55; font-size:52px; line-height:55px; letter-spacing:-2px; }
+.takeSmall { font-size:18px; line-height:23px; }
+.takeCode { color:#31163e; background-color:#ffb2cd; }
+.takeNav { margin:10px 0 4px; }
+.takeNav .takePlace,.takeNav .takeBlack { margin-right:8px; }
+.takeTitle { font-size:31px; line-height:40px; font-weight:bold; letter-spacing:-1px; }
+.takeArea,.takeBack,.takeMenu { color:#ca3604; }
+.takeBack { display:inline-block; padding-left:0; }
+.takeGrid { margin:8px 0 17px; justify-content:space-between; }
+.takeCard { width:32.3%; position:relative; }
+.takeArt { position:relative; overflow:hidden; border-radius:14px; }
+.takeCover { width:100%; height:138px; }
+.takeExtra { font-weight:bold; margin:21px 0 0; }
+.takeMini { width:126px; margin-right:15px; }
+.takeThumb { width:126px; height:71px; }
+.takePhoto { width:100%; height:164px; border-radius:15px; }
+.takeETA,.takeFlag,.takeSave,.takeKept,.takeScore { font-size:16px; line-height:21px; padding:5px 10px; border-radius:16px; font-weight:bold; }
+.takeETA,.takeFlag,.takeCard .takeSave,.takeCard .takeKept { position:absolute; }
+.takeETA { bottom:11px; right:11px; background-color:white; }
+.takeFlag { top:11px; left:11px; color:#271124; background-color:#e6fc55; border-radius:6px; }
+.takeSave { background-color:#fff2e9; color:#bb3003; }
+.takeCard .takeSave,.takeCard .takeKept { top:10px; right:10px; }
+.takeScore { color:#145139; background-color:#e3f6df; }
+.takeBody { margin-top:8px; }
+.takeName,.takePrice { font-weight:bold; font-size:25px; line-height:31px; }
+.takeGrow,.takeMain { flex:1; }
+.takeName:hover,.takeMenu:hover,.takeBack:hover { color:#ee4108; text-decoration:underline; }
+.takeDetail { height:54px; color:#685e65; }
+.takeSub { color:#685e65; font-size:19px; }
+.takeMenu { font-weight:bold; margin-top:4px; }
+.takeLine { margin:12px 0; justify-content:space-between; }
+.takeAdjust { margin-top:9px; }
+.takePay,.takeAdd { color:white; background-color:#dc3604; }
+.takeCount,.takeLimit { padding:0 10px; font-weight:bold; }
+.takeHeadline { font-size:39px; line-height:45px; font-weight:bold; letter-spacing:-1px; }
+.takeSide { width:376px; margin-left:24px; }
+.takeBill { border:2px #ece8e7; border-radius:16px; padding:0 18px; }
+.takeBill .takePlace { margin-right:4px; }
+.takeReview { margin-top:15px; padding:15px 0; border-top:2px #eeeae9; }
+.takeFace { width:60px; height:60px; border-radius:30px; margin-right:15px; }
+.takeCopy { margin:10px 0; flex:1; }
+.takePlate { width:380px; height:223px; border-radius:15px; }
+.takeAbout { flex:1; margin-left:22px; }
+.takeAbout .takeLine { margin-top:0; }
+.takeCheck { width:615px; margin:0 auto; }
+.takeEdit { border-bottom:2px #eeeae9; padding:12px 0; }
+.takePromo { padding:21px; background-color:#ecdafb; border-radius:16px; }
+.takeFoot { background-color:#211922; color:white; justify-content:center; padding:10px 0; }
+.netmobile .take { font-size:18px; line-height:23px; }
+.netmobile .takeBar { padding:8px 12px; justify-content:space-between; }
+.netmobile .takeWord { font-size:27px; line-height:33px; }
+.netmobile .takeLogo { margin-right:0; }
+.netmobile .takeText,.netmobile .takePlace,.netmobile .takeBlack,.netmobile .takePay,.netmobile .takeAdd,.netmobile .takeLess,.netmobile .takeArea,.netmobile .takeCTA { font-size:16px; line-height:22px; padding:7px 11px; }
+.netmobile .takePage { margin:12px; }
+.netmobile .takePitch { padding:13px 0 0 12px; }
+.netmobile .takeShout { font-size:30px; line-height:30px; letter-spacing:-1px; }
+.netmobile .takeLabel { font-size:12px; letter-spacing:1px; }
+.netmobile .takeFeast { width:194px; height:148px; }
+.netmobile .takeCTA { margin-top:7px; }
+.netmobile .takeNav { justify-content:space-between; margin:11px 0 8px; }
+.netmobile .takeNav .takePlace,.netmobile .takeNav .takeBlack { padding:7px 10px; margin:0; }
+.netmobile .takeTitle { font-size:24px; line-height:31px; }
+.netmobile .takeHeadline { font-size:27px; line-height:33px; }
+.netmobile .takeSplit,.netmobile .takeMain,.netmobile .takeCheck,.netmobile .takeProduct { display:block; width:366px; }
+.netmobile .takeCard,.netmobile .takePlate { width:366px; }
+.netmobile .takePhoto,.netmobile .takeCover { height:166px; }
+.netmobile .takePlate { height:203px; }
+.netmobile .takeVoucher { margin:12px 0; width:322px; }
+.netmobile .takeAbout { margin:12px 0; }
+.netmobile .takeDetail { height:auto; }
+.netmobile .takeBill { padding:0 12px; }
+.netmobile .takeName { font-size:23px; line-height:27px; }
+
+/* Checkout totals and confirmation. */
+.mdWarning { font-weight:bold; line-height:28px; padding:8px 16px; border-radius:23px; }
+.mdWarning:hover { background-color:#311220; color:white; }
+.mdPrompt { margin-top:10px; }
+.mdWarning { background-color:#ffe18e; font-size:19px; text-align:center; }
+.mdEntry { display:flex; margin:2px 0; font-size:20px; line-height:24px; }
+.mdLabel { flex:1; }
+.mdValue { margin-left:6px; font-weight:bold; }
+.mdTotal { padding-top:5px; margin-top:5px; border-top:2px #f4e5d4; font-weight:bold; }
+.mdAd { width:376px; margin-top:18px; }
+.netmobile .mdEntry { font-size:18px; line-height:22px; }

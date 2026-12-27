@@ -1,0 +1,85 @@
+-- =====================================================================================================================
+--  RetroModern Engine
+-- ---------------------------------------------------------------------------------------------------------------------
+--  Author:      Marcel Ratajewski
+--  Date:        2026-12-20
+--  File:        Projects/TNRF/Games/HighStreet/Scripts/Lua/Champions.lua
+--  Description: Council roster, combat profiles and player-facing ability descriptions.
+-- =====================================================================================================================
+
+-- Ability rows contain name, tooltip, primary magnitude and optional secondary value.
+-- All champions retain +50 against workers so the last-hit notch is consistent.
+-- Resists follow League's 100/(100+resist) rule. Level fields grow on League's per-level curve.
+-- Magic champions deal magic damage with their abilities. Basic attacks are always physical.
+return {
+    binlid={name="Sir Binlid",hp=661,ad=84,reach=3.2,period=1.47,
+        armor=34,mr=32,hpLevel=98,adLevel=3.2,armorLevel=4.5,mrLevel=2.05,
+        passive={"Scrap Metal","Every third hit deals 50 bonus damage."},
+        Q={"Litter Pick","Hook a target within 10m. Pull it towards you and deal 145 damage.",145},
+        W={"Bin Lid","Absorb 190 incoming damage for 3 seconds.",190},
+        E={"Kerb Dash","Rush up to 7m. Strike each enemy in your path for 90 damage.",90,7},
+        R={"Collection Day","Deal 260 damage to all enemies within 7.5m.",260}},
+    forklift={name="Big Dot",hp=796,ad=91,reach=3.2,period=1.69,
+        armor=36,mr=32,hpLevel=105,adLevel=3.2,armorLevel=4.8,mrLevel=2.05,
+        passive={"Load Bearing","Third hit on a champion or monster deals +30 and grants 32 shield for 3s."},
+        Q={"Double Pallet","100 damage plus 65 to neighbours within 3m.",100,65},
+        W={"Roll Cage","Shield 235 for 3 seconds.",235},
+        E={"Reverse Beeper","Ram 5m. Hit for 110 and gain 35 shield per target, up to 105.",110,5},
+        R={"Stock Take","190 damage around you. Gain a 155 shield.",190,155}},
+    hedge={name="Skint Steve",hp=628,ad=71,reach=3.3,period=1.29,
+        armor=32,mr=32,hpLevel=98,adLevel=3.2,armorLevel=4.5,mrLevel=2.05,
+        passive={"Cash in Hand","Every third hit deals +50. Against monsters deal +85 instead and heal 22."},
+        Q={"Fly Tipping","120 damage. Steal 50 health from a jungle target.",120,50},
+        W={"Loose Change","Shield 110 and prime your third strike.",110},
+        E={"Fence Hop","Rush 8m for 75 damage, doubled against monsters.",75,8},
+        R={"Off the Books","185 area damage. Deal 100 more below half health.",185,100}},
+    badger={name="Brockley",hp=684,ad=74,reach=3.2,period=1.33,
+        armor=34,mr=32,hpLevel=98,adLevel=3.2,armorLevel=4.5,mrLevel=2.05,
+        passive={"Second Wind","Third hit +50. Below half health trade 20 damage for 36 HP vs heroes or monsters."},
+        Q={"Sett Upon","Deal 100 plus 10% of missing health, capped at 85 extra.",100,85},
+        W={"Thick Hide","Shield 115. Heal 65 health.",115,65},
+        E={"Burrow","Dash 7m for 85 damage. Prime third strike if you hit.",85,7},
+        R={"Night Shift","215 area damage. Heal 30 per victim, up to 120.",215,30}},
+    kettle={name="Mags Kettle",hp=564,ad=62,reach=7.4,period=1.51,
+        armor=22,mr=30,hpLevel=90,adLevel=2.8,armorLevel=4.0,mrLevel=1.3,magic=true,
+        passive={"Tea Break","Third hit on a champion or monster deals +30, or +78 while they burn."},
+        Q={"Scald","Hit for 90 then burn for 75 over 1.5 seconds.",90},
+        W={"Cosy","Shield 130. Restore 35 mana.",130,35},
+        E={"Steam Jet","Dash 6m. Scald for 75 plus 50 burn damage.",75,6},
+        R={"Boil Over","200 area damage plus 100 against burning targets.",200,100}},
+    pylon={name="Volt",hp=541,ad=65,reach=7.8,period=1.54,
+        armor=20,mr=30,hpLevel=90,adLevel=2.8,armorLevel=4.0,mrLevel=1.3,magic=true,
+        passive={"Rewire","Third hit on a champion or monster deals +30 and cuts Q cooldown by 1s."},
+        Q={"Off Peak","125 damage. Arc to one neighbour within 5m for 100.",125,100},
+        W={"Surge Protector","Shield 105. Shorten Q cooldown by 2 seconds.",105,2},
+        E={"Short Circuit","Blink forward 6m for 80. Recover 10 mana per hit, max 30.",80,6},
+        R={"Grid Failure","245 area damage. Refresh Off Peak.",245}},
+    warden={name="Kayleigh",hp=590,ad=70,reach=8.5,period=1.46,
+        armor=26,mr=30,hpLevel=92,adLevel=3.0,armorLevel=4.2,mrLevel=1.3,
+        passive={"Late Fee","Third hit on a champion or monster deals +30, or +80 below 35% health."},
+        Q={"Final Notice","130 damage. Double fines add 60 if third strike is armed.",130,60},
+        W={"Body Cam","Shield 140. Refresh your basic attack.",140},
+        E={"Bus Lane","Dash 8m for 65 damage. Refresh basic attack.",65,8},
+        R={"Clamped","195 area damage and 75 extra against your closest foe.",195,75}},
+    dart={name="Ricky Oche",hp=556,ad=62,reach=8.8,period=1.26,
+        armor=24,mr=30,hpLevel=92,adLevel=3.0,armorLevel=4.2,mrLevel=1.3,
+        passive={"Double Out","Third hit on a champion or monster deals +30, or +70 from at least 7m."},
+        Q={"Treble Twenty","Deal 120 damage, or 180 from at least 7m.",120,60},
+        W={"Chalk Up","Shield 95. Prime your third strike.",95},
+        E={"Toe the Line","Dash 6m for 70 damage. Reduce Q cooldown by 1 second.",70,6},
+        R={"One Eighty","180 area damage. Double against a lone enemy.",180,180}},
+    lollipop={name="Pat",hp=744,ad=76,reach=3.9,period=1.58,
+        armor=36,mr=32,hpLevel=105,adLevel=3.2,armorLevel=4.8,mrLevel=2.05,magic=true,
+        passive={"Crossing Guard","Third hit on a champion or monster deals +35. Extend your shield by 1.5s."},
+        Q={"Stop Right There","Hit for 105 and gain a 60 shield.",105,60},
+        W={"Safe Crossing","Shield 155 and heal 45.",155,45},
+        E={"School Run","Dash 7m for 75 damage. Extend an active shield by 2s.",75,7},
+        R={"Road Closed","160 area damage. Heal 120 health and restore 50 mana.",160,120}},
+    seer={name="Lottie",hp=598,ad=64,reach=7.1,period=1.48,
+        armor=22,mr=30,hpLevel=90,adLevel=2.8,armorLevel=4.0,mrLevel=1.3,magic=true,
+        passive={"Rollover","Third hit on a champion or monster deals +35 and restores 28 mana."},
+        Q={"Lucky Dip","Deal 110. Gain 30 mana on a killing blow.",110,30},
+        W={"Cash Out","Shield 115. Heal 35 per passive charge and spend them.",115,35},
+        E={"Scratch That","Dash 7m for 80 damage. Reduce W cooldown by 2 seconds.",80,7},
+        R={"Jackpot","205 area damage plus 40 per passive charge. Spend charges.",205,40}}
+}

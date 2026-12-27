@@ -23,8 +23,10 @@ Phase 8.2. User guide: [User/Audio](../User/Audio/README.md).
 
 ## Where it runs
 
+Music started by an incoming scene's `onStart` runs alongside script time from the first zero-time update. Both hosts exclude the previous scene's synchronous loading work from the next simulation step. The audio device stays open. This avoids advancing the visuals by up to 250 ms before the new score has played for that long. Device latency and later frame stalls can still affect synchronisation.
+
 - Editor: `PlayMode::start` makes an `AudioWorld` with the play copy (the sound device opens then) and `stop` discards it. Queued scene changes in both hosts retire scene sources while retaining the device, bus levels and one-shot tails. `EditorApplication` passes `EditorContext::resources`.
-- Runtime: `ProjectPlayer` creates an `AudioWorld` for the active scene when launched with `--project`. The title and file room use looping music sources and one-shot cues.
+- Runtime: `ProjectWorld` (`Engine/Application`) creates an `AudioWorld` for the active scene when launched with `--project`. The title and file room use looping music sources and one-shot cues.
 - The Scene View draws the min and max distance rings of a selected 3D source (`ViewportPanel`). The Audio Source drawer hides the distances when 3D Sound is off.
 
 ## Limitations

@@ -1,0 +1,65 @@
+.fx,.np { width:1280px; height:632px; background-color:white; color:#1a1a1a; font-size:20px; }
+.fxTools,.npMenu { background-color:#f6f6f6; height:45px; border-bottom:1px #d9d9d9; font-size:19px; }
+.fxTools > div,.npMenu > div { padding:0 18px; height:38px; line-height:38px; text-align:center; }
+.fxTools img { width:25px; height:25px; margin-right:11px; }
+.fxTools .fxFile { width:54px; background-color:#0067b8; color:white; margin-right:9px; }
+.fxTools .fxFile:hover { background-color:#177bcc; }
+.fxDiv { border-left:1px #d2d2d2; }
+.fxX { color:#bc3026; font-size:30px; margin-right:8px; }
+.fxNav { height:66px; padding-left:9px; }
+.fxNav > div { width:49px; line-height:40px; text-align:center; font-size:26px; }
+.fxNav .fxPath,.fxNav .fxSearch { border:1px #acacac; width:737px; margin-left:10px; font-size:20px; overflow:hidden; white-space:nowrap; }
+.fxNav .fxPath div { padding:0 12px; line-height:34px; }
+.fxNav .fxPath div:hover { background-color:#cce8ff; }
+.fxNav .fxPath:hover { background-color:white; border-color:#0078d7; }
+.fxNav .fxSearch { width:344px; color:#616161; }
+.fxNav img,.fxPlace img,.fxItem img { width:27px; height:27px; margin:0 12px; }
+.fxLeft,.fxRight { position:absolute; top:112px; height:450px; padding:14px 20px; color:#4b5e70; font-size:19px; }
+.fxLeft { width:184px; border-right:1px #d8dce0; color:#085691; }
+.fxRight { left:912px; width:327px; border-left:1px #d8dce0; overflow:hidden; }
+.fxItem,.fxPlace { position:absolute; left:0; height:46px; width:224px; }
+.fxPlace img { margin-left:27px; }
+.fxItem { left:236px; width:664px; }
+.fxItem span { width:405px; overflow:hidden; white-space:nowrap; }
+.fxItem div { font-size:19px; color:#525960; }
+.fxItem.dim { opacity:0.5; }
+.fxPlace.active { background-color:#e5e5e5; }
+.fxNav > div:hover,.fxTools > div:hover,.npMenu > div:hover,.fxItem:hover,.fxPlace:hover,.fxHead:hover,.fxType:hover,.fxStatus div:hover,.nativeMenu > div:hover { background-color:#e0f1ff; }
+.fxItem.active,.fxItem.active:hover { background-color:#cce8ff; }
+.fxHead,.fxType { position:absolute; top:112px; left:236px; width:419px; height:38px; padding-left:17px; line-height:38px; font-size:18px; color:#445870; border-right:1px #dce1e5; }
+.fxType { left:673px; width:210px; }
+.fxEmpty { position:absolute; top:207px; left:475px; color:#676767; }
+.fxThumb { width:323px; height:182px; margin:20px 0 24px; overflow:hidden; }
+.fxThumb img { width:104px; height:104px; margin:39px auto; }
+.fxThumb div { display:none; }
+.fxThumb.photo img { width:323px; height:182px; margin:0; }
+.fxThumb.paper img { display:none; }
+.fxThumb.paper div { display:block; padding:14px; white-space:pre-wrap; line-height:23px; color:#202d3b; border:1px #c3c7cc; height:152px; }
+.fxName { font-size:23px; color:#1b1b1b; margin-bottom:6px; overflow:hidden; }
+.fxGo,.fxActions div { margin-top:24px; background-color:#f1f1f1; border:1px #999; color:#111; line-height:40px; text-align:center; font-size:20px; }
+.fxGo:hover,.fxActions div:hover { background-color:#e5f3ff; border-color:#0078d7; }
+.fxStatus { position:absolute; top:590px; height:41px; width:1280px; background-color:#f8f8f8; color:#343b42; font-size:18px; border-top:1px #ddd; }
+.fxStatus span { width:860px; margin-left:21px; }
+.fxStatus div { padding:0 23px; line-height:35px; }
+.fxMenu,#dragFile,.fxBox,.nativeMenu { position:absolute; background-color:#f7f7f7; color:#171717; border:1px #989898; padding:4px; width:279px; font-size:20px; }
+.fxMenu > div,.nativeMenu > div { line-height:42px; padding-left:16px; position:relative; }
+.fxMenu span,.nativeMenu span { position:absolute; right:12px; color:#51565e; font-size:17px; }
+.fxMenu > div:hover { background-color:#dceeff; }
+.nativeMenu { width:330px; top:42px; }
+.np .nativeMenu { top:36px; }
+#dragFile { pointer-events:none; width:310px; background-color:#dceeff; }
+.fxCover { position:absolute; width:1280px; height:720px; background-color:#060a1626; }
+.fxBox { top:195px; left:329px; width:554px; padding:32px; }
+.fxHeading { font-size:26px; color:#125690; margin-bottom:12px; }
+.fxField { background-color:white; margin:18px 0 34px; border:2px #0874c8; line-height:46px; padding:0 13px; overflow:hidden; white-space:nowrap; }
+.fxField.marked,.npPaper.marked { background-color:#0078d7; color:white; }
+.fxActions div { width:250px; margin:0 18px 0 0; }
+.fxActions .fxGo { border:2px #0078d7; }
+.npMenu { height:37px; background-color:white; }
+.npMenu > div { width:72px; padding:0; height:36px; line-height:36px; }
+.npCaret { color:#0071ab; animation:1.1s linear infinite npBlink; }
+@keyframes npBlink { 0% { opacity:1; } 52% { opacity:1; } 54% { opacity:0; } 100% { opacity:0; } }
+.npPaper { font-family:Lato; position:absolute; top:48px; left:15px; width:1248px; height:530px; font-size:25px; line-height:32px; white-space:pre; overflow:hidden; }
+.np .fxStatus span { width:572px; }
+.np .fxStatus div { border-left:1px #ddd; }
+.np .fxStatus div:hover { background-color:transparent; }

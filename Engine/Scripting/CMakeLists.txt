@@ -14,6 +14,7 @@ target_sources(rm_engine PRIVATE
     ScriptEvents.cpp
     ScriptGameplayApi.cpp
     ScriptSaveApi.cpp
+    ScriptScreenApi.cpp
     ScriptSpawnApi.cpp
     ScriptInfo.h
     ScriptSandbox.h

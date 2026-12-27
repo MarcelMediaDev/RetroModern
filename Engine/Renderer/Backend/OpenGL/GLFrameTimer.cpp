@@ -39,6 +39,7 @@ GLFrameTimer GLFrameTimer::create()
 
 void GLFrameTimer::beginFrame()
 {
+    m_fresh = false;
     m_slot = (m_slot + 1) % kFrameSlots;
     if (m_pending[m_slot])
     {
@@ -73,6 +74,7 @@ void GLFrameTimer::readSlot(std::size_t slot)
         m_passMilliseconds[pass] =
             static_cast<float>(static_cast<double>(times[pass + 1] - times[pass]) / kNanosecondsPerMillisecond);
     }
+    m_fresh = true;
     m_frameMilliseconds =
         static_cast<float>(static_cast<double>(times.back() - times.front()) / kNanosecondsPerMillisecond);
 }

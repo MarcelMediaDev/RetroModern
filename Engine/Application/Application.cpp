@@ -9,7 +9,10 @@
 
 #include "Engine/Application/Application.h"
 
+#include "Engine/Application/HotReload.h"
+#include "Engine/Application/SurfaceScale.h"
 #include "Engine/Core/Log.h"
+#include "Engine/Serialization/DeveloperBridge.h"
 
 #include <glm/gtc/color_space.hpp>
 
@@ -32,8 +35,6 @@ constexpr bool kShaderHotReload = true;
 constexpr bool kDebugGraphics = false;
 constexpr bool kShaderHotReload = false;
 #endif
-
-constexpr float kShaderCheckSeconds = 0.5f;
 
 // Debug/Dev builds read the shaders from the source tree so that saving a shader is enough to reload it; when the
 // executable runs without its source tree, they use the copy beside the executable like Release builds.
@@ -128,13 +129,87 @@ Result<void> Application::startup()
     }
     m_renderer = std::move(*renderer);
 
+#if defined(RM_ENABLE_ASSERTS)
+    m_reload = std::make_unique<detail::HotReload>(shaders);
+    m_bridge = std::make_unique<detail::DeveloperBridge>();
+#endif
     m_initialized = true;
     return onInit();
 }
 
+#if defined(RM_ENABLE_ASSERTS)
+void Application::watchProject(const std::filesystem::path& root)
+{
+    m_projectReload.reset();
+    if (!root.empty())
+    {
+        m_projectReload = std::make_unique<detail::HotReload>(root);
+        m_projectReload->gate.automatic(m_reload->gate.automatic());
+    }
+}
+
+void Application::requestReload()
+{
+    m_reload->gate.request();
+    if (m_projectReload)
+    {
+        m_projectReload->gate.request();
+    }
+}
+
+void Application::processReloads()
+{
+    const auto& state = m_input.state();
+    if (state.isKeyDown(Key::LeftShift) && state.wasKeyPressed(Key::F11))
+    {
+        const bool enabled = !m_reload->gate.automatic();
+        m_reload->gate.automatic(enabled);
+        if (m_projectReload)
+        {
+            m_projectReload->gate.automatic(enabled);
+        }
+        RM_LOG_INFO("Live", "Automatic reload {}", enabled ? "enabled" : "disabled");
+    }
+    if (state.isKeyDown(Key::LeftShift) && state.wasKeyPressed(Key::F12))
+    {
+        requestReload();
+    }
+    for (const bool project : {false, true})
+    {
+        auto* watcher = project ? m_projectReload.get() : m_reload.get();
+        if (!watcher || !watcher->ready())
+        {
+            continue;
+        }
+        const auto start = std::chrono::steady_clock::now();
+        ReloadResult result;
+        if (project)
+        {
+            result = onReloadProject();
+        }
+        else
+        {
+            result.applied = m_renderer->reloadChangedShaders(&result.failed);
+        }
+        const float ms = std::chrono::duration<float, std::milli>(std::chrono::steady_clock::now() - start).count();
+        const auto id = ++m_reloadBatch;
+        m_history[id % m_history.size()] = {id, result, ms, project};
+        RM_LOG_INFO("Live", "{} check {} finished, {} applied, {} failed in {:.2f} ms ({})",
+                    project ? "Project" : "Shader", id, result.applied, result.failed, ms,
+                    watcher->unavailable() ? "watch unavailable, polling" : "watching");
+    }
+}
+#endif
+
 void Application::runFrame()
 {
+    using Clock = std::chrono::steady_clock;
+    using Milliseconds = std::chrono::duration<float, std::milli>;
+    const auto start = Clock::now();
     m_input.state().beginFrame();
+#if defined(RM_ENABLE_ASSERTS)
+    m_bridge->beginFrame(m_input.state());
+#endif
     const PlatformEvents events = m_platform->pollEvents(m_input.state());
     if (events.quitRequested)
     {
@@ -145,24 +220,37 @@ void Application::runFrame()
         }
     }
 
-    const float deltaSeconds = m_clock.tick();
+    float deltaSeconds = m_clock.tick();
+#if defined(RM_ENABLE_ASSERTS)
+    m_bridge->poll(*this);
+    const bool advance = !m_paused || m_step;
+    if (m_step)
+    {
+        deltaSeconds = static_cast<float>(m_fixedStep.stepSeconds());
+    }
+    const uint32_t steps = m_step ? 1u : m_paused ? 0u : m_fixedStep.advance(deltaSeconds);
+    m_step = false;
+#else
     const uint32_t steps = m_fixedStep.advance(deltaSeconds);
+#endif
     const auto stepSeconds = static_cast<float>(m_fixedStep.stepSeconds());
     for (uint32_t step = 0; step < steps; ++step)
     {
         onFixedUpdate(stepSeconds);
     }
-    onUpdate(deltaSeconds);
-
-    if constexpr (kShaderHotReload)
+#if defined(RM_ENABLE_ASSERTS)
+    if (advance)
     {
-        m_secondsSinceShaderCheck += deltaSeconds;
-        if (m_secondsSinceShaderCheck >= kShaderCheckSeconds)
-        {
-            m_secondsSinceShaderCheck = 0.0f;
-            m_renderer->reloadChangedShaders();
-        }
+        ++m_updates;
+        onUpdate(deltaSeconds);
     }
+#else
+    onUpdate(deltaSeconds);
+#endif
+
+#if defined(RM_ENABLE_ASSERTS)
+    processReloads();
+#endif
 
     const PixelSize size = m_window->pixelSize();
     if (size.width == 0 || size.height == 0)
@@ -179,16 +267,36 @@ void Application::runFrame()
         // Hosts rendering into their own views use the overlay for the whole window, including when
         // the scene viewport is hidden or zero-sized. Keep its texture separate from the host UI.
         const bool separateOverlay = frame.output == FrameOutput::Texture;
+        const auto layout = detail::compactSurfaceLayout(frame);
         frame.output = FrameOutput::Texture;
-        m_renderer->render(frame);
+        if (layout.internalWidth)
+        {
+            // The transfer can include a finer document layer. Leave the internal scene height alone.
+            auto compact = frame;
+            compact.width = layout.internalWidth;
+            compact.height = layout.internalHeight;
+            compact.settings.aspectRatio = static_cast<float>(compact.width) / static_cast<float>(compact.height);
+            m_renderer->render(compact);
+            m_compactPixels.resize(size_t{compact.width} * compact.height);
+            m_surfaceColumns.resize(layout.output.width);
+        }
+        else
+        {
+            m_renderer->render(frame);
+        }
         m_surfacePixels.resize(static_cast<size_t>(size.width) * size.height);
         if (separateOverlay)
         {
             m_renderer->beginSurfaceOverlay(size.width, size.height);
             onRenderOverlay();
         }
+        const auto readStart = Clock::now();
+        auto& transfer = layout.internalWidth ? m_compactPixels : m_surfacePixels;
         const bool ready = separateOverlay ? m_renderer->endSurfaceOverlay(m_surfacePixels)
-                                           : m_renderer->readOutput(frame.target, m_surfacePixels);
+                                           : m_renderer->readOutput(frame.target, transfer);
+        const auto presentStart = Clock::now();
+        if (ready && layout.internalWidth)
+            detail::expandSurface(layout, m_compactPixels, m_surfacePixels, size.width, m_surfaceColumns);
         if (!ready || !m_window->presentSurface(m_surfacePixels, size))
         {
             // A resize or minimise can invalidate the surface during the UI pass. Drop the old
@@ -209,11 +317,23 @@ void Application::runFrame()
                 std::this_thread::sleep_for(std::chrono::milliseconds(100));
             }
         }
+        else
+        {
+            const auto end = Clock::now();
+#if defined(RM_ENABLE_ASSERTS)
+            m_presentedSize = size;
+#endif
+            onFramePresented(frame, Milliseconds(end - start).count(), Milliseconds(presentStart - readStart).count(),
+                             Milliseconds(end - presentStart).count());
+        }
         return;
     }
     m_renderer->render(frame);
     onRenderOverlay();
+    const auto presentStart = Clock::now();
     m_window->swapBuffers();
+    const auto end = Clock::now();
+    onFramePresented(frame, Milliseconds(end - start).count(), 0.0f, Milliseconds(end - presentStart).count());
 }
 
 void Application::shutdown()
@@ -224,6 +344,11 @@ void Application::shutdown()
         m_initialized = false;
         RM_LOG_INFO("Application", "Shut down {}", m_desc.name);
     }
+#if defined(RM_ENABLE_ASSERTS)
+    m_bridge.reset();
+    m_projectReload.reset();
+    m_reload.reset();
+#endif
     m_renderer.reset();
     m_window.reset();
     m_logFile.reset();

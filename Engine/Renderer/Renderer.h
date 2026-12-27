@@ -11,18 +11,32 @@
 #pragma once
 
 #include "Engine/Core/Result.h"
+#include "Engine/Renderer/DocumentRenderer.h"
 #include "Engine/Renderer/RenderTypes.h"
 
 #include <filesystem>
+#include <functional>
 #include <memory>
 #include <span>
+#include <string>
 #include <string_view>
+#include <vector>
 
 namespace rm
 {
 
 // Returns the address of a graphics API function by name, or null. Provided by the platform window.
 using ProcAddressLoader = void* (*)(const char* name);
+
+#if defined(RM_ENABLE_ASSERTS)
+// One requested display image in the same bottom-up BGRA8 layout as readOutput.
+struct CapturedFrame
+{
+    uint32_t width = 0;
+    uint32_t height = 0;
+    std::vector<uint32_t> pixels;
+};
+#endif
 
 struct RendererDesc
 {
@@ -53,6 +67,7 @@ public:
     Renderer& operator=(Renderer&&) = delete;
 
     [[nodiscard]] const RendererInfo& info() const;
+    [[nodiscard]] DocumentRenderer& documents();
 
     // Statistics of the most recent render() call for `target` (FrameView::target; GPU times are from a few frames
     // earlier). All zero for a target that was never rendered. The memory figures cover every target. The reference
@@ -70,8 +85,8 @@ public:
     // same handle, and returns how many were rebuilt. A shader whose new source cannot be read or fails to build logs
     // the error and keeps its previous version (the error shader if it never built). Built-in shaders that were
     // missing are retried on the next frame that needs them once their files change. For development builds; the
-    // check reads the write time of every file involved.
-    uint32_t reloadChangedShaders();
+    // check reads the contents of every file involved.
+    uint32_t reloadChangedShaders(uint32_t* failed = nullptr);
 
     // Uploads a triangle-list mesh. Fails if the data is empty or an index is out of range.
     [[nodiscard]] Result<MeshHandle> createMesh(const MeshData& data);
@@ -82,6 +97,11 @@ public:
 
     // Fails if the shader handle, or the texture handle when one is set, does not name a resource of this renderer.
     [[nodiscard]] Result<MaterialHandle> createMaterial(const MaterialDesc& desc);
+
+    // Synchronously group mesh, texture and material uploads on the render thread. Propagate the first error
+    // from the callback to restore previous slots and discard newly created handles. Do not render or publish
+    // new handles inside the callback. Shader caching is independent of this transaction.
+    [[nodiscard]] Result<void> uploadBatch(const std::function<Result<void>()>& upload);
 
     // Replace the contents behind an existing handle, so everything that holds it draws the new data. Each validates
     // like its create function and leaves the old contents in place on failure.
@@ -108,6 +128,12 @@ public:
     // the bottom. 0 before the first such frame. The handle changes when the frame size changes.
     [[nodiscard]] uint64_t outputTexture(uint32_t target = 0) const;
     [[nodiscard]] bool readOutput(uint32_t target, std::span<uint32_t> pixels) const;
+
+#if defined(RM_ENABLE_ASSERTS)
+    // Names refer to retained output or document targets. Only capture performs a readback.
+    [[nodiscard]] std::vector<std::string> captureTargets() const;
+    [[nodiscard]] Result<CapturedFrame> capture(std::string_view target) const;
+#endif
 
     // A host UI can cover the entire display while sampling independently sized scene and game views.
     // Pair these calls around its draw pass. Pixels are bottom-up BGRA32 for Window::presentSurface.

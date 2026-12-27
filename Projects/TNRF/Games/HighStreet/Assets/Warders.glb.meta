@@ -1,0 +1,42 @@
+{
+  "format": "rm.meta",
+  "version": 1,
+  "data": {
+    "id": "e5be9a1f41dc5d75b7b43938d4714714",
+    "importer": "gltf",
+    "importerVersion": 1,
+    "settings": {},
+    "subAssets": {
+      "mesh/WarderBlade": "f210ee3073585892b0ac2e9a992d6d26",
+      "mesh/WarderBody": "23d0b922599258e6bfca72836b858fa1",
+      "mesh/WarderButtress00": "6031d9dfd71455b4977665bc1284ecb3",
+      "mesh/WarderButtress01": "214e58e5aa1c5682b26cc6d4573d85bf",
+      "mesh/WarderButtress02": "259a1d0fc3f75719ac4e6ad7071cd102",
+      "mesh/WarderButtress03": "3c1a276ad94f5bf1964839f4c710abd5",
+      "mesh/WarderButtress04": "f6c1762c9c375e568c499405e913426d",
+      "mesh/WarderButtress05": "8305afa32e645ec4bd1074311fc0a1ce",
+      "mesh/WarderButtress06": "94505210f62858b4937b370d4eada261",
+      "mesh/WarderButtress07": "83e71c10d60250559d073d4d8536bbc8",
+      "mesh/WarderCourse00": "f563e050e3dd588d8494aca276941add",
+      "mesh/WarderCourse01": "a426cee9b20b54e6946ee269907a4d24",
+      "mesh/WarderCourse02": "e5a0ecb605ca5e7b83014599002bb127",
+      "mesh/WarderCourse03": "6b1602ee4a09547fb55a4df2f97f4e85",
+      "mesh/WarderCourse04": "4055133bd2ce53cfbd31d8e440fce9dc",
+      "mesh/WarderCourse05": "de6c8ec609025984bab5e0b02ec574f6",
+      "mesh/WarderCourse06": "0b7d89b9ee6b5a5a9d1d13908d04e9a8",
+      "mesh/WarderCourse07": "c73c3b580cc5509cb2531ff9cee90a85",
+      "mesh/WarderDrum": "e44e75aec1085c2a8734d37f08dc94fd",
+      "mesh/WarderFistL": "31edf57f6c0d57e49a0df8c69fb34403",
+      "mesh/WarderFistR": "4a6a404c62e15a049937597b14ad8c94",
+      "mesh/WarderFoot": "124b0b8262ab5eae85c307a708d832e4",
+      "mesh/WarderHelm": "26669d9c477f5a29a2bcc5cfb8ec2747",
+      "mesh/WarderIdle": "140481b1961f5abf9e37120cf2f53d04",
+      "mesh/WarderRatchet": "c66b5c5647f25ff1b8cc9efe5882c463",
+      "mesh/WarderRuin": "c371d481886b531a801db1534148188c",
+      "mesh/WarderShoulderL": "14ca415b631d510ead8c78cec43ebba6",
+      "mesh/WarderShoulderR": "2a35717b6dd85770a153263de5af6a0e",
+      "mesh/WarderWingL": "df232380f6cf51d492a3b6f418738eb0",
+      "mesh/WarderWingR": "e063047dcf2d54ebad7702c8e2347177"
+    }
+  }
+}

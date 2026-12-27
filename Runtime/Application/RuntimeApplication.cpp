@@ -12,9 +12,11 @@
 #include "Engine/Assets/BuiltinResources.h"
 #include "Engine/Core/Assert.h"
 #include "Engine/Core/Log.h"
+#include "Engine/Core/FileSystem.h"
 #include "Engine/Platform/Window.h"
 #include "Engine/Renderer/RenderPresets.h"
 #include "Engine/Renderer/Renderer.h"
+#include "Engine/UI/WorldScreens.h"
 #include "Engine/Serialization/SceneSerializer.h"
 
 #include <algorithm>
@@ -108,14 +110,16 @@ std::string_view debugViewName(DebugView view)
 }
 
 // The input action for each entry of renderPresets(), in the same order.
-constexpr std::array<std::string_view, 3> kPresetActions{"PresetAuthenticPs1", "PresetEnhancedRetro",
-                                                         "PresetModernLowPoly"};
+constexpr std::array<std::string_view, 4> kPresetActions{"PresetAuthenticPs1", "PresetEnhancedRetro",
+                                                         "PresetModernLowPoly", "PresetPs1Widescreen"};
 
-ApplicationDesc runtimeDesc(bool project)
+ApplicationDesc runtimeDesc(bool project, bool native)
 {
     ApplicationDesc desc;
     desc.name = "RetroModernRuntime";
-    desc.window.surfacePresentation = true;
+    // Native swap avoids the full-window readback. Surface presentation remains the compatibility path.
+    desc.window.surfacePresentation = !native;
+    desc.window.vsync = !native;
     // Prepare the initial scene before exposing the Windows surface.
     desc.window.hidden = project;
     desc.window.title = std::string(kWindowTitle);
@@ -124,20 +128,28 @@ ApplicationDesc runtimeDesc(bool project)
 
 } // namespace
 
-RuntimeApplication::RuntimeApplication(std::filesystem::path projectFile)
-    : Application(runtimeDesc(!projectFile.empty()))
+RuntimeApplication::RuntimeApplication(std::filesystem::path projectFile, uint32_t profileFrames, bool native,
+                                       bool filtered, bool probePresentation)
+    : Application(runtimeDesc(!projectFile.empty(), native))
     , m_projectFile(std::move(projectFile))
+    , m_profileFrames(profileFrames)
+    , m_monitor(filtered)
     , m_settings(modernLowPolyPreset())
+    , m_probePresentation(native && probePresentation)
 {
 }
 
 Result<void> RuntimeApplication::onInit()
 {
+    if (m_profileFrames) startProfile(m_profileFrames);
     if (!m_projectFile.empty())
     {
-        auto result = m_projectPlayer.start(m_projectFile, renderer());
+        auto result = m_project.start(m_projectFile, renderer());
         if (result)
         {
+#if defined(RM_ENABLE_ASSERTS)
+            watchProject(std::filesystem::absolute(m_projectFile).parent_path());
+#endif
             window().show();
         }
         return result;
@@ -167,10 +179,11 @@ Result<void> RuntimeApplication::onInit()
     map.bindAction("PresetAuthenticPs1", Key::Num1);
     map.bindAction("PresetEnhancedRetro", Key::Num2);
     map.bindAction("PresetModernLowPoly", Key::Num3);
+    map.bindAction("PresetPs1Widescreen", Key::Num4);
     map.bindAction("SaveScene", Key::F5);
     map.bindAction("LoadScene", Key::F9);
 
-    RM_LOG_INFO("Runtime", "Press 1, 2 and 3 for the Authentic PS1, Enhanced Retro and Modern Low-Poly presets, "
+    RM_LOG_INFO("Runtime", "Press 1, 2, 3 or 4 for Authentic PS1, Enhanced Retro, Modern Low-Poly or PS1 Widescreen, "
                            "Space (gamepad A/Cross) to toggle the sky, L (gamepad X/Square) to switch "
                            "per-pixel/per-vertex lighting, K (gamepad Y/Triangle) to toggle shadows, Tab (gamepad "
                            "right shoulder) to cycle debug views, R (gamepad left shoulder) to cycle the internal "
@@ -196,14 +209,51 @@ void RuntimeApplication::onFixedUpdate(float stepSeconds)
 {
     if (!m_projectFile.empty())
     {
-        m_projectPlayer.fixedUpdate(stepSeconds);
+        m_project.fixedUpdate(stepSeconds);
         return;
     }
     m_physics.step(m_scene, m_geometry, m_geometryLibrary, m_terrainLibrary, m_resources, stepSeconds);
 }
 
+#if defined(RM_ENABLE_ASSERTS)
+Application::LiveWorld RuntimeApplication::liveWorld(bool guest)
+{
+    if (!guest && m_projectFile.empty()) { return {&m_scene, &m_types, nullptr, "Showcase", &m_resources, m_settings}; }
+    auto* world = guest ? m_project.guest() : &m_project;
+    if (!world || !world->scripts()) { return {}; }
+    return {world->liveScene(), &world->liveTypes(), &world->liveAssets(), std::string(world->sceneName()),
+            &world->liveResources(), world->renderSettings()};
+}
+
+Application::ReloadResult RuntimeApplication::onReloadProject()
+{
+    ReloadResult result;
+    for (auto* world : {&m_project, m_project.guest()})
+    {
+        if (world) { result.applied += world->reloadResources(result.failed); }
+        if (world && world->scripts())
+        {
+            result.applied += world->scripts()->reloadChanged(result.failed);
+            result.applied += world->scripts()->screens().reloadChanged(result.failed);
+        }
+    }
+    return result;
+}
+#endif
+
 void RuntimeApplication::onUpdate(float deltaSeconds)
 {
+    if (input().state().wasKeyPressed(Key::F8))
+        m_monitor.toggle();
+    if (input().state().wasKeyPressed(Key::F3))
+        m_monitor.toggleSubmission();
+    if (input().state().wasKeyPressed(Key::F4))
+        m_monitor.toggleRenderDetail();
+    if (input().state().wasKeyPressed(Key::F6))
+        m_monitor.freeze(true);
+    else if (input().state().wasKeyPressed(Key::F7))
+        m_monitor.freeze();
+    m_project.profile(m_profile || (m_monitor.visible() && !m_monitor.frozen()) ? &m_work : nullptr);
     const auto now = std::chrono::steady_clock::now();
     if (m_statsStart == std::chrono::steady_clock::time_point{})
     {
@@ -221,8 +271,11 @@ void RuntimeApplication::onUpdate(float deltaSeconds)
         m_statsStart = now;
         const RendererStats& stats = renderer().stats();
         constexpr double kBytesPerMegabyte = 1024.0 * 1024.0;
-        window().setTitle(std::format("{} | {:.1f} FPS | {:.2f} ms CPU | {:.2f} ms GPU | {} draws | {:.1f}k triangles | {:.0f} MB",
-                                      kWindowTitle, fps, stats.cpuMilliseconds, stats.gpuMilliseconds, stats.drawCalls,
+        const auto status = m_profile ? std::format("Benchmark {} | {:.1f} ms peak | {} culled | ", m_profile->size(),
+                                                     m_peakFrame, stats.culledDraws) : "F8 Monitor / F4 Render | ";
+        m_peakFrame = 0;
+        window().setTitle(std::format("{} | {:.1f} FPS | {}{:.2f} ms render CPU | {:.2f} ms GPU | {} draws | {:.1f}k triangles | {:.0f} MB",
+                                      kWindowTitle, fps, status, stats.cpuMilliseconds, stats.gpuMilliseconds, stats.drawCalls,
                                       static_cast<double>(stats.triangles) / 1000.0,
                                       static_cast<double>(stats.textureBytes + stats.bufferBytes) / kBytesPerMegabyte));
     }
@@ -230,11 +283,12 @@ void RuntimeApplication::onUpdate(float deltaSeconds)
     {
         const PixelSize size = window().pixelSize();
         const InputState& state = input().state();
-        m_projectPlayer.update(deltaSeconds, state,
-                               scriptPointerAt(enhancedRetroPreset(), size.width, size.height,
-                                               state.mousePosition() * window().pixelDensity(),
-                                               state.isMouseButtonDown(MouseButton::Left)));
-        if (m_relativeMouse != m_projectPlayer.wantsRelativeMouse())
+        const auto pointer = scriptPointerAt(m_project.renderSettings(), size.width, size.height,
+                                             state.mousePosition() * window().pixelDensity(),
+                                             state.isMouseButtonDown(MouseButton::Left));
+        if (const auto ready = m_project.update(deltaSeconds, state, pointer))
+            resumeAfterSceneLoad(*ready);
+        if (m_relativeMouse != m_project.wantsRelativeMouse())
         {
             m_relativeMouse = !m_relativeMouse;
             window().setMouseCaptured(m_relativeMouse);
@@ -403,18 +457,89 @@ void RuntimeApplication::onRender(FrameView& frame)
 {
     if (!m_projectFile.empty())
     {
-        m_projectPlayer.render(frame, renderer(), input().state(), fixedStepAlpha(), window().pixelDensity());
+        m_project.render(frame, renderer(), input().state(), fixedStepAlpha(), window().pixelDensity());
+    }
+    else
+    {
+        frame.settings = m_settings;
+        m_geometry.update(m_scene, renderer(), m_resources, m_geometryLibrary, m_terrainLibrary);
+        m_sceneRenderer.buildFrame(m_scene, m_resources, frame);
+        frame.grid = GridSettings{};
+    }
+    m_monitor.draw(frame, renderer());
+}
+
+void RuntimeApplication::startProfile(uint32_t capacity)
+{
+    m_work = {};
+    m_peakFrame = 0;
+    m_profile = std::make_unique<RuntimeProfile>(capacity);
+    m_project.profile(&m_work);
+    RM_LOG_INFO("Runtime", "Benchmarking up to {} frames.", capacity);
+}
+
+void RuntimeApplication::finishProfile()
+{
+    m_project.profile(nullptr);
+    if (!m_profile || !m_profile->size())
+    {
+        m_profile.reset();
         return;
     }
-    frame.settings = m_settings;
-    m_geometry.update(m_scene, renderer(), m_resources, m_geometryLibrary, m_terrainLibrary);
-    m_sceneRenderer.buildFrame(m_scene, m_resources, frame);
-    frame.grid = GridSettings{};
+    const auto stamp =
+        std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now().time_since_epoch())
+            .count();
+    const auto base = platform().executableDirectory() / "Logs" / std::format("Profile-{}", stamp);
+    RM_LOG_INFO("Runtime", "Writing {} frames to {}.csv and .txt", m_profile->size(), pathToUtf8(base));
+    const auto result = m_profile->write(base, renderer().info());
+    m_profile.reset();
+    if (!result)
+        RM_LOG_ERROR("Runtime", "Cannot write profile: {}", result.error().message);
+}
+
+void RuntimeApplication::onFramePresented(const FrameView& frame, float total, float readback, float present)
+{
+    if (m_probePresentation)
+    {
+        if (window().clientStayedBlack())
+        {
+            if (++m_blackFrames >= 4)
+            {
+                RM_LOG_WARN("Runtime",
+                            "Native presentation left the window black on {}. Restarting with surface presentation.",
+                            renderer().info().device);
+                m_surfaceFallback = true;
+                m_probePresentation = false;
+                requestQuit();
+            }
+        }
+        else if (window().clientShowsFrame())
+        {
+            RM_LOG_INFO("Runtime", "Presenting natively on {}.", renderer().info().device);
+            m_probePresentation = false;
+        }
+    }
+    const auto& stats = renderer().stats(frame.target);
+    const std::string_view scene = m_projectFile.empty() ? std::string_view{"Showcase"} : m_project.sceneName();
+    m_monitor.present(frame, stats, m_work, scene, total, readback, present);
+    if (m_profile)
+    {
+        m_peakFrame = std::max(m_peakFrame, total);
+        m_profile->record(frame, stats, m_work, scene, total, readback, present);
+        if (m_profile->full())
+        {
+            finishProfile();
+            if (m_profileFrames)
+                requestQuit();
+        }
+    }
+    m_work = {};
 }
 
 void RuntimeApplication::onShutdown()
 {
-    m_projectPlayer.stop();
+    finishProfile();
+    m_project.stop();
 }
 
 } // namespace rm

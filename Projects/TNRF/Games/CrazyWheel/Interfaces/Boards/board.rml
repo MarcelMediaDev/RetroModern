@@ -1,0 +1,7 @@
+<rml>
+<head>
+  <title>Devolution Games</title>
+  <link type="text/rcss" href="board.rcss"/>
+</head>
+<body><div id="content"></div></body>
+</rml>

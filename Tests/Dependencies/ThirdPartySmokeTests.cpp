@@ -15,6 +15,7 @@
 #include <Jolt/Core/Factory.h>
 #include <Jolt/Physics/Collision/Shape/BoxShape.h>
 #include <Jolt/RegisterTypes.h>
+#include <RmlUi/Core/Core.h>
 #include <SDL3/SDL.h>
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
@@ -38,6 +39,11 @@
 TEST_CASE("SDL3 links and reports major version 3", "[deps]")
 {
     CHECK(SDL_VERSIONNUM_MAJOR(SDL_GetVersion()) == 3);
+}
+
+TEST_CASE("RmlUi Core links and reports its major version", "[deps]")
+{
+    CHECK(Rml::GetVersion().starts_with("6."));
 }
 
 TEST_CASE("glad links and fails cleanly without a GL context", "[deps]")

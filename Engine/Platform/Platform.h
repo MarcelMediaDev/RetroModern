@@ -59,6 +59,10 @@ public:
     // Directory containing the running executable (engine data such as shaders is deployed beside it).
     [[nodiscard]] std::filesystem::path executableDirectory() const;
 
+    // Start an independent process, passing a single file option without invoking a shell.
+    [[nodiscard]] Result<void> launchWithFile(const std::filesystem::path& program, const char* option,
+                                              const std::filesystem::path& file) const;
+
     // A folder for the current user's settings of `application` (on Windows `%APPDATA%/RetroModern/<application>`),
     // created when missing. Empty, with a warning, when the system cannot provide one.
     [[nodiscard]] std::filesystem::path userDataDirectory(const char* application) const;

@@ -1,0 +1,31 @@
+{
+  "format": "rm.meta",
+  "version": 1,
+  "data": {
+    "id": "6f9848bfcf8557cfb4a7f7cba567a6e9",
+    "importer": "gltf",
+    "importerVersion": 1,
+    "settings": {},
+    "subAssets": {
+      "mesh/BigDot_FootL_CastDot": "dc2f3812e14658ee8245f8002692af01",
+      "mesh/BigDot_FootR_CastDot": "757fd205231c511089e37c0d7d217f1e",
+      "mesh/BigDot_ForearmL_CastDot": "67fac01328515ece8ff41f92c8e1b31b",
+      "mesh/BigDot_ForearmR_CastDot": "fb0d3a91737055c5834fbe9070afddfd",
+      "mesh/BigDot_HandL_CastDot": "e178292f11195f4c887c655edc960803",
+      "mesh/BigDot_HandR_CastDot": "46ab0161f59d5e8196e12a85638f4f5b",
+      "mesh/BigDot_Head_CastDot": "229092fbd9445cadab5125bda0909719",
+      "mesh/BigDot_Hips_CastDot": "b2a3ba1d77cc5f38bac0f95054286237",
+      "mesh/BigDot_Lift_CastDot": "815a91b8de1d51b8b99e073d525609c4",
+      "mesh/BigDot_ShinL_CastDot": "3d14c42a720c5efea1f8342c935964c8",
+      "mesh/BigDot_ShinR_CastDot": "e002879fcbcc5e5983e9ab9eb0cb9d78",
+      "mesh/BigDot_ThighL_CastDot": "68db6433e8c152058b17b7cab3e5bee0",
+      "mesh/BigDot_ThighR_CastDot": "0b1ae6e83c2f5e1297e564ca14a43b06",
+      "mesh/BigDot_Tilt_CastDot": "86ace66a679058e084cdd8117854d5c8",
+      "mesh/BigDot_Torso_CastDot": "5813b3731fb458c4b2ac7c6555d90e08",
+      "mesh/BigDot_UpperL_CastDot": "8a58f439ab795e1f98fb1bcdbdf6de99",
+      "mesh/BigDot_UpperR_CastDot": "4a3e293d8ef45aa3b6a2a952dd4747c2",
+      "mesh/BigDot_WheelL_CastDot": "4d89b07070c15711a695905c88c97124",
+      "mesh/BigDot_WheelR_CastDot": "521eeaab6ded598da396f06d48fa972c"
+    }
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "format": "rm.meta",
+  "version": 1,
+  "data": {
+    "id": "6fb51f6afc315d22a36c7cce21cd1cd7",
+    "importer": "gltf",
+    "importerVersion": 1,
+    "settings": {},
+    "subAssets": {
+      "mesh/Brockley_Cap_CastBrock": "92627fec43955eb68b37770a6aa94a50",
+      "mesh/Brockley_EarL_CastBrock": "111a7bc39aa95fa3acf51626f1b1ecca",
+      "mesh/Brockley_EarR_CastBrock": "f0cf239e68cf5c4e9f37dc74d30c9d16",
+      "mesh/Brockley_FootL_CastBrock": "c5872c32aa4e5272acba791ccb12f3c0",
+      "mesh/Brockley_FootR_CastBrock": "f46dacd559415f63955312c604d3283c",
+      "mesh/Brockley_ForearmL_CastBrock": "9c2974ffdf1357488fe61e5a78e106ef",
+      "mesh/Brockley_ForearmR_CastBrock": "58a5076907e3533ab0e3c696c8bff47a",
+      "mesh/Brockley_HandL_CastBrock": "76da69f6e31d5fbb83e2ef85e34cb4f3",
+      "mesh/Brockley_HandR_CastBrock": "f3ecfcd22c165e209a636794318bf82d",
+      "mesh/Brockley_Head_CastBrock": "e117d667596b5403a446a87b20d14d97",
+      "mesh/Brockley_Hips_CastBrock": "bb7ffa2a45535c7a976b3d8a044605eb",
+      "mesh/Brockley_Jaw_CastBrock": "3dede4e405b559908a54ebc5e2f656ba",
+      "mesh/Brockley_ShinL_CastBrock": "03953554cd495d8da42a37512f864c1d",
+      "mesh/Brockley_ShinR_CastBrock": "36bf5a6f71bc5d69955c57f5a605ab78",
+      "mesh/Brockley_ThighL_CastBrock": "a46c36991c3c59eba1874e9cdb320bd8",
+      "mesh/Brockley_ThighR_CastBrock": "5f4ce2697d025e219495ec23e7dfc880",
+      "mesh/Brockley_Torso_CastBrock": "38f13ed1ba395a069235981c91f4f483",
+      "mesh/Brockley_UpperL_CastBrock": "2fc98b8a7677502688799a9016b59798",
+      "mesh/Brockley_UpperR_CastBrock": "0859705816215cd19742a111a7ebf30e"
+    }
+  }
+}

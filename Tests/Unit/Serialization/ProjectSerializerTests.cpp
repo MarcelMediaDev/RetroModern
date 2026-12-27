@@ -33,7 +33,7 @@ std::string projectText(std::string_view name, std::string_view startupScene, st
 
 } // namespace
 
-TEST_CASE("Version 1 project files load and save back identically", "[serialization][project]")
+TEST_CASE("Version 1 project files migrate without changing presentation", "[serialization][project]")
 {
     rm::Result<std::string> text = rm::readTextFile(fixture());
     REQUIRE(text);
@@ -43,18 +43,25 @@ TEST_CASE("Version 1 project files load and save back identically", "[serializat
     REQUIRE(project);
     CHECK(project->name == "Sandbox");
     CHECK(project->startupScene == "Scenes/Main.rmscene");
-    CHECK(rm::serializeProject(*project) == *text);
+    CHECK(project->defaultRenderPreset.empty());
+    const auto upgraded = rm::serializeProject(*project);
+    auto again = rm::deserializeProject(upgraded, "upgraded");
+    REQUIRE(again);
+    CHECK(rm::serializeProject(*again) == upgraded);
+    CHECK_FALSE(rm::deserializeProject(projectText("Game", "Main.rmscene", R"(, "defaultRenderPreset": 7)"), "bad"));
 }
 
 TEST_CASE("Projects are saved and loaded from files", "[serialization][project]")
 {
     const rm::test::TemporaryDirectory directory;
     const std::filesystem::path file = directory.path() / "Game.rmproject";
-    const rm::ProjectDescriptor project{.name = "Game", .startupScene = "Scenes/Levels/First.rmscene"};
+    const rm::ProjectDescriptor project{.name = "Game", .startupScene = "Scenes/Levels/First.rmscene",
+                                        .defaultRenderPreset = "PS1 Widescreen"};
     REQUIRE(rm::saveProject(file, project));
     const rm::Result<rm::ProjectDescriptor> loaded = rm::loadProject(file);
     REQUIRE(loaded);
     CHECK(loaded->name == project.name);
+    CHECK(loaded->defaultRenderPreset == project.defaultRenderPreset);
     CHECK(loaded->startupScene == project.startupScene);
     CHECK_FALSE(rm::loadProject(directory.path() / "Missing.rmproject"));
 }
@@ -103,7 +110,7 @@ TEST_CASE("Broken project files report where the problem is", "[serialization][p
     CHECK(messageOf(R"({"format": "rm.scene", "version": 1, "data": {}})").starts_with("Bad.rmproject: /format:"));
 
     const rm::Result<rm::ProjectDescriptor> newer = rm::deserializeProject(
-        R"({"format": "rm.project", "version": 2, "data": {"name": "Game", "startupScene": "Main.rmscene"}})", "New");
+        R"({"format": "rm.project", "version": 3, "data": {"name": "Game", "startupScene": "Main.rmscene"}})", "New");
     REQUIRE_FALSE(newer);
     CHECK(newer.error().code == rm::ErrorCode::Unsupported);
 }

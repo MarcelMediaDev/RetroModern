@@ -50,6 +50,11 @@ protected:
     Result<void> onInit() override;
     void onFixedUpdate(float stepSeconds) override;
     void onUpdate(float deltaSeconds) override;
+    uint32_t refreshImports();
+#if defined(RM_ENABLE_ASSERTS)
+    ReloadResult onReloadProject() override;
+    LiveWorld liveWorld(bool guest) override;
+#endif
     void onRender(FrameView& frame) override;
     void onRenderOverlay() override;
     void onCloseRequested() override;

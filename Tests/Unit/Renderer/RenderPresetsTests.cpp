@@ -9,10 +9,10 @@
 // =====================================================================================================================
 
 #include "Engine/Renderer/RenderPresets.h"
+#include "Engine/Renderer/UpscaleLayout.h"
 
 #include <catch2/catch_test_macros.hpp>
 
-#include <array>
 #include <span>
 
 namespace
@@ -31,9 +31,9 @@ bool withinValidRanges(const rm::RenderSettings& settings)
 
 TEST_CASE("Every preset is valid and leaves fog and the debug view unset", "[renderer][presets]")
 {
-    for (const rm::RenderSettings& preset :
-         std::array{rm::authenticPs1Preset(), rm::enhancedRetroPreset(), rm::modernLowPolyPreset()})
+    for (const auto& entry : rm::renderPresets())
     {
+        const auto preset = entry.settings();
         CHECK(withinValidRanges(preset));
         CHECK_FALSE(preset.fog.has_value());
         CHECK(preset.debugView == rm::DebugView::None);
@@ -82,18 +82,46 @@ TEST_CASE("Modern Low-Poly switches every retro effect off", "[renderer][presets
     CHECK(modern.shadows->soft);
 }
 
-TEST_CASE("The preset list offers the three presets from retro to modern", "[renderer][presets]")
+TEST_CASE("PS1 Widescreen keeps 360p colour and stable geometry on wide and tall displays", "[renderer][presets]")
+{
+    const auto* preset = rm::findRenderPreset("PS1 Widescreen");
+    REQUIRE(preset);
+    const auto settings = preset->settings();
+    CHECK(settings.textureFilter == rm::TextureFilter::Nearest);
+    CHECK(settings.upscaleFilter == rm::UpscaleFilter::Nearest);
+    CHECK(settings.affineTextureMapping == 0.0f);
+    CHECK(settings.vertexSnapPixels == 0.0f);
+    CHECK(settings.vertexPrecision == 0.0f);
+    CHECK(settings.depthPrecision == 0.0f);
+    CHECK(settings.colorBitsPerChannel == 5);
+    CHECK(settings.dithering);
+    CHECK(settings.lightingMode == rm::LightingMode::PerVertex);
+    const auto wide = rm::computeUpscaleLayout(settings, 2560, 1080);
+    CHECK(wide.internalWidth == 640);
+    CHECK(wide.internalHeight == 360);
+    CHECK(wide.output == rm::PixelRect{320, 0, 1920, 1080});
+    const auto tall = rm::computeUpscaleLayout(settings, 1024, 768);
+    CHECK(tall.internalWidth == 640);
+    CHECK(tall.internalHeight == 360);
+    CHECK(tall.output == rm::PixelRect{0, 96, 1024, 576});
+}
+
+TEST_CASE("Render preset names and showcase shortcuts stay stable", "[renderer][presets]")
 {
     const std::span<const rm::RenderPresetInfo> presets = rm::renderPresets();
-    REQUIRE(presets.size() == 3);
+    REQUIRE(presets.size() == 4);
     CHECK(presets[0].name == "Authentic PS1");
     CHECK(presets[0].settings == &rm::authenticPs1Preset);
     CHECK(presets[1].name == "Enhanced Retro");
     CHECK(presets[1].settings == &rm::enhancedRetroPreset);
     CHECK(presets[2].name == "Modern Low-Poly");
     CHECK(presets[2].settings == &rm::modernLowPolyPreset);
+    CHECK(presets[3].name == "PS1 Widescreen");
+    CHECK_FALSE(rm::findRenderPreset(""));
+    CHECK_FALSE(rm::findRenderPreset("Missing"));
     for (const rm::RenderPresetInfo& preset : presets)
     {
         CHECK_FALSE(preset.description.empty());
+        CHECK(rm::findRenderPreset(preset.name) == &preset);
     }
 }

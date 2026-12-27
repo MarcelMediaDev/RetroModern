@@ -32,6 +32,7 @@ public:
 };
 
 // Decodes PNG or JPEG bytes into RGBA8 pixels with the bottom row first. `sourceName` is used in errors.
-[[nodiscard]] Result<TextureData> decodeImage(std::string_view bytes, std::string_view sourceName, bool srgb);
+[[nodiscard]] Result<TextureData> decodeImage(std::string_view bytes, std::string_view sourceName, bool srgb,
+                                               uint32_t maxDimension = 0);
 
 } // namespace rm

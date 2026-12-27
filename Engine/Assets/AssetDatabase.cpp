@@ -99,6 +99,9 @@ AssetDatabase::FileStamp AssetDatabase::stampOf(const std::filesystem::path& pat
         return {};
     }
     stamp.exists = true;
+#if defined(RM_ENABLE_ASSERTS)
+    stamp.revision = detail::fileRevision(path);
+#endif
     return stamp;
 }
 
@@ -123,6 +126,9 @@ AssetDatabase::FileListing AssetDatabase::listFiles(std::error_code& error) cons
         FileStamp stamp{.writeTime = entry->last_write_time(entryError)};
         stamp.size = entry->file_size(entryError);
         stamp.exists = !entryError;
+#if defined(RM_ENABLE_ASSERTS)
+        stamp.revision = detail::fileRevision(entry->path());
+#endif
         files.emplace(entry->path(), stamp);
     }
     return files;
@@ -306,6 +312,12 @@ void AssetDatabase::scan(const ImporterRegistry& importers)
             .id = meta.id, .path = path, .type = importer.type(), .meta = std::move(meta), .contentHash = hash});
     }
     m_hashes = std::move(hashes);
+#if defined(RM_ENABLE_ASSERTS)
+    if (m_metadataAccess == AssetMetadataAccess::Runtime)
+    {
+        m_files = files;
+    }
+#endif
 }
 
 Result<std::vector<Guid>> AssetDatabase::importSceneAssets(std::string_view source, const ImporterRegistry& importers,
@@ -329,7 +341,7 @@ Result<std::vector<Guid>> AssetDatabase::importSceneAssets(std::string_view sour
     {
         if (asset.type == AssetType::Material && used.contains(asset.id))
         {
-            if (const auto cached = m_imported.find(asset.id); cached != m_imported.end() && !cached->second.failed)
+            if (const auto cached = m_imported.find(asset.id); cached != m_imported.end() && cached->second.hasVersion)
                 continue;
             const auto data = loadMaterial(m_root / pathFromUtf8(asset.path));
             if (!data) return std::unexpected(data.error());
@@ -342,7 +354,7 @@ Result<std::vector<Guid>> AssetDatabase::importSceneAssets(std::string_view sour
         for (auto& asset : m_assets)
         {
             if ((asset.type == AssetType::Material) != materials) continue;
-            if (const auto cached = m_imported.find(asset.id); cached != m_imported.end() && !cached->second.failed)
+            if (const auto cached = m_imported.find(asset.id); cached != m_imported.end() && cached->second.hasVersion)
                 continue;
             if (!used.contains(asset.id) && !std::ranges::any_of(asset.meta.subAssets,
                     [&](const auto& part) { return used.contains(part.second); })) continue;
@@ -376,11 +388,73 @@ uint32_t AssetDatabase::importAll(const ImporterRegistry& importers, Renderer& r
     return imported;
 }
 
+#if defined(RM_ENABLE_ASSERTS)
+std::vector<Guid> AssetDatabase::updateResident(const ImporterRegistry& importers, Renderer& renderer,
+                                                 ResourceRegistry& resources)
+{
+    // The player never creates sidecars, unregisters a live resource or imports the whole project.
+    // Keep the original catalogue authoritative until the project is reopened.
+    m_reportedProblems = std::move(m_problems);
+    m_problems.clear();
+    std::vector<Guid> changed;
+    for (const bool materials : {false, true})
+    {
+        for (auto& asset : m_assets)
+        {
+            const auto previous = m_imported.find(asset.id);
+            if (previous == m_imported.end() || (asset.type == AssetType::Material) != materials)
+            {
+                continue;
+            }
+            const auto source = m_root / pathFromUtf8(asset.path);
+            const auto sidecar = metaPathFor(source);
+            const auto file = stampOf(source);
+            const auto metaFile = stampOf(sidecar);
+            const auto& state = previous->second;
+            const bool dependencyChanged = std::ranges::any_of(
+                state.dependencies, [](const auto& entry) { return stampOf(entry.first) != entry.second; });
+            if (file == m_files[source] && metaFile == m_files[sidecar] && !dependencyChanged && !state.failed)
+            {
+                continue;
+            }
+            const auto meta = loadAssetMeta(sidecar);
+            const auto* importer = importers.find(asset.meta.importer);
+            if (!file.exists || !meta || !importer || meta->id != asset.id || meta->importer != asset.meta.importer ||
+                meta->importerVersion > importer->version() || meta->subAssets != asset.meta.subAssets)
+            {
+                addProblem(AssetProblemKind::ImportFailed, asset.path,
+                           "Missing source or incompatible sidecar. Restore the original GUIDs to reload.");
+                continue;
+            }
+            AssetRecord candidate = asset;
+            candidate.meta = *meta;
+            if (importOne(candidate, importers, renderer, resources))
+            {
+                asset = std::move(candidate);
+                m_files[source] = file;
+                m_files[sidecar] = metaFile;
+                changed.push_back(asset.id);
+                RM_LOG_INFO("Assets", "Reloaded {}", asset.path);
+            }
+        }
+    }
+    return changed;
+}
+#endif
+
 std::vector<Guid> AssetDatabase::update(const ImporterRegistry& importers, Renderer& renderer,
                                         ResourceRegistry& resources)
 {
     std::vector<Guid> changed;
     std::error_code error;
+    if (m_metadataAccess == AssetMetadataAccess::Runtime)
+    {
+#if defined(RM_ENABLE_ASSERTS)
+        return updateResident(importers, renderer, resources);
+#else
+        return changed;
+#endif
+    }
     const FileListing files = m_root.empty() ? FileListing{} : listFiles(error);
     if (m_root.empty() || (files == m_files && !dependenciesChanged()))
     {
@@ -578,6 +652,25 @@ Result<void> AssetDatabase::importAsset(AssetRecord& asset, const IAssetImporter
     const std::vector<Guid>& textureIds = *textureIdsResult;
     const std::vector<Guid>& materialIds = *materialIdsResult;
     const std::vector<Guid>& meshIds = *meshIdsResult;
+#if defined(RM_ENABLE_ASSERTS)
+    if (m_metadataAccess == AssetMetadataAccess::Runtime && previousState != m_imported.end() &&
+        previousState->second.hasVersion)
+    {
+        if (ids.size() != previousParts.size() ||
+            std::ranges::any_of(ids, [&](const auto& part) { return !wasPart(part.second); }))
+        {
+            return makeError(ErrorCode::InvalidArgument, "Model parts changed. Reopen the project after reimport.");
+        }
+        for (const auto& material : imported.materials)
+        {
+            if (material.missingTexture ||
+                (material.textureAsset.isValid() && !resources.findTexture(material.textureAsset).isValid()))
+            {
+                return makeError(ErrorCode::InvalidArgument, "Material texture is missing or not resident");
+            }
+        }
+    }
+#endif
     if (!imported.materials.empty() && !m_materialShader.isValid())
     {
         Result<ShaderHandle> shader = renderer.loadShader("Lit/Standard");
@@ -591,73 +684,84 @@ Result<void> AssetDatabase::importAsset(AssetRecord& asset, const IAssetImporter
     // Parts imported before are updated behind their handles, so everything that holds one shows the new version;
     // new parts are created. Nothing is registered until every upload succeeded.
     std::vector<TextureHandle> textures;
-    for (std::size_t index = 0; index < imported.textures.size(); ++index)
-    {
-        const TextureData& data = imported.textures[index].data;
-        const TextureHandle existing =
-            wasPart(textureIds[index]) ? resources.findTexture(textureIds[index]) : TextureHandle{};
-        Result<TextureHandle> handle =
-            existing.isValid() ? renderer.updateTexture(existing, data).transform([existing] { return existing; })
-                               : renderer.createTexture(data);
-        if (!handle)
-        {
-            return std::unexpected(handle.error());
-        }
-        textures.push_back(*handle);
-    }
     std::vector<MaterialHandle> materials;
     std::vector<Guid> usedTextures;
-    for (std::size_t index = 0; index < imported.materials.size(); ++index)
-    {
-        const ImportedMaterial& material = imported.materials[index];
-        MaterialDesc desc{.shader = m_materialShader, .baseColor = material.baseColor, .cullMode = material.cullMode};
-        if (!material.surfaceShader.empty())
-        {
-            const auto shader = renderer.loadShader(material.surfaceShader);
-            if (!shader)
-            {
-                return std::unexpected(shader.error());
-            }
-            desc.shader = *shader;
-        }
-        if (material.baseColorTexture)
-        {
-            desc.baseColorTexture = textures.at(*material.baseColorTexture);
-        }
-        else if (material.textureAsset.isValid())
-        {
-            const TextureHandle used = resources.findTexture(material.textureAsset);
-            desc.baseColorTexture = used.isValid() ? used : resources.findTexture(builtin::kMissingTexture);
-            usedTextures.push_back(material.textureAsset);
-        }
-        else if (material.missingTexture)
-        {
-            desc.baseColorTexture = resources.findTexture(builtin::kMissingTexture);
-        }
-        const MaterialHandle existing =
-            wasPart(materialIds[index]) ? resources.findMaterial(materialIds[index]) : MaterialHandle{};
-        Result<MaterialHandle> handle =
-            existing.isValid() ? renderer.updateMaterial(existing, desc).transform([existing] { return existing; })
-                               : renderer.createMaterial(desc);
-        if (!handle)
-        {
-            return std::unexpected(handle.error());
-        }
-        materials.push_back(*handle);
-    }
     std::vector<MeshHandle> meshes;
-    for (std::size_t index = 0; index < imported.meshes.size(); ++index)
+    const auto upload = [&]() -> Result<void>
     {
-        const MeshData& data = imported.meshes[index].data;
-        const MeshHandle existing = wasPart(meshIds[index]) ? resources.findMesh(meshIds[index]) : MeshHandle{};
-        Result<MeshHandle> handle = existing.isValid()
-                                        ? renderer.updateMesh(existing, data).transform([existing] { return existing; })
-                                        : renderer.createMesh(data);
-        if (!handle)
+        for (std::size_t index = 0; index < imported.textures.size(); ++index)
         {
-            return std::unexpected(handle.error());
+            const TextureData& data = imported.textures[index].data;
+            const TextureHandle existing =
+                wasPart(textureIds[index]) ? resources.findTexture(textureIds[index]) : TextureHandle{};
+            Result<TextureHandle> handle =
+                existing.isValid() ? renderer.updateTexture(existing, data).transform([existing] { return existing; })
+                                   : renderer.createTexture(data);
+            if (!handle)
+            {
+                return std::unexpected(handle.error());
+            }
+            textures.push_back(*handle);
         }
-        meshes.push_back(*handle);
+        for (std::size_t index = 0; index < imported.materials.size(); ++index)
+        {
+            const ImportedMaterial& material = imported.materials[index];
+            MaterialDesc desc{.shader = m_materialShader, .baseColor = material.baseColor, .cullMode = material.cullMode};
+            if (!material.surfaceShader.empty())
+            {
+                const auto shader = renderer.loadShader(material.surfaceShader);
+                if (!shader)
+                {
+                    return std::unexpected(shader.error());
+                }
+                desc.shader = *shader;
+            }
+            if (material.baseColorTexture)
+            {
+                desc.baseColorTexture = textures.at(*material.baseColorTexture);
+            }
+            else if (material.textureAsset.isValid())
+            {
+                const TextureHandle used = resources.findTexture(material.textureAsset);
+                desc.baseColorTexture = used.isValid() ? used : resources.findTexture(builtin::kMissingTexture);
+                usedTextures.push_back(material.textureAsset);
+            }
+            else if (material.missingTexture)
+            {
+                desc.baseColorTexture = resources.findTexture(builtin::kMissingTexture);
+            }
+            const MaterialHandle existing =
+                wasPart(materialIds[index]) ? resources.findMaterial(materialIds[index]) : MaterialHandle{};
+            Result<MaterialHandle> handle =
+                existing.isValid() ? renderer.updateMaterial(existing, desc).transform([existing] { return existing; })
+                                   : renderer.createMaterial(desc);
+            if (!handle)
+            {
+                return std::unexpected(handle.error());
+            }
+            materials.push_back(*handle);
+        }
+        for (std::size_t index = 0; index < imported.meshes.size(); ++index)
+        {
+            const MeshData& data = imported.meshes[index].data;
+            const MeshHandle existing = wasPart(meshIds[index]) ? resources.findMesh(meshIds[index]) : MeshHandle{};
+            Result<MeshHandle> handle = existing.isValid()
+                                            ? renderer.updateMesh(existing, data).transform([existing] { return existing; })
+                                            : renderer.createMesh(data);
+            if (!handle)
+            {
+                return std::unexpected(handle.error());
+            }
+            meshes.push_back(*handle);
+        }
+        return {};
+    };
+    if (!imported.textures.empty() || !imported.materials.empty() || !imported.meshes.empty())
+    {
+        if (auto uploaded = renderer.uploadBatch(upload); !uploaded)
+        {
+            return uploaded;
+        }
     }
 
     ImportState state{.path = asset.path,

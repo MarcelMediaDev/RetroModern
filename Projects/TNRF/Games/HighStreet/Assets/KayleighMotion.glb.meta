@@ -1,0 +1,40 @@
+{
+  "format": "rm.meta",
+  "version": 1,
+  "data": {
+    "id": "f667a4a536dd5f899bb7d09bc49a5460",
+    "importer": "gltf",
+    "importerVersion": 1,
+    "settings": {},
+    "subAssets": {
+      "mesh/Kayleigh_Clamp_CastTrim": "4f1a182cc215549695213548e2c5265e",
+      "mesh/Kayleigh_FootL_CastTrim": "a4a1d1e64ae35b8782ad594b24cddb86",
+      "mesh/Kayleigh_FootR_CastTrim": "405cafe150ac58b8a68856617f2f6b91",
+      "mesh/Kayleigh_ForearmL_CastTrim": "af3243950142500bb1957b8b1cb70089",
+      "mesh/Kayleigh_ForearmR_CastTrim": "e926884569365510a8732dab2417d746",
+      "mesh/Kayleigh_HandL_CastTrim": "4327d6b8979e5273a91f6aa6c09e4376",
+      "mesh/Kayleigh_HandR_CastTrim": "b4fc62fd641e59b1948ba8102e0d3cda",
+      "mesh/Kayleigh_Head_CastFaces": "b9dc156d8bb85ec49368b86f35aeee71",
+      "mesh/Kayleigh_Head_CastTrim": "9c473d0271c7558cb7f2c71e400ea176",
+      "mesh/Kayleigh_Hips_CastDress": "0ee3ee6e0e0058ae8ce4d293039bd521",
+      "mesh/Kayleigh_Hips_CastTrim": "e0c6ac4def1857a8bc8da8a56e532964",
+      "mesh/Kayleigh_Keys_CastTrim": "4e3c3afafde95f8fb4ff6c83472f73ae",
+      "mesh/Kayleigh_Notice_CastTrim": "ee8bca945b0a508a8e5d37bdfbd55062",
+      "mesh/Kayleigh_ShinL_CastDress": "eda8b925b0175ba7a2128f25a5ee35a2",
+      "mesh/Kayleigh_ShinL_CastTrim": "9e5dc22e24ae55eb81b6a8797a3b6151",
+      "mesh/Kayleigh_ShinR_CastDress": "16ca28646dcd54988167a5641709c30f",
+      "mesh/Kayleigh_ShinR_CastTrim": "d00db6ea9efa5e389fe5c0f9c821918f",
+      "mesh/Kayleigh_Tail_CastTrim": "df3c2e09b61e5bef81ab28412e465869",
+      "mesh/Kayleigh_ThighL_CastDress": "ebfb3f5b4711547ba17194466a415bfd",
+      "mesh/Kayleigh_ThighL_CastTrim": "fc1707b1781157389ff8ea7d0b684db0",
+      "mesh/Kayleigh_ThighR_CastDress": "83ba8a405bc15b0d8d6231519904fdf1",
+      "mesh/Kayleigh_ThighR_CastTrim": "9b87732819955448b7778a91a1b1010b",
+      "mesh/Kayleigh_Torso_CastDress": "b4b049201b3a51d688ee2817fb30d555",
+      "mesh/Kayleigh_Torso_CastTrim": "bf327e787b3a54e2a849cd263cdf63bf",
+      "mesh/Kayleigh_UpperL_CastDress": "5a1a7e5fcd42536d8fb732c436c9ab66",
+      "mesh/Kayleigh_UpperL_CastTrim": "0ff02d6ed8595637b17ae1ca0f6e3b06",
+      "mesh/Kayleigh_UpperR_CastDress": "b9d226afcb0d595482329752114b970b",
+      "mesh/Kayleigh_UpperR_CastTrim": "13119c2baa295d809381a102cfb1d8e8"
+    }
+  }
+}

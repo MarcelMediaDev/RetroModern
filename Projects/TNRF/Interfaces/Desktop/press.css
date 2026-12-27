@@ -1,0 +1,233 @@
+/* =====================================================================================================================
+   RetroModern Engine
+   ---------------------------------------------------------------------------------------------------------------------
+   Author:      Marcel Ratajewski
+   Date:        2026-12-16
+   File:        Projects/TNRF/Interfaces/Desktop/press.css
+   Description: The red top, photo feed and business network on Gander and Pocket.
+   ===================================================================================================================== */
+
+.prRoot { min-height:536px; padding-bottom:32px; font-size:23px; line-height:29px; white-space:normal; }
+.prRoot img { display:block; }
+.prFlex,.prContact,.prPerson { display:flex; align-items:center; }
+.prHeavy,.prSpeaker { font-weight:bold; }
+.prSm { font-size:19px; line-height:24px; }
+.prTool,.prFollow,.prChoice,.prVote { font-size:21px; line-height:26px; font-weight:bold; padding:8px 14px; }
+.prTool { margin:4px 6px 4px 0; }
+.prComment { padding:12px 0; }
+.prChoice { margin:6px 0; }
+.prText { margin-top:4px; }
+.prPoll { margin:16px 0; padding:18px; }
+.prVote { margin:9px 9px 0 0; }
+.prUpdate { color:#3f2d16; background-color:#ffe7ab; padding:13px; margin:8px 0; }
+.prAd { margin:12px auto; }
+.prBanner { width:100%; }
+.prPaid { text-align:center; font-size:13px; line-height:22px; }
+.prContact { padding:7px 0; }
+.prInfo { flex:1; }
+.prPerson .prContact { flex:1; }
+.prLetters,.prFace { width:55px; height:55px; border-radius:28px; flex-shrink:0; margin-right:12px; }
+.prLetters { line-height:55px; text-align:center; font-size:23px; color:#16152e; font-weight:bold; background-color:#b9a2ff; }
+.prAv2 { background-color:#9cedc3; }
+.prAv3 { background-color:#feaada; }
+.prAv4 { background-color:#fec895; }
+.prAv5 { background-color:#86d8ff; }
+.prFollow { flex-shrink:0; }
+.netmobile .prRoot { min-height:638px; font-size:20px; line-height:25px; }
+.netmobile .prSm { font-size:17px; line-height:21px; }
+.netmobile .prTool,.netmobile .prFollow,.netmobile .prChoice,.netmobile .prVote { font-size:17px; line-height:23px; padding:8px 10px; }
+.netmobile .prLetters,.netmobile .prFace { width:43px; height:43px; line-height:43px; font-size:19px; margin-right:10px; }
+.netmobile .prPerson .prHeavy { font-size:18px; line-height:22px; }
+
+/* Daily Offended. A loud front cover with a print strap across the lead photograph. */
+.rd { background-color:white; color:#111119; }
+.rdHeader,.rdName,.rdNav,.rdSpread,.rdThumb { display:flex; align-items:center; }
+.rdHeader { background-color:#ea0b20; color:white; padding:0 30px; height:78px; }
+.rdName { font-weight:bold; font-effect:shadow(3px 3px #8d0413); }
+.rdDaily { font-size:23px; line-height:23px; padding-right:8px; }
+.rdLogo { font-size:68px; line-height:72px; letter-spacing:-3px; }
+.rdWeather { margin-left:auto; background-color:#1c1518; color:#fff158; font-size:19px; padding:4px 12px; font-weight:bold; }
+.rdPersonal { margin-left:auto; color:#24111a; background-color:white; font-size:20px; font-weight:bold; padding:7px 14px; }
+.rdNav { justify-content:space-between; padding:0 22px; color:white; background-color:#141219; border-bottom:5px #ed1226; }
+.rdTab,.rdCurrent,.rdHot { line-height:40px; font-weight:bold; font-size:21px; padding:0 9px; }
+.rdCurrent { background-color:#ea0b20; }
+.rdHot { color:#ffe941; }
+.rdSpread { width:1220px; margin:19px auto; align-items:flex-start; }
+.rdMain { width:686px; }
+.rdRail { width:508px; margin-left:26px; }
+.rdHero { position:relative; }
+.rdImage { width:100%; height:auto; }
+.rdFlag,.rdShout { position:absolute; color:#0e0d16; background-color:#ffeb18; line-height:35px; font-size:26px; padding:0 12px; font-weight:bold; }
+.rdFlag { left:18px; top:15px; }
+.rdShout { bottom:18px; left:18px; max-width:622px; line-height:74px; font-size:71px; letter-spacing:-2px; }
+.rdStory,.rdTitle { font-weight:bold; font-size:49px; line-height:50px; margin:9px 0; }
+.rdStand { font-size:26px; line-height:33px; font-weight:bold; margin:12px 0; }
+.rdCopy { font-size:24px; line-height:31px; }
+.rdHeader,.rdBar { font-weight:bold; }
+.rdBar,.rdExternal { padding:5px 13px; color:white; background-color:#e50922; font-weight:bold; }
+.rdExternal { background-color:#141219; padding:14px; margin:17px 0; }
+.rdThumb { border-bottom:2px #dadddf; padding:12px 0; align-items:flex-start; }
+.rdSmall { width:177px; height:100px; flex-shrink:0; margin-right:11px; }
+.rdScoop { flex:1; }
+.rdLabel { color:#e30924; font-size:18px; line-height:22px; font-weight:bold; }
+.rdHeading { font-size:23px; line-height:25px; font-weight:bold; }
+.rdMain .rdHeading { font-size:31px; line-height:34px; }
+.rd .prTool,.rd .prVote,.rd .prChoice { color:white; background-color:#17151a; }
+.rd .prTool { margin-bottom:13px; }
+.rd .prPoll { color:#121212; background-color:#ffed34; }
+.rd .prChosen { background-color:#ed0922; }
+.rd .prComment { border-bottom:1px #bac3ca; margin-bottom:11px; }
+.rd .prSpeaker { color:#e50922; }
+.netmobile .rdHeader { padding:0 10px; height:55px; }
+.netmobile .rdDaily { font-size:14px; line-height:15px; padding-right:5px; }
+.netmobile .rdLogo { font-size:40px; line-height:45px; letter-spacing:-2px; }
+.netmobile .rdPersonal { font-size:14px; line-height:24px; padding:3px 8px; }
+.netmobile .rdNav { padding:0 3px; border-bottom:3px #ed1226; }
+.netmobile .rdTab,.netmobile .rdCurrent { font-size:14px; line-height:38px; padding:0 4px; }
+.netmobile .rdSpread { display:block; width:368px; margin:10px auto; }
+.netmobile .rdMain,.netmobile .rdRail { width:368px; margin:0 0 16px; }
+.netmobile .rdFlag { left:8px; top:8px; line-height:24px; font-size:17px; padding:0 6px; }
+.netmobile .rdShout { bottom:8px; left:8px; max-width:334px; padding:0 8px; font-size:35px; line-height:38px; letter-spacing:-1px; }
+.netmobile .rdStory,.netmobile .rdTitle { font-size:31px; line-height:32px; }
+.netmobile .rdStand,.netmobile .rdCopy { font-size:20px; line-height:25px; }
+.netmobile .rdSmall { width:134px; height:76px; margin-right:10px; }
+.netmobile .rdLabel { font-size:15px; line-height:19px; }
+.netmobile .rdHeading,.netmobile .rdMain .rdHeading { font-size:20px; line-height:22px; }
+
+/* LinkedOut. Blue wordmark, warm white stock, dashboard and recruitment rail. */
+.jo { background-color:#f1eee9; color:#21272a; }
+.joBar { background-color:white; border-bottom:1px #cbcac4; }
+.joNav,.joSpread { width:1216px; margin:0 auto; display:flex; align-items:center; }
+.joLogo { font-weight:bold; color:#1064ad; font-size:42px; line-height:60px; letter-spacing:-1px; margin-right:32px; }
+.joLogo span { color:white; background-color:#1064ad; padding:0 4px; border-radius:5px; }
+.joTab { color:#424f59; font-size:22px; line-height:37px; padding:9px 18px; }
+.joSpread { align-items:flex-start; padding:17px 0; }
+.joLeft,.joProfile { width:250px; }
+.joStream { width:603px; margin:0 19px; }
+.joRail { width:325px; }
+.joCard { background-color:#fff; border:1px #d9d8d2; border-radius:12px; padding:16px 19px; margin-bottom:12px; }
+.joDesk { width:100%; height:103px; border-radius:13px 13px 0 0; }
+.joProfile .joCard { border-radius:0 0 12px 12px; }
+.joBadge { margin:-56px 0 13px; width:76px; height:76px; line-height:76px; border-radius:42px; border:4px white; background-color:#285066; color:#fff; font-weight:bold; text-align:center; font-size:31px; }
+.joRole { font-size:25px; line-height:31px; font-weight:bold; }
+.joBio,.jo .prSm,.joCount,.joPay { color:#5e666c; font-size:19px; line-height:24px; }
+.joBio,.joPay { margin:3px 0; }
+.joMore,.joNews { padding:11px 0; border-top:1px #d2d9df; margin-top:9px; font-size:20px; line-height:26px; font-weight:bold; }
+.joMore,.jo .prSpeaker { color:#1169b5; }
+.joNews { color:#242e36; }
+.jo .prTool,.jo .prFollow,.joApply { background-color:white; color:#0e62ae; border-radius:22px; }
+.jo .prPerson .prTool,.jo .prFollow { border:2px #1064ad; }
+.joStatus { font-size:23px; line-height:30px; padding:13px 0; }
+.joPicture { width:100%; height:auto; }
+.joCount { padding:8px 0; margin-bottom:5px; border-bottom:1px #dde3e7; }
+.joAttach,.jo .prChoice,.joResponse { background-color:#eaf1f7; color:#104c85; padding:12px 14px; font-weight:bold; }
+.jo .prChoice { border-radius:17px; }
+.jo .prFlex { justify-content:space-between; }
+.joApply { font-weight:bold; text-align:center; color:white; background-color:#1169b5; padding:10px 0; margin:8px 0; }
+.netmobile .joNav { width:370px; justify-content:space-between; }
+.netmobile .joLogo { font-size:26px; line-height:53px; margin-right:0; }
+.netmobile .joTab { font-size:17px; line-height:24px; padding:8px 5px; }
+.netmobile .joSpread { display:block; width:370px; padding-top:9px; }
+.netmobile .joProfile,.netmobile .joStream,.netmobile .joRail { width:370px; margin:0; }
+.netmobile .joRole { font-size:23px; line-height:26px; }
+.netmobile .joCard { padding:11px 12px; }
+.netmobile .joStatus { font-size:20px; line-height:26px; padding:8px 0; }
+.netmobile .jo .prSm,.netmobile .joBio,.netmobile .joCount { font-size:17px; line-height:22px; }
+
+.prRoot .prHit:hover,.prRoot #netpick { color:#14213c; background-color:#ffdc60; }
+.prRoot .prHit:hover .prSm,.prRoot #netpick .prSm { color:#363b58; }
+/* Y, formerly Chatter */
+.yx { color:#e7e9ea; background-color:#000000; font-size:22px; line-height:28px; }
+.yxLayout,.yxPost { display:flex; align-items:flex-start; }
+.yxRow,.yxNav,.yxTabs,.yxBar,.yxBack,.yxTools,.yxSearch,.yxMetric { display:flex; align-items:center; }
+.yxGrow { flex:1; min-width:0; }
+.yxLeft { width:242px; padding:0 11px 0 24px; }
+.yxFeed { width:611px; border-left:1px #303437; border-right:1px #303437; min-height:536px; }
+.yxBrand { width:54px; padding:9px 0 8px 5px; }
+.yxLogo { width:42px; height:42px; }
+.yxNav { height:50px; font-size:23px; }
+.yxIcon { width:31px; height:31px; margin-right:17px; }
+.yxBold { font-weight:bold; }
+.yxNav .yxBold { font-size:25px; }
+.yxNav:hover,.yxTab:hover,.yxMore:hover,.yxTrend:hover,.yxPlan:hover,.yxTouch:hover { background-color:#111314; }
+.yxUpgrade,.yxButton,.yxSub,.yxChoice,.yxVote { padding:8px 19px; border-radius:30px; font-size:20px; line-height:25px; font-weight:bold; text-align:center; background-color:#eff3f4; color:#0f1419; }
+.yxUpgrade { margin:14px 30px 10px 0; padding:12px; font-size:23px; }
+.yxButton,.yxChoice { margin-left:6px; }
+.yxOutline,.yxChoice { border:1px #55606a; background-color:#000000; color:#eff3f4; }
+.yxSub { width:119px; background-color:#1d9bf0; color:#ffffff; }
+.yxButton:hover,.yxUpgrade:hover { background-color:#d7dbdf; color:#000000; }
+.yxVote { margin:7px 0; border:2px #1d9bf0; background-color:#000000; color:#1d9bf0; }
+.yxVote:hover,.yxChoice:hover,.yxSub:hover { background-color:#1269ad; color:#ffffff; }
+.yxSmall,.yxMuted { color:#9099a1; font-size:18px; line-height:23px; }
+.yxMuted { padding:6px 0; }
+.yxRow .yxSmall { margin-left:7px; }
+.yxBlue,.yxMore { color:#1d9bf0; padding:7px 0; }
+.yxBlue:hover,.yxMuted:hover { text-decoration:underline; }
+.yxMore { border-bottom:1px #303437; padding:17px 18px; }
+.yxBar { height:48px; justify-content:space-between; padding:0 12px; }
+.yxBar .yxIcon { margin-right:0; }
+.yxTabs { height:58px; border-bottom:1px #303437; }
+.yxTab { flex:1; text-align:center; font-weight:bold; }
+.yxOn,.yxOff { display:inline-block; padding:14px 5px 10px; border-bottom:5px #1d9bf0; }
+.yxOff { border-color:#000000; color:#929ba3; }
+.yxPost { padding:14px 17px 8px; border-bottom:1px #303437; }
+.yxAvatar { margin-right:12px; }
+.yxFace { width:54px; height:54px; }
+.yxCheck { width:22px; height:22px; margin-left:5px; }
+.yxMiniIcon { width:23px; height:23px; margin-right:5px; }
+.yxBody { margin:2px 0 8px; }
+.yxPhoto { display:block; width:100%; height:auto; border-radius:13px; }
+.yxMedia { margin:10px 0; }
+.yxNote { margin:10px 0 3px; border:1px #333639; padding:10px 13px; border-radius:13px; font-size:19px; line-height:24px; }
+.yxNote .yxBold { color:#e7e9ea; }
+.yxDetail { font-size:20px; line-height:25px; margin:5px 0; color:#d7dcdf; }
+.yxTools { margin:6px 0 1px; }
+.yxMetric { flex:1; color:#97a3ab; font-size:18px; line-height:24px; padding:4px 0; }
+.yxMetric:hover { color:#1d9bf0; }
+.yxTouch { padding:3px; }
+.yxRail { width:329px; margin:9px 0 0 23px; }
+.yxSearch { background-color:#202327; border-radius:26px; color:#9ca5ad; height:46px; padding:0 18px; }
+.yxSearch .yxMiniIcon { margin-right:10px; }
+.yxCard,.yxPlan { padding:15px 17px; margin-top:14px; border:1px #333639; border-radius:18px; }
+.yxTitle { font-weight:bold; font-size:26px; line-height:33px; }
+.yxPitch { margin:7px 0 11px; font-size:20px; line-height:25px; }
+.yxTrend { margin-top:10px; }
+.yxFeed .yxTrend,.netmobile .yxTrend { padding:6px 18px; }
+.yxSpace { padding:9px 0; }
+.yxMini { width:47px; height:47px; margin-right:10px; }
+.yxBig { width:88px; height:88px; }
+.yxBack { padding:14px 19px; border-bottom:1px #303437; }
+.yxPad,.yxAd,.yxBio { padding:14px 19px; }
+.yxAd,.yxBio { border-bottom:1px #303437; }
+.yxAd .yxSponsor { width:75%; margin:12px auto; }
+.yxPlan { margin:14px; }
+.yxNote .yxChoice { margin:8px 8px 0 0; }
+.netmobile .yx { font-size:19px; line-height:23px; }
+.netmobile .yxPost { padding:11px 11px 6px; }
+.netmobile .yxAvatar { margin-right:8px; }
+.netmobile .yxFace { width:43px; height:43px; }
+.netmobile .yxCheck { width:18px; height:18px; margin-left:4px; }
+.netmobile .yxSmall,.netmobile .yxMuted { font-size:16px; line-height:20px; }
+.netmobile .yxMiniIcon { width:19px; height:19px; margin-right:3px; }
+.netmobile .yxTabs { height:44px; }
+.netmobile .yxOn,.netmobile .yxOff { padding:8px 3px; border-bottom-width:4px; }
+.netmobile .yxNote { padding:9px 10px; font-size:17px; line-height:21px; }
+.netmobile .yxDetail { font-size:17px; line-height:21px; }
+.netmobile .yxMetric { font-size:15px; line-height:19px; }
+.netmobile .yxTitle { font-size:23px; line-height:28px; }
+.netmobile .yxButton,.netmobile .yxChoice,.netmobile .yxVote { font-size:17px; line-height:22px; padding:6px 11px; }
+.netmobile .yxNav { height:49px; }
+.yxBar .yxTouch { width:32px; }
+.yxAvatar { width:54px; }
+.yxTouch { width:24px; }
+.yxNav .yxRegular { font-size:22px; }
+.yxOn,.yxOff { padding-top:11px; padding-bottom:8px; }
+.yxTabs { height:52px; }
+.netmobile .yxAvatar { width:43px; }
+.netmobile .yxTouch { width:19px; }
+.netmobile .yxBar .yxTouch { width:32px; }
+.yxSearchKey { flex:1; background-color:#24282c; color:#eff3f4; margin:3px; border-radius:6px; text-align:center; padding:6px 0; }
+.yxSearchKey:hover { background-color:#1d9bf0; }
+.netmobile .yxSearchKey { margin:2px; }
+.yxSearchTerm { font-size:22px; padding:10px; border:1px #1d9bf0; border-radius:24px; margin-bottom:7px; }
+.yxNav { height:51px; }

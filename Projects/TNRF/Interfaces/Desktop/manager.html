@@ -1,0 +1,16 @@
+<div class="tm">
+    <div class="row tmTabs">
+        <div class="tmTab {tab}" data-action="tm:list">Processes</div>
+        <div class="tmTab {perf}" data-action="tm:graph">Performance</div>
+    </div>
+    <div class="tmPane {hidden}">
+        <div class="row tmHead"><div class="tmLabel" data-action="tm:sortname">Name{byName}</div><div class="tmStatus">Status</div>
+            <div class="tmCell" data-action="tm:sortcpu"><div>{cpu}%</div>CPU{byCpu}</div>
+            <div class="tmCell" data-action="tm:sortmem"><div>{mem}%</div>Memory{byMem}</div>
+            <div class="tmCell" data-action="tm:sortdisk"><div>{disk} MB/s</div>Disk{byDisk}</div></div>
+        <div class="tmGroup">Apps ({count})</div>
+        [[rows]]
+        <div class="row tmActions"><div data-action="tm:switch">Switch to</div><div data-action="tm:end">End task</div></div>
+    </div>
+    [[graph]]
+</div>

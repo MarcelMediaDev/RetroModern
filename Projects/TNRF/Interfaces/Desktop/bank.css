@@ -1,0 +1,97 @@
+/* =====================================================================================================================
+   RetroModern Engine
+   ---------------------------------------------------------------------------------------------------------------------
+   Author:      Marcel Ratajewski
+   Date:        2026-12-17
+   File:        Projects/TNRF/Interfaces/Desktop/bank.css
+   Description: Mild Panic current account and debit card controls.
+   ===================================================================================================================== */
+
+.bpSite { font-family:Lato; color:#0a3438; background-color:#ecf2ef; min-height:536px; font-size:22px; line-height:30px; }
+.bpRow,.bpBar,.bpBrand,.bpNav,.bpProfile,.bpEntry,.bpActions { display:flex; align-items:center; }
+.bpHeader { background-color:#062e33; color:white; }
+.bpBar { height:82px; padding:0 42px; }
+.bpBrand { font-size:37px; letter-spacing:-1px; font-weight:bold; margin-right:60px; }
+.bpSymbol,.bpAvatar,.bpMerchant { width:48px; line-height:48px; text-align:center; border-radius:24px; font-weight:bold; }
+.bpSymbol { color:#082f33; background-color:#d4ff69; font-size:31px; margin-right:10px; letter-spacing:-2px; transform:rotate(-9deg); }
+.bpTab { padding:9px 18px; font-size:21px; color:#b7d2ce; margin-right:5px; border-radius:26px; }
+.bpTab:hover,.bpCurrent { background-color:#205359; color:white; font-weight:bold; }
+.bpProfile { margin-left:auto; color:#ddf4ec; font-size:18px; }
+.bpDot { width:10px; height:10px; border-radius:5px; background-color:#d4ff69; margin-right:7px; }
+.bpAvatar { margin-left:20px; font-size:21px; background-color:#c3ebdf; color:#0a3438; }
+.bpContent { padding:27px 42px; }
+.bpGrid { display:flex; }
+.bpLeft { width:660px; margin-right:24px; }
+.bpRight { width:512px; }
+.bpPanel,.bpSurvey,.bpAlert,.bpHero { background-color:white; padding:24px 30px; border-radius:22px; margin-bottom:20px; }
+.bpHero { background-color:#085451; color:white; padding:30px; }
+.bpCash { margin-right:auto; }
+.bpEyebrow { color:#c4eae1; font-size:24px; line-height:32px; }
+.bpValue { font-size:73px; line-height:85px; font-weight:bold; letter-spacing:-3px; }
+.bpStatus { font-size:20px; color:#cdf6eb; }
+.bpPlastic { position:relative; width:237px; height:151px; border-radius:15px; overflow:hidden; color:#092f35; font-weight:bold; }
+.bpSkin1 { background-color:#ff735e; }
+.bpSkin2 { background-color:#89bfff; }
+.bpSkin3 { background-color:#d4ff69; }
+.bpSkin4 { background-color:#c8d6db; }
+.bpRing { position:absolute; width:121px; height:201px; border:3px #183941; border-radius:80px; transform:rotate(31deg); }
+.bpWord,.bpChip,.bpDigits,.bpDisk,.bpOverlap { position:absolute; }
+.bpWord { top:9px; left:13px; font-size:19px; letter-spacing:-1px; }
+.bpChip { top:60px; left:15px; width:33px; height:23px; background-color:#ffdfa2; border-radius:5px; border:1px #9b7337; }
+.bpContact { margin-top:7px; height:6px; border-top:1px #b4965a; border-bottom:1px #b4965a; }
+.bpDigits { bottom:8px; left:14px; font-size:19px; }
+.bpDisk,.bpOverlap { width:29px; height:29px; border-radius:16px; bottom:12px; right:32px; background-color:#083537; }
+.bpOverlap { right:13px; background-color:#fffceddb; }
+.bpActions { margin-top:22px; }
+.bpPill,.bpLink { font-weight:bold; font-size:20px; line-height:27px; }
+.bpPill { background-color:#0a4546; color:white; border-radius:30px; padding:10px 22px; margin:14px 10px 0 0; }
+.bpLink { margin-left:auto; color:#08746a; }
+.bpActions .bpPill { background-color:#d4ff69; color:#082f33; margin-top:0; }
+.bpPill:hover { background-color:#247670; color:white; }
+.bpLink:hover { color:#a34322; }
+.bpTitle { font-size:28px; line-height:35px; font-weight:bold; margin-bottom:7px; }
+.bpTotal { font-size:37px; line-height:50px; font-weight:bold; margin-right:10px; }
+.bpMuted { font-size:19px; line-height:25px; color:#577075; font-weight:normal; }
+.bpMeter { height:10px; background-color:#e3ece7; margin:7px 0 12px; border-radius:6px; }
+.bpMeter div { height:10px; background-color:#198168; border-radius:6px; }
+.bpSurvey { background-color:#d4ff69; }
+.bpAlert { background-color:#ffddd2; }
+.bpEntry { padding:12px 0; border-top:1px #e1ebe6; }
+.bpEntry:hover { background-color:#e6f6ef; }
+.bpMerchant { margin-right:14px; }
+.bpLogo1 { background-color:#ffde94; }
+.bpLogo2 { background-color:#b6efe2; }
+.bpLogo3 { background-color:#ffcbc8; }
+.bpLogo4 { background-color:#ded6ff; }
+.bpPayee { flex:1; font-weight:bold; }
+.bpDebit,.bpCredit { font-weight:bold; margin-left:4px; }
+.bpCredit { color:#08765a; }
+.netmobile .bpSite { font-size:18px; line-height:24px; }
+.netmobile .bpBar { height:58px; padding:0 14px; }
+.netmobile .bpBrand { font-size:25px; margin-right:0; }
+.netmobile .bpSymbol,.netmobile .bpAvatar,.netmobile .bpMerchant { width:35px; line-height:35px; font-size:18px; }
+.netmobile .bpAvatar { margin-left:10px; }
+.netmobile .bpProfile { font-size:15px; }
+.netmobile .bpNav { padding:0 12px 9px; justify-content:space-between; }
+.netmobile .bpTab { font-size:16px; padding:5px 8px; margin-right:0; }
+.netmobile .bpContent { padding:13px; }
+.netmobile .bpGrid { display:block; }
+.netmobile .bpLeft,.netmobile .bpRight { width:364px; margin-right:0; }
+.netmobile .bpHero,.netmobile .bpPanel,.netmobile .bpAlert,.netmobile .bpSurvey { padding:16px; margin-bottom:12px; border-radius:16px; }
+.netmobile .bpValue { font-size:46px; letter-spacing:-2px; line-height:56px; }
+.netmobile .bpEyebrow,.netmobile .bpStatus,.netmobile .bpMuted { font-size:16px; line-height:21px; }
+.netmobile .bpPlastic { width:138px; height:90px; border-radius:9px; }
+.netmobile .bpRing { width:75px; height:150px; border-width:2px; }
+.netmobile .bpChip { top:33px; left:9px; width:21px; height:16px; }
+.netmobile .bpContact { margin-top:4px; }
+.netmobile .bpWord,.netmobile .bpDigits { left:8px; font-size:13px; }
+.netmobile .bpWord { top:2px; }
+.netmobile .bpDigits { bottom:3px; }
+.netmobile .bpDisk,.netmobile .bpOverlap { width:19px; height:19px; bottom:6px; right:21px; }
+.netmobile .bpOverlap { right:8px; }
+.netmobile .bpTitle { font-size:22px; line-height:28px; }
+.netmobile .bpLink,.netmobile .bpPill { font-size:16px; line-height:22px; }
+.netmobile .bpPill { padding:8px 14px; margin-right:7px; }
+.netmobile .bpActions { margin-top:15px; }
+.netmobile .bpEntry { padding:8px 0; }
+.netmobile .bpMerchant { margin-right:8px; }

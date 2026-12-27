@@ -1,5 +1,21 @@
 # Renderer: frames, cameras, meshes, materials and shaders
 
+## Scene desaturation
+
+`RenderSettings::desaturation` defaults to zero. Positive amounts enable the existing colour pass even when cinematic lighting, colour reduction and dithering are disabled. The fourth component of `uInternalSize` carries the amount per frame. After cinematic effects, the shader mixes linear RGB towards Rec. 709 luminance before sRGB conversion and quantisation. Desaturation alone needs no scene mip generation. Debug views bypass the effect.
+
+The native HUD draws after this pass, so its colours stay intact. While the effect is active, in-world document surfaces retain the scene resolution to prevent a second full-colour draw over the graded scene.
+
+## Focus and texture stability
+
+A positive cinematic strength enables the scene mip pyramid. During a lens cue, the colour pass combines the centre and six samples around it at a radius proportional to the internal height. This operates before colour quantisation and leaves the UI sharp. A zero cue skips these samples. Debug views bypass the effect.
+
+When cinematic lighting and perspective-correct nearest filtering are both active, the base texture sampler uses trilinear minification with nearest magnification. Subpixel detail on receding surfaces now uses the existing mip chain. Affine mapping, diagnostic views and scenes without cinematic lighting retain the original sampler.
+
+## Architectural materials
+
+See [material import settings](Assets.md). Lit/Relief reconstructs a tangent frame from UV and position derivatives, attenuating small-scale detail in the distance. Lit/Glazing shades opaque reflective scenery. Lit/Window draws thin transparent sheets after the sky. The opaque prefix supplies shadow casters. The window pass reads depth and preserves destination alpha for the post stack. Sorting by mesh centre does not resolve intersecting transparent triangles. Separate sheets by floor and avoid coincident panes.
+
 For a surface-backed host with its own view textures, pair `beginSurfaceOverlay(width, height)` and `endSurfaceOverlay(pixels)` around the host UI. Pass the nonzero drawable dimensions in pixels. The independent RGBA8 colour attachment can be resized without invalidating the sampled view handles. The end call restores framebuffer zero and reads bottom-up BGRA32 into a span of exactly width × height pixels. The runtime reads its existing full-window output directly. Both routes incur a GPU readback and a desktop copy.
 
 This page explains how to draw 3D objects with the renderer as it exists after Phase 3 (render settings, resolution, texture filtering, affine texture mapping, vertex snapping, colour depth, dithering, fog, depth precision and presets). Textures cannot be loaded from image files until the asset pipeline (Phase 6). See `ROADMAP.md`.
@@ -14,6 +30,12 @@ Once per frame, the application describes what to draw in a `FrameView`:
 - a `Camera`: position, rotation, field of view and near/far distances;
 - a list of `DrawItem`s, each a mesh (the shape), a material (how its surface looks) and a transform matrix (where the object is, how it is rotated and scaled);
 - optionally, a floor grid, a sky, lights and shadows (see below).
+
+The backend checks transformed mesh bounds against the six camera planes with a one-metre margin. With shadows off it drops outside draws before sorting and uploading object data. With shadows on it keeps potential casters and skips them in the camera pass. This works per draw and cannot discard geometry hidden behind a building inside the view. The runtime profiler records candidates, camera rejections and actual draw calls separately.
+
+The colour and wireframe passes test transformed mesh bounds against all six camera planes, with one metre of slack for animated or snapped vertices. At upload the OpenGL backend also bounds consecutive groups of triangles for meshes with at least 384 triangles. Each group covers 128 triangles or more, except the last, with up to 64 groups per mesh. For a box that straddles the view boundary only the crossing planes need further tests. A per-instance mask selects visible runs in the original index order. Consecutive groups share a draw and disjoint runs use a single multi-draw call. The triangle count reflects the submitted ranges. A partially visible mesh still counts as one mesh and shadow passes use the complete caster.
+
+A frame can supply `FrameView::cullingViewProjection` to test another camera's view from a free observer. This replaces only the matrix used for the bounds test. Projection, transparent sorting and lighting use the observer. With shadow mapping on, rejected meshes can still cast shadows. `culledDraws` counts rejected submissions, excluding inactive objects that never enter the draw list.
 
 The renderer draws the list, sorted by shader, material and mesh, with depth testing (nearer objects hide farther ones) and back-face culling (the inside of closed shapes is not drawn, unless the material is two-sided).
 
@@ -105,7 +127,7 @@ m_lights[kWarmLight] = Light{.type = LightType::Point,
 
 `direction` is the way the light shines (a spotlight pointing at the floor has `{0, -1, 0}`). `color` is linear; `intensity` is the brightness on a surface facing the light (for point and spot lights, at 1 m). Like the sun, lights are scaled by the sky's `exposure`. In daylight the sun is about 5 on this scale, so lights need comparable values to show.
 
-Lighting is diffuse only: surfaces are lit by how directly they face each light, with no shiny highlights. Every light affects every object. Only the sun and spot lights can cast shadows (see "Shadows" below).
+Standard and Wind use diffuse lighting by default. Positive cinematic strength switches their per-pixel direct lighting to a rough dielectric GGX response with roughness about 0.60 and 4% normal-incidence reflectance. Vertex mode keeps diffuse lighting. Water retains its original sky reflection at zero strength. Cinematic lighting adds a tint based on water colour and approximates point light reflections using wave slope, viewing direction, light colour, intensity and range. These analytical highlights do not trace occluders. The cinematic pass also traces visible geometry for water reflections. Every light affects every object. Only the sun and spot lights can cast shadows (see "Shadows" below).
 
 `frame.settings.lightingMode` chooses where lighting is calculated:
 
@@ -128,7 +150,7 @@ m_lights[kSpotLight].castsShadows = true;                                  // th
 |---|---|
 | `resolution` | Size of the sun's shadow map in texels (a power of two from 256 to 8192). Higher is sharper but uses more memory and time. Spot lights use half of it. |
 | `distance` | How far from the camera, in metres, the sun casts shadows. Shadows fade out towards the end. A smaller distance gives sharper shadows near the camera. |
-| `soft` | `true`: edges are smoothed. `false`: each shadow-map texel is a hard square, for a deliberately pixelated look. |
+| `soft` | `true`: a sliding tent filter smooths edges using nine bilinear shadow comparisons. `false`: each shadow-map texel is a hard square, for a deliberately pixelated look. |
 
 What casts shadows:
 
@@ -188,6 +210,10 @@ A target is created the first time a frame uses it and keeps its textures afterw
 
 `render()` sets the OpenGL state it depends on (scissor, blending, colour mask, polygon mode and others) at the start of each frame, so other code drawing on the same context between frames, like the editor's interface, cannot break it.
 
+## Multipart uploads
+
+Use `Renderer::uploadBatch` on the render thread for one asset with interdependent meshes, textures and materials. The synchronous callback must propagate the first failed creation or update. Do not nest batches, draw, publish transient handles or change document surfaces inside it. The backend retains the originals until the callback succeeds. Unwinding, a failed result or a reported OpenGL error restores previous slots and discards new handles. Shader loading remains independently cached. A lost graphics context still requires a restart. The [asset pipeline](Assets.md#development-player-reload) owns registry publication.
+
 ## Texture filtering
 
 `frame.settings.textureFilter` chooses how textures are read:
@@ -236,7 +262,7 @@ frame.settings.dithering = true;        // 4x4 ordered dither pattern hides the 
 | `colorBitsPerChannel` | 0 | Bits per red, green and blue channel, 1 to 8 (0 = full colour). Fewer bits give stronger bands; 1 leaves only 8 colours. |
 | `dithering` | false | Mixes the two nearest shades in a repeating 4x4 pattern (the PS1's), so on average the colour is right and bands turn into fine texture. On its own it dithers to the image's 8 bits, which removes faint banding in dark gradients. |
 
-Both apply to the finished image at the internal resolution, after the sky and grid and before upscaling, so each dither dot becomes a block of window pixels at low resolutions. Shades are spaced evenly in display (sRGB) brightness, like the hardware's. The debug views are reduced too. They run in an extra pass (`RenderPass::Post`) that only exists while one of them is on; it uses the built-in `Post/RetroColor` shader, and if that is missing an error is logged once and the image is shown unreduced.
+Both apply to the finished image at the internal resolution, after the sky and grid and before upscaling, so each dither dot becomes a block of window pixels at low resolutions. Shades are spaced evenly in display (sRGB) brightness, like the hardware's. The debug views are reduced too. They run in an extra pass (`RenderPass::Post`) shared with cinematic lighting; it uses the built-in `Post/RetroColor` shader, and if that is missing an error is logged once and the image is shown unreduced.
 
 In the runtime, **C** cycles the colour depth (full, 5 bits, 3 bits) and **D** switches dithering on and off.
 
@@ -277,7 +303,7 @@ In the runtime, **Z** cycles the depth precision (full, 5 cm, 25 cm).
 
 ## Presets
 
-`Engine/Renderer/RenderPresets.h` has three ready-made starting points. Each returns a plain `RenderSettings` value that you can use as it is or adjust afterwards:
+`Engine/Renderer/RenderPresets.h` provides four presets. Each returns a plain `RenderSettings` value that you can use as it is or adjust afterwards.
 
 ```cpp
 frame.settings = authenticPs1Preset();
@@ -289,10 +315,11 @@ frame.settings.fog = FogSettings{}; // presets leave fog off; add it per scene
 | `authenticPs1Preset()` | 240 lines at 4:3 with black bars, sharp upscaling and textures, fully affine textures, vertices snapped to whole pixels and to 1 cm, 15-bit colour with dithering, 5 cm depth precision, per-vertex lighting, no shadows. |
 | `enhancedRetroPreset()` | 480 lines at the window's shape, sharp upscaling, bilinear textures, slight affine warping, 18-bit colour with dithering, per-pixel lighting, hard 1024-texel shadows. |
 | `modernLowPolyPreset()` | Window resolution, trilinear textures, no retro effects, per-pixel lighting, soft 2048-texel shadows. |
+| `findRenderPreset("PS1 Widescreen")->settings()` | 640 × 360 at 16:9 with nearest sampling, 15-bit dithered colour and vertex lighting. Textures use perspective correction. Geometry and depth retain full precision. |
 
 Presets never set fog or a debug view, because those belong to the scene and to the person debugging it. The renderer itself does not know about presets: it only reads the individual settings, so any mix of values works.
 
-`renderPresets()` lists the three with a name, a one-line description and the function, from the most retro to the most modern, for tools that offer a choice. In the runtime, **1**, **2** and **3** apply them in that order (keeping the current fog and debug view); the editor has a drop-down in the viewport toolbar ([Editor.md](Editor.md#render-preset)). Both start with Modern Low-Poly.
+`renderPresets()` lists the names, descriptions and factories in showcase shortcut order. The standalone showcase uses **1** through **4**. Project playback uses the saved scene choice when present. The [editor toolbar](Editor.md#render-preset) previews inherited looks while playing. `findRenderPreset` returns null for an empty or unavailable name.
 
 ## Interface layer
 
@@ -399,11 +426,11 @@ Shaders live in `Engine/Renderer/Shaders/` and are copied next to each executabl
 - **Bindings:** attribute locations and uniform-block numbers come from `Engine/Renderer/ShaderBindings.h` and are available as defines such as `RM_ATTRIB_POSITION` and `RM_UBO_FRAME`. Never write the numbers by hand.
 - **Shared data:** `Common/Frame.glsl` provides the camera matrices (`uView`, `uProjection`, `uViewProjection`, `uCameraPosition`) and the sun and sky light (`uSunDirection`, `uSunColor`, `uAmbientColor`), `Common/Object.glsl` provides the object's `uModel` and `uNormalMatrix`,, `Common/Material.glsl` provides `uBaseColor` and `uBaseColorTexture`, `Common/Lights.glsl` provides the light list and `uLightingMode`, and `Common/Shadows.glsl` provides the shadow maps and `sunShadow()` / `spotShadow()`.
 
-`Lit/Standard` is the standard surface shader: it multiplies the material colour, texture and vertex colour and lights the result (see "Lights" above). New lit shaders should include `Common/Lighting.glsl` rather than computing light themselves: call `surfaceLight(position, normal)` (in the vertex shader for per-vertex mode, in the fragment shader for per-pixel mode) and pass the result to `shadowedIrradiance(light, position, normal)` in the fragment shader to apply shadows.
+`Lit/Standard` is the standard surface shader: it multiplies the material colour, texture and vertex colour and lights the result (see "Lights" above). New lit shaders should include `Common/Lighting.glsl` rather than computing light themselves: call `shadedSurface(albedo, position, normal)` per pixel or interpolate `surfaceLight(position, normal)` from the vertices and apply `shadowedIrradiance(light, position, normal)` per pixel. Divide by pi before tone mapping. The lighting debug view isolates diffuse irradiance.
 
 ### Editing shaders while the program runs
 
-In Debug and Dev builds, the editor and runtime read shaders straight from `Engine/Renderer/Shaders` in the source folder (the log line `Shaders from ...` shows which folder is used). Save a `.vert`, `.frag` or `.glsl` file and every shader that uses it is rebuilt within half a second; the log says `Reloaded shader 'Lit/Standard'`. Nothing else changes: objects keep their materials.
+In Debug and Dev builds, the editor and runtime read shaders straight from `Engine/Renderer/Shaders` in the source folder (the log line `Shaders from ...` shows which folder is used). Save a `.vert`, `.frag` or `.glsl` file and the [live development scheduler](LiveDevelopment.md) checks shaders after 150 ms of quiet. Changed content triggers a rebuild and the log says `Reloaded shader 'Lit/Standard'`. Nothing else changes: objects keep their materials.
 
 If the edited shader does not compile, the error is logged as usual and the shader keeps drawing its previous version until you fix it. A grid, sky, shadow or debug-view shader that was missing at start is picked up once its files appear.
 
@@ -422,3 +449,51 @@ Release builds read the copy of the shaders beside the executable and do not wat
 - **Blocky or jagged shadow edges.** Raise `resolution`, lower `distance`, or set `soft = true`.
 - **The grid does not appear.** The frame's `grid` is not set, or the log says the `Environment/Grid` shader files are missing from the shader folder (the grid stays off until the files appear, or until restart in Release). A floor placed above Y = 0 hides the grid.
 - **`createMaterial` fails.** The shader or texture handle came from another renderer or was never created; check the error message.
+
+## Cinematic lighting
+
+Set `RenderSettings::cinematicStrength` between 0 and 1. The default of 0 leaves the original target layout and passes intact. The editor Game View and Runtime both accept `rm.scene.setCinematicLighting(0.8)`. Diagnostic views bypass this effect. The effect acts on scene pixels before retro quantisation, upscaling and UI composition.
+
+In per-pixel mode, Standard and Wind use a dark fog colour to tint skylight and dim the sun even on objects closer than the fog start distance. Local lights keep their own colours and intensities. Cinematic lighting reduces ground bounce, reuses the sun shadow to darken indirect light and sharpens highlights at grazing angles on dark, nearly horizontal surfaces. The per-vertex diffuse model stays unchanged. For nearby cinematic surfaces, a lower-bias comparison tightens the filtered sun shadow at contact. This costs at most one additional bilinear shadow comparison. Coverage tapers with receiver angle, texel size and distance, reaching zero by 14 metres.
+
+The post shader reads linear values decoded from the sRGB scene image. It uses a mip chain for multi-scale glow, reverse-Z depth for short-range contact darkening and light haze, and the camera direction for the horizon tint. Standard and wind materials write opaque alpha in cinematic mode. Water stores a compressed slope in the lower half of scene alpha. Custom opaque shaders should output alpha 1. Cinematic water pixels sample eight neighbours up to two pixels away. Dry samples within 45 mm of the water surface soften the join to the ground. The height test avoids blending most passing objects into reflections. Hidden ground and off-screen reflections cannot be reconstructed from this buffer. The post result has opaque alpha.
+
+Reflections trace the visible depth buffer for horizontal water. At view depths between 14 and 60 metres, the later ray steps grow progressively longer to reach distant banks. The search still uses at most 26 outward steps and four refinement steps. Thin distant surfaces can fall between samples. Hidden surfaces and objects outside the screen cannot be reflected. Rays fall back to the analytical highlights. The volume approximation integrates point lights up to the visible depth and does not cast volumetric shadows. This is a display-range effect with no HDR history buffers. Scene colour mip levels add approximately one third to colour texture storage. Measure at target resolution before enabling this on a new scene.
+
+## Live GPU timings
+
+`RendererStats::gpuSampleLag` gives the age of a newly available GPU result in submissions for that view. Zero means no new result. Existing GPU fields keep the last available values for displays that only need a recent estimate. The [runtime monitor](ApplicationAndInput.md#live-runtime-monitor) uses the lag to place GPU passes beside their original CPU timings across scene changes. The query ring never waits for a result.
+
+## CPU render timings
+
+`RendererStats::cpuDetail` splits scene time into opaque (including target setup and clears), sky and transparent/grid work. It splits finish time into post-processing, output scaling and UI with end-of-frame bookkeeping. These measure elapsed CPU time inside the backend, including driver waits. The existing totals retain their meaning.
+
+Only set `FrameView::measureDraws` when inspecting the cost of individual mesh submissions. The extra per-draw clock reads cover colour rendering, excluding shadow and wireframe passes. Counters reset on each render. No GPU readback or synchronisation is required for these timers.
+
+## Comparing mesh submission
+
+`FrameView::indirectDraws` selects a command buffer for colour draws. The default direct and optional indirect paths share camera visibility, sorted slots, object transforms and contiguous index runs. Prepare builds the visible commands into a reused buffer and uploads them once per frame. Each visible slot submits one command or a multi-draw for disjoint runs. Shadow and wireframe draws keep the direct path. This isolates the cost of how the driver receives indexed draws without reducing geometry. The GPU buffer counts towards reported buffer bytes.
+
+## Fine triangle filtering
+
+`FrameView::filterTriangles` opts into an additional visibility test for static lit surfaces at up to 1024 � 480. The OpenGL backend retains positions and indices for meshes of at least 128 triangles. The x64 SSE2 test conservatively expands projected bounds by an eighth of a pixel and skips intervals that cannot cover a pixel centre. Only materials that already cull back faces can discard stable clockwise projections. It retains ambiguous near-eye triangles and preserves index order. A reusable element buffer supplies the remaining indices. Each mesh's original index binding is restored immediately.
+
+Snapped or quantised vertices, custom or moving vertex shaders, indirect drawing, camera inspection and debug views use the existing ranges. Shadow maps keep the source geometry. The pass costs CPU time in Prepare and may be slower than direct rendering, especially on discrete graphics. Compare full frame time with the same camera.
+
+## Document materials
+
+DocumentRenderer exposes eight reusable targets. GLDocumentRenderer renders documents into mipmapped textures and clips rounded masks with stencil. At reduced internal resolution, Ui/Surface draws visible screens again at output resolution. It compares the triangle's depth plane at the internal sample centre against reverse-Z scene depth. Opaque geometry occludes the screen. Translucent foreground compositing is unsupported in that pass. Debug views, retro depth and lens defocus keep the original pass. Renderer statistics include document geometry and textures. Runtime includes preparation under scene work.
+
+### Development image capture
+
+In Debug and Dev, Renderer::captureTargets lists retained output textures and completed RmlUi surfaces. A request for output/0 reads the first view, normally the Editor scene or Runtime game. Editor Game View uses output/1 and embedded guest rendering uses output/131072. The host may render internally at a lower resolution than the window. Document slots start at document/0 in screen registration order. The previous world's document slots stop appearing when its screen session closes. A retained output may still show its last frame if its camera has stopped rendering.
+
+Renderer::capture accepts only listed names and returns the texture dimensions and bottom-up BGRA8 pixels. Only a capture request performs the additional GPU readback. The Assets PNG writer converts to top-down RGB, ignores framebuffer alpha and writes atomically. Both paths reject images over 16,777,216 pixels. Readback and compression can stall a frame, so use them on demand. No new viewpoint is rendered for capture. The [rml] GPU tests compare a view to the normal output transfer and check the colour and orientation of a decoded document PNG.
+
+## Ground visibility
+
+A frame may reference a GroundMask through RenderSettings. SceneRenderer marks mesh draws matching either supplied material GUID, excluding substitutions. Standard and Water use world XZ, centred at integer metres. The renderer uploads 8192 bytes per masked view to one reusable RG8 texture. Four bilinear reads reconstruct a cubic B-spline. The channels hold the previous displayed opacity and the new target, blended over 100 ms. Frame settings refer to transient world state and should be consumed before the next simulation update. The GPU test checks both shaders, unmarked draws and stable texture memory.
+
+## Additive particles
+
+The `particle` material effect selects `Lit/Particle`. The transparent pass draws these meshes after window panes and before grading. A colour-only framebuffer shares the scene colour attachment. The shader reads reverse-Z opaque depth from the original target, rejects occluded fragments and softens intersections in view space. Additive blending preserves destination alpha and depth. Particles skip shadow casting. Debug data views use their usual material override. The scene target recreates the auxiliary framebuffer on demand after a resize. GPU coverage is in `Soft particles add light, fade at contact and respect opaque depth`.

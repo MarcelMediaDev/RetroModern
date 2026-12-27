@@ -187,7 +187,7 @@ intensity.set(light.get(object), rm::PropertyValue(4.5f));
 
 ## Saving and loading scenes
 
-Scenes are saved as `.rmscene` files (`Engine/Serialization/SceneSerializer.h`): JSON with the header `{"format": "rm.scene", "version": 4, "data": ...}`. Files of versions 1 (before folders), 2 (before prefabs) and 3 (curved ramps with an inner radius) still load. The serializer reads the component registry, so every registered component and every property marked as saved is written without extra code.
+Scenes are saved as `.rmscene` files (`Engine/Serialization/SceneSerializer.h`) with the JSON header `{"format": "rm.scene", "version": 5, "data": ...}`. Versions 1 through 4 still load. Version 5 adds the optional string `data.environment.renderPreset`. Omitting it inherits the host look. Unknown names are preserved with a warning and use the host look. The serializer reads the component registry, so every registered component and every property marked as saved is written without extra code.
 
 ```cpp
 #include "Engine/Serialization/SceneSerializer.h"

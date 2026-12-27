@@ -17,6 +17,12 @@
 namespace rm
 {
 
+#if defined(RM_ENABLE_ASSERTS)
+struct CapturedFrame;
+// Store the visible display colours as a top-down RGB PNG, independently of framebuffer alpha.
+[[nodiscard]] Result<void> saveCapture(const std::filesystem::path& path, const CapturedFrame& frame);
+#endif
+
 // A square grid of height samples, 0 the lowest and 65535 the highest, row after row.
 struct HeightmapSamples
 {

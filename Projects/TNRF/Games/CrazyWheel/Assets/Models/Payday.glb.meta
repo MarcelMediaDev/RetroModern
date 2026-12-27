@@ -1,0 +1,16 @@
+{
+  "format": "rm.meta",
+  "version": 1,
+  "data": {
+    "id": "5d67364057065af2b9aa4a9da34d9a40",
+    "importer": "gltf",
+    "importerVersion": 1,
+    "settings": {
+      "scale": 1
+    },
+    "subAssets": {
+      "mesh/Token": "b0ce59ff37a55aa0bf00609d7880d623",
+      "mesh/Plunger": "8629746555b0593faf554475e7134d64"
+    }
+  }
+}

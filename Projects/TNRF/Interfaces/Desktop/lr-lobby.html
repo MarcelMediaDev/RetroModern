@@ -1,0 +1,30 @@
+<div class="p2Lobby {phase}">
+    <img class="p2Map" src="art/lr/lobby.jpg"/>
+    <img class="p2Shade" src="art/lr/shade-b.png"/>
+    <div class="p2Top">
+        <div class="p2Back" data-action="12:modes">‹</div>
+        <div class="p2Venue">THE HIGH STREET</div>
+        <div class="p2Mode">{queue}</div>
+        <div class="p2Party"><img src="art/lr/i-g-friends.png"/><div>CLOSED PARTY</div><b>{count} / 5</b></div>
+    </div>
+    [[banners]]
+    <div class="p2Chat">
+        <div class="p2ChatHeader"><img src="art/lr/i-g-chat.png"/><div>PARTY</div></div>
+        <div class="p2Log">[[chat]]</div>
+    </div>
+    <div class="p2Find {findState}" data-action="12:{findAction}">
+        <div class="p2Rim"><div class="p2Text">{findLabel}</div></div>
+        <div class="p2Light"></div>
+    </div>
+    <div class="p2Cancel {cancel}" data-action="12:cancel">×</div>
+    <div class="p2Estimate">{note}</div>
+    <div class="p2Preference" data-action="12:role">
+        <div class="p2Position">YOUR POSITION</div>
+        <div class="p2Choice">
+            <img src="art/lr/party2-{positionIcon}.png"/>
+            <div class="p2Primary">{position}</div>
+            <div class="p2Swap">›</div>
+        </div>
+        <div class="p2Hint">Swap with a teammate</div>
+    </div>
+</div>

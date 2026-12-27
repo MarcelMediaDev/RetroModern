@@ -1,0 +1,13 @@
+{
+  "format": "rm.material",
+  "version": 2,
+  "data": {
+    "baseColor": [
+      0.85,
+      0.85,
+      0.85
+    ],
+    "texture": "10b046c40661553fad6639cdc36ca995",
+    "doubleSided": true
+  }
+}

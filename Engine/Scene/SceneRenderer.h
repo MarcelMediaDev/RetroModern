@@ -23,6 +23,7 @@ namespace rm
 
 class ResourceRegistry;
 class Scene;
+class WorldScreens;
 struct CameraComponent;
 struct MeshRendererComponent;
 
@@ -56,14 +57,14 @@ public:
     // the lights, the sky and frame.settings.fog. The camera comes from the first
     // active primary camera in hierarchy order; returns false, leaving frame.camera unchanged, when there is none.
     // The draw and light lists live in this object until the next call.
-    bool buildFrame(Scene& scene, const ResourceRegistry& resources, FrameView& frame);
+    bool buildFrame(Scene& scene, const ResourceRegistry& resources, FrameView& frame, WorldScreens* screens = nullptr);
 
     // The same for several scenes shown together (at least one): the draws and lights of all of them in order, the
     // camera from the first scene that has an active primary one, and the sky and fog of the first scene.
-    bool buildFrame(std::span<Scene* const> scenes, const ResourceRegistry& resources, FrameView& frame);
+    bool buildFrame(std::span<Scene* const> scenes, const ResourceRegistry& resources, FrameView& frame, WorldScreens* screens = nullptr);
 
 private:
-    void collect(Scene& scene, const ResourceRegistry& resources, FrameView& frame, bool& foundCamera);
+    void collect(Scene& scene, const ResourceRegistry& resources, FrameView& frame, bool& foundCamera, WorldScreens* screens);
 
     std::vector<DrawItem> m_draws;
     std::vector<Light> m_lights;

@@ -1,0 +1,49 @@
+.rmStudio { width:1280px; height:632px; position:relative; background-color:#0e1219; color:#cbd5e4; font-size:19px; }
+.rmTop { height:58px; background-color:#20252e; }
+.rmTop { padding-left:8px; }
+.rmTop .rmTool { background-color:transparent; border-radius:2px; margin:0; }
+.rmTool { background-color:#313946; padding:7px 19px; border-radius:5px; margin:0 4px; text-align:center; }
+.rmTop .rmGo { position:absolute; right:12px; top:10px; width:82px; color:#13262b; font-weight:bold; background-color:#77e8bc; }
+.testing .rmTop .rmGo { background-color:#ffaa92; }
+.rmTools,.rmInfo { position:absolute; top:62px; width:216px; height:534px; background-color:#1b212b; }
+.rmTools { left:0; }
+.rmInfo { right:0; width:237px; }
+.rmHed { font-weight:bold; background-color:#262e3b; color:#f6faff; line-height:43px; padding-left:16px; }
+.rmTools .rmTool { height:34px; margin:4px 10px; padding:6px 14px; display:flex; align-items:center; background-color:#1b212b; }
+.rmIcon,.rmBlock { width:34px; height:34px; position:relative; margin-right:15px; }
+.rmEntity { padding:14px 16px 5px; font-weight:bold; color:#65daba; }
+.rmField { margin:9px 17px 5px; color:#b3bccd; }
+.rmInfo .row { margin-left:10px; }
+.rmNumber { width:76px; text-align:center; background-color:#0d131e; line-height:37px; }
+.rmInfo .rmTool { margin:0 13px; }
+.rmInfo .row .rmTool { margin:0 5px; }
+.rmTools .rmPicked,.rmTool:hover,.rmTools .rmTool:hover { background-color:#395c80; color:white; }
+.testing .rmTools,.testing .rmInfo { opacity:.45; }
+.rmTabs { position:absolute; left:221px; top:62px; width:816px; height:40px; background-color:#1d2531; color:#a6b4c9; font-size:17px; }
+.rmTab { margin-right:16px; background-color:#2c3646; color:white; padding:7px 20px; border-top:2px #7ab1ff; }
+.rmHud { margin-left:auto; margin-right:14px; color:#88e4c8; }
+.rmBoard { position:absolute; left:221px; top:102px; width:816px; height:408px; overflow:hidden; }
+.rmBackdrop,.rmVeil { position:absolute; top:0; left:0; width:816px; height:408px; }
+.rmVeil { background-color:#110f2c44; }
+.rmBlock { position:absolute; }
+.rmV,.rmH { position:absolute; background-color:#a6d3ff2c; }
+.rmV { top:0; width:1px; height:100%; }
+.rmH { left:0; height:1px; width:100%; }
+.rmLand { width:32px; height:25px; border-top:6px #77e19b; border-bottom:3px #141627; border-right:2px #242b45; background-color:#4c567a; }
+.rmLand div { height:8px; width:15px; margin:4px 3px; border-bottom:3px #394360; border-right:4px #67759d; }
+.rmPearl { width:16px; height:16px; border:3px #ffbd46; border-radius:12px; background-color:#ffeb79; margin:6px; }
+.rmPearl div { margin:2px; width:6px; height:6px; background-color:white; border-radius:4px; }
+.rmLava { width:30px; height:15px; margin-top:16px; border-bottom:3px #dc263f; background-color:#ff6435; }
+.rmLava div { height:9px; margin-left:2px; width:10px; border-left:7px #ffde65; border-right:7px #ffde65; }
+.rmGoal { height:32px; width:23px; margin-left:6px; border-left:4px #fffdea; }
+.rmGoal div { width:24px; height:16px; background-color:#ff438b; border-bottom:3px #bd285e; }
+.rmPilot { width:23px; height:22px; background-color:#f4faff; border-radius:8px; border-top:4px #5ce6ff; border-bottom:4px #419bd9; }
+.rmPilot div { width:16px; height:8px; background-color:#132a40; margin:4px 0 0 6px; border-radius:3px; }
+.rmRubber { width:22px; height:19px; margin:6px; background-color:#f999bc; border-bottom:6px #eef4ff; }
+.rmVictory { position:absolute; top:151px; width:100%; text-align:center; font-weight:bold; font-size:51px; line-height:97px; background-color:#0e172adc; }
+.rmConsole { position:absolute; top:514px; left:221px; width:788px; height:78px; background-color:#181f28; font-size:18px; padding:4px 14px; line-height:31px; color:#9cdcc3; }
+.rmConsole div { color:#f2f4ff; font-weight:bold; }
+.rmStatus { position:absolute; bottom:0; background-color:#1d4d77; color:white; width:100%; height:32px; font-size:17px; }
+.rmStatus span { margin-left:16px; }
+.rmStatus div { margin-left:auto; padding:0 20px; }
+.rmStatus div:hover { background-color:#40698c; }

@@ -62,7 +62,7 @@ Result<ImportedAsset> TextureImporter::import(const std::filesystem::path& sourc
     return asset;
 }
 
-Result<TextureData> decodeImage(std::string_view bytes, std::string_view sourceName, bool srgb)
+Result<TextureData> decodeImage(std::string_view bytes, std::string_view sourceName, bool srgb, uint32_t maxDimension)
 {
     if (bytes.empty() || bytes.size() > static_cast<std::size_t>(INT_MAX))
     {
@@ -72,6 +72,12 @@ Result<TextureData> decodeImage(std::string_view bytes, std::string_view sourceN
     int width = 0;
     int height = 0;
     int channels = 0;
+    if (maxDimension &&
+        (!stbi_info_from_memory(reinterpret_cast<const stbi_uc*>(bytes.data()), static_cast<int>(bytes.size()), &width,
+                                &height, &channels) ||
+         static_cast<uint32_t>(width) > maxDimension || static_cast<uint32_t>(height) > maxDimension))
+        return makeError(ErrorCode::ParseError, "{}: invalid image or dimensions above {}", sourceName, maxDimension);
+
     constexpr int kRgba = 4;
     const std::unique_ptr<stbi_uc, StbiDeleter> pixels(
         stbi_load_from_memory(reinterpret_cast<const stbi_uc*>(bytes.data()), static_cast<int>(bytes.size()), &width,

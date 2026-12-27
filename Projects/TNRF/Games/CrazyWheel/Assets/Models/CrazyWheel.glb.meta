@@ -1,0 +1,23 @@
+{
+  "format": "rm.meta",
+  "version": 1,
+  "data": {
+    "id": "6a9a29c63335551ebd136a6ef9fbd4d1",
+    "importer": "gltf",
+    "importerVersion": 1,
+    "settings": {
+      "scale": 1
+    },
+    "subAssets": {
+      "mesh/Blade": "307ed23199c65f14b5b2c8d97f03805e",
+      "mesh/Housing": "147f5f94cf5258ad9a813ff8d38e8b25",
+      "mesh/HousingMetal": "d35a0b22213e5b5e804f4bbf38653597",
+      "mesh/Logo": "8d6cad1e175c5f8bbca3e6ba59ddf64a",
+      "mesh/LogoLamps": "8e44fd4ec0335aa390462db761632a30",
+      "mesh/LogoMetal": "edf17f13aa3c595cb3888fbf1b7b0475",
+      "mesh/RimLight": "4f36e9655f2c5786824b11ac364e5b0f",
+      "mesh/Rotor": "181497c2e8a75f6993bd9ad79ed3b6cf",
+      "mesh/RotorMetal": "01f95dde1f6f56269379095691aa10f2"
+    }
+  }
+}

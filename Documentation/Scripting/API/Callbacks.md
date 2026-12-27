@@ -44,3 +44,41 @@ Objects are visited depth-first in hierarchy order. Inactive objects get no call
 ## Physics callbacks
 
 Both objects of an event are told: for a trigger, the trigger's script hears about the body (`other` is the body) and the body's script hears about the trigger. Only scripts that define the function are called. A trigger reports moving bodies, never still objects. Two still objects never collide, so a collision needs a Rigid Body on at least one of the two; a body resting on the ground gives one `onCollisionEnter` when it lands, not one per frame. An object that is destroyed in the step is left out. The callbacks run once per physics step, after it, in the order the events happened; see [rm.physics](Physics.md) for queries.
+
+## Development reload
+
+In Debug and Dev builds, put persistent plain Lua data on `self`. Replacement modules can declare both migration callbacks. They run against a detached copy before engine calls are allowed. Both callbacks come from the **incoming** file. A failure rejects the replacement. The engine reattaches the original game object on success. It does not call onCreate or onStart again.
+
+```lua
+return {
+    onBeforeReload=function(self) return self.count end,
+    onAfterReload=function(self,n) self.count=n+10 end,
+    onUpdate=function(self) print(self.count) end}
+```
+
+This example from ScriptWorldTests migrates an existing counter. Module locals are rebuilt. Tables can point to themselves, their owner or another table in the same instance. The engine withholds gameObject and nested userdata during migration. It reattaches those values after every instance has validated. Writing into a retained reference field rejects the batch. Top-level code may capture input queries, but cannot call them while staging.
+
+### Jobs and event subscriptions
+
+Put top-level field names in `reloadTransient` to discard obsolete functions, coroutine objects or cached data. Recreate those fields from persistent data when execution resumes. A suspended coroutine cannot resume at a different instruction in a new function. Fields with functions, threads, custom metatables or userdata keys reject migration unless explicitly excluded.
+
+`onAfterReload(self, previous, subscribe)` receives a temporary registration function. Use it to replace this instance's entire listener set. It returns an ID for `rm.events.off`. Store the new ID in place of the old one. The previous listeners remain active if any migration fails. To remove all existing subscriptions explicitly, return a module with `dropListeners=true`. Omitting both replacement listeners and that flag rejects the edit for a subscribed instance.
+
+The following incoming behavior from ScriptWorldTests migrates a running owner with a nested object reference, an alias, a counter and a replaceable job.
+
+```lua
+return {
+        reloadTransient={"job"},
+        onAfterReload=function(self,previous,subscribe)
+            assert(self.gameObject==nil and self.data.object==nil and self.job==nil)
+            assert(self.alias==self.data and self.data.owner==self)
+            self.listener=subscribe("pulse",function()
+                self.data.count=self.data.count+1
+                print(self.data.object.name,self.data.count)
+            end)
+        end,
+        onUpdate=function(self)
+            self.job=coroutine.create(function() end)
+            rm.events.emit("pulse")
+        end}
+```

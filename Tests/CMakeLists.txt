@@ -14,6 +14,11 @@ add_executable(rm_tests)
 
 target_sources(rm_tests PRIVATE
     TestUtilities.h
+    ${PROJECT_SOURCE_DIR}/Runtime/Application/RuntimeMonitor.cpp
+    ${PROJECT_SOURCE_DIR}/Runtime/Application/RuntimeProfile.cpp
+    Unit/RuntimeProfileTests.cpp
+    Unit/Application/HotReloadTests.cpp
+    Unit/Application/SurfaceScaleTests.cpp
     Unit/Assets/AssetDatabaseTests.cpp
     Unit/Assets/AudioImporterTests.cpp
     Unit/Assets/FontTests.cpp
@@ -86,6 +91,7 @@ target_sources(rm_tests PRIVATE
     Unit/Serialization/ProjectSerializerTests.cpp
     Unit/Serialization/SceneSerializerTests.cpp
     Unit/UI/UiBuilderTests.cpp
+    Unit/UI/ScreenMovieTests.cpp
     Unit/UI/UiTextTests.cpp
     Renderer/RendererGpuTests.cpp
     Dependencies/ThirdPartyImplementations.cpp
@@ -131,6 +137,7 @@ target_compile_definitions(rm_tests PRIVATE
 
 target_link_libraries(rm_tests PRIVATE
     RetroModern::Engine
+    RmlUi::Core
     Catch2::Catch2WithMain
     SDL3::SDL3
     glad::glad

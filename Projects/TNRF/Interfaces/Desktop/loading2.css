@@ -1,0 +1,30 @@
+.lr2Loading .lrLoadBg { height:720px; }
+.lr2Loading { height:720px; text-align:center; color:#e7c58c; }
+.lr2Loading div { position:absolute; }
+.lr2Mark { left:11px; top:5px; width:23px; height:23px; }
+.lr2Brand { top:0; left:40px; line-height:33px; font-size:13px; letter-spacing:1px; font-weight:bold; color:#aaaaa4; }
+.lr2Heading { top:0; left:240px; width:800px; line-height:33px; font-size:15px; font-weight:bold; letter-spacing:2px; }
+.lr2Rule { left:0; top:334px; width:1280px; height:40px; }
+.lr2Against { left:490px; top:334px; width:300px; line-height:38px; font-family:PT Serif; font-weight:bold; font-size:22px; color:#f4dbad; }
+.lr2Foot { top:674px; left:340px; width:600px; line-height:32px; font-size:15px; color:#abbac7; }
+.lr2Card, .lr2Card .lr2Art, .lr2Trim, .lr2Red, .lr2Reverse { width:218px; height:282px; }
+.lr2Card { background-color:#04111b; transition:transform .15s cubic-out; }
+.lr2Card:hover { transform:scale(1.025); }
+.lr2Card > img, .lr2Reverse { left:0; top:0; }
+.lr2Card > .lr2Lane { left:20px; top:8px; width:22px; height:22px; }
+.lr2Name { left:0; top:201px; width:218px; line-height:30px; font-size:22px; font-family:PT Serif; font-weight:bold; color:#fff0ca; }
+.lr2Player { left:0; top:230px; width:218px; font-size:16px; color:#deebf5; }
+.lr2Pct { left:0; top:250px; width:218px; color:#82eeff; font-size:15px; font-weight:bold; }
+.lr2Bar { left:6px; top:272px; height:4px; background-color:#46e2f5; }
+.enemy .lr2Pct { color:#ffa69e; }
+.enemy .lr2Bar { background-color:#f46066; }
+.lr2Red, .enemy .lr2Trim, .lr2Reverse, .lr2Quotes div { display:none; }
+.enemy .lr2Red, .flipped .lr2Reverse { display:block; }
+.lr2Reverse { background-color:#051628eb; }
+.lr2Seal { left:62px; top:9px; width:94px; height:94px; }
+.lr2Face { left:77px; top:24px; width:64px; height:64px; }
+.lr2Title { left:9px; top:105px; width:200px; font-size:12px; line-height:15px; letter-spacing:1px; font-weight:bold; }
+.lr2Quotes { left:15px; top:139px; width:188px; font-size:15px; line-height:18px; font-family:PT Serif; color:#fffaed; }
+.lr2Quotes div { left:0; top:0; width:188px; }
+.cbinlid .qbinlid, .cforklift .qforklift, .chedge .qhedge, .cbadger .qbadger, .ckettle .qkettle,
+.cpylon .qpylon, .cwarden .qwarden, .cdart .qdart, .clollipop .qlollipop, .cseer .qseer { display:block; }

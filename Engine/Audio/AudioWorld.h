@@ -19,6 +19,7 @@
 #include <cstdint>
 #include <memory>
 #include <span>
+#include <vector>
 
 namespace rm
 {
@@ -60,6 +61,9 @@ public:
     void update(Scene& scene);
     // Holds every playing sound where it is, and lets it go on when resumed.
     void setPaused(bool paused);
+
+    // Keep a focused screen's mono 24 kHz track in sync. Silence it on updates with no request.
+    void screenTrack(const std::shared_ptr<const std::vector<int16_t>>& pcm, float seconds, float gain);
 
     // Starts the sound of the object's Audio Source from the beginning, or stops it. Do nothing for objects without a
     // source, and for sources until the first update() has made them.

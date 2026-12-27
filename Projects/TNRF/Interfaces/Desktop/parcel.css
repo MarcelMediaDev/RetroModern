@@ -1,0 +1,86 @@
+/* =====================================================================================================================
+   RetroModern Engine
+   ---------------------------------------------------------------------------------------------------------------------
+   Author:      Marcel Ratajewski
+   Date:        2026-12-17
+   File:        Projects/TNRF/Interfaces/Desktop/parcel.css
+   Description: ParcelForceful tracking and route illustration.
+   ===================================================================================================================== */
+
+.pxSite { font-family:Lato; color:#23103d; background-color:#f0eff4; font-size:22px; line-height:29px; min-height:536px; }
+.pxBar,.pxName,.pxTabs,.pxSearch,.pxRow,.pxDone,.pxWait { display:flex; align-items:center; }
+.pxBar { padding:0 44px; height:78px; background-color:white; border-top:6px #5b15b0; }
+.pxTabs { margin-left:auto; }
+.pxName { font-weight:bold; letter-spacing:-2px; font-size:40px; }
+.pxPurple { color:#6d1dd2; }
+.pxMark { width:53px; font-size:52px; line-height:41px; padding-bottom:8px; margin-right:12px; text-align:center; background-color:#ff862c; color:#30105b; border-radius:9px; }
+.pxLink { font-size:21px; line-height:29px; color:#5c14b2; font-weight:bold; margin:10px 12px 0 0; }
+.pxLink:hover,.pxQuestion:hover { color:#c24e00; }
+.pxTabs .pxLink { margin:0 0 0 37px; font-size:22px; }
+.pxHero { display:flex; background-color:#501294; color:white; }
+.pxForm { width:579px; padding:44px 38px 20px 47px; }
+.pxKicker { font-size:20px; color:#ffd1ad; font-weight:bold; letter-spacing:2px; }
+.pxTitle { font-size:62px; line-height:80px; font-weight:bold; letter-spacing:-2px; margin-bottom:20px; }
+.pxSearch { background-color:white; color:#311e45; font-size:25px; line-height:55px; font-weight:bold; padding:6px; border-radius:7px; }
+.pxCode { padding-left:18px; letter-spacing:2px; }
+.pxLocate { margin-left:auto; background-color:#ff862c; color:#2d1143; padding:0 39px; border-radius:5px; }
+.pxSearch:hover .pxLocate { background-color:#ffba79; }
+.pxSub { padding-top:13px; font-size:20px; color:#eadeff; }
+.pxVan { width:616px; height:347px; }
+.pxGrid { display:flex; padding:24px 44px 0; }
+.pxLeft { width:689px; margin-right:23px; }
+.pxRight { width:480px; }
+.pxCard,.pxSponsored { margin-bottom:20px; background-color:white; padding:22px 25px 25px; border-radius:10px; }
+.pxSponsored { background-color:#fff0c4; color:#42250d; border-left:7px #f59126; }
+.pxHead { font-size:30px; line-height:37px; font-weight:bold; margin:4px 0 8px; }
+.pxHint { font-size:18px; color:#655874; font-weight:bold; line-height:24px; }
+.pxAction { display:inline-block; padding:9px 19px; margin:12px 14px 0 0; background-color:#541598; border-radius:6px; color:white; font-weight:bold; font-size:20px; }
+.pxAction:hover { background-color:#761fe6; }
+.pxFace { width:77px; height:77px; border-radius:40px; margin-right:17px; }
+.pxBio { flex:1; }
+.pxReply { margin-top:10px; background-color:#efe5ff; padding:17px; border-radius:9px; }
+.pxQuestion { border-top:1px #dedbe2; padding:15px 0; font-weight:bold; }
+.pxAnswer { padding:0 0 18px; }
+.pxItem { margin:8px 0 14px; }
+.pxDone,.pxWait { margin-bottom:13px; font-weight:bold; }
+.pxWait { color:#7a7588; }
+.pxStep { border-radius:20px; width:39px; line-height:39px; text-align:center; background-color:#dedef0; margin-right:14px; }
+.pxDone .pxStep { background-color:#5f12b6; color:white; }
+.pxMap { position:relative; height:246px; overflow:hidden; background-color:#eae6df; margin-bottom:11px; }
+.pxRiver,.pxPark,.pxRoad,.pxStreet,.pxPath,.pxTown,.pxArea,.pxPin { position:absolute; }
+.pxRiver { left:21%; width:29px; top:0; height:246px; background-color:#83cced; }
+.pxPark { top:28px; right:35px; width:130px; height:85px; background-color:#c9dfad; border-radius:14px; }
+.pxRoad { height:246px; top:0; width:14px; background-color:white; }
+.pxStreet { width:100%; left:0; height:14px; background-color:white; }
+.pxPath { width:58%; left:13%; top:70%; height:7px; background-color:#7524cd; }
+.pxTown,.pxArea { left:42%; top:42%; font-weight:bold; font-size:21px; color:#675e7c; }
+.pxArea { left:68%; top:12%; }
+.pxPin { top:62%; background-color:#ff862c; line-height:36px; padding-bottom:6px; width:43px; font-size:39px; text-align:center; border-radius:24px; font-weight:bold; }
+.pxEnd { background-color:#2a074d; padding:17px 4%; font-weight:bold; color:white; }
+.netmobile .pxSite { font-size:18px; line-height:24px; }
+.netmobile .pxBar { height:55px; padding:0 9px; border-width:4px; }
+.netmobile .pxName { font-size:21px; letter-spacing:-1px; }
+.netmobile .pxMark { width:28px; font-size:31px; line-height:22px; padding-bottom:6px; margin-right:5px; border-radius:5px; }
+.netmobile .pxLink,.netmobile .pxAction { font-size:16px; line-height:23px; }
+.netmobile .pxTabs .pxLink { font-size:15px; margin-left:9px; }
+.netmobile .pxHero,.netmobile .pxGrid { display:block; }
+.netmobile .pxForm { width:354px; padding:17px 18px; }
+.netmobile .pxKicker { font-size:14px; line-height:20px; letter-spacing:1px; }
+.netmobile .pxTitle { font-size:38px; line-height:48px; margin-bottom:10px; letter-spacing:-1px; }
+.netmobile .pxSearch { font-size:19px; line-height:40px; padding:4px; }
+.netmobile .pxLocate { padding:0 24px; }
+.netmobile .pxSub { font-size:16px; line-height:22px; padding-top:9px; }
+.netmobile .pxVan { width:390px; height:219px; }
+.netmobile .pxGrid { padding:13px 12px; }
+.netmobile .pxLeft,.netmobile .pxRight { width:366px; margin-right:0; }
+.netmobile .pxCard,.netmobile .pxSponsored { padding:15px; margin-bottom:12px; }
+.netmobile .pxHead { font-size:24px; line-height:30px; }
+.netmobile .pxHint { font-size:15px; line-height:21px; }
+.netmobile .pxFace { width:58px; height:58px; }
+.netmobile .pxAction { padding:8px 12px; margin-right:9px; }
+.pxCanal { position:absolute; width:12px; right:24%; height:60px; bottom:0; background-color:#8dcced; }
+.pxDepot { position:absolute; top:10%; left:32%; font-size:16px; font-weight:bold; background-color:#fefefe; border-radius:10px; padding:0 7px; }
+.pxSiding { position:absolute; top:0; left:46%; height:30%; width:7px; background-color:#fff; }
+.pxCourt { position:absolute; top:42%; left:3%; width:15%; height:24px; background-color:#c5dca8; border-radius:7px; }
+.pxBlock { position:absolute; top:81%; left:39%; width:21%; height:31px; border-radius:3px; background-color:#c8bfb7; }
+.pxStop { position:absolute; top:66%; left:70%; height:19px; width:19px; border-radius:10px; background-color:#5f12b6; border:2px white; }

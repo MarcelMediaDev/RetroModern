@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en-GB">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>League of Rejects · Character review</title>
+<style>
+*{box-sizing:border-box}
+body{margin:auto;background:#151917;color:#f4e7cb;font:15px/1.45 system-ui;max-width:1180px;padding:30px 3vw 90px}
+header,footer,.identity{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header{justify-content:space-between;border-bottom:1px solid #857656;padding-bottom:22px}
+h1,h2{font-family:Georgia,serif;font-weight:normal;margin:0}
+h1{font-size:clamp(32px,4vw,54px)}
+h2{font-size:clamp(16px,2vw,25px)}
+small{color:#d4b578;text-transform:uppercase;letter-spacing:.17em;font-weight:bold;font-size:11px}
+p{color:#bec6bc;margin:3px 0 0}
+section{margin:32px 0 50px}
+.sheet{display:block;width:100%;cursor:zoom-in}
+.row{display:grid;grid-template-columns:repeat(3,1fr);background:#202723;border-bottom:1px solid #726444}
+article{padding:16px;border-right:1px solid #42473e}
+article:last-child{border:0}
+.identity img{width:48px;height:48px}
+button,textarea{font:inherit;color:inherit;background:#171d19;border:1px solid #786b50;border-radius:3px;padding:8px 12px}
+button{cursor:pointer}
+button:hover,button:focus-visible{border-color:#f2d592}
+button[aria-pressed=true],#copy{background:#dbbe84;color:#171b17}
+article button{margin:14px 5px 0 0;font-size:14px}
+textarea{width:100%;margin-top:10px;resize:vertical}
+footer{position:fixed;bottom:0;left:0;right:0;background:#111613f7;border-top:1px solid #716447;justify-content:center;padding:12px}
+#result{max-width:680px;margin:auto}
+@media(max-width:720px){.row{display:block}article{border-bottom:1px solid #42473e}.identity img{width:36px;height:36px}footer{font-size:12px;gap:5px}footer button{padding:6px}body{padding-bottom:125px}}
+</style>
+<header>
+<div><small>League of Rejects &nbsp; / &nbsp; The High Street</small>
+<h1>Painted roster</h1>
+<p>Switch views to compare the painted models with the approved clay and concept art. Click any image for full size.</p></div>
+<button id="approve">Approve all unmarked</button>
+</header>
+<main></main>
+<footer><span id="count" aria-live="polite"></span><button id="copy">Copy review</button></footer>
+<dialog id="result"><p>Select and copy your notes.</p><textarea rows="11" readonly></textarea><form method="dialog"><button>Close</button></form></dialog>
+<script>
+const sheets=[
+ ['Frontline',[['Big Dot','forklift'],['Skint Steve','hedge'],['Brockley','badger']]],
+ ['Casters',[['Mags Kettle','kettle'],['Volt','pylon'],['Lottie','seer']]],
+ ['Street',[['Kayleigh','warden'],['Ricky Oche','dart'],['Pat','lollipop']]]
+]
+const cards=[]
+const count=document.querySelector('#count')
+function update(){
+ const n=state=>cards.filter(c=>c.state===state).length
+ count.textContent=n('Approved')+' approved · '+n('Revise')+' to revise · '+n('Pending')+' pending'
+ try{localStorage.setItem('hs-skins-v1',JSON.stringify(cards.map(c=>[c.state,c.notes.value])))}catch{}
+}
+let saved=[]
+try{saved=JSON.parse(localStorage.getItem('hs-skins-v1'))||[]}catch{}
+for(const [file,people] of sheets){
+ const section=document.createElement('section')
+ const names=people.map(p=>p[0]).join(', ')
+ section.innerHTML='<header><h2>'+file+'</h2><div class="tabs"></div></header><a target="_blank" rel="noopener"><img class="sheet" alt="'+names+'"></a><div class="row"></div>'
+ const heads=document.createElement('div')
+ heads.style.display='flex'
+ for(let i=0;i<3;i++){
+  const url=file+i+'.png'
+  heads.innerHTML+='<a style="width:33.333%" target="_blank" rel="noopener" href="'+url+'"><img class="sheet" src="'+url+'" alt="'+people[i][0]+'"></a>'
+ }
+ section.querySelector('.row').before(heads)
+ const link=section.querySelector('a'),img=link.querySelector('img')
+ for(const [label,path] of [['Painted',file+'Skin'],['Faces',file+'Faces'],['Back',file+'Reverse'],['Clay','../RosterClay/'+file+'Clay'],['Concept','../Concepts/'+file],...(file==='Street'?[['Ricky profile','RickyProfile']]:[])]){
+  const tab=document.createElement('button')
+  tab.textContent=label
+  section.querySelector('.tabs').append(tab)
+  tab.onclick=()=>{
+   for(const b of section.querySelectorAll('.tabs button'))b.setAttribute('aria-pressed',b===tab)
+   img.style.maxWidth=label==='Ricky profile'?'530px':'100%'
+   img.style.margin='auto'
+   heads.style.display=label==='Faces'?'flex':'none'
+   link.hidden=label==='Faces'
+   if(!link.hidden)img.src=link.href=path+'.png'
+  }
+  if(label==='Painted')tab.click()
+ }
+ document.querySelector('main').append(section)
+ for(const [name,id] of people){
+  const box=document.createElement('article')
+  box.innerHTML='<div class="identity"><img src="../../Assets/Match/Select-'+id+'.png" alt="Current portrait"><h2>'+name+'</h2></div><button>Approve</button><button>Revise</button><textarea hidden rows="3" placeholder="What should change?" aria-label="Changes for '+name+'"></textarea>'
+  section.querySelector('.row').append(box)
+  const [yes,no]=box.querySelectorAll('button')
+  const notes=box.querySelector('textarea')
+  const card={name,notes,set(state){
+   card.state=state
+   yes.setAttribute('aria-pressed',state==='Approved')
+   no.setAttribute('aria-pressed',state==='Revise')
+   notes.hidden=state!=='Revise'
+  }}
+  const [status,value]=saved[cards.length]||['Pending','']
+  notes.value=value
+  card.set(status)
+  cards.push(card)
+  for(const [button,state] of [[yes,'Approved'],[no,'Revise']]){
+   button.onclick=()=>{card.set(card.state===state?'Pending':state);update();if(!notes.hidden)notes.focus()}
+  }
+  notes.oninput=update
+ }
+}
+update()
+document.querySelector('#approve').onclick=()=>{for(const c of cards)if(c.state==='Pending')c.set('Approved');update()}
+document.querySelector('#copy').onclick=async function(){
+ const review=cards.map(c=>c.name+' — '+c.state+(c.state==='Revise'?' '+c.notes.value.trim():'')).join('\n')
+ try{await navigator.clipboard.writeText(review);this.textContent='Copied';setTimeout(()=>this.textContent='Copy review',1600)}
+ catch{const d=document.querySelector('#result');d.showModal();const t=d.querySelector('textarea');t.value=review;t.select()}
+}
+</script>
+</html>

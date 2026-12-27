@@ -9,9 +9,15 @@
 # ======================================================================================================================
 
 target_sources(rm_engine PRIVATE
+    WorldScreens.h
+    WorldScreens.cpp
+    ScreenMovie.cpp
+    ScreenMovie.h
     PixelFont.cpp
     UiBuilder.h
     UiBuilder.cpp
     UiFont.h
     UiText.h
     UiText.cpp)
+
+target_link_libraries(rm_engine PRIVATE RmlUi::Core)

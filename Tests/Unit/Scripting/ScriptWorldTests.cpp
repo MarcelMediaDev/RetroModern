@@ -9,6 +9,7 @@
 //               which is where `print` goes.
 // =====================================================================================================================
 
+#include "Engine/Renderer/RenderTypes.h"
 #include "Engine/Scene/ComponentRegistry.h"
 #include "Engine/Scene/GameObject.h"
 #include "Engine/Scene/RenderComponents.h"
@@ -26,6 +27,89 @@
 
 #include <filesystem>
 #include <string>
+
+TEST_CASE("A ground mask keeps history on the same world cells across pans", "[scripting]")
+{
+    rm::test::ScriptStage stage;
+    stage.write("mask.lua", R"(
+local id = "123456789abcdeff123456789abcdeff"
+local n = 0
+return {onUpdate=function()
+    n = n + 1
+    if n == 1 then
+        rm.scene.setGroundMask(id,id,0,0,string.char(0,255)..string.rep(string.char(0),4094))
+        assert(not pcall(rm.scene.setGroundMask,id,id,0,0,"short"))
+        assert(not pcall(rm.scene.setGroundMask,"invalid",id,0,0,string.rep("a",4096)))
+    elseif n == 2 then
+        rm.scene.setGroundMask(id,id,1,0,string.rep(string.char(10),4096))
+    else rm.scene.clearGroundMask() end
+end})");
+    stage.object("Camera", "mask.lua");
+    stage.start();
+    rm::RenderSettings settings;
+    stage.world->update(0.016f);
+    stage.world->applyPresentation(settings);
+    REQUIRE(settings.groundMask);
+    CHECK(settings.groundMask->samples[2] == 255);
+    stage.world->update(0.016f);
+    stage.world->applyPresentation(settings);
+    REQUIRE(settings.groundMask);
+    CHECK(settings.groundMask->samples[0] == 255);
+    CHECK(settings.groundMask->samples[1] == 10);
+    CHECK(settings.groundMask->samples[126] == 10);
+    stage.world->update(0.016f);
+    stage.world->applyPresentation(settings);
+    CHECK_FALSE(settings.groundMask);
+    CHECK(stage.errors().empty());
+}
+
+TEST_CASE("A scripted render budget can retain soft shadows", "[scripting]")
+{
+    rm::test::ScriptStage stage;
+    stage.write("budget.lua", R"(
+local step = 0
+return {onUpdate=function()
+    step = step + 1
+    if step == 1 then
+        rm.scene.setRenderBudget(1080, 2048)
+        rm.scene.setCinematicLighting(0.75)
+        rm.scene.setLensDefocus(0.5)
+        rm.scene.setDesaturation(0.8)
+        assert(not pcall(rm.scene.setDesaturation, -0.1))
+        assert(not pcall(rm.scene.setDesaturation, 1.1))
+        assert(not pcall(rm.scene.setDesaturation, 0/0))
+        assert(not pcall(rm.scene.setLensDefocus, 1.1))
+    elseif step == 2 then rm.scene.setRenderBudget(720)
+    else
+        rm.scene.setRenderBudget(0)
+        rm.scene.setDesaturation(0)
+    end
+end})");
+    stage.object("Camera", "budget.lua");
+    stage.start();
+    const auto frame = [&]
+    {
+        stage.world->update(0.016f);
+        rm::RenderSettings settings{.shadows = rm::ShadowSettings{.resolution = 512, .soft = false}};
+        stage.world->applyPresentation(settings);
+        return settings;
+    };
+    const auto cinematic = frame();
+    CHECK(cinematic.maximumHeight == 1080);
+    CHECK(cinematic.cinematicStrength == 0.75f);
+    CHECK(cinematic.lensDefocus == 0.5f);
+    CHECK(cinematic.desaturation == 0.8f);
+    REQUIRE(cinematic.shadows);
+    CHECK(cinematic.shadows->resolution == 2048);
+    CHECK(cinematic.shadows->soft);
+    CHECK_FALSE(frame().shadows);
+    const auto restored = frame();
+    CHECK(restored.desaturation == 0.0f);
+    REQUIRE(restored.shadows);
+    CHECK(restored.shadows->resolution == 512);
+    CHECK_FALSE(restored.shadows->soft);
+    CHECK(stage.errors().empty());
+}
 
 TEST_CASE("Lua saves are bounded and survive a new world without touching adjacent slots", "[scripting][save]")
 {
@@ -371,3 +455,174 @@ TEST_CASE("Changing the script of an object ends the old instance and makes a ne
     stage.world->update(0.1f);
     CHECK(stage.printed() == rm::test::Lines{"start a", "end a", "start b"});
 }
+
+#if defined(RM_ENABLE_ASSERTS)
+TEST_CASE("Live Lua replacement stages dependencies and retains instance data on failure", "[reload][scripting]")
+{
+    rm::test::ScriptStage stage;
+    stage.write("amount.lua", "return {step=1}");
+    stage.write("live.lua", R"(
+local amount = require("amount")
+return {onCreate=function(self) self.count = 10 end,
+onUpdate=function(self) self.count = self.count + amount.step print(self.count) end})");
+    stage.object("Counter", "live.lua");
+    stage.start();
+    uint32_t failed = 0;
+    auto tick = [&] { stage.world->update(0.016f); };
+    tick();
+    stage.write("amount.lua", "return {step=2}");
+    REQUIRE(stage.world->reloadChanged(failed) == 1);
+    tick();
+    stage.write("amount.lua", "return {step=");
+    CHECK(stage.world->reloadChanged(failed) == 0);
+    tick();
+    stage.write("amount.lua", "return {step=4}");
+    stage.write("live.lua", "rm.log('forbidden') return {}");
+    CHECK(stage.world->reloadChanged(failed) == 0);
+    tick();
+    stage.write("live.lua", R"(return {onAfterReload=function(self) self.count=0 error("reject") end})");
+    CHECK(stage.world->reloadChanged(failed) == 0);
+    tick();
+    stage.write("live.lua", R"(return {
+        onBeforeReload=function(self) return self.count end,
+        onAfterReload=function(self,n) self.count=n+10 end,
+        onUpdate=function(self) print(self.count) end})");
+    REQUIRE(stage.world->reloadChanged(failed) == 1);
+    tick();
+    CHECK(failed == 3);
+    CHECK(stage.printed() == rm::test::Lines{"11", "13", "15", "17", "19", "29"});
+}
+#endif
+
+#if defined(RM_ENABLE_ASSERTS)
+TEST_CASE("Reload leaves unrelated closures running and rejects unsafe state", "[reload][scripting]")
+{
+    rm::test::ScriptStage stage;
+    stage.write("other.lua", R"(local n=0 return {onUpdate=function(self)
+        self.fn=function() end n=n+1 print("other",n) end})");
+    stage.write("edit.lua", "return {onUpdate=function() print('old') end}");
+    stage.object("Other", "other.lua");
+    stage.object("Edit", "edit.lua");
+    stage.start();
+    uint32_t failed = 0;
+    stage.world->update(0.01f);
+    for (int index = 0; index < 100; ++index)
+    {
+        stage.write("edit.lua", "return {onUpdate=function() print(" + std::to_string(index) + ") end}");
+        REQUIRE(stage.world->reloadChanged(failed) == 1);
+        CHECK(stage.world->reloadChanged(failed) == 0);
+    }
+    stage.write("other.lua", "return {}");
+    CHECK(stage.world->reloadChanged(failed) == 0);
+    CHECK(failed == 1);
+    stage.world->update(0.01f);
+    CHECK(stage.printed() == rm::test::Lines{"other\t1", "old", "other\t2", "99"});
+}
+#endif
+
+#if defined(RM_ENABLE_ASSERTS)
+TEST_CASE("Definition reload keeps a running match and rejects schema changes", "[scripting][reload]")
+{
+    rm::test::ScriptStage stage;
+    std::filesystem::create_directories(stage.project.path() / "Scripts/Lua/Definitions");
+    stage.write("Definitions/Abilities.lua", "return {Q=5}");
+    stage.write("match.lua", R"(local abilities=require("Definitions.Abilities")
+        local ticks=0
+        return {onUpdate=function(self) ticks=ticks+1 print(ticks,abilities.Q) end})");
+    stage.object("Match", "match.lua");
+    stage.start();
+    stage.world->update(.016f);
+    uint32_t failed = 0;
+    stage.write("Definitions/Abilities.lua", "return {Q=3}");
+    REQUIRE(stage.world->reloadChanged(failed) == 1);
+    stage.world->update(.016f);
+    stage.write("Definitions/Abilities.lua", "return {Q=false}");
+    CHECK(stage.world->reloadChanged(failed) == 0);
+    CHECK(failed == 1);
+    stage.world->update(.016f);
+    CHECK(stage.printed() == rm::test::Lines{"1\t5", "2\t3", "3\t3"});
+}
+#endif
+
+#if defined(RM_ENABLE_ASSERTS)
+TEST_CASE("Reload migrates cyclic data and opaque references and replaces listeners atomically", "[scripting][reload]")
+{
+    rm::test::ScriptStage stage;
+    stage.write("live.lua", R"(
+return {onCreate=function(self)
+    self.data={owner=self, object=self.gameObject, count=4}
+    self.alias=self.data
+    self.job=coroutine.create(function() end)
+    self.listener=rm.events.on("pulse",function() print("old") end)
+end,onUpdate=function() rm.events.emit("pulse") end})");
+    stage.object("Keeper", "live.lua");
+    stage.start();
+    uint32_t failed = 0;
+    stage.world->update(0.01f);
+    stage.write("live.lua", R"(return {reloadTransient={"job"},onAfterReload=function(self,previous,subscribe)
+        subscribe("pulse",function() print("leaked") end)
+        error("roll back")
+    end})");
+    REQUIRE(stage.world->reloadChanged(failed) == 0);
+    stage.world->update(0.01f);
+    stage.write("live.lua", R"(return {reloadTransient={"job"}})");
+    REQUIRE(stage.world->reloadChanged(failed) == 0);
+    stage.world->update(0.01f);
+    const std::string replacement = R"(return {
+        reloadTransient={"job"},
+        onAfterReload=function(self,previous,subscribe)
+            assert(self.gameObject==nil and self.data.object==nil and self.job==nil)
+            assert(self.alias==self.data and self.data.owner==self)
+            self.listener=subscribe("pulse",function()
+                self.data.count=self.data.count+1
+                print(self.data.object.name,self.data.count)
+            end)
+        end,
+        onUpdate=function(self)
+            self.job=coroutine.create(function() end)
+            rm.events.emit("pulse")
+        end})";
+    for (int i = 0; i < 8; ++i)
+    {
+        stage.write("live.lua", replacement + " -- " + std::to_string(i));
+        REQUIRE(stage.world->reloadChanged(failed) == 1);
+        stage.world->update(0.01f);
+    }
+    CHECK(failed == 2);
+    const auto lines = stage.printed();
+    REQUIRE(lines.size() == 11);
+    CHECK(lines[2] == "old");
+    CHECK(lines.back() == "Keeper\t12");
+    stage.write("live.lua",
+                "return {dropListeners=true,reloadTransient={'job'},onUpdate=function() rm.events.emit('pulse') end}");
+    REQUIRE(stage.world->reloadChanged(failed) == 1);
+    stage.world->update(0.01f);
+    CHECK(stage.printed() == lines);
+}
+#endif
+
+#if defined(RM_ENABLE_ASSERTS)
+TEST_CASE("Reload isolates standard libraries and activates captured input queries only after commit",
+          "[reload][scripting]")
+{
+    rm::test::ScriptStage stage;
+    stage.write("aliases.lua", "return {onUpdate=function() print(math.floor(3.5)) end}");
+    stage.object("Aliases", "aliases.lua");
+    stage.start();
+    stage.world->update(0.01f);
+    uint32_t failed = 0;
+    stage.write("aliases.lua", R"(math.floor=nil
+        local read=rm.input.isKeyDown
+        read("Space")
+        return {})");
+    CHECK(stage.world->reloadChanged(failed) == 0);
+    CHECK(failed == 1);
+    stage.world->update(0.01f);
+    stage.write("aliases.lua", R"(local read=rm.input.isKeyDown
+        local floor=math.floor
+        return {onUpdate=function() print(floor(8.2),read("Space")) end})");
+    REQUIRE(stage.world->reloadChanged(failed) == 1);
+    stage.world->update(0.01f);
+    CHECK(stage.printed() == rm::test::Lines{"3", "3", "8\tfalse"});
+}
+#endif

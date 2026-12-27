@@ -1,0 +1,38 @@
+<div class="lr s2">
+    <img class="lrSelectBg" src="art/lr/select.jpg"/>
+    [[splash]]
+    <!-- Sample around the stray ink at column 773 and row 167 of the shared frame. -->
+    <img class="s2Frame" src="art/lr/select2-frame.png" rect="0 0 772 166"/>
+    <img class="s2Frame right" src="art/lr/select2-frame.png" rect="775 0 505 166"/>
+    <img class="s2Frame lower" src="art/lr/select2-frame.png" rect="0 169 772 503"/>
+    <img class="s2Frame lower right" src="art/lr/select2-frame.png" rect="775 169 505 503"/>
+    <div class="s2Phase">{phase}</div>
+    <div class="s2Bar"><div style="width:{remaining}%;"></div></div>
+    <div class="s2Bar other"><div style="width:{remaining}%;"></div></div>
+    <div class="s2Clock">{timer}</div>
+    <div class="lrDrag" style="width:1140px;" data-action="drag12"></div>
+    <div class="s2Label">YOUR TEAM</div>
+    <div class="s2Label foe">ENEMY TEAM</div>
+    <div id="draftBlue" class="s2Team">[[allies]]</div>
+    <div id="draftRed" class="s2Team foe">[[enemies]]</div>
+    <div class="s2Filter {roleFilter} {gridState}">
+        <div class="fAll" data-action="12:filter:all"><img src="art/lr/i-g-grid.png"/>ALL</div>
+        <div class="fTop" data-action="12:filter:top"><img src="art/lr/party2-top.png"/>TOP</div>
+        <div class="fJungle" data-action="12:filter:jungle"><img src="art/lr/party2-jungle.png"/>JUNGLE</div>
+        <div class="fMid" data-action="12:filter:mid"><img src="art/lr/party2-mid.png"/>MID</div>
+        <div class="fBottom" data-action="12:filter:bottom"><img src="art/lr/party2-bottom.png"/>BOT</div>
+        <div class="fSupport" data-action="12:filter:support"><img src="art/lr/party2-support.png"/>SUPPORT</div>
+    </div>
+    <div class="s2Grid {gridState}">[[grid]]</div>
+    <div class="s2Chosen"><div>{champ}</div>{title}</div>
+    <div class="s2Confirm {lockState}" data-action="12:lock"><img src="art/lr/mode2-confirm.png"/><div>{lockLabel}</div></div>
+    <div class="s2Chat"><div>[[chat]]</div></div>
+    <div class="s2Loadout">
+        <img class="s2Gem" src="art/lr/nav2-crystal.png"/>
+        <div>Overconfidence</div>
+        <img class="s2Spell" src="art/lr/f-volt.jpg" rect="410 100 400 400"/>
+        <img class="s2Spell brick" src="art/lr/f-street.jpg" rect="270 100 400 400"/>
+    </div>
+    <div class="s2Map"><img src="art/lr/party2-{myRole}.png"/><div>THE HIGH STREET</div>5v5   ·   {myRole}</div>
+    [[gates]]
+</div>

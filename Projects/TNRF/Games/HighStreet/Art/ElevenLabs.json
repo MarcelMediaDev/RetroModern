@@ -1,0 +1,1375 @@
+{
+  "BellsAtDusk": {
+    "generation_id": "MhkMlsTtQqXjLawznicf",
+    "model_id": "eleven_music_v2_5",
+    "prompt": "Original instrumental orchestral fantasy game underscore, 90 BPM, D Dorian, 4/4. Spacious, quietly heroic with a hint of danger. Establish a distinctive four-note ascending motif on solo cor anglais o",
+    "file": "Assets/Foley/BellsAtDusk.wav",
+    "duration": 125.5
+  },
+  "wardenQ": {
+    "generation_id": "WukA8ST7C0ffDBXHFppZ",
+    "model_id": "eleven_text_to_sound_v2",
+    "prompt": "A crossbow shoots a metal cable and a heavy wheel clamp snaps shut, short metallic chain rattle, 0.55 seconds. Single isolated game sound, immediate onset, clean studio mix, no voice.",
+    "file": "Assets/Foley/wardenQ.wav",
+    "duration": 1.24
+  },
+  "wardenW": {
+    "generation_id": "qqTGMNdfnnjd5Jl6rbSX",
+    "model_id": "eleven_text_to_sound_v2",
+    "prompt": "A crossbow shoots a metal cable and a heavy wheel clamp snaps shut, short metallic chain rattle, 0.55 seconds. Single isolated game sound, immediate onset, clean studio mix, no voice.",
+    "file": "Assets/Foley/wardenW.wav",
+    "duration": 1.24
+  },
+  "wardenE": {
+    "generation_id": "aN6aBFV5CMKGPjbVkwYH",
+    "model_id": "eleven_text_to_sound_v2",
+    "prompt": "A crossbow shoots a metal cable and a heavy wheel clamp snaps shut, short metallic chain rattle, 0.55 seconds. Single isolated game sound, immediate onset, clean studio mix, no voice.",
+    "file": "Assets/Foley/wardenE.wav",
+    "duration": 1.189
+  },
+  "wardenStrike": {
+    "generation_id": "guMx8Z84LcbEdz016t3N",
+    "model_id": "eleven_text_to_sound_v2",
+    "prompt": "A crossbow shoots a metal cable and a heavy wheel clamp snaps shut, short metallic chain rattle, 0.55 seconds. Single isolated game sound, immediate onset, clean studio mix, no voice.",
+    "file": "Assets/Foley/wardenStrike.wav",
+    "duration": 0.42
+  },
+  "dartQ": {
+    "generation_id": "zSj8xdvPFHtscXku3ens",
+    "model_id": "eleven_text_to_sound_v2",
+    "prompt": "Single steel dart whistles past and buries into cork with a satisfying compact thunk, a tiny shaft spring, 0.34 seconds. Single isolated game sound, immediate onset, clean studio mix, no voice.",
+    "file": "Assets/Foley/dartQ.wav",
+    "duration": 1.0
+  },
+  "dartE": {
+    "generation_id": "CdIeDEVVg1e6DF0SrzQG",
+    "model_id": "eleven_text_to_sound_v2",
+    "prompt": "Single steel dart whistles past and buries into cork with a satisfying compact thunk, a tiny shaft spring, 0.34 seconds. Single isolated game sound, immediate onset, clean studio mix, no voice.",
+    "file": "Assets/Foley/dartE.wav",
+    "duration": 1.0
+  },
+  "dartStrike": {
+    "generation_id": "bDAxy1i6Z0VaEoYI0tVz",
+    "model_id": "eleven_text_to_sound_v2",
+    "prompt": "Single steel dart whistles past and buries into cork with a satisfying compact thunk, a tiny shaft spring, 0.34 seconds. Single isolated game sound, immediate onset, clean studio mix, no voice.",
+    "file": "Assets/Foley/dartStrike.wav",
+    "duration": 0.42
+  },
+  "dartW": {
+    "generation_id": "NRhWB9Xym9LedbJhbMww",
+    "model_id": "eleven_text_to_sound_v2",
+    "prompt": "Single steel dart whistles past and buries into cork with a satisfying compact thunk, a tiny shaft spring, 0.34 seconds. Single isolated game sound, immediate onset, clean studio mix, no voice.",
+    "file": "Assets/Foley/dartW.wav",
+    "duration": 1.24
+  },
+  "lollipopQ": {
+    "generation_id": "QNa6iGbDPRMB4pzXZMLY",
+    "model_id": "eleven_text_to_sound_v2",
+    "prompt": "Enchanted crossing staff rings with a crystalline brass chime over the sound of hard wood striking paving stone, a short shimmer, 0.63 seconds. Single isolated game sound, immediate onset, clean studio mix, no voice.",
+    "file": "Assets/Foley/lollipopQ.wav",
+    "duration": 1.0
+  },
+  "lollipopW": {
+    "generation_id": "0tvHL9M5lji1vfUKpSch",
+    "model_id": "eleven_text_to_sound_v2",
+    "prompt": "Enchanted crossing staff rings with a crystalline brass chime over the sound of hard wood striking paving stone, a short shimmer, 0.63 seconds. Single isolated game sound, immediate onset, clean studio mix, no voice.",
+    "file": "Assets/Foley/lollipopW.wav",
+    "duration": 1.0
+  },
+  "lollipopStrike": {
+    "generation_id": "8qX1Ni2TELBEtKzHQeQB",
+    "model_id": "eleven_text_to_sound_v2",
+    "prompt": "Enchanted crossing staff rings with a crystalline brass chime over the sound of hard wood striking paving stone, a short shimmer, 0.63 seconds. Single isolated game sound, immediate onset, clean studio mix, no voice.",
+    "file": "Assets/Foley/lollipopStrike.wav",
+    "duration": 0.42
+  },
+  "lollipopE": {
+    "generation_id": "FfMGosjeiNdDSGD3VozS",
+    "model_id": "eleven_text_to_sound_v2",
+    "prompt": "Enchanted crossing staff rings with a crystalline brass chime over the sound of hard wood striking paving stone, a short shimmer, 0.63 seconds. Single isolated game sound, immediate onset, clean studio mix, no voice.",
+    "file": "Assets/Foley/lollipopE.wav",
+    "duration": 0.48
+  },
+  "seerQ": {
+    "generation_id": "cuCJ9HSvVZQ1gpu1piCM",
+    "model_id": "eleven_text_to_sound_v2",
+    "prompt": "Flicked playing cards flutter with a sharp shimmering magical glass ping, crisp papery snap, 0.48 seconds. Single isolated game sound, immediate onset, clean studio mix, no voice.",
+    "file": "Assets/Foley/seerQ.wav",
+    "duration": 0.48
+  },
+  "seerE": {
+    "generation_id": "UuuVeuNqobyFwwhkkJ8w",
+    "model_id": "eleven_text_to_sound_v2",
+    "prompt": "Flicked playing cards flutter with a sharp shimmering magical glass ping, crisp papery snap, 0.48 seconds. Single isolated game sound, immediate onset, clean studio mix, no voice.",
+    "file": "Assets/Foley/seerE.wav",
+    "duration": 1.24
+  },
+  "seerW": {
+    "generation_id": "LAMJYLuha7KLZtdyKbxm",
+    "model_id": "eleven_text_to_sound_v2",
+    "prompt": "Flicked playing cards flutter with a sharp shimmering magical glass ping, crisp papery snap, 0.48 seconds. Single isolated game sound, immediate onset, clean studio mix, no voice.",
+    "file": "Assets/Foley/seerW.wav",
+    "duration": 1.0
+  },
+  "seerStrike": {
+    "generation_id": "Bril8mlQI1UQ2ckysZXg",
+    "model_id": "eleven_text_to_sound_v2",
+    "prompt": "Flicked playing cards flutter with a sharp shimmering magical glass ping, crisp papery snap, 0.48 seconds. Single isolated game sound, immediate onset, clean studio mix, no voice.",
+    "file": "Assets/Foley/seerStrike.wav",
+    "duration": 0.42
+  },
+  "Loss": {
+    "generation_id": "f6HgtXIoMKdOk1C2CuWX",
+    "model_id": "eleven_text_to_sound_v2",
+    "prompt": "Short sorrowful orchestral defeat sting, descending minor third on low strings and muted brass with one deep bell fading, 2 seconds. Single isolated game sound, immediate onset, clean studio mix, no voice.",
+    "file": "Assets/Foley/Loss.wav",
+    "duration": 2.0
+  },
+  "Down": {
+    "generation_id": "Pd7IvNCmj6N8yVaZLLyu",
+    "model_id": "eleven_text_to_sound_v2",
+    "prompt": "Short sorrowful orchestral defeat sting, descending minor third on low strings and muted brass with one deep bell fading, 2 seconds. Single isolated game sound, immediate onset, clean studio mix, no voice.",
+    "file": "Assets/Foley/Down.wav",
+    "duration": 1.0
+  },
+  "Lost": {
+    "generation_id": "hkTefkPzSuATZ3rqxonE",
+    "model_id": "eleven_text_to_sound_v2",
+    "prompt": "Short sorrowful orchestral defeat sting, descending minor third on low strings and muted brass with one deep bell fading, 2 seconds. Single isolated game sound, immediate onset, clean studio mix, no voice.",
+    "file": "Assets/Foley/Lost.wav",
+    "duration": 1.24
+  },
+  "R": {
+    "generation_id": "enu36f33xYSbSdUxHwfC",
+    "model_id": "eleven_text_to_sound_v2",
+    "prompt": "Short sorrowful orchestral defeat sting, descending minor third on low strings and muted brass with one deep bell fading, 2 seconds. Single isolated game sound, immediate onset, clean studio mix, no voice.",
+    "file": "Assets/Foley/R.wav",
+    "duration": 1.0
+  },
+  "Kill": {
+    "generation_id": "nr1k0izEjBLZmdppDqGZ",
+    "model_id": "eleven_text_to_sound_v2",
+    "prompt": "Heroic kill confirmation sting, brilliant rising pair of brass and bell notes above a deep drum strike, resolved, punchy, 0.85 seconds. Single isolated game sound, immediate onset, clean studio mix, no voice.",
+    "file": "Assets/Foley/Kill.wav",
+    "duration": 1.0
+  },
+  "Double": {
+    "generation_id": "FHS7vHuFGAqVXgIFCily",
+    "model_id": "eleven_text_to_sound_v2",
+    "prompt": "Heroic kill confirmation sting, brilliant rising pair of brass and bell notes above a deep drum strike, resolved, punchy, 0.85 seconds. Single isolated game sound, immediate onset, clean studio mix, no voice.",
+    "file": "Assets/Foley/Double.wav",
+    "duration": 1.0
+  },
+  "Triple": {
+    "generation_id": "8sXzRSKqs4hmPYRgJY5e",
+    "model_id": "eleven_text_to_sound_v2",
+    "prompt": "Heroic kill confirmation sting, brilliant rising pair of brass and bell notes above a deep drum strike, resolved, punchy, 0.85 seconds. Single isolated game sound, immediate onset, clean studio mix, no voice.",
+    "file": "Assets/Foley/Triple.wav",
+    "duration": 1.24
+  },
+  "Quad": {
+    "generation_id": "MOyFlLyifF1vsQ0v28Vf",
+    "model_id": "eleven_text_to_sound_v2",
+    "prompt": "Heroic kill confirmation sting, brilliant rising pair of brass and bell notes above a deep drum strike, resolved, punchy, 0.85 seconds. Single isolated game sound, immediate onset, clean studio mix, no voice.",
+    "file": "Assets/Foley/Quad.wav",
+    "duration": 1.0
+  },
+  "SiegeDrums": {
+    "generation_id": "CbRQMd3BetjfDqqOL4Di",
+    "model_id": "eleven_music_v2_5",
+    "prompt": "32 second seamless rhythmic instrumental percussion stem only. 90 BPM, strict 4/4 for twelve bars. Medieval field drums, distant round low orchestral gran cassa, restrained hand percussion, pulsing measured accents, subtly evolving, natural stone courtyard reverb, no pitched instruments, no melody, no vocals, no fade.",
+    "file": "Assets/Foley/SiegeDrums.wav",
+    "duration": 29.54
+  },
+  "badgerW": {
+    "generation_id": "Z8qYXTsbP4LmkSWjfJc8",
+    "model_id": "eleven_text_to_sound_v2",
+    "prompt": "A heavy badger beast snarls and lets out a single feral throaty roar, gravelly chest resonance, breath through bared teeth, outdoors, quick onset, one second. Single isolated game sound, immediate onset, clean studio mix, no voice.",
+    "file": "Assets/Foley/badgerW.wav",
+    "duration": 1.24
+  },
+  "Beast": {
+    "generation_id": "gj9q8A9BQhfQmu1rkwcI",
+    "model_id": "eleven_text_to_sound_v2",
+    "prompt": "A heavy badger beast snarls and lets out a single feral throaty roar, gravelly chest resonance, breath through bared teeth, outdoors, quick onset, one second. Single isolated game sound, immediate onset, clean studio mix, no voice.",
+    "file": "Assets/Foley/Beast.wav",
+    "duration": 1.24
+  },
+  "Drake": {
+    "generation_id": "TDIgX3gdAQ8Yc1TJpfkk",
+    "model_id": "eleven_text_to_sound_v2",
+    "prompt": "A heavy badger beast snarls and lets out a single feral throaty roar, gravelly chest resonance, breath through bared teeth, outdoors, quick onset, one second. Single isolated game sound, immediate onset, clean studio mix, no voice.",
+    "file": "Assets/Foley/Drake.wav",
+    "duration": 2.0
+  },
+  "Dredge": {
+    "generation_id": "PAePsy5HAx0JmQaLCS4k",
+    "model_id": "eleven_text_to_sound_v2",
+    "prompt": "A heavy badger beast snarls and lets out a single feral throaty roar, gravelly chest resonance, breath through bared teeth, outdoors, quick onset, one second. Single isolated game sound, immediate onset, clean studio mix, no voice.",
+    "file": "Assets/Foley/Dredge.wav",
+    "duration": 1.0
+  },
+  "badgerE": {
+    "generation_id": "R7c5CEOp5QGYKgks1pX3",
+    "model_id": "eleven_text_to_sound_v2",
+    "prompt": "Sudden underground impact, rumbling basalt cracking apart and shower of gritty pebbles tumbling, hard bass transient with a short earthy tail, 0.85 seconds. Single isolated game sound, immediate onset, clean studio mix, no voice.",
+    "file": "Assets/Foley/badgerE.wav",
+    "duration": 1.0
+  },
+  "badgerR": {
+    "generation_id": "yI2N05ebbqHOghQj9N7b",
+    "model_id": "eleven_text_to_sound_v2",
+    "prompt": "Sudden underground impact, rumbling basalt cracking apart and shower of gritty pebbles tumbling, hard bass transient with a short earthy tail, 0.85 seconds. Single isolated game sound, immediate onset, clean studio mix, no voice.",
+    "file": "Assets/Foley/badgerR.wav",
+    "duration": 1.24
+  },
+  "Landing": {
+    "generation_id": "n0EMJGCsZu5PdGSozvP7",
+    "model_id": "eleven_text_to_sound_v2",
+    "prompt": "Sudden underground impact, rumbling basalt cracking apart and shower of gritty pebbles tumbling, hard bass transient with a short earthy tail, 0.85 seconds. Single isolated game sound, immediate onset, clean studio mix, no voice.",
+    "file": "Assets/Foley/Landing.wav",
+    "duration": 1.0
+  },
+  "Rupture": {
+    "generation_id": "UO7iUXAzEr0V01GYTm15",
+    "model_id": "eleven_text_to_sound_v2",
+    "prompt": "Sudden underground impact, rumbling basalt cracking apart and shower of gritty pebbles tumbling, hard bass transient with a short earthy tail, 0.85 seconds. Single isolated game sound, immediate onset, clean studio mix, no voice.",
+    "file": "Assets/Foley/Rupture.wav",
+    "duration": 2.0
+  },
+  "binlidQ": {
+    "generation_id": "EvOavdbsTf2VwRmUea3E",
+    "model_id": "eleven_text_to_sound_v2",
+    "prompt": "Medieval knight parry, fast sword swipe meets hollow steel shield, bright short clang with a chunky low thwack, 0.48 seconds. Single isolated game sound, immediate onset, clean studio mix, no voice.",
+    "file": "Assets/Foley/binlidQ.wav",
+    "duration": 1.24
+  },
+  "binlidStrike": {
+    "generation_id": "wdXgnQgOQlURZUvAGpVm",
+    "model_id": "eleven_text_to_sound_v2",
+    "prompt": "Medieval knight parry, fast sword swipe meets hollow steel shield, bright short clang with a chunky low thwack, 0.48 seconds. Single isolated game sound, immediate onset, clean studio mix, no voice.",
+    "file": "Assets/Foley/binlidStrike.wav",
+    "duration": 0.42
+  },
+  "binlidW": {
+    "generation_id": "d1LxGuaUDBsAUWp5tdOZ",
+    "model_id": "eleven_text_to_sound_v2",
+    "prompt": "Medieval knight parry, fast sword swipe meets hollow steel shield, bright short clang with a chunky low thwack, 0.48 seconds. Single isolated game sound, immediate onset, clean studio mix, no voice.",
+    "file": "Assets/Foley/binlidW.wav",
+    "duration": 1.24
+  },
+  "Block": {
+    "generation_id": "mcfB9W2kgb2r5jqolcOp",
+    "model_id": "eleven_text_to_sound_v2",
+    "prompt": "Medieval knight parry, fast sword swipe meets hollow steel shield, bright short clang with a chunky low thwack, 0.48 seconds. Single isolated game sound, immediate onset, clean studio mix, no voice.",
+    "file": "Assets/Foley/Block.wav",
+    "duration": 1.24
+  },
+  "forkliftE": {
+    "generation_id": "SOaAd43kIv48Usx0PR4A",
+    "model_id": "eleven_text_to_sound_v2",
+    "prompt": "Heavy industrial piston kicking in, clattering fork lift machinery punches metal, hydraulic hiss, powerful short hard impact, half a second. Single isolated game sound, immediate onset, clean studio mix, no voice.",
+    "file": "Assets/Foley/forkliftE.wav",
+    "duration": 1.0
+  },
+  "forkliftStrike": {
+    "generation_id": "vVEOe2NoeUYUYhgZZmG3",
+    "model_id": "eleven_text_to_sound_v2",
+    "prompt": "Heavy industrial piston kicking in, clattering fork lift machinery punches metal, hydraulic hiss, powerful short hard impact, half a second. Single isolated game sound, immediate onset, clean studio mix, no voice.",
+    "file": "Assets/Foley/forkliftStrike.wav",
+    "duration": 0.42
+  },
+  "forkliftQ": {
+    "generation_id": "3ZZoXDT0uwYBWXOt58Nv",
+    "model_id": "eleven_text_to_sound_v2",
+    "prompt": "Heavy industrial piston kicking in, clattering fork lift machinery punches metal, hydraulic hiss, powerful short hard impact, half a second. Single isolated game sound, immediate onset, clean studio mix, no voice.",
+    "file": "Assets/Foley/forkliftQ.wav",
+    "duration": 1.0
+  },
+  "forkliftW": {
+    "generation_id": "icADKrRnSQkIcA6KWngL",
+    "model_id": "eleven_text_to_sound_v2",
+    "prompt": "Heavy industrial piston kicking in, clattering fork lift machinery punches metal, hydraulic hiss, powerful short hard impact, half a second. Single isolated game sound, immediate onset, clean studio mix, no voice.",
+    "file": "Assets/Foley/forkliftW.wav",
+    "duration": 1.0
+  },
+  "Coin": {
+    "generation_id": "xFkjwBZFqZn6guP5tAo6",
+    "model_id": "eleven_text_to_sound_v2",
+    "prompt": "Reward of gold coins landing in a leather purse, satisfying bright double clink with a faint pitched sparkle, under half a second. Single isolated game sound, immediate onset, clean studio mix, no voice.",
+    "layers": [
+      "Coin",
+      "binlidE"
+    ],
+    "file": "Assets/Foley/Coin.wav",
+    "duration": 0.18
+  },
+  "CoinAlt": {
+    "generation_id": "NYt7AlT5dX9DMTa54SCU",
+    "model_id": "eleven_text_to_sound_v2",
+    "prompt": "Reward of gold coins landing in a leather purse, satisfying bright double clink with a faint pitched sparkle, under half a second. Single isolated game sound, immediate onset, clean studio mix, no voice.",
+    "layers": [
+      "CoinAlt",
+      "binlidE"
+    ],
+    "file": "Assets/Foley/CoinAlt.wav",
+    "duration": 0.18
+  },
+  "Purse": {
+    "generation_id": "jA5hcIOeRud20qPXuJ3m",
+    "model_id": "eleven_text_to_sound_v2",
+    "prompt": "Reward of gold coins landing in a leather purse, satisfying bright double clink with a faint pitched sparkle, under half a second. Single isolated game sound, immediate onset, clean studio mix, no voice.",
+    "layers": [
+      "Purse",
+      "binlidE",
+      "binlidE"
+    ],
+    "file": "Assets/Foley/Purse.wav",
+    "duration": 0.26
+  },
+  "Reward": {
+    "generation_id": "FX2hCLEZPAOlyTt0elKc",
+    "model_id": "eleven_text_to_sound_v2",
+    "prompt": "Reward of gold coins landing in a leather purse, satisfying bright double clink with a faint pitched sparkle, under half a second. Single isolated game sound, immediate onset, clean studio mix, no voice.",
+    "layers": [
+      "Reward",
+      "binlidE",
+      "binlidE"
+    ],
+    "file": "Assets/Foley/Reward.wav",
+    "duration": 0.39
+  },
+  "Bought": {
+    "generation_id": "Fa6ETo2MObiO5yL03X3X",
+    "model_id": "eleven_text_to_sound_v2",
+    "prompt": "Fantasy merchant exchange, a polished silver coin spinning and bouncing onto an oak counter with a brief enchanting chime, 0.56 seconds. Single isolated game sound, immediate onset, clean studio mix, no voice.",
+    "layers": [
+      "Sold",
+      "binlidE",
+      "binlidE",
+      "Ready",
+      "Block"
+    ],
+    "file": "Assets/Foley/Bought.wav",
+    "duration": 0.429
+  },
+  "Sold": {
+    "generation_id": "L7LOGt9PLac5IsNf2nIS",
+    "model_id": "eleven_text_to_sound_v2",
+    "prompt": "Fantasy merchant exchange, a polished silver coin spinning and bouncing onto an oak counter with a brief enchanting chime, 0.56 seconds. Single isolated game sound, immediate onset, clean studio mix, no voice.",
+    "layers": [
+      "CoinAlt",
+      "binlidE",
+      "binlidE"
+    ],
+    "file": "Assets/Foley/Sold.wav",
+    "duration": 0.323
+  },
+  "Forge": {
+    "generation_id": "MAlYkVfgSV7vCLJKGx0O",
+    "model_id": "eleven_text_to_sound_v2",
+    "prompt": "Fantasy merchant exchange, a polished silver coin spinning and bouncing onto an oak counter with a brief enchanting chime, 0.56 seconds. Single isolated game sound, immediate onset, clean studio mix, no voice.",
+    "layers": [
+      "binlidStrike",
+      "Coin",
+      "Ready",
+      "binlidE",
+      "binlidE",
+      "binlidE"
+    ],
+    "file": "Assets/Foley/Forge.wav",
+    "duration": 0.581
+  },
+  "Cancel": {
+    "generation_id": "6AY473IdbcBc0iOgVsax",
+    "model_id": "eleven_text_to_sound_v2",
+    "prompt": "Fantasy merchant exchange, a polished silver coin spinning and bouncing onto an oak counter with a brief enchanting chime, 0.56 seconds. Single isolated game sound, immediate onset, clean studio mix, no voice.",
+    "layers": [
+      "seerStrike",
+      "binlidE"
+    ],
+    "file": "Assets/Foley/Cancel.wav",
+    "duration": 0.164
+  },
+  "D": {
+    "generation_id": "b0t7yZa874gfCS8yZjfs",
+    "model_id": "eleven_text_to_sound_v2",
+    "prompt": "Magical sparkle and crystalline twinkle sweeping upward with a crisp glass transient and tiny airy tail, 0.55 seconds. Single isolated game sound, immediate onset, clean studio mix, no voice.",
+    "file": "Assets/Foley/D.wav",
+    "duration": 0.48
+  },
+  "Ward": {
+    "generation_id": "2kI9xBFUYNynZm49PSiw",
+    "model_id": "eleven_text_to_sound_v2",
+    "prompt": "Magical sparkle and crystalline twinkle sweeping upward with a crisp glass transient and tiny airy tail, 0.55 seconds. Single isolated game sound, immediate onset, clean studio mix, no voice.",
+    "file": "Assets/Foley/Ward.wav",
+    "duration": 1.24
+  },
+  "Ready": {
+    "generation_id": "6vr9gMmorAjVewVzZU8Z",
+    "model_id": "eleven_text_to_sound_v2",
+    "prompt": "Magical sparkle and crystalline twinkle sweeping upward with a crisp glass transient and tiny airy tail, 0.55 seconds. Single isolated game sound, immediate onset, clean studio mix, no voice.",
+    "file": "Assets/Foley/Ready.wav",
+    "duration": 0.48
+  },
+  "Level": {
+    "generation_id": "8KpmQnBcnD0gXDuBcGvr",
+    "model_id": "eleven_text_to_sound_v2",
+    "prompt": "Magical sparkle and crystalline twinkle sweeping upward with a crisp glass transient and tiny airy tail, 0.55 seconds. Single isolated game sound, immediate onset, clean studio mix, no voice.",
+    "file": "Assets/Foley/Level.wav",
+    "duration": 1.24
+  },
+  "Win": {
+    "generation_id": "QEBR5o6bCgIUKqN2wSVm",
+    "model_id": "eleven_text_to_sound_v2",
+    "prompt": "Very short triumphant orchestral award sting in D major, warm French horns, shimmering cymbal, low drum, 2 seconds. Single isolated game sound, immediate onset, clean studio mix, no voice.",
+    "file": "Assets/Foley/Win.wav",
+    "duration": 1.0
+  },
+  "Spawn": {
+    "generation_id": "x15v6CX1GBep16x6V0Gt",
+    "model_id": "eleven_text_to_sound_v2",
+    "prompt": "Very short triumphant orchestral award sting in D major, warm French horns, shimmering cymbal, low drum, 2 seconds. Single isolated game sound, immediate onset, clean studio mix, no voice.",
+    "file": "Assets/Foley/Spawn.wav",
+    "duration": 2.0
+  },
+  "Claim": {
+    "generation_id": "peOrY52WhxK61xIamEVC",
+    "model_id": "eleven_text_to_sound_v2",
+    "prompt": "Very short triumphant orchestral award sting in D major, warm French horns, shimmering cymbal, low drum, 2 seconds. Single isolated game sound, immediate onset, clean studio mix, no voice.",
+    "file": "Assets/Foley/Claim.wav",
+    "duration": 1.24
+  },
+  "Penta": {
+    "generation_id": "wyyfYNCxOPfCHXzuSojO",
+    "model_id": "eleven_text_to_sound_v2",
+    "prompt": "Very short triumphant orchestral award sting in D major, warm French horns, shimmering cymbal, low drum, 2 seconds. Single isolated game sound, immediate onset, clean studio mix, no voice.",
+    "file": "Assets/Foley/Penta.wav",
+    "duration": 1.24
+  },
+  "binlidR": {
+    "generation_id": "Vm0awMQ4Bslb1rSWHngY",
+    "model_id": "eleven_text_to_sound_v2",
+    "prompt": "Massive iron portcullis slams into cobblestones with a reverberant heroic bronze bell hit, rattling aftershock, 1 second. Single isolated game sound, immediate onset, clean studio mix, no voice.",
+    "file": "Assets/Foley/binlidR.wav",
+    "duration": 1.24
+  },
+  "binlidE": {
+    "generation_id": "ZN9BPAkLEOGQ86Ln9E7t",
+    "model_id": "eleven_text_to_sound_v2",
+    "prompt": "Massive iron portcullis slams into cobblestones with a reverberant heroic bronze bell hit, rattling aftershock, 1 second. Single isolated game sound, immediate onset, clean studio mix, no voice.",
+    "file": "Assets/Foley/binlidE.wav",
+    "duration": 1.0
+  },
+  "forkliftR": {
+    "generation_id": "twjc0g9FHloSzhUcDLaO",
+    "model_id": "eleven_text_to_sound_v2",
+    "prompt": "Massive iron portcullis slams into cobblestones with a reverberant heroic bronze bell hit, rattling aftershock, 1 second. Single isolated game sound, immediate onset, clean studio mix, no voice.",
+    "file": "Assets/Foley/forkliftR.wav",
+    "duration": 1.24
+  },
+  "TowerFall": {
+    "generation_id": "I8HqC3qKtdFfVEIHEym0",
+    "model_id": "eleven_text_to_sound_v2",
+    "prompt": "Massive iron portcullis slams into cobblestones with a reverberant heroic bronze bell hit, rattling aftershock, 1 second. Single isolated game sound, immediate onset, clean studio mix, no voice.",
+    "file": "Assets/Foley/TowerFall.wav",
+    "duration": 3.0
+  },
+  "hedgeQ": {
+    "generation_id": "GB3uJPZ6KC03UDVP1wmB",
+    "model_id": "eleven_text_to_sound_v2",
+    "prompt": "Thorn lash whipping through dry branches, crackling bramble twang and twig snap, close sharp and woody, 0.48 seconds. Single isolated game sound, immediate onset, clean studio mix, no voice.",
+    "file": "Assets/Foley/hedgeQ.wav",
+    "duration": 1.0
+  },
+  "hedgeW": {
+    "generation_id": "2plxV5SKdSouXbbdMglU",
+    "model_id": "eleven_text_to_sound_v2",
+    "prompt": "Thorn lash whipping through dry branches, crackling bramble twang and twig snap, close sharp and woody, 0.48 seconds. Single isolated game sound, immediate onset, clean studio mix, no voice.",
+    "file": "Assets/Foley/hedgeW.wav",
+    "duration": 0.956
+  },
+  "hedgeE": {
+    "generation_id": "SYAuZMYJjbvALsLGs3Ls",
+    "model_id": "eleven_text_to_sound_v2",
+    "prompt": "Thorn lash whipping through dry branches, crackling bramble twang and twig snap, close sharp and woody, 0.48 seconds. Single isolated game sound, immediate onset, clean studio mix, no voice.",
+    "file": "Assets/Foley/hedgeE.wav",
+    "duration": 1.24
+  },
+  "hedgeStrike": {
+    "generation_id": "FMx6mMPAJWcMyMko9TJb",
+    "model_id": "eleven_text_to_sound_v2",
+    "prompt": "Thorn lash whipping through dry branches, crackling bramble twang and twig snap, close sharp and woody, 0.48 seconds. Single isolated game sound, immediate onset, clean studio mix, no voice.",
+    "file": "Assets/Foley/hedgeStrike.wav",
+    "duration": 0.42
+  },
+  "kettleQ": {
+    "generation_id": "VpWfsTCiJDY6IkRVbixD",
+    "model_id": "eleven_text_to_sound_v2",
+    "prompt": "Pressurized boiling kettle spits a sudden jet of steam with a small copper whistle and bubbling hiss, short 0.5 second burst. Single isolated game sound, immediate onset, clean studio mix, no voice.",
+    "file": "Assets/Foley/kettleQ.wav",
+    "duration": 1.0
+  },
+  "kettleE": {
+    "generation_id": "MCcGJ1p4MoO9dJb3pFZr",
+    "model_id": "eleven_text_to_sound_v2",
+    "prompt": "Pressurized boiling kettle spits a sudden jet of steam with a small copper whistle and bubbling hiss, short 0.5 second burst. Single isolated game sound, immediate onset, clean studio mix, no voice.",
+    "file": "Assets/Foley/kettleE.wav",
+    "duration": 1.0
+  },
+  "kettleStrike": {
+    "generation_id": "xQotoWpcNrp5tsjXo1Ca",
+    "model_id": "eleven_text_to_sound_v2",
+    "prompt": "Pressurized boiling kettle spits a sudden jet of steam with a small copper whistle and bubbling hiss, short 0.5 second burst. Single isolated game sound, immediate onset, clean studio mix, no voice.",
+    "file": "Assets/Foley/kettleStrike.wav",
+    "duration": 0.42
+  },
+  "kettleW": {
+    "generation_id": "BjiYxa7Jm7KjJBbAJxQN",
+    "model_id": "eleven_text_to_sound_v2",
+    "prompt": "Pressurized boiling kettle spits a sudden jet of steam with a small copper whistle and bubbling hiss, short 0.5 second burst. Single isolated game sound, immediate onset, clean studio mix, no voice.",
+    "file": "Assets/Foley/kettleW.wav",
+    "duration": 1.24
+  },
+  "pylonQ": {
+    "generation_id": "EmuD3axefY1ozz5O7EKq",
+    "model_id": "eleven_text_to_sound_v2",
+    "prompt": "Sharp electrical magic discharge arcs through charged air with a sizzling high voltage transformer pop and a resonant bass snap, 0.5 seconds. Single isolated game sound, immediate onset, clean studio mix, no voice.",
+    "file": "Assets/Foley/pylonQ.wav",
+    "duration": 1.0
+  },
+  "pylonE": {
+    "generation_id": "Pdd7KWqr6HUnF2yOTXlp",
+    "model_id": "eleven_text_to_sound_v2",
+    "prompt": "Sharp electrical magic discharge arcs through charged air with a sizzling high voltage transformer pop and a resonant bass snap, 0.5 seconds. Single isolated game sound, immediate onset, clean studio mix, no voice.",
+    "file": "Assets/Foley/pylonE.wav",
+    "duration": 1.0
+  },
+  "pylonStrike": {
+    "generation_id": "QmODwoVHcm6eJpRAHAdm",
+    "model_id": "eleven_text_to_sound_v2",
+    "prompt": "Sharp electrical magic discharge arcs through charged air with a sizzling high voltage transformer pop and a resonant bass snap, 0.5 seconds. Single isolated game sound, immediate onset, clean studio mix, no voice.",
+    "file": "Assets/Foley/pylonStrike.wav",
+    "duration": 0.42
+  },
+  "pylonW": {
+    "generation_id": "dLis5zSjQSmxxxtLIvYz",
+    "model_id": "eleven_text_to_sound_v2",
+    "prompt": "Sharp electrical magic discharge arcs through charged air with a sizzling high voltage transformer pop and a resonant bass snap, 0.5 seconds. Single isolated game sound, immediate onset, clean studio mix, no voice.",
+    "file": "Assets/Foley/pylonW.wav",
+    "duration": 1.24
+  },
+  "pylonR": {
+    "generation_id": "KzYIKOnwg61PC51uXf1f",
+    "model_id": "eleven_text_to_sound_v2",
+    "prompt": "Devastating magic storm bursts from a pressurized hiss into explosive crackling thunder, snapping tendrils and debris trailing off, 1.1 seconds. Single isolated game sound, immediate onset, clean studio mix, no voice.",
+    "file": "Assets/Foley/pylonR.wav",
+    "duration": 1.0
+  },
+  "kettleR": {
+    "generation_id": "Vfj0cFYAVSAKOh2HTyBM",
+    "model_id": "eleven_text_to_sound_v2",
+    "prompt": "Devastating magic storm bursts from a pressurized hiss into explosive crackling thunder, snapping tendrils and debris trailing off, 1.1 seconds. Single isolated game sound, immediate onset, clean studio mix, no voice.",
+    "file": "Assets/Foley/kettleR.wav",
+    "duration": 1.0
+  },
+  "hedgeR": {
+    "generation_id": "6QXspT2KtyRT4PWG2c3x",
+    "model_id": "eleven_text_to_sound_v2",
+    "prompt": "Devastating magic storm bursts from a pressurized hiss into explosive crackling thunder, snapping tendrils and debris trailing off, 1.1 seconds. Single isolated game sound, immediate onset, clean studio mix, no voice.",
+    "file": "Assets/Foley/hedgeR.wav",
+    "duration": 1.0
+  },
+  "wardenR": {
+    "generation_id": "mW1INQxp5EwQAIkdlCQy",
+    "model_id": "eleven_text_to_sound_v2",
+    "prompt": "Devastating magic storm bursts from a pressurized hiss into explosive crackling thunder, snapping tendrils and debris trailing off, 1.1 seconds. Single isolated game sound, immediate onset, clean studio mix, no voice.",
+    "file": "Assets/Foley/wardenR.wav",
+    "duration": 1.0
+  },
+  "seerR": {
+    "generation_id": "0E4rSGR92ciYLpQc0Ph3",
+    "model_id": "eleven_text_to_sound_v2",
+    "prompt": "Golden magic barrage of three sharp sparkling streaks followed by a radiant warding chord, 1 second. Single isolated game sound, immediate onset, clean studio mix, no voice.",
+    "file": "Assets/Foley/seerR.wav",
+    "duration": 1.24
+  },
+  "lollipopR": {
+    "generation_id": "Is3Fg1EWEVfUr0LCWnNE",
+    "model_id": "eleven_text_to_sound_v2",
+    "prompt": "Golden magic barrage of three sharp sparkling streaks followed by a radiant warding chord, 1 second. Single isolated game sound, immediate onset, clean studio mix, no voice.",
+    "file": "Assets/Foley/lollipopR.wav",
+    "duration": 1.0
+  },
+  "dartR": {
+    "generation_id": "2aoyfMzSA5ojAFl2gAxW",
+    "model_id": "eleven_text_to_sound_v2",
+    "prompt": "Golden magic barrage of three sharp sparkling streaks followed by a radiant warding chord, 1 second. Single isolated game sound, immediate onset, clean studio mix, no voice.",
+    "file": "Assets/Foley/dartR.wav",
+    "duration": 1.0
+  },
+  "Recall": {
+    "generation_id": "iyZCCh7Yhr1ORokxuHe6",
+    "model_id": "eleven_text_to_sound_v2",
+    "prompt": "Continuous soft arcane portal charging. Distant harmonic glass singing bowls, a deep warm hum slowly rising, ethereal wisps of air spiralling faster with sparkling star dust. Lush stereo fantasy spell, smooth swell building for eight seconds. No beat, voices or explosions.",
+    "layers": [
+      "Recall",
+      "binlidE",
+      "Ward"
+    ],
+    "file": "Assets/Foley/Recall.wav",
+    "duration": 8.0
+  },
+  "TowerFire": {
+    "generation_id": "YibTN7vI82NTsrrhGqVP",
+    "model_id": "eleven_text_to_sound_v2",
+    "prompt": "Fortified stone turret fires a magic siege bolt, explosive bass thump, crisp bright arcane crack and descending ringing tail, 0.6 seconds. Single isolated game sound, immediate onset, clean studio mix, no voice.",
+    "file": "Assets/Foley/TowerFire.wav",
+    "duration": 1.0
+  },
+  "TowerHit": {
+    "generation_id": "bYyrPWrCkwQEZr9nK0jD",
+    "model_id": "eleven_text_to_sound_v2",
+    "prompt": "Fortified stone turret fires a magic siege bolt, explosive bass thump, crisp bright arcane crack and descending ringing tail, 0.6 seconds. Single isolated game sound, immediate onset, clean studio mix, no voice.",
+    "file": "Assets/Foley/TowerHit.wav",
+    "duration": 0.48
+  },
+  "Mortar": {
+    "generation_id": "9k2SWYlNdrdHscNwOMLC",
+    "model_id": "eleven_text_to_sound_v2",
+    "prompt": "Fortified stone turret fires a magic siege bolt, explosive bass thump, crisp bright arcane crack and descending ringing tail, 0.6 seconds. Single isolated game sound, immediate onset, clean studio mix, no voice.",
+    "file": "Assets/Foley/Mortar.wav",
+    "duration": 1.24
+  },
+  "Alert": {
+    "generation_id": "kAeu5mMjA3JgLhnP0ZVN",
+    "model_id": "eleven_text_to_sound_v2",
+    "prompt": "Fortified stone turret fires a magic siege bolt, explosive bass thump, crisp bright arcane crack and descending ringing tail, 0.6 seconds. Single isolated game sound, immediate onset, clean studio mix, no voice.",
+    "layers": [
+      "binlidE",
+      "binlidE"
+    ],
+    "file": "Assets/Foley/Alert.wav",
+    "duration": 0.33
+  },
+  "Spade": {
+    "generation_id": "xMrpTvlibpq2xVkGnd0D",
+    "model_id": "eleven_text_to_sound_v2",
+    "prompt": "Small forged steel tool striking armour with a tight woody thock, crisp attack, dry 0.32 seconds. Single isolated game sound, immediate onset, clean studio mix, no voice.",
+    "layers": [
+      "binlidStrike",
+      "Spade"
+    ],
+    "file": "Assets/Foley/Spade.wav",
+    "duration": 0.112
+  },
+  "Hit": {
+    "generation_id": "FKWHvPD1Qa0M60agqcVh",
+    "model_id": "eleven_text_to_sound_v2",
+    "prompt": "Small forged steel tool striking armour with a tight woody thock, crisp attack, dry 0.32 seconds. Single isolated game sound, immediate onset, clean studio mix, no voice.",
+    "layers": [
+      "binlidStrike",
+      "Spade"
+    ],
+    "file": "Assets/Foley/Hit.wav",
+    "duration": 0.12
+  },
+  "Bolt": {
+    "generation_id": "757X2K5DzlCtd9i8n7De",
+    "model_id": "eleven_text_to_sound_v2",
+    "prompt": "Small forged steel tool striking armour with a tight woody thock, crisp attack, dry 0.32 seconds. Single isolated game sound, immediate onset, clean studio mix, no voice.",
+    "layers": [
+      "pylonStrike",
+      "binlidQ"
+    ],
+    "file": "Assets/Foley/Bolt.wav",
+    "duration": 0.105
+  },
+  "F": {
+    "generation_id": "hw9E1GysVwCXQxtB3OvV",
+    "model_id": "eleven_text_to_sound_v2",
+    "prompt": "Small forged steel tool striking armour with a tight woody thock, crisp attack, dry 0.32 seconds. Single isolated game sound, immediate onset, clean studio mix, no voice.",
+    "file": "Assets/Foley/F.wav",
+    "duration": 1.24
+  },
+  "Willows": {
+    "generation_id": "s5MRVtLksHYveHUaG2fJ",
+    "model_id": "eleven_text_to_sound_v2",
+    "prompt": "Seamless serene woodland ambience. Soft wind high in ash and willow leaves with a couple of distant English woodpigeon calls. Outdoor, natural wide space, steady hush, no music or speech.",
+    "file": "Assets/Foley/Willows.wav",
+    "duration": 19.82
+  },
+  "MillRace": {
+    "generation_id": "v3nuoTyfG48RqBcwtkU4",
+    "model_id": "eleven_text_to_sound_v2",
+    "prompt": "Looping broad shallow river flowing over smooth stones. A steady soft current, gentle ripples by the bank, occasional tiny splash. Natural close water, no wind, no voices, no birds, no music.",
+    "file": "Assets/Foley/MillRace.wav",
+    "duration": 19.82
+  },
+  "badgerQ": {
+    "generation_id": "EXP7HXzKGjZSop1kfB9V",
+    "model_id": "eleven_text_to_sound_v2",
+    "prompt": "Three rapid heavy badger claw swipes, close whooshes of rough steel and tearing dirt, sharp tactile impacts, all within half a second. Dry isolated combat game effect, no vocals or music.",
+    "layers": [
+      "Spade",
+      "binlidStrike",
+      "hedgeQ",
+      "pylonStrike",
+      "forkliftStrike",
+      "pylonStrike",
+      "badgerE"
+    ],
+    "file": "Assets/Foley/badgerQ.wav",
+    "duration": 0.294
+  },
+  "badgerStrike": {
+    "generation_id": "UvqcScPKt6W7WrgnEvUy",
+    "model_id": "eleven_text_to_sound_v2",
+    "prompt": "Three rapid heavy badger claw swipes, close whooshes of rough steel and tearing dirt, sharp tactile impacts, all within half a second. Dry isolated combat game effect, no vocals or music.",
+    "layers": [
+      "binlidStrike",
+      "Spade",
+      "hedgeQ"
+    ],
+    "file": "Assets/Foley/badgerStrike.wav",
+    "duration": 0.177
+  },
+  "Swing": {
+    "generation_id": "lyX0X1qxUAPsV4gwdRo7",
+    "model_id": "eleven_text_to_sound_v2",
+    "prompt": "Three rapid heavy badger claw swipes, close whooshes of rough steel and tearing dirt, sharp tactile impacts, all within half a second. Dry isolated combat game effect, no vocals or music.",
+    "layers": [
+      "Mortar",
+      "pylonStrike",
+      "hedgeQ"
+    ],
+    "file": "Assets/Foley/Swing.wav",
+    "duration": 0.155
+  },
+  "Clout": {
+    "generation_id": "gkNZh496Jmiwf7l2BKJP",
+    "model_id": "eleven_text_to_sound_v2",
+    "prompt": "Three rapid heavy badger claw swipes, close whooshes of rough steel and tearing dirt, sharp tactile impacts, all within half a second. Dry isolated combat game effect, no vocals or music.",
+    "layers": [
+      "forkliftStrike",
+      "hedgeQ"
+    ],
+    "file": "Assets/Foley/Clout.wav",
+    "duration": 0.16
+  },
+  "EnemyDown": {
+    "generation_id": "Tk3MOPmwGMGQbi6w3ElE",
+    "model_id": "eleven_v4",
+    "voice_id": "pFZP5JQG7iQjIQuC4Bku",
+    "prompt": "[firm] An enemy has been slain.",
+    "file": "Assets/Foley/EnemyDown.wav",
+    "duration": 3.134
+  },
+  "TowerGone": {
+    "generation_id": "7Vos9HosW1aSyCccUm0J",
+    "model_id": "eleven_v4",
+    "voice_id": "pFZP5JQG7iQjIQuC4Bku",
+    "prompt": "[commanding] Your team has destroyed a turret.",
+    "file": "Assets/Foley/TowerGone.wav",
+    "duration": 3.51
+  },
+  "TowerLost": {
+    "generation_id": "bie7qUJrfbD8sAOhvxj6",
+    "model_id": "eleven_v4",
+    "voice_id": "pFZP5JQG7iQjIQuC4Bku",
+    "prompt": "[grave] Your turret has fallen.",
+    "file": "Assets/Foley/TowerLost.wav",
+    "duration": 3.073
+  },
+  "Victory": {
+    "generation_id": "ppBcMc09IXlVisYh9p4G",
+    "model_id": "eleven_v4",
+    "voice_id": "pFZP5JQG7iQjIQuC4Bku",
+    "prompt": "[triumphant] Victory!",
+    "file": "Assets/Foley/Victory.wav",
+    "duration": 2.8
+  },
+  "March": {
+    "generation_id": "76Tz8a2LJoAzxRy1Ubis",
+    "model_id": "eleven_v4",
+    "voice_id": "pFZP5JQG7iQjIQuC4Bku",
+    "prompt": "[commanding] The first wave is on its way.",
+    "file": "Assets/Foley/March.wav",
+    "duration": 3.347
+  },
+  "Brockley": {
+    "generation_id": "kJzGAqZ0Bd4pA5Ye1Cvp",
+    "model_id": "eleven_v4",
+    "voice_id": "M3Xfq9rkxteqAPB4hp9B",
+    "prompt": "[gruff] You built a road over my sett. [pause] Big mistake.",
+    "file": "Assets/Foley/Brockley.wav",
+    "duration": 4.519
+  },
+  "Binlid": {
+    "generation_id": "FKTA5VTDJKnR811ccf6G",
+    "model_id": "eleven_v4",
+    "voice_id": "8JCUMl9Ev0c6NwL19LvI",
+    "prompt": "[proud] By my lid, this street shall stand.",
+    "file": "Assets/Foley/Binlid.wav",
+    "duration": 4.231
+  },
+  "Volt": {
+    "generation_id": "LS995VGQcHsBpAxaGAOY",
+    "model_id": "eleven_v4",
+    "voice_id": "usSww7z4IC5Q4S27jHMg",
+    "prompt": "[wry] Let's see what trips first.",
+    "file": "Assets/Foley/Volt.wav",
+    "duration": 3.034
+  },
+  "Pat": {
+    "generation_id": "vXaEilTnDEg6m8Kaw6Mh",
+    "model_id": "eleven_v4",
+    "voice_id": "JBFqnCBsd6RMkjVDRZzb",
+    "prompt": "[stern] Nobody crosses till I say so.",
+    "file": "Assets/Foley/Pat.wav",
+    "duration": 3.44
+  },
+  "Ricky": {
+    "generation_id": "3F422yfaHzUox9lEINol",
+    "model_id": "eleven_v4",
+    "voice_id": "3PKJDOU5P0labvSVkFkA",
+    "prompt": "[confident] First to a hundred and eighty, then?",
+    "file": "Assets/Foley/Ricky.wav",
+    "duration": 2.774
+  },
+  "Steve": {
+    "generation_id": "AiSw3InW4jLFovWOwQ60",
+    "model_id": "eleven_v4",
+    "voice_id": "TMMEY7KSfMP1EWBG0kM1",
+    "prompt": "[whispering] If anyone asks, I was never here.",
+    "file": "Assets/Foley/Steve.wav",
+    "duration": 3.387
+  },
+  "Mags": {
+    "generation_id": "mWXNm6LuUk9P8tP25J0y",
+    "model_id": "eleven_v4",
+    "voice_id": "Xb7hH8MSUJpSbSDYk0k2",
+    "prompt": "[playful] Kettle's on. Who's for a scalding?",
+    "file": "Assets/Foley/Mags.wav",
+    "duration": 3.373
+  },
+  "Dot": {
+    "generation_id": "eiOSJH7SDwfr8AeifjOf",
+    "model_id": "eleven_v4",
+    "voice_id": "jMPkFWIXHKLspaQZEZrx",
+    "prompt": "[confident] Mind your toes. Heavy load coming through.",
+    "file": "Assets/Foley/Dot.wav",
+    "duration": 3.475
+  },
+  "Lottie": {
+    "generation_id": "EadvOrOVcvxuPUE1eVHI",
+    "model_id": "eleven_v4",
+    "voice_id": "8XoxFGcVDUidEmTAvZu7",
+    "prompt": "[wry] Fancy your chances, do you?",
+    "file": "Assets/Foley/Lottie.wav",
+    "duration": 3.273
+  },
+  "Kayleigh": {
+    "generation_id": "TuNMaxzBDaqyV7efJE8C",
+    "model_id": "eleven_v4",
+    "voice_id": "Xb7hH8MSUJpSbSDYk0k2",
+    "prompt": "[stern] I've got your number. And your registration.",
+    "file": "Assets/Foley/Kayleigh.wav",
+    "duration": 3.941
+  },
+  "VoiceLoss": {
+    "generation_id": "ksZ4TYhxAOEWM4L3NWYA",
+    "model_id": "eleven_v4",
+    "voice_id": "pFZP5JQG7iQjIQuC4Bku",
+    "prompt": "[somber] Defeat.",
+    "file": "Assets/Foley/VoiceLoss.wav",
+    "duration": 2.578
+  },
+  "Welcome": {
+    "generation_id": "OZB4DAfAQAvslsfHF8ey",
+    "model_id": "eleven_v4",
+    "voice_id": "pFZP5JQG7iQjIQuC4Bku",
+    "prompt": "[regal] Welcome to the High Street.",
+    "file": "Assets/Foley/Welcome.wav",
+    "duration": 3.538
+  },
+  "FirstBlood": {
+    "generation_id": "FVE9GC41vn93oPWkH8Zf",
+    "model_id": "eleven_v4",
+    "voice_id": "pFZP5JQG7iQjIQuC4Bku",
+    "prompt": "[commanding] First blood!",
+    "file": "Assets/Foley/FirstBlood.wav",
+    "duration": 2.494
+  },
+  "Slain": {
+    "generation_id": "73wiz4Ir9aAO33X2iTQj",
+    "model_id": "eleven_v4",
+    "voice_id": "pFZP5JQG7iQjIQuC4Bku",
+    "prompt": "[confident] You have slain an enemy.",
+    "file": "Assets/Foley/Slain.wav",
+    "duration": 3.262
+  },
+  "Fallen": {
+    "generation_id": "93HP3gHq27qB1x2cV4B5",
+    "model_id": "eleven_v4",
+    "voice_id": "pFZP5JQG7iQjIQuC4Bku",
+    "prompt": "[grave] You have been slain.",
+    "file": "Assets/Foley/Fallen.wav",
+    "duration": 2.964
+  },
+  "DoubleKill": {
+    "generation_id": "umpTQoRv6lAriuLBOK1Q",
+    "model_id": "eleven_v4",
+    "voice_id": "pFZP5JQG7iQjIQuC4Bku",
+    "prompt": "[excited] Double kill!",
+    "file": "Assets/Foley/DoubleKill.wav",
+    "duration": 2.405
+  },
+  "TripleKill": {
+    "generation_id": "QqZi41wBaZy49c3xLDB8",
+    "model_id": "eleven_v4",
+    "voice_id": "pFZP5JQG7iQjIQuC4Bku",
+    "prompt": "[excited] Triple kill!",
+    "file": "Assets/Foley/TripleKill.wav",
+    "duration": 2.429
+  },
+  "QuadKill": {
+    "generation_id": "WXRqcPhuutBeEqPUZHTA",
+    "model_id": "eleven_v4",
+    "voice_id": "pFZP5JQG7iQjIQuC4Bku",
+    "prompt": "[triumphant] Quadra kill!",
+    "file": "Assets/Foley/QuadKill.wav",
+    "duration": 2.667
+  },
+  "PentaKill": {
+    "generation_id": "bBvE3OA7e2WSaira6oFx",
+    "model_id": "eleven_v4",
+    "voice_id": "pFZP5JQG7iQjIQuC4Bku",
+    "prompt": "[triumphant] Penta kill!",
+    "file": "Assets/Foley/PentaKill.wav",
+    "duration": 2.878
+  },
+  "AllyDown": {
+    "generation_id": "RJD5ygbnTjOzHnb9lzj7",
+    "model_id": "eleven_v4",
+    "voice_id": "pFZP5JQG7iQjIQuC4Bku",
+    "prompt": "[somber] An ally has been slain.",
+    "file": "Assets/Foley/AllyDown.wav",
+    "duration": 3.301
+  },
+  "Brockley_Move": {
+    "generation_id": "wA7mcyYKqeHk0AQ1UUdI",
+    "model_id": "eleven_v4",
+    "voice_id": "M3Xfq9rkxteqAPB4hp9B",
+    "prompt": "[gruff] I know a shortcut. Underground.",
+    "file": "Assets/Foley/Brockley_Move.wav",
+    "duration": 2.869
+  },
+  "Brockley_Fight": {
+    "generation_id": "lroAH9HoMes4zYrlsaAc",
+    "model_id": "eleven_v4",
+    "voice_id": "M3Xfq9rkxteqAPB4hp9B",
+    "prompt": "[angry] Get off my patch!",
+    "file": "Assets/Foley/Brockley_Fight.wav",
+    "duration": 2.016
+  },
+  "Brockley_Ult": {
+    "generation_id": "xGo6PVSATNFjk96BhtJl",
+    "model_id": "eleven_v4",
+    "voice_id": "M3Xfq9rkxteqAPB4hp9B",
+    "prompt": "[roars] Lights out!",
+    "file": "Assets/Foley/Brockley_Ult.wav",
+    "duration": 2.911
+  },
+  "Brockley_Back": {
+    "generation_id": "XnncAMkAegMiugtuhRVE",
+    "model_id": "eleven_v4",
+    "voice_id": "M3Xfq9rkxteqAPB4hp9B",
+    "prompt": "[weary] Back to the sett.",
+    "file": "Assets/Foley/Brockley_Back.wav",
+    "duration": 2.436
+  },
+  "Brockley_Rise": {
+    "generation_id": "bKdhagdggNlEhOMHlcbg",
+    "model_id": "eleven_v4",
+    "voice_id": "M3Xfq9rkxteqAPB4hp9B",
+    "prompt": "[grumbling] Should've dug deeper.",
+    "file": "Assets/Foley/Brockley_Rise.wav",
+    "duration": 3.1
+  },
+  "Binlid_Move": {
+    "generation_id": "XsBrk8M2OlFoiOIMcskr",
+    "model_id": "eleven_v4",
+    "voice_id": "8JCUMl9Ev0c6NwL19LvI",
+    "prompt": "[proud] This way, trusty lid.",
+    "file": "Assets/Foley/Binlid_Move.wav",
+    "duration": 2.825
+  },
+  "Binlid_Fight": {
+    "generation_id": "XMtYBafb4aNmTP6L9H1O",
+    "model_id": "eleven_v4",
+    "voice_id": "8JCUMl9Ev0c6NwL19LvI",
+    "prompt": "[stern] Stand behind me!",
+    "file": "Assets/Foley/Binlid_Fight.wav",
+    "duration": 2.273
+  },
+  "Binlid_Ult": {
+    "generation_id": "A5zarugImjtXQ49ofPd9",
+    "model_id": "eleven_v4",
+    "voice_id": "8JCUMl9Ev0c6NwL19LvI",
+    "prompt": "[shouts] Hold the line!",
+    "file": "Assets/Foley/Binlid_Ult.wav",
+    "duration": 2.224
+  },
+  "Binlid_Back": {
+    "generation_id": "hlhKV9RWVKeYFcVn1Dtt",
+    "model_id": "eleven_v4",
+    "voice_id": "8JCUMl9Ev0c6NwL19LvI",
+    "prompt": "[weary] A dent or two. Nothing more.",
+    "file": "Assets/Foley/Binlid_Back.wav",
+    "duration": 3.53
+  },
+  "Binlid_Rise": {
+    "generation_id": "ZIlhNk4xKN4dqsoXNpd3",
+    "model_id": "eleven_v4",
+    "voice_id": "8JCUMl9Ev0c6NwL19LvI",
+    "prompt": "[wry] Good thing it's bin day.",
+    "file": "Assets/Foley/Binlid_Rise.wav",
+    "duration": 2.784
+  },
+  "Volt_Move": {
+    "generation_id": "jx7p1tnKlMlU82B6vI52",
+    "model_id": "eleven_v4",
+    "voice_id": "usSww7z4IC5Q4S27jHMg",
+    "prompt": "[wry] Follow the overhead lines.",
+    "file": "Assets/Foley/Volt_Move.wav",
+    "duration": 3.11
+  },
+  "Volt_Fight": {
+    "generation_id": "tVzAQ6H9jzgWSWGSbzsD",
+    "model_id": "eleven_v4",
+    "voice_id": "usSww7z4IC5Q4S27jHMg",
+    "prompt": "[confident] You're the conductor.",
+    "file": "Assets/Foley/Volt_Fight.wav",
+    "duration": 2.269
+  },
+  "Volt_Ult": {
+    "generation_id": "VfgpGK5QEtJnxfEBZNwx",
+    "model_id": "eleven_v4",
+    "voice_id": "usSww7z4IC5Q4S27jHMg",
+    "prompt": "[shouts] Full voltage!",
+    "file": "Assets/Foley/Volt_Ult.wav",
+    "duration": 2.201
+  },
+  "Volt_Back": {
+    "generation_id": "S6RmZcETp6OdRCBZjq7h",
+    "model_id": "eleven_v4",
+    "voice_id": "usSww7z4IC5Q4S27jHMg",
+    "prompt": "[weary] Quick recharge.",
+    "file": "Assets/Foley/Volt_Back.wav",
+    "duration": 2.585
+  },
+  "Volt_Rise": {
+    "generation_id": "bDJXpje6Xc2qC2x4CTzV",
+    "model_id": "eleven_v4",
+    "voice_id": "usSww7z4IC5Q4S27jHMg",
+    "prompt": "[wry] Tripped the breaker again.",
+    "file": "Assets/Foley/Volt_Rise.wav",
+    "duration": 3.186
+  },
+  "Pat_Move": {
+    "generation_id": "DZXkME09bce5Kh95V7sL",
+    "model_id": "eleven_v4",
+    "voice_id": "JBFqnCBsd6RMkjVDRZzb",
+    "prompt": "[stern] Stick to the pavement.",
+    "file": "Assets/Foley/Pat_Move.wav",
+    "duration": 2.465
+  },
+  "Pat_Fight": {
+    "generation_id": "kH1T9s0kuBgywAFT5Amm",
+    "model_id": "eleven_v4",
+    "voice_id": "JBFqnCBsd6RMkjVDRZzb",
+    "prompt": "[stern] Back behind the kerb!",
+    "file": "Assets/Foley/Pat_Fight.wav",
+    "duration": 2.341
+  },
+  "Pat_Ult": {
+    "generation_id": "xQ48BVlXVt9yWiMjHSA2",
+    "model_id": "eleven_v4",
+    "voice_id": "JBFqnCBsd6RMkjVDRZzb",
+    "prompt": "[shouts] Everybody stop!",
+    "file": "Assets/Foley/Pat_Ult.wav",
+    "duration": 2.272
+  },
+  "Pat_Back": {
+    "generation_id": "tFQR5LOMoOkEfBIcE2rP",
+    "model_id": "eleven_v4",
+    "voice_id": "JBFqnCBsd6RMkjVDRZzb",
+    "prompt": "[weary] Cover my crossing.",
+    "file": "Assets/Foley/Pat_Back.wav",
+    "duration": 2.727
+  },
+  "Pat_Rise": {
+    "generation_id": "Eg4dvV2PrrxOh25a36VW",
+    "model_id": "eleven_v4",
+    "voice_id": "JBFqnCBsd6RMkjVDRZzb",
+    "prompt": "[wry] Did nobody see the sign?",
+    "file": "Assets/Foley/Pat_Rise.wav",
+    "duration": 2.89
+  },
+  "Ricky_Move": {
+    "generation_id": "pVtYrCwQUEGyHckh7zrH",
+    "model_id": "eleven_v4",
+    "voice_id": "3PKJDOU5P0labvSVkFkA",
+    "prompt": "[confident] Straight down the middle.",
+    "file": "Assets/Foley/Ricky_Move.wav",
+    "duration": 2.176
+  },
+  "Ricky_Fight": {
+    "generation_id": "Fuyhv2g1JeN31hb84VyZ",
+    "model_id": "eleven_v4",
+    "voice_id": "3PKJDOU5P0labvSVkFkA",
+    "prompt": "[playful] Hold still, mate.",
+    "file": "Assets/Foley/Ricky_Fight.wav",
+    "duration": 2.274
+  },
+  "Ricky_Ult": {
+    "generation_id": "ySfEQsnoNbIzOvUUcrg4",
+    "model_id": "eleven_v4",
+    "voice_id": "3PKJDOU5P0labvSVkFkA",
+    "prompt": "[excited] One hundred and eighty!",
+    "file": "Assets/Foley/Ricky_Ult.wav",
+    "duration": 2.383
+  },
+  "Ricky_Back": {
+    "generation_id": "S9BjDJQHlw5FlR1XahQD",
+    "model_id": "eleven_v4",
+    "voice_id": "3PKJDOU5P0labvSVkFkA",
+    "prompt": "[wry] Just fetching my darts.",
+    "file": "Assets/Foley/Ricky_Back.wav",
+    "duration": 2.765
+  },
+  "Ricky_Rise": {
+    "generation_id": "oJ6m5EzokTZkjZNccZdr",
+    "model_id": "eleven_v4",
+    "voice_id": "3PKJDOU5P0labvSVkFkA",
+    "prompt": "[confident] Best of three, then.",
+    "file": "Assets/Foley/Ricky_Rise.wav",
+    "duration": 1.917
+  },
+  "Steve_Move": {
+    "generation_id": "F2nzXP3osLQRSqikJXdy",
+    "model_id": "eleven_v4",
+    "voice_id": "TMMEY7KSfMP1EWBG0kM1",
+    "prompt": "[whispering] Round the back. Quietly.",
+    "file": "Assets/Foley/Steve_Move.wav",
+    "duration": 2.85
+  },
+  "Steve_Fight": {
+    "generation_id": "jJ2S3Lli03mG9JCXc8qr",
+    "model_id": "eleven_v4",
+    "voice_id": "TMMEY7KSfMP1EWBG0kM1",
+    "prompt": "[playful] What's in your pockets?",
+    "file": "Assets/Foley/Steve_Fight.wav",
+    "duration": 2.137
+  },
+  "Steve_Ult": {
+    "generation_id": "kSjbkOyt0DY1XWPbm8RO",
+    "model_id": "eleven_v4",
+    "voice_id": "TMMEY7KSfMP1EWBG0kM1",
+    "prompt": "[shouts] Cash only!",
+    "file": "Assets/Foley/Steve_Ult.wav",
+    "duration": 1.822
+  },
+  "Steve_Back": {
+    "generation_id": "rtdQOKi4B05YymhMVw8E",
+    "model_id": "eleven_v4",
+    "voice_id": "TMMEY7KSfMP1EWBG0kM1",
+    "prompt": "[whispering] Time to disappear.",
+    "file": "Assets/Foley/Steve_Back.wav",
+    "duration": 2.118
+  },
+  "Steve_Rise": {
+    "generation_id": "kx7R5maHGrMk10zij3dL",
+    "model_id": "eleven_v4",
+    "voice_id": "TMMEY7KSfMP1EWBG0kM1",
+    "prompt": "[wry] That'll cost me.",
+    "file": "Assets/Foley/Steve_Rise.wav",
+    "duration": 2.274
+  },
+  "Mags_Move": {
+    "generation_id": "MvcMyGuKk4oIh043dLXZ",
+    "model_id": "eleven_v4",
+    "voice_id": "Xb7hH8MSUJpSbSDYk0k2",
+    "prompt": "[playful] Mind the good china.",
+    "file": "Assets/Foley/Mags_Move.wav",
+    "duration": 2.361
+  },
+  "Mags_Fight": {
+    "generation_id": "nFH8PVZ65Y42m68l1hHK",
+    "model_id": "eleven_v4",
+    "voice_id": "Xb7hH8MSUJpSbSDYk0k2",
+    "prompt": "[stern] No more biscuits for you!",
+    "file": "Assets/Foley/Mags_Fight.wav",
+    "duration": 2.674
+  },
+  "Mags_Ult": {
+    "generation_id": "dM2r20SQdFiSt9Q8nd8N",
+    "model_id": "eleven_v4",
+    "voice_id": "Xb7hH8MSUJpSbSDYk0k2",
+    "prompt": "[shouts] Boiling point!",
+    "file": "Assets/Foley/Mags_Ult.wav",
+    "duration": 2.02
+  },
+  "Mags_Back": {
+    "generation_id": "aQEyI5loqp6i4qORqOq6",
+    "model_id": "eleven_v4",
+    "voice_id": "Xb7hH8MSUJpSbSDYk0k2",
+    "prompt": "[warm] I'll pop the kettle on.",
+    "file": "Assets/Foley/Mags_Back.wav",
+    "duration": 2.113
+  },
+  "Mags_Rise": {
+    "generation_id": "TjT9vsAAKhCjELIT0g3A",
+    "model_id": "eleven_v4",
+    "voice_id": "Xb7hH8MSUJpSbSDYk0k2",
+    "prompt": "[wry] Well, that's one mug down.",
+    "file": "Assets/Foley/Mags_Rise.wav",
+    "duration": 3.071
+  },
+  "Dot_Move": {
+    "generation_id": "sAogXl8ARPpxfimruCFR",
+    "model_id": "eleven_v4",
+    "voice_id": "jMPkFWIXHKLspaQZEZrx",
+    "prompt": "[confident] Mind the turning circle.",
+    "file": "Assets/Foley/Dot_Move.wav",
+    "duration": 2.291
+  },
+  "Dot_Fight": {
+    "generation_id": "aqNEzNutR49SXVQhSIwC",
+    "model_id": "eleven_v4",
+    "voice_id": "jMPkFWIXHKLspaQZEZrx",
+    "prompt": "[stern] Shift it!",
+    "file": "Assets/Foley/Dot_Fight.wav",
+    "duration": 1.768
+  },
+  "Dot_Ult": {
+    "generation_id": "t7C0QQ7JtsH1AjpyJgUI",
+    "model_id": "eleven_v4",
+    "voice_id": "jMPkFWIXHKLspaQZEZrx",
+    "prompt": "[shouts] Heavy load coming through!",
+    "file": "Assets/Foley/Dot_Ult.wav",
+    "duration": 2.749
+  },
+  "Dot_Back": {
+    "generation_id": "pQv5bYK3QmpcdFfAD43Y",
+    "model_id": "eleven_v4",
+    "voice_id": "jMPkFWIXHKLspaQZEZrx",
+    "prompt": "[weary] Back to the depot.",
+    "file": "Assets/Foley/Dot_Back.wav",
+    "duration": 2.719
+  },
+  "Dot_Rise": {
+    "generation_id": "uTPSZ3rCfLvBod85hTDQ",
+    "model_id": "eleven_v4",
+    "voice_id": "jMPkFWIXHKLspaQZEZrx",
+    "prompt": "[wry] That'll be paperwork.",
+    "file": "Assets/Foley/Dot_Rise.wav",
+    "duration": 2.831
+  },
+  "Lottie_Move": {
+    "generation_id": "SOM6tTlmrmHesoP770Fl",
+    "model_id": "eleven_v4",
+    "voice_id": "8XoxFGcVDUidEmTAvZu7",
+    "prompt": "[playful] Let's see what turns up.",
+    "file": "Assets/Foley/Lottie_Move.wav",
+    "duration": 2.725
+  },
+  "Lottie_Fight": {
+    "generation_id": "McSs46KeJYB7oRRTAfox",
+    "model_id": "eleven_v4",
+    "voice_id": "8XoxFGcVDUidEmTAvZu7",
+    "prompt": "[confident] Pick a card.",
+    "file": "Assets/Foley/Lottie_Fight.wav",
+    "duration": 1.889
+  },
+  "Lottie_Ult": {
+    "generation_id": "5UgNOE7ghjv0YnzO2wY3",
+    "model_id": "eleven_v4",
+    "voice_id": "8XoxFGcVDUidEmTAvZu7",
+    "prompt": "[excited] All in!",
+    "file": "Assets/Foley/Lottie_Ult.wav",
+    "duration": 2.163
+  },
+  "Lottie_Back": {
+    "generation_id": "OpPtxAuPYQSLCRsWVCP7",
+    "model_id": "eleven_v4",
+    "voice_id": "8XoxFGcVDUidEmTAvZu7",
+    "prompt": "[mysterious] Time to shuffle.",
+    "file": "Assets/Foley/Lottie_Back.wav",
+    "duration": 2.496
+  },
+  "Lottie_Rise": {
+    "generation_id": "N1iHMuPyyRPRhB4nqVPa",
+    "model_id": "eleven_v4",
+    "voice_id": "8XoxFGcVDUidEmTAvZu7",
+    "prompt": "[wry] Didn't see that coming.",
+    "file": "Assets/Foley/Lottie_Rise.wav",
+    "duration": 2.942
+  },
+  "Kayleigh_Move": {
+    "generation_id": "4qg91WBzJ2C66SN8mfUk",
+    "model_id": "eleven_v4",
+    "voice_id": "Xb7hH8MSUJpSbSDYk0k2",
+    "prompt": "[stern] Double yellows all the way.",
+    "file": "Assets/Foley/Kayleigh_Move.wav",
+    "duration": 2.559
+  },
+  "Kayleigh_Fight": {
+    "generation_id": "KGCLlLIhgT4cctg8XQRc",
+    "model_id": "eleven_v4",
+    "voice_id": "Xb7hH8MSUJpSbSDYk0k2",
+    "prompt": "[firm] You're not going anywhere.",
+    "file": "Assets/Foley/Kayleigh_Fight.wav",
+    "duration": 2.578
+  },
+  "Kayleigh_Ult": {
+    "generation_id": "wcl4a5GOpFvVzDXmcx1C",
+    "model_id": "eleven_v4",
+    "voice_id": "Xb7hH8MSUJpSbSDYk0k2",
+    "prompt": "[shouts] Clamped!",
+    "file": "Assets/Foley/Kayleigh_Ult.wav",
+    "duration": 1.558
+  },
+  "Kayleigh_Back": {
+    "generation_id": "YbHsedyWXTu61SRIO9Kp",
+    "model_id": "eleven_v4",
+    "voice_id": "Xb7hH8MSUJpSbSDYk0k2",
+    "prompt": "[wry] Meter's run out.",
+    "file": "Assets/Foley/Kayleigh_Back.wav",
+    "duration": 2.39
+  },
+  "Kayleigh_Rise": {
+    "generation_id": "AqXxJEjEgih8ljsRED2d",
+    "model_id": "eleven_v4",
+    "voice_id": "Xb7hH8MSUJpSbSDYk0k2",
+    "prompt": "[stern] Right. That's a fine.",
+    "file": "Assets/Foley/Kayleigh_Rise.wav",
+    "duration": 2.787
+  },
+  "RecallArrival": {
+    "generation_id": "pSgde9a06b8x9mwXZEEy",
+    "model_id": "eleven_text_to_sound_v2",
+    "prompt": "Eight second continuous magical teleport being charged. Opening soft clear bell, warm swirling rush of air with glass harmonics growing into a rising celestial shimmer and gathering energy, then a deep airy inward whoomph at the end. Spacious, silky fantasy game effect, no voices, no music, no percussion.",
+    "layers": [
+      "Landing",
+      "Ward",
+      "RecallArrival",
+      "binlidE",
+      "binlidE",
+      "binlidE"
+    ],
+    "file": "Assets/Foley/RecallArrival.wav",
+    "duration": 0.955
+  }
+}

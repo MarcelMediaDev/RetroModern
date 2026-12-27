@@ -6,6 +6,8 @@ Everything scripts can call. Engine functions live in the global `rm` table, gro
 |---|---|
 | [Callbacks](Callbacks.md) | The functions a script defines and when they run |
 | [rm.scene](Scene.md) | Objects, scenes, fog and presentation |
+| [rm.screen](Screen.md) | Interactive RML documents on world meshes |
+| [rm.guest, rm.host](Guest.md) | Running another project live inside a document image, its input and messages |
 | [rm.save](Save.md) | Three local checkpoint slots |
 | [rm.time](Time.md) | Frame time and total time |
 | [rm.input](Input.md) | Keys and mouse |

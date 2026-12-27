@@ -1,0 +1,9 @@
+{
+  "format": "rm.project",
+  "version": 2,
+  "data": {
+    "name": "Spin",
+    "startupScene": "Scenes/Spin.rmscene",
+    "defaultRenderPreset": "Modern Low-Poly"
+  }
+}

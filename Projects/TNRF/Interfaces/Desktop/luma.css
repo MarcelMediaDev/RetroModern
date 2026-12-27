@@ -1,0 +1,94 @@
+.luFull,.luSun,.luTint,.luScrim { position:absolute; left:0; top:0; width:1280px; height:720px; background-color:#040509; text-align:center; color:white; }
+.luBios { margin-top:294px; font-size:59px; line-height:85px; font-weight:bold; }
+.luBios span { color:#5abfff; }
+.luUefi { margin-top:245px; font-size:17px; color:#a9b5c7; }
+.luSetup { position:absolute; left:40px; bottom:32px; font-size:17px; color:#a9b5c7; }
+.luInput,.luSignal { position:absolute; background-color:#1b1e24; border:1px #3c4350; color:#d9dee8; }
+.luInput { left:40px; top:34px; padding:7px 16px; font-size:19px; line-height:28px; }
+.luSignal { left:460px; top:282px; width:360px; padding:20px 0 24px; font-size:22px; line-height:34px; }
+.luSignalTitle { font-size:31px; line-height:48px; font-weight:bold; }
+.luBrand,.luSign,.luMessage,.luLock,.luHint { position:absolute; top:228px; left:0; width:100%; font-size:55px; line-height:86px; }
+.luBrand img { margin:0 auto 8px; width:116px; height:116px; }
+.luSpinner { position:absolute; left:636px; top:538px; }
+.luSpinner div { position:absolute; top:0; left:0; width:8px; height:8px; border-radius:4px; background-color:#f8fbff; }
+.luSign { top:145px; font-size:42px; line-height:77px; }
+.luAvatar { width:150px; height:150px; border-radius:76px; background-color:#d5e9ff3e; border:2px #f5fcff7c; margin:0 auto 12px; line-height:150px; font-size:60px; }
+.luTint { background-color:#102345aa; }
+.luMessage { top:470px; line-height:50px; font-size:31px; }
+.luMessage div { font-size:21px; line-height:41px; color:#ecf6ff; }
+.starting .luSun,.starting .luTint,.starting .luSign,.welcome .luBrand,.updating .luBrand,.updating .luSun,.updating .luSign,.updating .luTint,.closing .luBrand,.closing .luSign { display:none; }
+.welcome .luSpinner,.closing .luSpinner { top:418px; }
+.updating { background-color:#10478b; }
+.updating .luSpinner { top:283px; }
+.updating .luMessage { top:342px; }
+.luLock { top:428px; left:63px; width:950px; text-align:left; line-height:128px; font-size:116px; font-effect:shadow(1px 3px #0a173366); }
+.luLock div { line-height:52px; font-size:37px; }
+.luHint { left:70px; width:600px; top:647px; text-align:left; line-height:33px; font-size:20px; color:#eef4ff; }
+.luLogon { position:absolute; left:550px; top:433px; width:178px; line-height:49px; background-color:#dbecff30; border:1px #ecfaff99; border-radius:5px; font-size:22px; }
+.luLogon:hover { background-color:#dbecff55; }
+.luCorner { position:absolute; bottom:43px; right:55px; font-size:17px; }
+.luIndicators { position:absolute; bottom:43px; right:50px; }
+.luIndicators img { width:29px; height:29px; margin-left:21px; }
+.luSession { overflow:hidden; }
+.luBlank { background-color:#000000; }
+.luBlank.lit { background-color:#0d0e12; }
+.luScrim { background-color:#060e244d; text-align:left; height:672px; }
+.luControl { position:absolute; top:35px; left:125px; width:1030px; height:592px; background-color:#202331; border:1px #737e98; border-radius:14px; overflow:hidden; }
+.luX { position:absolute; top:0; right:0; width:62px; font-size:26px; line-height:44px; text-align:center; }
+.luX:hover { background-color:#cf3058; }
+.luSidebar { position:absolute; left:0; width:292px; height:592px; background-color:#161b27; }
+.luMain { position:absolute; left:324px; width:668px; top:41px; }
+.luTitle { font-size:33px; font-weight:bold; margin-bottom:18px; line-height:48px; }
+.luProfile { padding:45px 15px; }
+.luAccount { width:58px; height:58px; line-height:58px; text-align:center; border-radius:30px; background-color:#4069ae; margin-right:14px; color:white; font-size:22px; }
+.luMinor,.luSpec { color:#b7c7da; font-size:17px; line-height:24px; }
+.luChoice { margin:4px 13px; padding:13px; border-radius:7px; }
+.luChoice.here { border-left:4px #71d4ff; background-color:#323d52; }
+.luChoice img { width:29px; height:29px; margin-right:16px; }
+.luSpec { position:absolute; left:28px; bottom:24px; }
+.luRow { position:relative; margin:7px 0; padding:16px 21px; background-color:#2c3140; border:1px #ffffff0c; border-radius:7px; font-size:20px; }
+.luValue { position:absolute; top:28px; right:22px; color:#8edaff; font-size:17px; }
+.luChoice:hover,.luRow:hover,.luPower div:hover,.luLater:hover { background-color:#3a4359; }
+.luWalls { padding:10px 0; }
+.luPower { left:551px; width:280px; padding:9px; }
+.luPower div.marked { border-left:3px #7acfff; color:#a1dcff; }
+.luPower div { padding:11px 19px; border-radius:5px; }
+.luAlert { width:376px; right:15px; }
+.luAlert img { width:27px; height:27px; margin-right:12px; }
+.luStrong { font-weight:bold; margin:16px 0 8px; font-size:22px; }
+.luButton { display:inline-block; padding:9px 19px; margin:19px 10px 0 0; border-radius:6px; color:#08182f; background-color:#79d5ff; }
+.luButton:hover { background-color:#c0eaff; }
+.luLater { color:white; background-color:#394154; }
+.luRoll { height:90px; position:relative; padding-left:97px; }
+.luRoll img { position:absolute; left:0; top:0; width:72px; height:72px; }
+.luRollTitle { font-size:24px; line-height:38px; font-weight:bold; }
+.luRoll .luButton { position:absolute; top:-6px; right:0; margin-right:0; }
+.luNotes { margin:22px 0; line-height:26px; }
+.luSettings,.luSwitch { position:absolute; top:16px; padding:4px 10px; border-radius:6px; }
+.luSettings { right:265px; }
+.luSwitch { right:144px; }
+.luSettings:hover,.luSwitch:hover { background-color:#ffffff20; }
+.luSettings img { width:29px; height:29px; }
+.luSwitch span { color:#ffbb50; }
+.mulberry .taskbar,.mulberry .flyout,.mulberry .luControl,.mulberry .front .frame { background-color:#362037fa; border-color:#bf83bb; }
+.mulberry .running,.mulberry .luButton { background-color:#ffbff3; }
+.luSnap { position:absolute; background-color:#84c7ff49; border:2px #9cd7ff; border-radius:15px; pointer-events:none; }
+@keyframes luPop {
+    from { opacity:.25; transform:translateY(16px) scale(.96); }
+    to { opacity:1; transform:translateY(0px) scale(1); }
+}
+.luLayer { position:absolute; left:0; top:0; width:1280px; height:720px; pointer-events:none; transform-origin:50% 50%; }
+.luLayer > div { pointer-events:auto; }
+.task:active img,.start:active img { transform:scale(.83); }
+.task img,.start img { transition:transform .12s cubic-out; }
+.task:hover img { transform:translateY(-2px); }
+.task:hover .tip { animation:.17s cubic-out luPop; }
+.luStill .task img,.luStill .start img { transition:none; }
+
+.luView div { position:absolute; left:8px; top:11px; width:16px; height:18px; background-color:#e1f3ff; border-radius:3px; border-right:8px #7486a1; }
+.luView:hover { background-color:#ffffff23; }
+.luBlur { position:absolute; width:1280px; height:672px; background-color:#071027cf; }
+.luCover { position:absolute; border:3px #bbd4f53b; border-radius:10px; overflow:hidden; }
+.luCover:hover { border-color:#8bc5ff; }
+.luCover .row { height:31px; background-color:#202937f7; font-size:17px; }
+.luCover img { width:21px; height:21px; margin:0 11px; }

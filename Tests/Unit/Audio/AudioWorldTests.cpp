@@ -23,6 +23,7 @@
 #include <glm/trigonometric.hpp>
 
 #include <array>
+#include <memory>
 #include <cmath>
 #include <cstdint>
 #include <filesystem>
@@ -85,6 +86,35 @@ struct Stage
 };
 
 } // namespace
+
+TEST_CASE("A local video track seeks with its picture and goes quiet when its document stops ticking", "[audio]")
+{
+    rm::ResourceRegistry resources;
+    rm::Scene scene;
+    rm::AudioWorld audio(resources, rm::AudioOutput::None);
+    REQUIRE(audio.available());
+    auto pcm = std::make_shared<std::vector<int16_t>>(24000, 0);
+    for (std::size_t i = 12000; i < pcm->size(); ++i)
+        (*pcm)[i] = i % 60 < 30 ? 12000 : -12000;
+
+    audio.screenTrack(pcm, 0.f, 1.f);
+    audio.update(scene);
+    CHECK(listenSettled(audio).left < 0.001f);
+    audio.screenTrack(pcm, .6f, 1.f);
+    audio.update(scene);
+    CHECK(listenSettled(audio).left > 0.05f);
+    audio.update(scene);
+    CHECK(listenSettled(audio).left < 0.001f);
+    audio.screenTrack(pcm, .6f, 0.f);
+    audio.update(scene);
+    CHECK(listenSettled(audio).left < 0.001f);
+    audio.screenTrack(pcm, .6f, 1.f);
+    audio.update(scene);
+    audio.setPaused(true);
+    CHECK(listenSettled(audio).left < 0.001f);
+    audio.setPaused(false);
+    CHECK(listenSettled(audio).left > 0.05f);
+}
 
 TEST_CASE("An audio source plays its sound, and stops and plays again on request", "[audio]")
 {

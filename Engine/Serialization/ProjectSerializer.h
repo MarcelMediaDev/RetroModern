@@ -22,7 +22,7 @@ namespace rm
 
 inline constexpr std::string_view kProjectFormat = "rm.project";
 // Increment when the shape or meaning of project files changes, and add a migration from the previous version.
-inline constexpr uint32_t kProjectFormatVersion = 1;
+inline constexpr uint32_t kProjectFormatVersion = 2;
 inline constexpr std::string_view kProjectFileExtension = ".rmproject";
 
 struct ProjectDescriptor
@@ -32,6 +32,8 @@ struct ProjectDescriptor
     // The scene opened with the project, relative to the project's root folder with '/' separators, for example
     // "Scenes/Main.rmscene".
     std::string startupScene;
+    // Empty retains the host's default. A scene can override the project by name.
+    std::string defaultRenderPreset{};
 };
 
 // Empty when `name` can be a project name, otherwise why not: it must not be empty, longer than 64 characters, start

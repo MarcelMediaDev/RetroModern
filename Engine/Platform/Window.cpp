@@ -13,6 +13,16 @@
 
 #include <SDL3/SDL.h>
 
+#if defined(_WIN32)
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#endif
+
 #include <algorithm>
 #include <cmath>
 #include <utility>
@@ -162,6 +172,122 @@ void Window::show()
 void Window::swapBuffers()
 {
     SDL_GL_SwapWindow(m_window);
+}
+
+bool Window::clientStayedBlack() const
+{
+#if !defined(_WIN32)
+    return false;
+#else
+    if (m_offscreen)
+    {
+        return false;
+    }
+    const PixelSize size = pixelSize();
+    if (size.width < 8 || size.height < 8)
+    {
+        return false;
+    }
+    using GetIntegerv = void (*)(unsigned, int*);
+    using ReadBuffer = void (*)(unsigned);
+    using ReadPixels = void (*)(int, int, int, int, unsigned, unsigned, void*);
+    const auto getIntegerv = reinterpret_cast<GetIntegerv>(SDL_GL_GetProcAddress("glGetIntegerv"));
+    const auto readBuffer = reinterpret_cast<ReadBuffer>(SDL_GL_GetProcAddress("glReadBuffer"));
+    const auto readPixels = reinterpret_cast<ReadPixels>(SDL_GL_GetProcAddress("glReadPixels"));
+    if (!getIntegerv || !readBuffer || !readPixels)
+    {
+        return false;
+    }
+    constexpr unsigned kReadBuffer = 0x0C02;
+    constexpr unsigned kFront = 0x0404;
+    constexpr unsigned kRgba = 0x1908;
+    constexpr unsigned kUnsignedByte = 0x1401;
+    int previous = 0;
+    getIntegerv(kReadBuffer, &previous);
+    readBuffer(kFront);
+    const int points[5][2] = {{static_cast<int>(size.width) / 2, static_cast<int>(size.height) / 2},
+                              {static_cast<int>(size.width) / 4, static_cast<int>(size.height) / 4},
+                              {static_cast<int>(size.width) * 3 / 4, static_cast<int>(size.height) / 4},
+                              {static_cast<int>(size.width) / 4, static_cast<int>(size.height) * 3 / 4},
+                              {static_cast<int>(size.width) * 3 / 4, static_cast<int>(size.height) * 3 / 4}};
+    bool frameLit = false;
+    for (const auto& point : points)
+    {
+        unsigned char pixel[4]{};
+        // OpenGL's origin is the bottom-left corner.
+        readPixels(point[0], static_cast<int>(size.height) - 1 - point[1], 1, 1, kRgba, kUnsignedByte, pixel);
+        if (pixel[0] > 12 || pixel[1] > 12 || pixel[2] > 12)
+        {
+            frameLit = true;
+            break;
+        }
+    }
+    readBuffer(static_cast<unsigned>(previous));
+    if (!frameLit)
+    {
+        return false;
+    }
+    const auto hwnd = static_cast<HWND>(
+        SDL_GetPointerProperty(SDL_GetWindowProperties(m_window), SDL_PROP_WINDOW_WIN32_HWND_POINTER, nullptr));
+    HDC dc = hwnd ? GetDC(hwnd) : nullptr;
+    if (!dc)
+    {
+        return false;
+    }
+    bool black = true;
+    for (const auto& point : points)
+    {
+        const COLORREF colour = GetPixel(dc, point[0], point[1]);
+        if (colour == CLR_INVALID || GetRValue(colour) > 12 || GetGValue(colour) > 12 || GetBValue(colour) > 12)
+        {
+            black = false;
+            break;
+        }
+    }
+    ReleaseDC(hwnd, dc);
+    return black;
+#endif
+}
+
+bool Window::clientShowsFrame() const
+{
+#if !defined(_WIN32)
+    return true;
+#else
+    const PixelSize size = pixelSize();
+    if (size.width < 8 || size.height < 8)
+    {
+        return false;
+    }
+    const auto hwnd = static_cast<HWND>(
+        SDL_GetPointerProperty(SDL_GetWindowProperties(m_window), SDL_PROP_WINDOW_WIN32_HWND_POINTER, nullptr));
+    if (!hwnd)
+    {
+        return false;
+    }
+    HDC dc = GetDC(hwnd);
+    if (!dc)
+    {
+        return false;
+    }
+    const int points[5][2] = {{static_cast<int>(size.width) / 2, static_cast<int>(size.height) / 2},
+                              {static_cast<int>(size.width) / 4, static_cast<int>(size.height) / 4},
+                              {static_cast<int>(size.width) * 3 / 4, static_cast<int>(size.height) / 4},
+                              {static_cast<int>(size.width) / 4, static_cast<int>(size.height) * 3 / 4},
+                              {static_cast<int>(size.width) * 3 / 4, static_cast<int>(size.height) * 3 / 4}};
+    bool lit = false;
+    for (const auto& point : points)
+    {
+        const COLORREF colour = GetPixel(dc, point[0], point[1]);
+        if (colour != CLR_INVALID && (GetRValue(colour) > 12 || GetGValue(colour) > 12 || GetBValue(colour) > 12))
+        {
+            lit = true;
+            break;
+        }
+    }
+    ReleaseDC(hwnd, dc);
+    return lit;
+#endif
 }
 
 bool Window::presentSurface(std::span<const uint32_t> pixels, PixelSize size)

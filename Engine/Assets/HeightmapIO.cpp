@@ -10,6 +10,9 @@
 
 #include "Engine/Core/FileSystem.h"
 #include "Engine/Geometry/Heightfield.h"
+#if defined(RM_ENABLE_ASSERTS)
+#include "Engine/Renderer/Renderer.h"
+#endif
 
 #include <stb_image.h>
 
@@ -124,6 +127,33 @@ Result<HeightmapSamples> loadHeightmap(const std::filesystem::path& path)
     }
     return decodePng(*bytes, name);
 }
+
+#if defined(RM_ENABLE_ASSERTS)
+Result<void> saveCapture(const std::filesystem::path& path, const CapturedFrame& frame)
+{
+    const size_t count = size_t{frame.width} * frame.height;
+    if (!count || count > 4096u * 4096u || count != frame.pixels.size())
+        return makeError(ErrorCode::InvalidArgument, "Invalid or oversized capture dimensions");
+
+    std::vector<uint8_t> rgb(count * 3);
+    auto* dest = rgb.data();
+    for (uint32_t y = frame.height; y > 0; --y)
+    {
+        const auto* row = frame.pixels.data() + size_t{y - 1} * frame.width;
+        for (uint32_t x = 0; x < frame.width; ++x)
+        {
+            *dest++ = static_cast<uint8_t>(row[x] >> 16);
+            *dest++ = static_cast<uint8_t>(row[x] >> 8);
+            *dest++ = static_cast<uint8_t>(row[x]);
+        }
+    }
+    std::string png;
+    if (!stbi_write_png_to_func(appendBytes, &png, static_cast<int>(frame.width), static_cast<int>(frame.height), 3,
+                                rgb.data(), static_cast<int>(frame.width * 3)))
+        return makeError(ErrorCode::IoError, "Capture PNG encoding failed");
+    return writeTextFileAtomically(path, png);
+}
+#endif
 
 Result<void> saveHeightmapPng(const std::filesystem::path& path, const HeightmapSamples& samples)
 {

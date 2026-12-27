@@ -1,0 +1,15 @@
+.rc2 { position:relative; width:1052px; height:592px; overflow:hidden; background-color:#010913; text-align:center; }
+.rc2 .rc2Map { left:0; top:0; width:1052px; height:592px; opacity:.54; }
+.rc2Shade { position:absolute; left:0; top:0; width:1052px; height:592px; }
+.rc2 .rc2Dust { left:266px; top:78px; width:520px; height:270px; animation:4s sine-in-out infinite alternate rc2Drift; }
+@keyframes rc2Drift { from { transform:translateY(12px); opacity:.33; } to { transform:translateY(-20px); opacity:1; } }
+.luStill .rc2 .rc2Dust { animation:none; }
+.rc2 .rc2Seal { left:256px; top:52px; width:540px; height:256px; }
+.rc2Status,.rc2Connect { position:absolute; font-family:PT Serif; font-weight:bold; color:#f8ebcf; font-effect:shadow(1px 2px #000713); letter-spacing:2px; }
+.rc2Status { top:320px; left:0; width:1052px; font-size:37px; line-height:52px; text-transform:uppercase; }
+.rc2Queue { position:absolute; top:382px; left:0; width:1052px; font-size:17px; line-height:26px; letter-spacing:2px; font-weight:bold; color:#dbbb7e; text-transform:uppercase; }
+.rc2Connect { left:394px; top:452px; width:264px; height:58px; line-height:58px; font-size:21px; color:#e4fcff; transition:transform .14s cubic-out; }
+.rc2Connect img { top:0; left:0; width:264px; height:58px; }
+.rc2Connect div { position:relative; }
+.rc2Connect:hover { transform:scale(1.035); color:#fffccd; }
+.rc2Connect:active { transform:scale(.98); }

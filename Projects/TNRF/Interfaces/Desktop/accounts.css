@@ -1,0 +1,61 @@
+/* =====================================================================================================================
+   RetroModern Engine
+   ---------------------------------------------------------------------------------------------------------------------
+   Author:      Marcel Ratajewski
+   Date:        2026-12-17
+   File:        Projects/TNRF/Interfaces/Desktop/accounts.css
+   Description: Personal banking and courier tracking in Gander.
+   ===================================================================================================================== */
+
+.mpSite, .pfSite { background-color:#f0eef9; color:#220d4a; font-size:23px; line-height:30px; min-height:536px; }
+.mpTop, .pfTop { display:flex; align-items:center; padding:14px 54px; background-color:#280952; color:white; font-weight:bold; }
+.mpTop div, .pfTop div { margin-left:26px; }
+.mpTop .mpBrand, .pfTop .pfBrand { font-size:35px; line-height:42px; margin-left:0; margin-right:auto; color:#c6ff3b; }
+.acSplit { display:flex; padding:20px 30px; }
+.acColumn { flex:1; margin:0 12px; min-width:0; }
+.acTitle { font-size:31px; line-height:38px; margin-bottom:11px; font-weight:bold; }
+.acSmall { font-size:19px; line-height:26px; margin-bottom:6px; }
+.acCard, .pfScam { padding:21px 25px; background-color:white; border-radius:19px; margin-bottom:17px; }
+.acButton { display:inline-block; background-color:#47179f; color:white; padding:10px 21px; border-radius:26px; font-weight:bold; font-size:21px; line-height:27px; margin:6px 8px 0 0; }
+.acActions { margin-top:12px; }
+.mpFeature { border-radius:19px; overflow:hidden; background-color:#4a10ac; color:white; margin-bottom:17px; }
+.mpFunds { padding:19px 25px 0; }
+.mpValue { font-weight:bold; font-size:65px; line-height:73px; }
+.mpCards, .pfPhoto { width:100%; display:block; height:auto; }
+.mpFunds .acButton { background-color:#c6ff3b; color:#1b004e; }
+.mpEntry, .pfBio { display:flex; align-items:center; }
+.mpEntry { padding:14px 0; border-top:1px #e0daec; }
+.mpPayee { flex:1; }
+.mpIn, .mpOut { font-weight:bold; }
+.mpIn { color:#007354; }
+.mpMeter { height:11px; border-radius:6px; background-color:#dcd3f5; margin-bottom:13px; }
+.mpMeter div { height:11px; border-radius:6px; background-color:#8338ff; }
+.acAd { width:74%; margin:0 auto; }
+.acEnd { padding:21px; font-size:19px; text-align:center; }
+.pfSite { background-color:#f1f1ee; color:#14130f; }
+.pfTop { background-color:#ffcf00; color:#101010; border-bottom:6px #171510; }
+.pfTop .pfBrand { color:#14130f; }
+.pfHero { position:relative; }
+.pfLabel { position:absolute; bottom:0; left:0; background-color:#ffcf00; font-weight:bold; font-size:29px; padding:9px 18px; }
+.pfSite .acCard { border-radius:0; }
+.pfSite .acButton { background-color:#171611; color:#ffdf3c; border-radius:2px; }
+.pfScam { background-color:#ffebe8; border:2px #e44b32; color:#8f1715; border-radius:0; }
+.pfScam .acButton { color:white; background-color:#b72519; }
+.pfDone, .pfWait { padding:7px 13px; border-left:7px #d1cec8; color:#6b6558; }
+.pfDone { border-left:7px #0b7e52; color:#06583a; background-color:#dbffec; font-weight:bold; }
+.pfFace { width:78px; height:78px; margin-right:19px; border-radius:39px; }
+.pfBio { margin-bottom:12px; }
+.acButton:hover, .mpEntry:hover, .pfTop div:hover, .mpTop div:hover { background-color:#005ecb; color:white; }
+.netmobile .acSplit { display:block; padding:11px; }
+.netmobile .acColumn { margin:0; }
+.netmobile .mpSite, .netmobile .pfSite { font-size:19px; line-height:25px; }
+.netmobile .mpTop, .netmobile .pfTop { padding:12px; font-size:18px; }
+.netmobile .mpTop div, .netmobile .pfTop div { margin-left:13px; }
+.netmobile .mpBrand, .netmobile .pfBrand { font-size:22px; margin-left:0; line-height:28px; }
+.netmobile .acCard, .netmobile .pfScam { padding:15px; margin-bottom:12px; }
+.netmobile .mpFunds { padding:16px 16px 0; }
+.netmobile .mpValue { font-size:50px; line-height:59px; }
+.netmobile .acTitle { font-size:25px; line-height:31px; }
+.netmobile .acSmall { font-size:16px; line-height:23px; }
+.netmobile .acButton { font-size:18px; padding:7px 14px; }
+.netmobile .acAd { width:96%; }

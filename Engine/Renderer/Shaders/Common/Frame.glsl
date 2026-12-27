@@ -23,9 +23,9 @@ layout(std140, binding = RM_UBO_FRAME) uniform FrameData
     // z = affine texture mapping amount (0 = perspective-correct, 1 = affine), w = depth precision in metres
     // (0 = off). Used by Common/RetroVertex.glsl and Common/RetroDepth.glsl.
     vec4 uRetroVertex;
-    vec4 uInternalSize; // xy = internal resolution in pixels, z = elapsed simulation seconds
+    vec4 uInternalSize; // xy = internal resolution in pixels, z = elapsed simulation seconds, w = desaturation
     // x = colour steps per channel (0 = retro colour pass off), y = 1 with dithering. Used by Post/RetroColor.
-    vec4 uRetroColor;
+    vec4 uRetroColor; // z = cinematic strength, w = lens defocus
     // Distance fog, used by Common/Fog.glsl. rgb = linear colour, a = sky amount.
     vec4 uFogColor;
     vec4 uFogRange; // x = start, y = end in metres, z = 1 when the frame has fog

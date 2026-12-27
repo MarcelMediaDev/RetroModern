@@ -30,6 +30,7 @@ namespace rm
 struct MeshGeometry
 {
     std::vector<glm::vec3> positions;
+    std::vector<glm::vec2> screenUvs; // retained on small meshes for world-space pointer picking
     std::vector<uint32_t> indices; // triangle list
     // Bounding box of the positions; both zero for an empty mesh.
     glm::vec3 boundsMin{0.0f};

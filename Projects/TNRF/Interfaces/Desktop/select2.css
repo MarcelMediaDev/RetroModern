@@ -1,0 +1,71 @@
+/* Champion select. The two rails and team portraits stay put as the draft gives way to splash art. */
+.s2 { font-weight:bold; color:#f0e6d2; }
+.s2Frame { left:0; top:0; width:773px; height:167px; }
+.s2Frame.right { left:773px; width:507px; }
+.s2Frame.lower { top:167px; height:505px; }
+.s2 .lrSplash { left:295px; top:72px; width:690px; height:892px; opacity:1; animation:8s sine-in-out infinite alternate s2Pan; }
+@keyframes s2Pan { from { transform:scale(1); } to { transform:scale(1.06); } }
+.s2Phase { position:absolute; top:3px; left:300px; width:680px; text-align:center; font-family:PT Serif; font-size:24px; line-height:32px; letter-spacing:2px; }
+.s2Clock { position:absolute; left:608px; top:35px; width:64px; text-align:center; line-height:64px; font-size:35px; color:#f4da9c; }
+.s2Bar { position:absolute; top:63px; left:311px; width:295px; height:3px; }
+.s2Bar.other { left:674px; }
+.s2Bar div { position:absolute; right:0; height:3px; background-color:#70f3f1; }
+.s2Bar.other div { left:0; right:auto; }
+.s2Label { position:absolute; left:22px; top:0; line-height:47px; font-size:17px; letter-spacing:2px; color:#82dcdc; }
+.s2Label.foe { left:1017px; color:#fa9781; }
+.s2Team { position:absolute; left:9px; top:54px; width:265px; }
+.s2Team.foe { left:1006px; text-align:right; }
+.s2Slot { position:relative; height:89px; }
+.s2Portrait { position:absolute; left:7px; top:11px; width:64px; height:64px; border-radius:34px; border:2px #398c99; background-color:#092339; }
+.foe .s2Portrait { left:190px; border-color:#994740; background-color:#281421; }
+.s2Portrait img { left:0; top:0; width:64px; height:64px; }
+.s2Portrait .s2Role { left:13px; top:13px; width:38px; height:38px; }
+.s2Details { position:absolute; top:19px; left:84px; width:180px; white-space:nowrap; }
+.foe .s2Details { left:0; }
+.s2Player { font-size:17px; line-height:25px; }
+.s2Pick { font-size:16px; line-height:22px; color:#8eabbc; }
+.turn .s2Pick { animation:1.2s sine-in-out infinite alternate s2Listen; }
+@keyframes s2Listen { from { opacity:.72; } to { opacity:1; } }
+.s2Pick.done { color:#dabb81; }
+.s2Slot.me { background-color:#27baa428; }
+.me .s2Portrait { border-color:#78f7ed; }
+.me .s2Player { color:#8efcf0; font-size:19px; }
+.s2Filter { position:absolute; top:106px; left:345px; height:40px; width:590px; border-bottom:1px #876f4d; }
+.s2Filter div { position:absolute; top:0; padding-left:36px; line-height:39px; height:39px; color:#bfc7cc; font-size:15px; }
+.s2Filter img { left:5px; top:7px; width:25px; height:25px; }
+.fAll { left:0; width:44px; }
+.fTop { left:86px; width:44px; }
+.fJungle { left:172px; width:70px; }
+.fMid { left:285px; width:43px; }
+.fBottom { left:373px; width:45px; }
+.fSupport { left:462px; width:91px; }
+.s2Filter div:hover { color:#fff5d6; background-color:#ffce6721; }
+.all .fAll, .top .fTop, .jungle .fJungle, .mid .fMid, .bottom .fBottom, .support .fSupport { border-bottom:3px #f7d887; color:#f7d887; background-color:#ffce6711; }
+.s2Grid { position:absolute; left:335px; top:163px; width:610px; height:282px; }
+.s2Tile { position:absolute; width:122px; height:132px; text-align:center; color:#d6cfbc; transition:transform .14s cubic-out; }
+.s2Tile img { left:9px; top:0; width:100px; height:100px; border:2px #846e48; }
+.s2Tile div { position:absolute; top:106px; left:0; width:122px; font-size:17px; line-height:24px; }
+.s2Tile:hover { transform:scale(1.045); color:#fff5c9; }
+.s2Tile:hover img { border-color:#ffe297; }
+.s2Tile.on img { border:4px #78ede5; width:96px; height:96px; }
+.s2Tile.on { color:#8cfaf0; }
+.s2Tile.taken { opacity:.3; transform:none; }
+.s2Chosen { position:absolute; top:450px; left:325px; width:630px; text-align:center; font-size:17px; letter-spacing:2px; color:#e9c989; line-height:24px; font-effect:shadow(1px 2px #010811); }
+.s2Chosen div { height:48px; font-size:36px; line-height:48px; font-family:PT Serif; color:#fff2ca; }
+.s2Confirm { position:absolute; left:508px; top:543px; width:264px; height:58px; transition:transform .15s cubic-out; }
+.s2Confirm img { left:0; top:0; width:264px; height:58px; }
+.s2Confirm div { position:relative; text-align:center; font-family:PT Serif; font-size:23px; line-height:58px; color:#efffff; letter-spacing:1px; }
+.s2Confirm:hover { transform:scale(1.04); }
+.s2Confirm.off { opacity:.58; transform:none; }
+.s2Chat { position:absolute; top:540px; left:20px; width:360px; height:119px; overflow:hidden; }
+.s2Chat > div { position:absolute; bottom:0; width:360px; font-weight:normal; font-size:16px; line-height:21px; }
+.s2Chat b { color:#6cd7d7; }
+.s2Chat i { color:#a0aebb; }
+.s2Loadout { position:absolute; top:615px; left:483px; width:314px; height:42px; font-size:17px; color:#ddc38e; }
+.s2Gem { left:9px; top:4px; width:34px; height:34px; }
+.s2Loadout div { border:1px #826b43; line-height:40px; padding-left:51px; width:148px; }
+.s2Spell { left:218px; top:0; width:40px; height:40px; border:1px #b69a61; }
+.s2Spell.brick { left:268px; }
+.s2Map { position:absolute; right:76px; top:586px; text-align:right; color:#c4b489; font-size:17px; line-height:26px; text-transform:uppercase; }
+.s2Map img { right:-55px; top:4px; width:44px; height:44px; }
+.s2Map div { font-family:PT Serif; color:#f0e6d2; letter-spacing:1px; font-size:19px; }

@@ -1,0 +1,11 @@
+body {
+    margin: 0; width: 1280px; height: 720px;
+    font-family: Lato; font-size: 18px; line-height: 24px;
+    background-color: #0b1220; color: #edf2fb;
+}
+div { display: block; }
+img { display: block; }
+#content, .wall, .background { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: hidden; }
+.row, .taskbar, .task, .caption, .controls, .entry, .notice, .wallselect, .identity, .tray, .exit, .tasks {
+    display: flex; align-items: center;
+}

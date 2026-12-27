@@ -1,241 +1,223 @@
-# TNRF implementation plan and review
+# TNRF · Current direction
 
-## Last Bus Home · Opening review
+## First playable chapter · 17 December 2026
 
-The river cut adds the cathedral, a timbered lane and a canal. Review shot changes, gold letter contrast and the new opening card. A 105-second new-book sequence covers all six signs and climbs to the third floor. A scripted 20 Hz release pass went from Title through Foregate to the desktop and wrote 333 in an isolated slot. Check natural end and both skip points. The original interactive desktop and incident still follow this shot. The white seated figure, limited room and baked reflections are staging work. Review the neighbourhood, timing and audio before committing to the rest of the flat.
+### Luma desktop
 
-## Lantern · Laptop review
+The default column contains Recycle Bin, Gander, Banter, RetroModern, League of Rejects, TNRF and Downloads. The remaining files live in Explorer, with saved moves taking precedence. The new desk icons and tray chevron are original procedural artwork. Postbox and Files start pinned. Drag from the desktop or Explorer to the bar to pin, right-click to unpin. Up to ten pins are stored per book in the optional pcPins preference. A direct scene preview keeps changes in memory. Verify folder launch, duplicate drops, restart and removing a pinned file.
 
-Compare the new window FPS counter at the resting castle and in the library. The reported laptop values were approximately 19 ms CPU and 4 ms GPU outside, then 10 ms and 2 ms inside. Renderer timings exclude the readback and window surface copy. Collect FPS on the original laptop before making a diagnosis. The local preview is scripted at 20 samples per second.
+### League of Rejects · client reviews
 
-## Finish standard
+When checking the role reveal, watch the centre portraits and Lock In button as the gates part. The flare should be gone before the first gap opens. Finished effects move offscreen because a near-zero scale can leave a visible line on the monitor.
 
-The goal is a polished cinematic adventure throughout. Use the approved castle and library as the visual benchmark. Review a normal playthrough at game resolution with music, including the walks between set pieces. Look for a clear subject, textured surfaces that hold up in motion, character reactions timed to dialogue, and readable action before and after each camera cut. Rework shots with clipping, obscured faces or abrupt changes of pose. Check the same beats on skip, retry and reload.
+The match prompt gives Marcel 12 seconds to accept. Four clipped quarters of one original 64-frame arc texture follow the same clock as the timeout. At ten accepts the gates close, show his current position and open onto both teams. Draft input and the 30-second clock wait for the gates to clear. Reduced motion holds the position seal still. Check all five positions, late acceptance, decline, timeout and retry from the lobby. The preview starts in the flat with the party assembled. The main game still starts at the title.
 
-Record the remaining temporary performances, repeated encounters and thin stretches of exploration. A scripted route through the credits establishes continuity. Judge pacing and challenge separately with unfamiliar players.
+Loot and Rejects own their launch timing. Worktop skips the generic startup timer for these two windows because changing the taskbar label replaces the desktop markup and restarts RmlUi animations. The launcher positions its download bar from elapsed patch time after each redraw. A 30 fps capture on the RTX 5080 checked both logos, sign-in, the windowed client, the full-monitor loading sequence and combat in [The High Street](HighStreet/README.md).
 
-## The Algorithm · Incognito District
+The approved Rejects Rising homepage, navigation and friends rail are in the project. The Scrap Pass displays example progress. Mode selection and the party lobby are approved and integrated. Champion selection and the separate match loading window are approved and integrated. Profile, Collection, Loot, Clash, Store, Patch Notes and the social controls are approved and integrated. The two alternative mode landing pages are promotional. The first match design step is [The High Street](HighStreet/README.md).
 
-The six roads Play Mode route checks both intermediate saves, reopens the book at the last round and continues through the fragment. Also check a sign-out after five missed adverts, an uninterrupted ferry ride, skip during shutdown and a second visit in one process.
+### Marcel’s phone
 
-At 960 by 540 and 20 Hz on Windows OpenGL, a solved district book played through all three rounds and the ferry into Chapter IV. Losing all five hearts on the second round returned to that round and the retry reached Chapter IV. The fresh book route with dialogue skips reached credits in 18,177 frames. The MP4 and WebM both decoded 1,864 frames with stereo sound. Review caught the envelope hiding the double, overlapping creatures and low target rings. Revised the ferry coverage, isolated the previews and lifted the rings in frame. Facial acting and independent playtesting are still outstanding.
+The phone keeps the 480-line device presentation. Opening a message, switching apps and unlocking happen on the handset. The player can revisit the same conversation or site without replaying the opening exchange. Recent apps use up to four local previews to avoid running multiple documents on the glass. Previews above 64 KiB fall back to the app icon. Personalisation and recent apps last for the visit. Shared mail and orders still use the selected book.
 
-The Rift review shows a 55-second route with skips. The arch sign overlaps the location caption and the camera can intersect the banner beside the toll crab. Expand George's arrival and the jungle approaches, retain the overhead bridge view, and check close combat against foreground scenery.
+A 29-second in-world capture at 30 fps on the RTX 5080 checked a reply and notification, both weather locations, a Notes tick, photo swiping, Post to SlopTube, Worcester Wire, switching back to SlopTube, Control Centre, wallpaper, lock and swipe up. Scripted mouse and keyboard input exposed a banner timeout that dismissed the next browser visit. The second capture verified the fix. A physical controller and manual editor playthrough remain unchecked.
 
-## The Night Post · VPN Catacombs
+### Luma workstation
 
-The west-first route with natural dialogue reached The Algorithm. The opposite route stamped junk, left the sorter, retried, finished east then west and entered the Cold Store. PlayModeTests checks each office and reopens the second ice room. A review caught the previous camera inside the south ice wall. Check the new angle with the intro playing through. Human timing on the last two deliveries still needs testing.
+The taskbar occupies 48 pixels of the 720-pixel desktop. Search keeps its 236-pixel width with eight, nine or ten app icons. A ten-second runtime capture on the RTX 5080 at 30 fps used scripted input to search for Notepad, open Task Manager from the tray, minimise and restore it, switch to Task View and launch Y. The 360p presentation is unchanged.
 
-Windows OpenGL at 960 by 540 and 20 Hz. Reviewed the corrected shot of Soggy and the envelope on the ice. A book at 71 resumed with only the western office outstanding and reached 73. The previous shortcut stopped at the exit on 74 with one letter, while the new route delivered all three. A fresh book reached credits after 17,871 scripted frames with skips. The 116-second review clip plays through the Postmaster, both offices, both slides and the boss entrance. Both video formats decoded 2,314 frames.
+A 27-second in-world runtime capture checked File Explorer selection, Gander tab-strip dragging, maximising, loading Worcester Wire, minimising and restoring, Studio, both Task Manager tabs, opening a note from Documents, the File menu, Banter and Postbox. This was scripted mouse and keyboard input at 30 fps. The chapter still uses the same 360p device presentation.
 
-## The Royal Archives · Incognito District
+17 December 2026. The current desktop and Files share a simulated drive. Make a folder in Documents, write a note, save, drag it into the folder and open it again. The lock screen waits for a lift and a separate sign-in. Players returning with a pending story reply still reach the inbox shortcut directly.
 
-Review caught an arch across both players and an opening camera move that left the speaking double below the captions. The ribs now appear only in the performances. The revised camera holds on the double. PlayModeTests files each page and reopens stage 66 before swapping control. Check the brass bell hint with an unfamiliar player and repeat on a physical gamepad.
+A subsequent 20-second runtime capture on the RTX 5080 at 30 fps checked the revised startup with discrete display changes, delayed diagnostics, a stationary lock screen and swipe to sign in.
 
-The Windows OpenGL run at 960 by 540 and 20 Hz reached credits after 17,289 frames with dialogue skips. The 73-second capture includes the natural Archive entrance, all three page performances and the descent. Starting from an older stage 65 marker, walking into a closed shelf, then taking the bell route and filing with the blue reader selected reached 69. The regular route finished on pink. Both MP4 and WebM decoded 1,454 frames with stereo sound.
+A scripted 49.7-second in-world Flat capture on the RTX 5080 at 30 fps exercised firmware, lock, swipe, sign-in, folder creation, Notepad and a file drag. A separate 11.6-second run used the desktop menu, F2, deletion and restore. A memory-backed book test checked reloading, deep copy, invalid moves, restoring an edited note and clearing created items. Editor Play Mode automation covers the keyboard path. Live mouse feel in the editor, a physical controller and laptop timings remain unverified.
 
-## Velvet Quay · Incognito District
+Window 9 now runs Task Manager. The desktop, tray, taskbar context menu and Settings share one process list. Studio retains editing, saving and playtesting. Its former build queue and executable export are retired. Restart from Power with several apps running. Expect a clean desktop after login. Lock instead to retain the running apps.
 
-Windows OpenGL replay at 960 by 540 and 20 Hz reached stage 64 with natural dialogue. A separate run dropped a mask, left and re-entered the shop, solved it and walked off the unlit branch. Soggy recovered at the mirror and made the crossing. PlayModeTests checks the mask and mirror saves and a fall followed by a successful crossing. Human controller timing and testing the clue without prior knowledge remain open.
+A 36.6-second scripted runtime capture at 30 fps on the RTX 5080 opened Files and Studio, opened Task Manager from the taskbar, switched to Performance, ended Studio and restarted. Only Task Manager appeared when opened again. A memory-backed test covered restart, update and restart, shutdown and lock, including saved documents, wallpaper, drafts, browser tabs and Studio edits. Resource readings are simulated. Direct previews run without a selected book.
 
-Books seeded at the old mask and mirror checkpoints both reached 64 without migration. The complete scripted route reached credits in 17,177 frames with dialogue skips. The 64-second review clip plays the arrival and the Archive entrance without skips. Review caught the lanterns blocking the overhead view, a missing porter and a conflict between dropping a mask and pausing. The corrected clip shows the unobstructed bridge and the porter. The player can back out of the cabinet without leaving the chapter.
+The studio, castle, library and Worcester film lead to **Chapter 1 · The Draw**. Explore the flat in first person. Reply to the group, acknowledge the delivery on the PC, then see the courier and answer George. This visit ends by choice. Returning to the title keeps the opening checkpoint. Web activity is optional and saved on interaction.
 
-## The Grand Blanquette · Blanquette Gardens
+### Desk PC direction · 19 December 2026
 
-PlayModeTests takes both seals, grows the hedges, reopens the book before the final dance and advances to chapter three. In a separate Windows OpenGL run Fin stood still through five hits, retried the dance and won. The 20 Hz scripted route reached credits in 17,064 frames with skips. The uninterrupted 94-second capture from the court plays through the reunion and reaches the next book marker. Reviewing the frames led to moving the title into the letterbox, lowering the flower heads and carving the initials with individual strokes. Human difficulty testing and timing with a physical controller remain open.
+The creator wants the desk PC and phone to behave like real hardware rather than a themed menu. The PC will also host a fictional five-a-side MOBA with its own client, played with the friend group and simulated players. These choices are agreed.
 
-## The Sunken Clock · Blanquette Gardens
+- **Power.** The PC starts fully off. Marcel presses the tower button. The tower and monitor LEDs, standby and wake, the backlight on black and the monitor's input and No signal badges sit on the physical objects, outside the desktop document. Shutdown reverses the sequence. The working OSD menu and the sounds are deferred. This pass is silent.
+- **Models.** `Desk gear` in The Draw.glb is a single mesh with one material. The tower's three front fans are under the left of the desk and the power button is the 23 mm disc on top of the case. Add small project meshes for the LEDs and button rather than re-exporting the bedroom.
+- **MOBA.** It is satire with an original name, roster, map and client, not League of Legends or its assets. The match renders live on the in-world monitor with the room still visible. The engine has no way to draw a scene camera onto an `rm.screen` surface, so this needs an approved engine proposal before work on the match starts. The first playable match is the full 5v5 map with three lanes and a jungle. The friends invite, queue, play and talk about the game on the phone.
+- **Order.** Power and monitor pass, client shell, lobby and champion select, rendering proposal, match, persistence. The full map from the start makes the match and its bots the largest risk. Profile ten champions, minion waves and towers in the single Lua VM early.
 
-Scripted Windows OpenGL checks at 960 by 540 and 20 Hz cover rotation, the three volleys, crossing both thorn beds in each direction and reaching the Orangery. A second book took the east wing first and reopened before playing the west wing. Deliberately missing five catches led to Wilted. Retrying from the dial preserved the saffron and reached 262. Review found damage in the clear lane. The second trap now shares the crossing position used by the collision test. Review timing and sight lines with a controller before final balancing.
+- **MOBA shape.** The client is a Luma app built from RML pages. The match is its own RetroModern project, edited and tested on its own, and TNRF runs it as a guest world (see the 19 December decision in the engine architecture). Its live view appears on the monitor in a modern look while the room stays retro, and TNRF draws the client and the HUD as Luma pages over it. The match runs in the guest's Lua at a fixed 20 Hz on a 2D walkable grid with fog of war, with no physics engine. Champions, abilities and items are data. The engine work starts with a tiny test project running live on the monitor with input, before any MOBA content. Done so far: `Games/Spin` runs live in the Arcade window from `Spin test.exe` (checked by hand on 19 December). Input forwarding while that window is in front and messages between the two worlds work too (checked by hand the same day). Next is the client shell, which needs the game and studio names. Right-click moves and Q, W, E, R, D and F cast. Utility-scored bots fill the enemy team and the friends play as Marcel's team with voices from the group chat. Matches are tuned for 12 to 15 minutes. The first release has ten champions. The parody plays straight, with the jokes in names, lore and chat. The creator will supply the game and studio names. Build the client shell first.
 
-## The Seed Houses · Blanquette Gardens
+The power pass is in. The courier's last flash trips the PC during the reveal, so the player meets a dark tower and a sleeping monitor. Press the tower button to boot. The Windows Debug suite passed all 481 tests on 19 December. Play Mode sections cover the trip, the cold boot timeline, the input badge, shutdown from Power, the sleeping monitor and restarting from the tower. A Debug player run of Flat on the RTX 5080 imported Desk power.glb without warnings and showed the No signal card after the reveal. Manual checks remain for finding the button from the chair and standing, the look of the dark shells and amber LED at 240 lines, the screen light fade and gamepad use. Keyboard and mouse lighting stays on while the PC is off.
 
-Windows OpenGL, 960 by 540, scripted inputs at 20 Hz. The uninterrupted route with skips reached credits in 15,726 frames. A separate 86-second take let the garden entrance and both houses play through and finished with both beans. An east-first book earned 47. Resuming the west board with the east bean, pushing the triangle into the ring, trying the blocked move, undoing and solving earned 48. Leaving the east board with the west bean restored 46 after reopening. The editor route also reopens the east board. The mower patrol clock restarts on reload, so the crossing differs from uninterrupted play.
+### Gander
 
-Review found a pot hiding a sleeping stone in the completion shot. The camera now looks down over it. Outstanding work includes testing analog controls with players, judging the difficulty of discovering the sliding solution without a hint and measuring first-time play duration.
+Check the first launch and repeat launch separately. Browse a site and switch away before its photos arrive. Returning to the page should show the completed layout. Revisit the address, force a refresh, and check the same site on the handset for accidental PC loading controls. Restart the PC and check that Gander opens at Home without the previous tabs or warm cache.
 
-## The Long Border · Blanquette Gardens
+The five service sites and SlopTube are active. The browser still carries all sites. Luma opens Y and SlopTube as independent desktop windows. The phone has these two apps plus Mild Panic, MealDealers and ParcelForceful. Use the existing web book for shared activity. Each app keeps its own navigation during the visit so the player can check a payment or follow a link without replacing a browser tab.
 
-The scripted Windows route takes the west side first, plants from the north, then leads Snail back. The editor route leads Snail first, reopens the book after each animal and checks the transition to the Clipping Lawns. For a manual pass, watch the ornament from several angles, double back around a corner, return it from its original plinth and check the route map on both banks. Remaining work includes foot contact on the lily pads, more expressive performances and controller playtesting.
+On 17 December 2026, a scripted Release Flat playthrough on an RTX 5080 exercised the desktop, launcher, overlapping windows, SlopTube playback, notifications, phone home screen, app switching and local search. At 1600 × 900 the renderer reported a 427 × 240 scene and a 1281 × 720 transfer during document use. The focused device detail setting is unchanged. Mock book checks covered card rejection, a single successful payment, tracking, proof of delivery and shared Y and SlopTube activity. The new PlayMode sections exercise window ownership, tab isolation and phone app history. Live controller feel, speaker sync and laptop performance still need hands-on checks.
 
-## The Rent Court · Patterdale
 
-On Windows OpenGL 4.5, RTX 5080, the in-engine scripted take covers the spillway through Highcastle at 20 Hz. A delayed escape was caught by the deluge and retried from the drain with Tuppence. Leaving Josh in the path of the bins produced a loss and retry. A separate book resumed directly in the court, returned to the library and resumed again before entering chapter II. The editor route checks both the boss and court checkpoints. Remaining work includes tighter character hand contact, facial acting and difficulty testing with human players on controllers.
+On 17 December 2026, the isolated Flat renderer captured each service on a 1600 x 900 display at the existing device detail. Scripted traversal reached 440 desktop routes and 441 handset routes. The layout check reported decorative card rings outside the clipped card on mobile. The viewport remained 390 pixels wide and the rings were clipped correctly in the capture. The Windows Debug suite passed 481 tests. The desktop and handset checks used scripted input and mock books. Live controller feel and performance on other hardware remain untested.
 
-## The Counterweight · Patterdale
+To check persistence, place an order after thawing the card, confirm one debit and follow the courier. Check the statement and delivery proof in PC Files. Vote on a thread and reopen it on the other device. Submit a prayer, switch devices and view Prayer tracking. Confessions are private to the current tab. Both staff answers still unlock the incident memo.
 
-The in-engine capture used Windows OpenGL 4.5 on an RTX 5080 with driver 621.47. The full route reached credits in 13,716 simulated frames with scripted inputs and skips, approximately 11 minutes 26 seconds. This is a regression measurement. Unassisted play time is still unknown.
+The approved Y site is in the active project. At 1600 × 900, both Release Flat captures from Gander matched the approved PC and phone images byte for byte. Windows Debug passed all 479 tests including the public timeline on both devices. A separate mock book check covered bookmarks, poll, search, follow, mute and note ratings in both directions.
 
-Scripted Windows play at 20 Hz reached Overflow through both pump orders. The west-first route uses 17 glides and the east-first route uses 19. The second route reloads after each pump with Tuppence. The first uses both the map and scanner in the review take. The automated editor route skips the films and checks 220, 221, 223 and 17. A direct load originally left Heron Estate visible behind the basin, exceeding the light limit. The board routine now disables the estate. The new machinery still needs hand contact animation, a hardware controller pass and blind puzzle timing.
+The approved Crumbs Club site is in the active project. Both Release Flat homepages matched their approved desktop and phone captures byte for byte. The Windows Debug suite passed all 479 tests, including a timed Dunk Test regression for duplicate bonus stamps.
 
-## Night Stock · Mere Mart
+The approved Rightmoan preview is in the active project. The Release Flat desktop capture on the RTX 5080 matched the preview byte for byte at 1600 × 900. A scripted check on both layouts exercised agent replies, viewing conflicts, favourites, comparisons and persistence. The Windows Debug suite passed all 479 tests including opening the second browser tab.
 
-The scripted Windows route reached credits in 13,321 frames at 20 Hz with cutscenes skipped wherever possible. This measures the shortest tested route. First-play duration remains unmeasured. Verified a wrong scan, a reload from 211 after tea, a return to 35 with Tuppence and a natural passage from 187 to 17. The editor regression checks each charge and the old trolley route. The first camera pass intersected a checkout and a produce shelf. The final shots isolate the inspection and keep the shutter in view. Removed excess local lights after a renderer warning. The shoal still moves as one group and the lift to pump transition needs a dedicated descent.
+Check both layouts at the usual 480-line device detail. In a disposable book, freeze the card from the handset, check a declined purchase on the PC, then unfreeze, order once and follow tracking. After the knock use the front door to collect, then interact again to leave. Reopen the book and check the ledger, bookmarks and downloads. Try the Wire story, SlopTube clip and staff page in any order. None of these side paths should gate the delivery email, standing or leaving.
 
-## Lantern Cut · Patterdale
+On 17 December, an isolated Release Flat capture on the RTX 5080 used a 1600 × 900 window with the 427 × 240 scene and 360-line devices. Both Worcester Wire front pages matched the chosen images byte for byte. Checked the directory and all 15 sites on the PC and handset. Fixed the Rightmoan wordmark and desktop listing widths during review. Local script traversal reached 256 addresses per device, including alternate routes. Check Ctrl+L and search for “chip” to reach the individual MealDealers item. Verify that moving £5 to savings, reloading the book and withdrawing it leaves the total unchanged. SlopTube now has nine silent clips. Live gamepad feel and lower-end GPU performance remain separate checks.
 
-Lantern Cut was exercised via scripted engine input at 20 Hz. The west-first route includes a book reload after the chapel. The mirrored east-first route restores the rescued dog and Tuppence’s bonus. Both end at Mere Mart. Use the chart, approach Records from both directions and check the sonar against the sweeping light. Remaining polish includes the camera near tall roofs, more natural boarding animation and unscripted controller playtesting.
+Release checks on 16 December used the Flat renderer in an isolated scene copy. Desktop and mobile captures covered the directory, shops, news, conversation, banking, staff and entertainment pages. A local traversal reached 78 desktop and 79 phone routes. A 30 Hz input replay in the player ordered a chicken burger on the desktop, opened the tracker from Josh's handset message, walked to the front door, collected the order and registered a one-star rating. Check real controller feel and live sound separately. The original three short SlopTube loops have captions and no audio.
 
-## The Number 23 · Patterdale
+### Window to desk
 
-The Number 23 adds an upper deck sequence between the bus stop and Heron Estate. Cover the switchboard, failure, retry, a library round trip during the flood and the handoff to the estate. A direct restore of 176 starts with the release solved. Recheck shots at game speed after any edits to the shared hand rig. The moving water and cases use authored motion and collision checks. The new interior has no free camera.
+JohnGregoryCourt and Flat share the bedroom meshes and the last portrait pose. The courier enters through the window and disappears at the curved display. ChapterReveal drives the hands, head and monitor light on both sides of the cut. Keep the two portrait lenses matched. Two extruded meshes sit between the camera and the face. The head leaves the frame at 5.55 seconds as the camera rounds the shoulder. At 6.25 seconds the player owns the camera, seated with both hands on the desk.
 
-## Larkspur Downs · Prologue
+The view from the window places the printer chest behind the gaming chair. The bed fills the old wardrobe recess with a cabinet at its foot. Keep the lane to the left of the chair clear. From standing, aiming at the drawer takes priority over sitting. Check that interacting after standing returns to the seat. The bedroom door swings on approach. No chapter prompts or notification banners draw over exploration. Both device interfaces now render on their physical screens.
 
-The playable opening extends from the studio crash through Winding Beck and Apple Walk to the existing Castle Road. Keep the choice of crossings and the orchard checkpoints covered during changes. More character animation, environmental interaction, camera collision and longer exploration remain in scope. Fast scripted runs measure regression coverage only.
+The 16 December capture used isolated copies of both scenes, the Release player renderer and offline audio on an RTX 5080 at 427 x 240 and 30 updates per second. Inspected the courier, portrait cut, title, camera move, seated desk, cup and stand from game frames. All 728 frames matched after applying the exterior visibility schedule to the new bedroom. Play Mode tests cover normal progression, skip, reseating, drawer, bed collision, phone, PC and the hallway route. The articulated mannequin is temporary. Recheck the feel of mouse and gamepad movement in the editor after changing its dimensions.
 
-## The Seventh Voice · Finale
+The close-up revision replaces the segmented headset with a padded band and runs the filament from reel to feeder to extruder. The title follows the portrait dolly. At 427 × 240 the main letter faces centred on pixel coordinates (213, 119.5) in frames 258, 293 and 310 of the revised 30 Hz window capture. During a sip, the typing hand gives way to a curled hand parented to the mug. The forearm follows that wrist and the coffee surface counter-rotates with the tilt. Play Mode checks the centre, both hand states, tilt, surface orientation and return to the desk.
 
-A rehearsed OpenGL input trace from an empty book reached credits in 10,275 frames at 20 Hz with skips. This is about eight and a half minutes, far short of the duration target. The play-mode route reloads the recording through the library and the standalone finale capture plays the story shots at full length. Camera checks exposed the arch blocking the causeway and George under the caption. The next production pass needs more exploration and character acting throughout, physical controller and listening tests, additional failure routes and independent playtime measurements.
+### Heaven visibility check
 
-## The Mountain of Eternal Delays · Chapter VI
+Open Heaven, press Play and pause on the chamber around 26 seconds. Orbit in Scene View and toggle Game culling to see the front of the building disappear. Resume through the office cut at 82 seconds. The free camera can see portions of surviving ranges beyond the frustum. Chapter 1 also deactivates whole groups based on its windows and partition.
 
-The Windows OpenGL route from a new book to credits ran for 9,378 frames at 20 Hz with rehearsed inputs and skips. The play-mode test checks both repairs, returns to the library with one disk, reloads that book and chooses Redesign before Finish. A separate Chapter VI recording runs the full story shots. Playtime, analogue input, camera coverage off the principal route and encounter balance still need a wider playtest.
+The hidden Release player on the RTX 5080 submitted 116,461 triangles at frame 520 and 47,204 at frame 1650 on the 20 Hz run. The observer using the game matrix matched both triangle counts and both whole-mesh rejection counts (116 and 189). Mean submitted triangles from 7 to 116 seconds fell from 133,830 to 105,748. Of 432 comparisons across the opening at 427 × 240, one pixel differed at each of frames 1240 and 1520. These measurements describe submissions and image comparisons, not frame rates on the laptop.
 
-## The Quiet Place · Chapter V
+### Opening scene split
 
-On Windows with an RTX 5080, a rehearsed 960 by 540 OpenGL run from an empty book reached credits in 8,614 frames at 20 Hz with skips. The principal route left Pip in the reeds. A second Chapter V run with the rescue and full cutscenes reached the chapter six checkpoint. The play-mode test covers a wrong note, replay, Pip, a book reload, the crossing, gates and tea. Camera review caught an obstructed opening and boat overlap with the birds. More testing with analogue input, new listeners and players relying on visual timing is needed.
+Heaven and the six city locations are separate scene files. On the RTX 5080, the hidden Release player rendered the film at 427 × 240 with a 50 ms simulation step and reached Flat on frame 4299. Each edit camera was also rendered without starting scripts. One cold run measured 2.05 seconds importing 146 assets on opening Heaven. With these assets ready, the six city handoff updates took 18–44 ms. Loading each set on demand had taken up to 1,036 ms on the same test. These are single-run CPU timings, excluding final presentation. Check live music joins and low-end hardware separately.
 
-## Nightfall · Opening
+### Flat visibility
 
-The extracted Nightfall Windows ZIP opened a window at 2.08 s after launch. On a second launch it appeared at 1.51 s and all 90 sampled client pixels were lit by 1.54 s. These timings include process startup and use a 100 ms polling interval on the RTX 5080 machine. The runtime title reported CPU and GPU times, draw and triangle counts and memory. Treat these as startup checks only.
+The exterior film still uses Foregate. In Flat the adjoining units are grouped and inactive. The two window rectangles at Z = −0.118 m control the street and rain together. The study partition can hide the opposite opening and the study equipment. The desk and objects near the door stay separate. Keep the bounds in `Flat.lua` aligned with the model and the 640 × 360 walk camera when editing the layout or framing. Use Scene View's **Game culling** in Play and check the doorway, edge-on views of both windows and the turn back from the computer.
 
-Keep production focused on the opening. A scripted Release capture at 960×540 and 20 samples per second covers the studio, library, rainy terrace, two lobby actions, call, crash, morning, Pipit, flight and bell keeper. On an RTX 5080 the interval between OpenGL initialisation and opening Title measured 1.60 seconds for 137 imports from 628 sources. An earlier run with full import took 7.47 seconds. These are individual local observations. The capture does not measure frame rate. Verify first launch, time to first visible frame, frame pacing and scene load stalls on the Ultra 7 255U before signing off 60 Hz. Review mouse feel, controller aiming and the window shot by hand in both hosts.
+A Release player harness on the RTX 5080 compared 48 fixed views and 144 positions and angles sampled across the walkable area with the preceding geometry patch. All 192 pairs matched pixel for pixel at 427 × 240. Mean submitted triangles fell from 64,650 to 40,430 and draw calls from 87.9 to 54.4. These are submission counts. Laptop frame times still need a hardware run.
 
-## Tide Gardens · Chapter V
+### Chapter playback
 
-After the third lantern test both versions of the north landing. Check a wrong heading, a hint after a detour, undo after catching two pearls, reopening the book in Lotus Reach, all nine offerings and the three monastery nods. Preserve the feather until the reunion. The short walk from the gate to the monastery and the guardian sequence remain prototype work.
+On the RTX 5080 the fixed-step Release player recording covers the window approach, chapter reveal, both chats, email, browser, arcade and walk to the kitchen. The 67.75-second clip decoded to 4,065 frames with stereo sound mixed by the engine offline. Check live sound and controller feel in both hosts. The five pedestrian groups were sampled from 10 to 240 Hz with a minimum centre spacing of 1.36 m on the fixed steps.
 
-## Paper Harbour · Chapter V
+The previous specification, project snapshot and campaign regression are in the local archive **TNRF - Scattered Kingdom archive 2026-12-15.zip**. The later scenes and their scripts remain in the project for recovery. Their presence does not commit the game to a genre, story or progression system.
 
-Exercise both keeper orders from 304, including a mismatched pair, a missed beat and reopening the book after each light. Replay the crane from a partially completed crossing, then check the release and the reed tune. Preserve the old lake checkpoints. The subsequent boat passage and monastery still need more exploration and character work.
+## The Divine Lottery · 215-second cut
 
-## Court of Appeal · Chapter IV
+The player can give the lottery machine an extra turn. Let the audience see the six winners before the manager reacts. Hold on the rule book so the audience can discover the loophole with the clerk. The result is binding. God’s decree gives the staff a way to challenge the winners’ conduct. Give each friend a guardian, then follow only Marcel’s cyan courier into Worcester. Keep every line in floating 3D type. Leave future intermissions for later.
 
-The Release Play Mode campaign includes all four jewel returns, a hint and undo, three paired boards, reloading the final board, ringing all the bells, delivering the flag and reloading before the homecoming. A separate scripted loss and retry reached chapter five. Early review found the surrender sign behind the caption and the white flag obscuring the King. Framing was adjusted and the flag delivery radius was increased to include the green ring. Check timing and stick repeat with a physical controller before final balancing.
+Review the [shot and sound timings](Authoring.md#foregate) in both hosts. Play once without touching the crank, then try **E** and the controller’s **West** button on separate runs during 35.30–39.75 s. Check that the burst leaves the result and timing unchanged. Test the same inputs outside the draw. Check skip during the draw and again during the street journey. Replay from the library and listen for a single start of *Divine Audit*.
 
-## The Bronze Catacombs · Chapter IV
+## Playback checks
 
-The December 14 Windows release run reached the credits and wrote the completed book after 22,404 scripted frames at 20 Hz. This is 18 minutes 40 seconds with dialogue skips, without exploration or retries. It is a regression route. Natural campaign duration still needs measuring. Both tomb orders reached the King after save reloads. Checking all 36 upper and 400 lower combinations of position and shaft rotation found a path to the next target from each. The normal-speed capture takes 114 seconds from the gate through the score reveal. The final camera adjustment lifts the scoreboard above the arch.
+### Geometry pass · 16 December 2026
 
-The portable ZIP contains the display-fixed executable. A fresh extraction on the RTX 5080 imported 571 of 571 assets and showed the castle and START in a Windows client capture. A second device and sustained runtime performance still need verification.
+The Intel capture recorded 9,115 frames at 427 × 240 internally. Time inside scene drawing accounted for 71.7% of frame time and readback accounted for 22.5%. Submitted triangles tracked the CPU wall time in scene drawing closely across all three scenes. Driver waits can be included. The 2.51 s load into Foregate is a separate issue.
 
-Verify the upper keeper, both lower tomb orders, restoring a book between witnesses, the clock reveal, skipping every shot and entry into the King encounter. The first rendered pass showed the foreground chains obscuring George and the bottom row of the overhead map behind the captions. The second pass removes the near chains and gives the map a separate player marker. Check controller input and legibility on the target device before final tuning.
+Simplified seven Blender exports offline with meshoptimizer 1.3.0. Kept detailed source models, texture files, original object IDs and material assignments. Partitioned large static sets into local draw bounds. The trade-off is more draws when a whole set is visible. Avoid flattening the child sections on export. Check fine lines on the train, small props, lettering and the gate against the original when changing reduction settings.
 
-## The toll twins · Chapter IV
+Release player harness on an RTX 5080, PS1 Widescreen, 0.05 s updates, sampled every fifth update. Compared 529 frame pairs at half-second intervals. Counts are mean submitted triangles in matched samples. The flat test used the starting camera.
 
-The full Play Mode route includes an undo, optional hint, all six boards, both fights and the reopened west book. A separate run took the east route first, reopened that book, completed the west route and reached the King. Review found the waterwheel crossing Pip's face and the fight title over the mill sign. Offset the wheel and delayed the title. Test holds and rapid direction changes with an analogue stick before final tuning.
+| Scene or interval | Original | Optimised |
+| --- | ---: | ---: |
+| Title and library | 141,204 | 88,482 |
+| Foregate including Heaven and Worcester | 320,154 | 146,009 |
+| Court approach, 190 to 213.5 s | 928,585 | 345,506 |
+| Flat, first 24 s | 438,266 | 73,826 |
 
-Windows x64 review on an RTX 5080. A clean extraction of the portable build imported 566 assets and opened Title.rmscene. A scripted run at 20 Hz reached credits in 21,364 frames. Both 960 by 540 review encodes decoded 3,014 frames with stereo audio. The revised duel shot separates the title from the mill. George's feet briefly enter the caption area on the fishery pullback. Check a second machine and an analogue controller before release.
+The peak Foregate sample fell from 1,103,103 to 457,348 triangles. The peak draw count rose from 280 to 481. Reprofile on Intel at a fixed window size before estimating the change in FPS. A clean portable extraction with the patch completed a 1,600-frame standalone recording on the development desktop.
 
-## Extra time · Chapter IV
+### Scene inheritance and runtime profiling · 16 December 2026
 
-Play Mode loses the first tower, checks both waves, holds the changing pairs of lanes, rescues Blue, reopens the book and brings Red home. Also tested losing three appeals and rescuing Red first after retry. The first camera pass concealed the home circles and the tower posts covered the runners after their rescue. The revised angle keeps the ring in view. The closing shot faces George towards each speaker with his feet planted. Check the third card switch and the freeze window with a new player.
+TNRF.rmproject v2 selects PS1 Widescreen. Leave Game preset on Inherit for new scenes. A named scene choice overrides the project. Use the updated editor and player together. See [runtime profiling](../ApplicationAndInput.md#profiling-the-standalone-player).
 
-The Windows OpenGL run at 960 by 540 and 20 Hz reached the ending save in 20,130 frames with skips. The uninterrupted recording starts at the first tower wave and ends at the river crossing. Both encodes decoded 2,067 frames with stereo sound. The two toll crabs still use the same combat pattern. The route from the crossing to the fragment took only 609 frames with skips, including the King. Expand the approaches and the Bronze Catacombs before treating that stretch as finished.
+Applied the cumulative runtime patch to the original Chapter 1 portable archive. On an RTX 5080 at 1920 × 1080, five short captures totalled 8,812 frames at 427 × 240 internally. These covered the title, a copy of Foregate without its scene override, a seek to 123 seconds for the street, an F8 start and stop test, and a seek to 211 seconds for the Flat transition. The seeks changed only a disposable test script. During the street sample the median readback was 2.29 ms and median frame time was 3.34 ms. The first Flat frame took 159.33 ms, including 153.04 ms in scene transition work. Capture on the target laptop before choosing a general optimisation. Check warm transitions separately from first use.
 
-## Bell Falls · Chapter IV
+### PS1 Widescreen patch · 16 December 2026
 
-Test the first bell from either side, a reload at the first bell and a reload in double time. The tower checkpoint should only be written after both bars and the gate scene. Inspect canopy clearance on the outer landings, visibility of the current and next beat, and the closing performance at the sluice. Test the timing on a gamepad with an unfamiliar player.
+Applied the three replacement scenes to a fresh extraction of the Chapter 1 Windows playtest. The Release player harness used the packaged shaders and checked all 4,831 updates at 20 Hz through the title, library, film, phone, PC and return to the title. Every check reported 16:9, 240 lines, five-bit dithered colour and zero warp, snap and precision reduction. All seven focused checks passed in both Debug and Release.
 
-Windows OpenGL review at 960 by 540 and 20 Hz. The full route reached credits after 19,246 frames with skips. Red first saved 269. Reopening that checkpoint, completing Blue and deliberately missing the opening count still reached 81 after retry. Play Mode reloaded after Blue and in double time. Review caught trees over the west landing and a misleading gold diamond behind George. Moved the canopy, removed the ornament and added text for the next beat. The last shot now turns George to each courier as they speak. Both video formats decoded all 2,180 frames. Human controller testing remains open.
+### The Binding Draw · 215-second cut · 16 December 2026
 
-## The Rift · Chapter IV
+In the revised 240p recording, five guardians fly through the open gates while Marcel’s courier stays for “Mind the step”. The courier then climbs towards the cathedral above “Some time later in Worcester...”. The editable Heaven take is *Heaven - Through the Gates.blend*. The 22.55-second review clip starts at 103.45 seconds.
 
-The River of Blame has two waves, two toll crabs, two collectible seals and a three-return encounter. A scripted Windows OpenGL run on an RTX 5080 at 960 by 540 reached credits from an empty book in 7,692 frames at 20 Hz with skips. The editor play-mode test loses a tower, retries the wave, leaves after the first seal and reopens that book to complete the chapter. Early captures showed the player walking inside the crab and an orchard tree covering the east circle. The current route uses crab collision and a clear sightline in the court. The first pass is short. More exploration, character performance, varied encounters, playtime measurement and controller testing remain.
+The Blender 4.5.14 working copy has 25 camera marks and the score packed into the file. The Blender preview follows the unattended draw. In the player, a single press of E or West between 35.30 and 39.75 seconds works the lever and briefly speeds up the sampled ball motion. The motion data in DrawTracks.lua is a 30 Hz bake of 32 ball centres from a 240 Hz simulation. The curtain uses 20 overlapping, independently animated folds.
 
-## Incognito · Chapter III
+On an RTX 5080 the Release player returned to Title after the unattended run. All 430 half-second samples before return reported 240 lines, five colour bits and zero affine warp. The fixed-step recording pressed E at 36.4 seconds and decoded to 12,900 frames at 1280 × 720. Its audio was mixed separately. The complete Debug suite and targeted Release checks passed, including the two input paths, gate swing, permanent sign, book, letter and handoff. Check speaker playback in the editor separately.
 
-A rehearsed OpenGL run from an empty book reached credits in 6,828 input frames at 20 Hz with skips. The separate Chapter III recording starts from a chapter checkpoint and includes the entrance, disguise, archive, VPN, both sliding rooms, encounter and reunion. Automated tests also reopen the book in the second sliding room. These timings measure scripted solutions. First-time playtime, controller comfort, voice performances and encounter difficulty need further work.
+A direct check of the stereo PCM samples in *Divine Audit* confirmed a duration of 215 seconds and silence from 43 to 44 s and 65.20 to 69.50 s. The last 99 seconds match *Divine Lottery* from 60 s onwards byte for byte. This checks the audio file only. Review the mix against the live shots in Game View and Runtime.
 
-## Blanquette Gardens · Chapter II
+### Previous Divine Affairs cut · 184 seconds · 15 December 2026
 
-A rehearsed Windows OpenGL run at 960 by 540 traced the route from the library to credits in 5,196 input frames at 20 Hz with dialogue skips. A separate Chapter II run began at the existing second chapter checkpoint and let the entrance, growth, door, boss and fall shots finish. It reached the third chapter checkpoint. Checks in the progression test include the first bean, both beans, opening the Palm House, connecting the light, entering the court and receiving the fragment. Review patrol difficulty, foliage intersections and sound balance with a controller. Actual first-time play duration remains unmeasured.
+Blender 4.5.14 built the palace, desks, office, stage and gates. The local **Heaven - Divine Affairs.blend** contains 24 camera marks, a 30 Hz performance preview and the packed score. The runtime uses the meshes in `Celestial Office.glb` and the tracks in `NightShift.lua`. The glass, wing shading, thunder flashes and Worcester handoff should be judged in the player. The final player has a smaller punch on “HE KNOWS.” to keep it inside the left edge.
 
-## Clockwater
+On an RTX 5080, a Release player copy with isolated saves ran Foregate through the return to Title. All 368 half-second samples before the return reported 240 lines, five colour bits and zero affine warp. The two brief full-screen flashes during dialogue use a white panel. All dialogue is mesh lettering. The 60 Hz fixed-step recording decoded to 11,040 frames at 1280 × 720 with the score mixed separately. These frame counts check timing and framing. Live editor audio and sustained playback speed still need a listening and performance pass.
 
-A keyboard run in the OpenGL player at 960 × 540 used 50 ms input steps. The unskipped crossing and pass sequence reached the trolley in about 85 seconds from the opening skip inputs. Confirmed the two tower checkpoints, steerable ferry and far bank through the release progression test. Recheck the right shoulder, steering feel and music balance on a physical controller. Rehearsed times exclude free exploration.
+### Previous 159-second lottery cut · 15 December 2026
 
-## Low Water · Chapter I
+The Release player on an RTX 5080 reached Title again after 3,180 updates at 20 Hz. The PS1 Widescreen quotation used one draw. The 16.05-second frame used 37 draws and no UI quads. It matched the frame before vertex welding exactly. The celestial model went from 34,901,016 to 19,987,776 bytes. The desktop preview rendered 9,540 frames at a fixed 60 Hz step with audio added separately.
 
-Rebuilt the Debug and Release presets and exercised the journey from a fresh book to credits and back. The keyboard regression checks the scanner route, shop, pipe network, escape, Landlord, later chapters and completed book. A separate reload of the pump checkpoint checks a failed escape, pause, leave and resume. A second recorded route used the map and rescued Tuppence. A Windows Release capture on RTX 5080 imported 382 assets. Both the H.264 and WebM review copies decoded through their 146 seconds. This is a rehearsed route with puzzle solutions. First-time duration, gamepad tuning and human acceptance remain open. The later chapters are still short prototypes.
+The offline PlayMode mixer matched the intended initial silence and the handoff into Worcester through 65 seconds. The maximum absolute difference in per-second stereo RMS from the source at 90 percent volume was below 0.0007. This checks playback without a sound device. All 148 script bindings, parent links and mesh, material and sound references resolved. The opening retains all 906 previous object IDs.
 
-## Playable prototype · 14 December 2026
+### Previous Night Shift cut · 15 December 2026
 
-The [playable route](../../../Projects/TNRF/README.md) now connects the three books, the accident, Castle Road, six short chapters, the last chamber and credits. Treat the shared arenas as a first pass. The next review should compare traversal, encounter pacing, character performance and art against the castle road at controller speed. Keep full dungeon production open.
+The winged eye carries the joke from the gate into the streets. The studio credit sits over the river at 13.14–16 s, before Starring. The 105 s score and all six cast credits retain their original timing. The angel leaves Marcel’s sign unobstructed and returns on the street side of the building.
 
-Both Windows presets passed 435 tests including the library, chapter progression, checkpoint writes and restart. An isolated Release player trace reached credits with 2,105 input frames including skipped dialogue. A separate 960 by 540 capture with audio covers the first 74.3 seconds at a fixed 20 Hz on an RTX 5080. This capture measures sequence timing only. The standalone launcher imported 371 assets. Interactive editor performance, gamepad feel, camera clipping, accessibility, sustained frame times and final art acceptance still need human playtesting.
+On an RTX 5080 the Release player reached the title again in both smooth and PS1 Widescreen captures. The 240p frames at 1.55 and 4.55 s had 55 draws and zero UI quads. The full 60 Hz preview contains 6,300 rendered frames with Last Bus Home added separately. The smooth-render comparison at 87.05 s showed the white patches behind the board before the slab repair and continuous brickwork afterwards. Checked the end positions of all eight floors and the scene’s 68 script links.
 
-## Earlier design record
+### Previous Worcester revision · 15 December 2026
 
-**Milestone 1 Â· 14 December 2026 Â· Title and file-select prototype**
+The Release editor launched the saved project in its own window. The Runtime log recorded Title, Foregate and the return to Title 105 seconds later. Editor Play also reached Foregate. An offline probe mixed the actual Last Bus Home source after the first PlayMode script update. Stereo RMS over the first three one-second blocks was 0.0199, 0.0559 and 0.0149. This checks the mixer independently of device volume.
 
-[Design](Design.md) Â· [Repository evidence and risks](Architecture.md) Â· [Content and cinematics](Authoring.md) Â· [Project](../../../Projects/TNRF/README.md)
+A separate copy selected PS1 Widescreen for Foregate on an RTX 5080. The 6,300-frame capture at 60 fixed steps per second covers the whole opening. The reference MP4 pairs the rendered frames with the score separately. Check the postcode line, the Severn lettering and Foregate at 4, 11 and 17.5 seconds. Inspect the skyline, windows and curtains on the approach from 80 seconds. The long roof edges now project 43 mm beyond the brick faces. Thin railings and mullions can still cross individual pixels at 240p. Capture rate is independent of real-time frame rate.
 
-## Kingdom preview check
+### Route checks
 
-14 December 2026, same hidden Release editor setup as the desk measurement below. The 7,000 measured frames included 11 above 4.17 ms. The 99th percentile was 3.32 ms in the intro, 2.35 ms at the title, 2.90 ms on window travel and 2.99 ms in the library. Worst crossing frame was 6.38 ms. No scene was loaded at the window. Validate visible presentation and physical controller input separately.
+- Start from Title. Check the studio sequence, castle flythrough, START and all three books.
+- Open a new book and follow the full page flight. Verify the chapter reveal clears to a movable camera and the phone can be opened before using the PC.
+- Reopen the same book. Skip the page flight and then skip the film. Check entry to the chapter, then use the front door to return to START.
+- With an isolated legacy save, verify that playback leaves its bytes untouched. Test cancel and confirmed deletion on disposable data only.
 
-## Desk preview performance check
+An earlier fixed-step Release player run on the RTX 5080 loaded Title, Foregate, Title, Foregate and Title. It exercised natural completion, replay and skip. The only file in the isolated save directory was the selected book at marker 332.
 
-14 December 2026, Windows, GeForce RTX 5080, Release editor, hidden 2400 x 1350 window, 1340 x 943 Game View. A local instrumented build advanced scripts at 1/240 s with 60 Hz fixed steps and timed the editor loop through buffer swap with VSync off. After warm-up, 819 title frames had a 3.09 ms 99th percentile and one missed the 4.17 ms budget. All 1,040 file-select frames met the budget with a 3.06 ms 99th percentile. The scene change peaked at 21.47 ms. Scene loading still runs synchronously. These timings exclude visible desktop presentation and do not guarantee 240 FPS. Recheck on target hardware with the editor visible. Keep the archived loft for comparison.
+## Optional widescreen preview · 15 December 2026
 
-## Implementation decisions
+The Worcester intro inherits the viewport choice in Game View. To keep one look for a particular scene, open it with Play stopped, deselect all objects, choose **Game preset** in the Inspector and save. Use **Inherit** to clear that assignment.
 
-1. **Start at the title screen.** Keep the title and file select in the same scene. The archived desk design demonstrated standalone project loading and scene switching. Share the parts of the Play lifecycle that this sequence needs. Preserve showcase launch, current project formats and existing editor behaviour.
-2. **Test a rig before producing characters.** Run the animation experiment when the opening first needs a character performance. Title and file-select staging can use camera motion and rigid props.
-3. **Test the adventure with two leads.** Compress the opening and one Patterdale encounter into a representative route. Keep the first fragment in this test continuity. Final chapter length and whether the slice save carries into a release remain undecided.
+A separate Release project copy assigned **PS1 Widescreen** to Foregate alone. All 210 sampled opening frames reported 240 lines, five bits per colour channel and zero affine mapping. The RTX 5080 capture of the station approach decoded at 1280 × 720 for 840 fixed steps at 60 Hz. This is a silent preview of a 427 × 240 render. The live editor showed the dithered Foregate shot with Inherit selected. Undo, reload and changes while playing have automated coverage.
 
-Approval of the first step need not commit to later APIs. Present concrete public interfaces, serialization contracts and migration costs before their implementation. Record approvals in the engine decision log where applicable. No existing project needs conversion for the starter.
+## Title colour check · 15 December 2026
 
-## Milestone 1 Â· Game foundations
+Keep cinematic lighting off for Title. Check the studio background, storm flight, castle, window approach and open books on the same route. In the Release player capture on an RTX 5080, 45 sampled 960×540 frames matched the RGB output of the shaders at `1745665` exactly. Both runs used the current player and project with isolated saves, 340 idle steps, one Enter step and 90 idle steps. The Worcester scenes keep their explicit lighting settings.
 
-Deliver the opening in player order. Each row should end in a reviewable build. Use existing tests as the baseline and add a regression for each discovered defect.
+## Phase 2 - Devices
 
-| Step and dependency | Deliverable | Evidence required to advance |
-|---|---|---|
-| 1 Â· Title and scene switching | Boot the title vista from an explicit descriptor. Press Start to load the 3D file-select room and go Back to the title. Reuse project assets, UI and audio. | Repeat both directions in standalone and Play. Launch from another directory. Exercise missing scene and failed transition. Check that music and input hand over once and the project sources stay untouched. |
-| 2 Â· File select and saves | Give each slot a physical shelf, an authored focus pose and a clear label. Build New Game and Continue with versioned per-user saves. Start with one working area miniature, then add presets as the journey grows. | Create a slot, restart the executable and recognise the slot from its miniature and label. Test empty, valid, damaged and future-version files, duplicate confirms, rapid Back and failed writes. Verify keyboard and controller navigation with reduced motion. |
-| 3 Â· Intro and first control | Load The Incident on New Game. Try one rig and a small set of clips if the shot needs it. Direct the room collapse, field reveal and handoff to Marcel. Commit the first field checkpoint on completion. | Verify pose and shadow alignment for rigged actors. Skip before, during and after the reveal. Compare field spawn, active lead, camera, input, audio and checkpoint against normal play. Continue after restart. |
-| 4 Â· First walk and encounter | Tune movement and camera on the castle road. Add the gate attendant and one trolley encounter, then lock-on, hearts, recovery and retry. | Test keyboard and controller across 30, 60 and 120 Hz rendering. Check camera collision, text reveal and advance, telegraphs, one hit per swing and no damage through walls. |
-| 5 Â· Progression and content | Add the area boundary, actor switch, inventory, persistent latch, dialogue and quest records, validator and a safe checkpoint. | Cold restart at each spawn. Verify lead, equipment, gates and health. Test invalid records, interrupted saves and replay of rewards. |
-| 6 Â· Boss preparation | Build the water puzzle and its dry shortcut. Add boss staging, music and retry from the boss door. | Check both water levels from both banks, normal and skipped introductions, and identical outcomes on replay. |
-| 7 Â· Rehearsal after 4â€“6 | Assemble a greybox route with a handoff, two water states, boss retry and exit. Replace prototype dependencies only after testing. | Both hosts complete the route and resume at the exit. Trace one clean run, one death, one skip and one corrupted save recovery. Resolve blockers before dressing. |
+After the portrait, use Tab or North to raise the handset. Reply in Taco Bell Advisory Group. Left and right switch to Palmer Poo TV and back. Home or West opens the launcher. The phone also has Notes, Weather, Calculator, Clock and Settings. L locks the device. Tab puts it away. Messages continue arriving during desk use.
 
-## Milestone 2 Â· The first 25 minutes
+Look towards the monitor and press E or South. Use the dock or arrow keys and Enter. Postbox holds the lottery receipt once Marcel has replied. Sign, step away, then check George's question on the phone. Backspace or East returns through the PC views. The voice room simulates the call. Neither device contacts a service. The fictional websites, arcade and chat state reset when leaving the flat.
 
-First-time target of 20â€“30 minutes, including exploration. The clock is a pacing test. Never add tasks to hit it.
+Ship Interfaces, including Lato Regular and Bold from [Google Fonts](https://github.com/google/fonts/tree/main/ofl/lato) and the bundled SIL OFL licence. The handset casing comes from the bedroom model. The rounded glass and mannequin grip are project meshes. Artwork in the local pages is built with RML and RCSS.
 
-| Elapsed | Play and direction | Checkpoint or proof |
-|---|---|---|
-| 0â€“2 min | The Incident, field reveal, Marcel's line, title and control. | field.start after normal play or skip. Castle lies ahead. |
-| 2â€“6 | Follow the castle road. A gate attendant has roped off a puddle that extends to the horizon. Talk or go round. Find a view down onto the drowned estate. | Confirm the player can name the destination without a floating marker. |
-| 6â€“9 | A loose trolley rattles downhill. Dodge, lock and punish. Josh calls from the dry upper deck of a bus. Reunite and switch at the Patterdale boundary. | Save Josh, scanner and reunion together. Verify the same actions still work. |
-| 9â€“16 | Caretaker exchange and pump house. Show a floating bin rising beside a marked wall. Let Josh align the second bin and raise the crossing. Open a dry shortcut from behind. | Save crossing.open. Lose footing on both sides and recover. Stage a fixed shot that shows cause and effect. |
-| 16â€“23 | The Landlord issues a rent demand to a floating bin. Its lunge follows a widening wake. Bait it onto a shallow shelf, drain the water and attack during recovery. In phase two it blocks the near handle, forcing a move across the earlier float to the opposite bank. Restore access after a missed cycle. | boss.entry before intro. Death resets water and attack pattern, preserving shortcut. Verify no unwinnable level, repeated intro or damage during control lock. |
-| 23â€“25 | Award the first fragment. Back at the bus, a damp receipt lists all six names and a timestamp before the test build. Let the music drop out. End on the castle answering with one lit window. | Save after victory. Reload with Josh, one fragment, no boss, new caretaker line and open exit. |
+A 1280 x 720 capture at 30 updates per second on an RTX 5080 verified the chapter handoff, both chats, home screen, monitor, three websites, arcade, voice room, signed receipt and courier. This checks functionality. Performance on integrated graphics remains unmeasured.
 
-Build in three passes. First prove the uninterrupted route with temporary audio. Then direct the shots and replace visible placeholders with original art, score, footsteps, combat, voice and interface cues. Finally test without coaching, measure where people get lost or bored, revise and retest. Do not count provisional assets as final.
+### Window and app interactions
 
-## Acceptance and evidence
+The desktop starts with RetroModern open and Postbox selected on the taskbar. Drag the title bar, double-click it to maximise or restore, or pull the lower-right grip to resize proportionally. The active taskbar button minimises its window. A second press restores it. Click the clock for notifications, the left menu for apps or the strip on the right to hide and restore windows. Home or West switches keyboard focus between an app and the taskbar. Backspace or East minimises an app, then leaves the PC. Step away keeps window positions and app state for the visit. The arcade pauses in the background.
 
-- Run Debug CTest including include fences. Run a Windows Release standalone smoke test on a clean staged copy. Verify keyboard, mouse, controller, focus changes, save selection, pause, retry, area loads, character handoff, skip, credits or slice ending as applicable.
-- Record build, hardware, resolution, route, frame times, peak memory, load times and failures. Provisional goal of 60 fps at 480 internal lines on a named reference PC. Report 95th percentile frame time against 16.7 ms and worst stalls separately. Compare ten warm area transitions for resource growth. Reference hardware is still open.
-- Observe at least three fresh runs as a proposed first sample. Record first control time, missed cues, deaths, puzzle time, audio clarity, camera complaints and whether players understood the receipt. Fix progression blockers, unfair attacks and repeat confusion before further chapters.
-- Track **implemented**, **automatically tested**, **manually verified**, **content complete** and **production ready** independently per feature. Log build, date, evidence, unresolved issue and next action. Block progression for data loss, softlocks, broken skip, inaccessible controls or unexplained resource growth.
+On the phone, Home, West or the bottom bar returns to the launcher. Each app expands from its own icon and contracts back to it. The status area stays fixed. Check a rapid reversal, a message arriving on another page and switching between the two devices.
 
-### Current evidence and debt
+### After Hours desktop review
 
-| Item | Evidence | Open |
-|---|---|---|
-| Existing engine baseline | Debug build succeeded using the configured windows-debug preset. CTest passed 428/428 including include boundaries. | No new gameplay coverage or manual verification implied. |
-| Title and file-select prototype | All 431 Debug tests passed. Play tests cover the authored round trip and a malformed destination. A hidden OpenGL harness rendered the project player at 960 Ã— 540 and exercised Enter, directional focus and mouse Back. | Slots are previews. Enable real create and continue, then join the intro. Verify a physical controller and listening experience in a foreground playtest. |
-| Production inputs | Style targets and shot examples proposed. | Confirm source rig, clip rights, music and asset supply. Check font atlas growth, project reload memory, authoring time and safe metadata handling. |
+On 16 December 2026 the Windows x64 release capture used an RTX 5080, a hidden 1280 × 720 runtime window and scripted input at 30 frames per second. The 28 second clip covers the menu, picture preview, wallpaper change, Files project launch, Play, resizing and moving Studio, all three sites, Chip Run, Voice, the notification panel, Postbox and leaving the chair view. Capture cadence is fixed for review and does not measure throughput. The debug suite passed 478 tests, including the flat route, image limits and GPU texture orientation. Interactive editor review remains open.
 
-## After the slice
+### Device legibility
 
-Milestone 3 builds the field, town, reactive hub and gates. Milestone 4 completes one region at a time through mechanics, dungeon, boss, art, music, progression and playtest. Milestone 5 resolves the castle, development environment, finale and credits. Milestone 6 integrates, balances, checks save compatibility and ships the Windows build. Revisit the budget after measuring one finished route.
-
-## River cut review · 14 December 2026
-
-The isolated Windows release player on an RTX 5080 ran Title → Foregate → Marcel at a scripted 20 Hz and wrote record 333. Enter during Foregate reached the same record. Reopening the book skipped Foregate. The 1280 × 720 capture uses a 30 Hz simulation step and includes the book flight and desktop. Both H.264/AAC and VP8/Opus decoded without errors. These are offline captures, not performance measurements. Debug and release each passed 436 tests. Review the stylised water reflections, interpretation of the cathedral and pier wipes in motion. The three new concept frames are art targets.
+Keep the PC focused through the desk camera move and the phone through its lowering animation. The active mode alone consumes actions. A 1600 × 900 release capture compared the same desk and phone poses with 240, 480 and 720 transfer lines using the surface layout, GPU readback and CPU expansion. The 720-line option was too crisp for the intended look. The selected 360-line grid keeps visible pixel steps while making chat messages and desktop labels clearer than at 240p. A second capture compared 240, 360 and 480 lines. In that earlier pass the seated monitor reverted to 240p when the phone closed. Keep the monitor on the document grid whenever it is drawn. That grid is now 480 lines. The room now renders at 640 × 360. A seven-frame automated Release comparison on the development machine opened and closed the phone twice with a PC interaction in between. The three device views matched the approved captures byte for byte. The four seated views kept the finer document pass throughout. Laptop frame time remains unmeasured.

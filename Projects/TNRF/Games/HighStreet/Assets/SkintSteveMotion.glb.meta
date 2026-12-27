@@ -1,0 +1,31 @@
+{
+  "format": "rm.meta",
+  "version": 1,
+  "data": {
+    "id": "a521cb9cec97598e9a89c5c2c5e95f4a",
+    "importer": "gltf",
+    "importerVersion": 1,
+    "settings": {},
+    "subAssets": {
+      "mesh/SkintSteve_FootL_CastSteve": "082f72963a43588f984e4711f7fe7d28",
+      "mesh/SkintSteve_FootR_CastSteve": "d2586ff3084959aeb14f959ab68a78bb",
+      "mesh/SkintSteve_ForearmL_CastSteve": "9f221249a01b5b4a946114358aea7aa8",
+      "mesh/SkintSteve_ForearmR_CastSteve": "572eb7c3ba1355cfb76acc6705999528",
+      "mesh/SkintSteve_HandL_CastSteve": "7de84336921d5b3795f09dc3a6ff467f",
+      "mesh/SkintSteve_HandR_CastSteve": "31bd3600dcd4554db34407c51158a1f6",
+      "mesh/SkintSteve_Head_CastSteve": "37f1bc9b2c7655c79ca217bf9f0e7fac",
+      "mesh/SkintSteve_Hem_CastSteve": "2e7812aa2e435adda1ad265e0580c8d3",
+      "mesh/SkintSteve_Hips_CastSteve": "d71b8159488b53a0a85e031dee68421c",
+      "mesh/SkintSteve_Mantle_CastSteve": "128a0c9fda31557792a195e230cc9b8b",
+      "mesh/SkintSteve_Purse_CastSteve": "0f3d858526775df9baaf77753ad55e46",
+      "mesh/SkintSteve_Rake_CastSteve": "346c6169a1f25a3fad3bfc8f9f934ac2",
+      "mesh/SkintSteve_ShinL_CastSteve": "3092cfcdf7dd5dab9f9b9280bdec5369",
+      "mesh/SkintSteve_ShinR_CastSteve": "8d341efa971a56fa9dfa63e63c3cfc12",
+      "mesh/SkintSteve_ThighL_CastSteve": "23a442c424cd5971a9b64d349b49cce1",
+      "mesh/SkintSteve_ThighR_CastSteve": "f65b09a4d531596eb0049ab0efacf7e1",
+      "mesh/SkintSteve_Torso_CastSteve": "86188756d2215987a250c7eec2ca5460",
+      "mesh/SkintSteve_UpperL_CastSteve": "c50f4fed83c558a4bb332703d5baec74",
+      "mesh/SkintSteve_UpperR_CastSteve": "508562f0e5ca52e88743a4d66143f923"
+    }
+  }
+}

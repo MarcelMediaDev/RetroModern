@@ -1,0 +1,33 @@
+{
+  "format": "rm.meta",
+  "version": 1,
+  "data": {
+    "id": "71109068d4bc5c84b866d9c4cd31ffe4",
+    "importer": "gltf",
+    "importerVersion": 1,
+    "settings": {},
+    "subAssets": {
+      "mesh/DenCapArmL": "35e9f2e2f8455c0bbd147f9afff6896e",
+      "mesh/DenCapArmR": "d029790a64ce5571bfbfbc8550ef30af",
+      "mesh/DenCapBody": "998307da0f6957c28b22c6fe450bc53b",
+      "mesh/DenCapHead": "8c4b52ee9f1a5286b38c47a2c1afb1c2",
+      "mesh/DenCapJaw": "1350882d2393552aac9bc5928521c22c",
+      "mesh/DenCapLegL": "faaa48152c665f7cb182b7a2cdf328e1",
+      "mesh/DenCapLegR": "965026f60dad5f009b2e2d6b3a71e84b",
+      "mesh/DenFurnaceArmL": "4a4c01c2b52c507bbb5836d5982fdd26",
+      "mesh/DenFurnaceArmR": "f14c93392c635c43897d624a378706c0",
+      "mesh/DenFurnaceBody": "14d92aa3c7e4592aa23cec62713e5211",
+      "mesh/DenFurnaceHead": "ffbb12443f40561e82ea3f023f34ee83",
+      "mesh/DenFurnaceJaw": "280d1ebcac815c5f9b2a3fb216a2d899",
+      "mesh/DenFurnaceLegL": "4905fe3257845e5b83de005ad608f2bf",
+      "mesh/DenFurnaceLegR": "0f4c06ab5aef50beb602529b136b8b45",
+      "mesh/DenSpringArmL": "fb7b2d4d0f4956ca968a4e7936696009",
+      "mesh/DenSpringArmR": "d95ff48744fe513c8d08e67f5fc11ce7",
+      "mesh/DenSpringBody": "2bf522dbdc9b5552a92574b9c38580fd",
+      "mesh/DenSpringHead": "9ce74def47795586ae47bdebe5182004",
+      "mesh/DenSpringJaw": "776ba19183995403894710bc5e0a79df",
+      "mesh/DenSpringLegL": "04ea72cd67985fc1986c2d4efdd8712a",
+      "mesh/DenSpringLegR": "aa628b6602f45f79ba4a01d8ec06cb3d"
+    }
+  }
+}

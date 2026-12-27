@@ -1,0 +1,19 @@
+{
+  "format": "rm.meta",
+  "version": 1,
+  "data": {
+    "id": "cd37c9ce5bfc5e0cb973e47c54ebbba1",
+    "importer": "gltf",
+    "importerVersion": 1,
+    "settings": {},
+    "subAssets": {
+      "mesh/Alloy R": "24b99bd20a545e509706f73a1e7fbecd",
+      "mesh/Alloy L": "4d31983f72515fdd9aeae4ed26544fcd",
+      "mesh/taxi chassis": "f485f367945f557689a2b634c09a20c3",
+      "mesh/taxi lenses": "78a012a74ba956a6ac845eb365b8360c",
+      "mesh/car chassis": "130da888f4575faea9ab48677bbf8ea6",
+      "mesh/car lenses": "4156c16fe6b65b3285b18364d6e921a1",
+      "mesh/Contact shadow": "deb084b1f3d75b9fae1811ea6dfec779"
+    }
+  }
+}

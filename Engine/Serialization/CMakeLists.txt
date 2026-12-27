@@ -14,6 +14,8 @@ target_sources(rm_engine PRIVATE
     BinaryArray.h
     GeometrySerializer.h
     GeometrySerializer.cpp
+    DeveloperBridge.h
+    DeveloperBridge.cpp
     JsonDocument.h
     JsonDocument.cpp
     MaterialSerializer.h

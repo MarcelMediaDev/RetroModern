@@ -1,0 +1,37 @@
+{
+  "format": "rm.meta",
+  "version": 1,
+  "data": {
+    "id": "1fd0edde0281525dba3fff1b0f1a5072",
+    "importer": "gltf",
+    "importerVersion": 1,
+    "settings": {
+      "scale": 1
+    },
+    "subAssets": {
+      "mesh/Fireworks": "48af3b8c9f985fdeb0c4ce4a480bc84b",
+      "mesh/Floor": "60131b9942aa5c45881578e054f0e684",
+      "mesh/Loft": "f3c858c0ee0550639df64239ba0dd1cb",
+      "mesh/Malachite": "9ed9e852c9b753aa8058ec198eeee0a2",
+      "mesh/Payday": "535fd45cf3fe5499b404bfc7afedd856",
+      "mesh/PinkSlip": "f19f0b8b03c3530294dd0c528de49b86",
+      "mesh/Reels": "b321a64522105d49bc0ee48d7be05729",
+      "mesh/Set": "b4338628dccd54d4aeac97cf12a3346e",
+      "mesh/Vault": "7fb07697e4be560cb3c6677b3515d81c",
+      "mesh/MultiplierDrum": "b9f497907d255921aade4ec8acb133fe",
+      "mesh/OutcomeDrum": "cd518cf581995bda8b4cd7bf2de4abf3",
+      "mesh/ReelLightL0": "8f9e2dd7d6f25fd196f8605bf7c9769f",
+      "mesh/ReelLightL1": "0964b69235a459d792762fceca6540dc",
+      "mesh/ReelLightL2": "8b11a3dae93759cfaef99c400a3d7792",
+      "mesh/ReelLightR0": "60b1c417cef45a2da1898b67dcfa566c",
+      "mesh/ReelLightR1": "31325c0f8e9f5652ae6390348423ee81",
+      "mesh/ReelLightR2": "7e7706ab87c3580bbdba3e87b6d670a9",
+      "mesh/PinkSlipSign": "a9961c6497815777a14788e8b99fb337",
+      "mesh/BlastBack": "66956efdc51f52589881d1a485119142",
+      "mesh/BlastBackPrint": "c7f71c99dac35bf6aa18ed2c594900bd",
+      "mesh/BlastButton": "101f25e2f0de505e9f1db2be033b2eff",
+      "mesh/BlastCove": "249e25ec13bf51d4b34dd0c18bd5d0e8",
+      "mesh/BlastFront": "d0529838867550fa9e26c02f6aba0243"
+    }
+  }
+}

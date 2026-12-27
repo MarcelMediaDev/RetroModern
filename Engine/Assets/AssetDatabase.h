@@ -15,6 +15,7 @@
 #include "Engine/Assets/AssetMeta.h"
 #include "Engine/Core/Guid.h"
 #include "Engine/Core/Result.h"
+#include "Engine/Platform/DirectoryWatch.h"
 
 #include <glm/gtc/quaternion.hpp>
 #include <glm/vec3.hpp>
@@ -74,7 +75,7 @@ enum class AssetMetadataAccess : uint8_t
 {
     Editable,
     ReadOnly,
-    Runtime, // Read-only catalogue for scene-driven imports. No hot reload or duplicate-content scan.
+    Runtime, // Read-only catalogue for scene-driven imports. Only resident assets participate in development reloads.
 };
 
 // One object of an imported model, with its transform relative to its parent.
@@ -147,8 +148,7 @@ public:
     // are imported and removed ones unregistered. An asset is imported again when its contents, its .meta file or a
     // file it depends on changed, or, after a failed import, when a file was added; its parts keep their GUIDs and
     // renderer handles (the renderer updates their contents), new parts are added and parts the source no longer has
-    // are unregistered. When the file cannot be imported the previous version stays in use; only an upload the renderer
-    // refuses part-way (a texture larger than the GPU supports) leaves the parts before it updated. Problems already
+    // are unregistered. Failed imports and failed multipart uploads keep the previous version. Problems already
     // reported are not logged again. A material that draws a texture of an asset imported again or removed is imported
     // again too. Returns the GUIDs of the assets that were imported, imported again or removed.
     std::vector<Guid> update(const ImporterRegistry& importers, Renderer& renderer, ResourceRegistry& resources);
@@ -179,6 +179,9 @@ private:
         std::filesystem::file_time_type writeTime{};
         uintmax_t size = 0;
         bool exists = false;
+#if defined(RM_ENABLE_ASSERTS)
+        detail::FileRevision revision;
+#endif
 
         bool operator==(const FileStamp&) const = default;
     };
@@ -205,6 +208,9 @@ private:
     [[nodiscard]] FileListing listFiles(std::error_code& error) const;
     [[nodiscard]] bool dependenciesChanged() const;
     void scan(const ImporterRegistry& importers);
+#if defined(RM_ENABLE_ASSERTS)
+    std::vector<Guid> updateResident(const ImporterRegistry& importers, Renderer& renderer, ResourceRegistry& resources);
+#endif
     [[nodiscard]] bool needsImport(const AssetRecord& asset, const IAssetImporter& importer, bool filesAdded) const;
     bool importOne(AssetRecord& asset, const ImporterRegistry& importers, Renderer& renderer,
                    ResourceRegistry& resources);

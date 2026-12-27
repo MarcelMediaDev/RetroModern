@@ -14,9 +14,13 @@
 
 #include <glm/vec2.hpp>
 
+#include <cstdint>
 #include <filesystem>
 #include <memory>
 #include <optional>
+#include <string>
+#include <variant>
+#include <vector>
 
 namespace rm
 {
@@ -26,6 +30,7 @@ class ComponentRegistry;
 class InputState;
 class PhysicsWorld;
 class Scene;
+class WorldScreens;
 struct RenderSettings;
 
 struct ScriptPointer
@@ -34,6 +39,15 @@ struct ScriptPointer
     float aspectRatio = 1.0f;
     bool down = false;
 };
+
+// A message between a host world and its guest: rm.guest.send in one, rm.host.receive in the other, and back.
+using ScriptValue = std::variant<std::monostate, bool, int64_t, double, std::string>;
+struct ScriptMessage
+{
+    std::string name;
+    std::vector<ScriptValue> values;
+};
+inline constexpr size_t kMaxQueuedMessages = 256; // per direction; send fails beyond it, delivery drops the oldest
 
 [[nodiscard]] std::optional<ScriptPointer> scriptPointerAt(const RenderSettings& settings, uint32_t width,
                                                             uint32_t height, glm::vec2 position, bool down);
@@ -47,6 +61,9 @@ struct ScriptServices
     bool allowSceneRequests = false; // the host consumes requests between frames
     int arrival = 0;
     std::filesystem::path saveDirectory{}; // host override for isolated sessions, never supplied by Lua
+    bool documents = true;    // rm.screen availability in this script world
+    bool allowGuests = false; // rm.guest can ask the host to run a project from the project's Games folder
+    bool hosted = false;      // rm.host reaches the project that runs this one as its guest
 };
 
 // A script is a Lua file in the project's Scripts/Lua folder that returns a table (the module). For every active
@@ -80,6 +97,10 @@ public:
                 ScriptServices services = {});
     // Calls onDestroy for the instances that are left.
     ~ScriptWorld();
+#if defined(RM_ENABLE_ASSERTS)
+    uint32_t reloadChanged(uint32_t& failed);
+#endif
+    [[nodiscard]] WorldScreens& screens();
     ScriptWorld(const ScriptWorld&) = delete;
     ScriptWorld& operator=(const ScriptWorld&) = delete;
     ScriptWorld(ScriptWorld&&) = delete;
@@ -109,9 +130,20 @@ public:
     // Takes the validated destination queued by rm.scene.requestLoad, or an empty path.
     [[nodiscard]] std::filesystem::path takeSceneRequest();
     [[nodiscard]] int destination() const;
+    // Takes what rm.guest asked for since the last call: a validated project descriptor to run, an empty path to stop
+    // the guest, or nothing.
+    [[nodiscard]] std::optional<std::filesystem::path> takeGuestRequest();
+    // What rm.guest.running() reports; the host sets it after acting on a request.
+    void setGuestRunning(bool running);
+    // Whether the host's scripts route input to the guest (rm.guest.focus).
+    [[nodiscard]] bool guestFocused() const;
+    // Takes what rm.guest.send or rm.host.send queued since the last call.
+    [[nodiscard]] std::vector<ScriptMessage> takeMessages();
+    // Queues messages for rm.guest.receive or rm.host.receive, dropping the oldest beyond kMaxQueuedMessages.
+    void deliver(std::vector<ScriptMessage> messages);
     [[nodiscard]] bool wantsRelativeMouse() const;
-    // Applies presentation choices to a single game frame, leaving editor preferences alone.
-    void applyPresentation(RenderSettings& settings) const;
+    // A saved scene preset takes priority. The editor can also preview its selected preset over smooth rendering.
+    void applyPresentation(RenderSettings& settings, bool previewPreset = false) const;
 
 private:
     struct State;

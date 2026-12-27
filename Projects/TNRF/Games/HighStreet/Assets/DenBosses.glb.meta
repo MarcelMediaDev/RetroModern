@@ -1,0 +1,33 @@
+{
+  "format": "rm.meta",
+  "version": 1,
+  "data": {
+    "id": "95a4cf6fbf5752ddb8de990144035d04",
+    "importer": "gltf",
+    "importerVersion": 1,
+    "settings": {},
+    "subAssets": {
+      "mesh/DenCrownArmL": "9086794630b0585ba9d8e5a93083c354",
+      "mesh/DenCrownArmR": "660b30f3465653efb76bfa5d5991dd2d",
+      "mesh/DenCrownBody": "e241f02f0de65c05b650a443be8badf6",
+      "mesh/DenCrownHead": "488eeeecd83d556e922eff6a7edbe4bf",
+      "mesh/DenCrownJaw": "c93961fa8ec05ded9a3955483267b851",
+      "mesh/DenCrownTail": "9de966a4161d5e8cb9d885749e8da64d",
+      "mesh/DenKiteBody": "1792ce8354125f8ab8f3618df6217ab6",
+      "mesh/DenKiteHead": "159257e33680578da7609f16d533a31e",
+      "mesh/DenKiteJaw": "6c3211c702ba5173a0f07c2a1882d739",
+      "mesh/DenKiteLegL": "58f6e76007a75ec0b91465481e3ba17a",
+      "mesh/DenKiteLegR": "2a3ab71d1d9257a185a9fa80b51ff138",
+      "mesh/DenKiteTail": "b8c33734ff1d5f26a28b96ddcc69f9f4",
+      "mesh/DenKiteWingL": "4df916f9ccfd5fa0ac05374d51f06dda",
+      "mesh/DenKiteWingR": "b0828b059fcb59f9af7fc9983b461e4c",
+      "mesh/DenTollArmL": "dfbdc27d8b2a5b7fa3845e36eb585fab",
+      "mesh/DenTollArmR": "958f7e9ba0f4559692ac45fc3831750f",
+      "mesh/DenTollBody": "ba44451873b2538caf797e75aabdb57b",
+      "mesh/DenTollHead": "ba603f3596fb5a2d84efe431deaa42ed",
+      "mesh/DenTollJaw": "9fe4f705f8565a34acdb3b8f26ea8b5a",
+      "mesh/DenTollLegL": "28dda92482b55edcb219f217a66af086",
+      "mesh/DenTollLegR": "2e4db72ab18e513093acde1465876975"
+    }
+  }
+}

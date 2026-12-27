@@ -39,3 +39,7 @@ cmd /c 'call "C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\VC\
 ## Architectural change protocol
 
 If the agreed architecture blocks a task, stop and present: the existing design, the concrete limitation, the proposed alternative, advantages, disadvantages and migration impact. Wait for explicit approval before implementing. Record approved decisions in the decision log in `ENGINE_ARCHITECTURE.md`.
+
+## Live development
+
+Check for a running Editor or Runtime before launching another. See Documentation/Developer/LiveDevelopment.md for current support. Run `python Tools/live.py discover` and check `get_status` and `get_capabilities` for the target PID. Use the Developer Bridge for supported operations. See Documentation/Developer/DeveloperBridge.md for MCP setup and the CLI fallback. Check operation IDs and failed counts in `get_reload_history` and read `get_errors`. Prefer supported live reloads, confirm completion and inspect runtime errors. Test behavior in the running host and capture screenshots for visual changes. A shader check count alone does not prove success. Avoid unnecessary rebuilds and restarts. Report when native changes require them.

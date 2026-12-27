@@ -203,12 +203,11 @@ void ViewportPanel::onImGui()
     const ImVec2 topLeft(topLeftPoint.x, topLeftPoint.y);
     const ImVec2 bottomRight(bottomRightPoint.x, bottomRightPoint.y);
 
-    // While playing, the view shows the running copy through the editor camera, which can still be steered; the
-    // editing tools wait until Stop.
-    const bool playing = m_context.play.isPlaying();
+    // Inspect from the free camera without accidentally editing or picking a culled object.
+    const bool readOnly = m_context.play.isPlaying() || m_context.gameCullingToggle();
     drawCameraMarkers(topLeftPoint);
     bool gizmoHasMouse = false;
-    if (playing)
+    if (readOnly)
     {
         m_gizmoDragging = false;
     }
@@ -219,11 +218,11 @@ void ViewportPanel::onImGui()
     }
     // Submitted before the input button, so the toolbar and the cards get the clicks on them.
     drawToolbar(topLeftPoint);
-    if (!playing && m_context.scene.objectCount() == 0)
+    if (!readOnly && m_context.scene.objectCount() == 0)
     {
         drawStarterCard(topLeftPoint, bottomRightPoint);
     }
-    if (!playing)
+    if (!readOnly)
     {
         drawFirstUseHint(topLeftPoint, bottomRightPoint);
     }
@@ -249,16 +248,16 @@ void ViewportPanel::onImGui()
     }
     IViewportTool& tool = m_context.tools.active();
     const bool canPress =
-        !playing && hovered && !overHandle && !io.KeyAlt && !gizmoHasMouse && m_navigation == Navigation::None;
+        !readOnly && hovered && !overHandle && !io.KeyAlt && !gizmoHasMouse && m_navigation == Navigation::None;
     // A click that selects is not also the tool's click: a brush would otherwise stroke and a path gain a point on
     // the object that was only being selected.
-    const bool selectsHere = !playing && !overHandle && ImGui::IsItemClicked(ImGuiMouseButton_Left) && !io.KeyAlt &&
+    const bool selectsHere = !readOnly && !overHandle && ImGui::IsItemClicked(ImGuiMouseButton_Left) && !io.KeyAlt &&
                              !gizmoHasMouse && tool.selectsOnClick();
     if (selectsHere)
     {
         selectAt({io.MousePos.x - topLeft.x, io.MousePos.y - topLeft.y});
     }
-    if (!playing && (hovered || ImGui::IsWindowFocused()) && !io.WantTextInput)
+    if (!readOnly && (hovered || ImGui::IsWindowFocused()) && !io.WantTextInput)
     {
         if (ImGui::IsKeyPressed(ImGuiKey_F, false))
         {
@@ -266,7 +265,7 @@ void ViewportPanel::onImGui()
         }
         handleToolKeys();
     }
-    if (!playing)
+    if (!readOnly)
     {
         runTool(topLeftPoint, canPress && !selectsHere);
         acceptDrop(topLeftPoint, bottomRightPoint);
@@ -556,6 +555,14 @@ void ViewportPanel::drawCameraMarkers(const glm::vec2& topLeft)
         }
     };
 
+    if (m_context.inspectedCamera)
+    {
+        const ImU32 accent = ImGui::ColorConvertFloat4ToU32(theme.colors.accent);
+        drawLines(cameraFrustumLines(*m_context.inspectedCamera, m_context.gameAspectRatio), accent, nullptr);
+        drawLines(cameraMarkerLines(*m_context.inspectedCamera, m_context.gameAspectRatio), accent, nullptr);
+        return;
+    }
+
     Scene& scene = m_context.activeScene();
     for (const auto [entity, component] : scene.registry().view<CameraComponent>().each())
     {
@@ -820,6 +827,26 @@ void ViewportPanel::drawToolbar(const glm::vec2& topLeft)
     GizmoSettings& settings = m_context.gizmo;
     const ImVec2 padding = ImGui::GetStyle().WindowPadding;
     ImGui::SetCursorScreenPos(ImVec2(topLeft.x + padding.x, topLeft.y + padding.y));
+    bool& inspect = m_context.gameCullingToggle();
+    if (ui::toolButton("Game culling", inspect,
+                       "Follow the game camera's culling while orbiting freely. Turn off to inspect the full set."))
+    {
+        inspect = !inspect;
+    }
+    ImGui::SameLine(0.0f, padding.x);
+    if (inspect)
+    {
+        if (m_context.inspectedCamera)
+        {
+            const auto culled = m_renderer.stats(view_targets::kScene).culledDraws;
+            ImGui::Text("%u / %zu meshes culled", culled, m_context.cullingCandidates);
+        }
+        else
+        {
+            ImGui::TextUnformatted("No active game camera");
+        }
+        return;
+    }
     ImGui::BeginDisabled(m_context.play.isPlaying());
     const IViewportTool& active = m_context.tools.active();
     for (const std::unique_ptr<IViewportTool>& tool : m_context.tools.tools())
@@ -1010,7 +1037,7 @@ void ViewportPanel::drawPresetSwitch()
         }
         ImGui::EndCombo();
     }
-    ImGui::SetItemTooltip("The look the scene is rendered with. Also changes the look while playing.");
+    ImGui::SetItemTooltip("Preview in Scene View and in Game View for scenes whose Game preset is Inherit.");
 }
 
 namespace

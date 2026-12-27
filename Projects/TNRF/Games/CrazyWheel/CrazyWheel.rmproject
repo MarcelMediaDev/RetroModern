@@ -1,0 +1,9 @@
+{
+  "format": "rm.project",
+  "version": 2,
+  "data": {
+    "name": "CrazyWheel",
+    "startupScene": "Scenes/CrazyWheel.rmscene",
+    "defaultRenderPreset": "Modern Low-Poly"
+  }
+}

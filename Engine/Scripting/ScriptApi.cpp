@@ -12,6 +12,7 @@
 
 #include "Engine/Core/FileSystem.h"
 #include "Engine/Core/Log.h"
+#include "Engine/Renderer/RenderTypes.h"
 #include "Engine/Scene/ComponentRegistry.h"
 #include "Engine/Scene/Components.h"
 #include "Engine/Scene/GameObject.h"
@@ -24,10 +25,15 @@
 #include <glm/trigonometric.hpp>
 
 #include <algorithm>
+#include <bit>
+#include <cctype>
 #include <cmath>
 #include <format>
 #include <stdexcept>
 #include <string>
+#include <string_view>
+#include <type_traits>
+#include <variant>
 #include <vector>
 
 namespace rm
@@ -244,6 +250,76 @@ std::string joined(const sol::function& toString, const sol::variadic_args& argu
     return line;
 }
 
+// send(name, ...) and receive() of rm.guest or rm.host. Messages are queued only while `peer` is set.
+void bindChannel(sol::state& lua, sol::table& table, ScriptApiContext& context, std::string_view api,
+                 bool ScriptApiContext::*peer)
+{
+    table["send"] = [&context, api, peer](const std::string& name, sol::variadic_args arguments)
+    {
+        if (name.empty() || name.size() > 64)
+            throw std::runtime_error(std::format("{}.send expects a name of 1 to 64 characters", api));
+        if (arguments.size() > 16)
+            throw std::runtime_error(std::format("{}.send passes at most 16 values", api));
+        ScriptMessage message{.name = name};
+        lua_State* state = arguments.lua_state();
+        for (const auto argument : arguments)
+        {
+            const int index = argument.stack_index();
+            switch (lua_type(state, index))
+            {
+            case LUA_TNIL:
+                message.values.emplace_back(std::monostate{});
+                break;
+            case LUA_TBOOLEAN:
+                message.values.emplace_back(lua_toboolean(state, index) != 0);
+                break;
+            case LUA_TNUMBER:
+                if (lua_isinteger(state, index))
+                    message.values.emplace_back(static_cast<int64_t>(lua_tointeger(state, index)));
+                else
+                    message.values.emplace_back(static_cast<double>(lua_tonumber(state, index)));
+                break;
+            case LUA_TSTRING:
+            {
+                size_t length = 0;
+                const char* text = lua_tolstring(state, index, &length);
+                if (length > 65536)
+                    throw std::runtime_error(std::format("{}.send passes strings of at most 65536 bytes", api));
+                message.values.emplace_back(std::string(text, length));
+                break;
+            }
+            default:
+                throw std::runtime_error(std::format("{}.send passes only nil, booleans, numbers and strings", api));
+            }
+        }
+        if (!(context.*peer) || context.outbox.size() >= kMaxQueuedMessages)
+            return false;
+        context.outbox.push_back(std::move(message));
+        return true;
+    };
+    table["receive"] = [&context, &lua]()
+    {
+        std::vector<sol::object> results;
+        if (!context.inbox.empty())
+        {
+            ScriptMessage message = std::move(context.inbox.front());
+            context.inbox.pop_front();
+            results.push_back(sol::make_object(lua, message.name));
+            for (auto& value : message.values)
+                results.push_back(std::visit(
+                    [&lua]<typename T>(T& v)
+                    {
+                        if constexpr (std::is_same_v<T, std::monostate>)
+                            return sol::make_object(lua, sol::lua_nil);
+                        else
+                            return sol::make_object(lua, std::move(v));
+                    },
+                    value));
+        }
+        return sol::as_returns(std::move(results));
+    };
+}
+
 sol::optional<ScriptObject> findByName(ScriptApiContext& context, const std::string& name)
 {
     Scene& scene = *context.scene;
@@ -408,13 +484,86 @@ void bindScriptApi(sol::state& lua, ScriptApiContext& context)
     };
     bindSpawning(gameObject, scene, context);
     scene["setSmoothRendering"] = [&context](bool enabled) { context.smoothRendering = enabled; };
-    scene["setRenderBudget"] = [&context](int height)
+    scene["clearGroundMask"] = [&context]() { context.groundMask.reset(); };
+    scene["setGroundMask"] = [&context](std::string_view first, std::string_view second, int x, int z,
+                                        std::string_view bytes)
+    {
+        constexpr int side = GroundMask::kSize;
+        const auto a = Guid::parse(first);
+        const auto b = Guid::parse(second);
+        if (!a || !b || !a->isValid() || !b->isValid() || bytes.size() != side * side ||
+            x < -1000000 || x > 1000000 || z < -1000000 || z > 1000000)
+        {
+            throw std::runtime_error("setGroundMask expects two material GUIDs, a metre origin and 4096 bytes");
+        }
+        const std::array<Guid, 2> materials{*a, *b};
+        const float now = static_cast<float>(context.elapsed);
+        if (!context.groundMask)
+            context.groundMask = std::make_shared<GroundMask>();
+        auto& mask = *context.groundMask;
+        const bool history = mask.materials == materials;
+        const float mix = std::clamp((now - mask.updated) / GroundMask::kBlendSeconds, 0.0f, 1.0f);
+        const auto old = mask.samples;
+        for (int j = 0; j < side; ++j)
+        {
+            for (int i = 0; i < side; ++i)
+            {
+                const int u = x + i - mask.x;
+                const int v = z + j - mask.z;
+                const int index = j * side + i;
+                const auto value = static_cast<uint8_t>(bytes[index]);
+                auto previous = value;
+                if (history && u >= 0 && u < side && v >= 0 && v < side)
+                {
+                    const int k = 2 * (v * side + u);
+                    previous = static_cast<uint8_t>(std::lround(std::lerp(float(old[k]), float(old[k + 1]), mix)));
+                }
+                mask.samples[2 * index] = previous;
+                mask.samples[2 * index + 1] = value;
+            }
+        }
+        mask.x = x;
+        mask.z = z;
+        mask.materials = materials;
+        mask.updated = now;
+    };
+    scene["setCinematicLighting"] = [&context](float strength)
+    {
+        if (!std::isfinite(strength) || strength < 0.0f || strength > 1.0f)
+        {
+            throw std::runtime_error("setCinematicLighting expects a strength between 0 and 1");
+        }
+        context.cinematicStrength = strength;
+    };
+    scene["setLensDefocus"] = [&context](float amount)
+    {
+        if (!std::isfinite(amount) || amount < 0.0f || amount > 1.0f)
+        {
+            throw std::runtime_error("setLensDefocus expects an amount between 0 and 1");
+        }
+        context.lensDefocus = amount;
+    };
+    scene["setDesaturation"] = [&context](float amount)
+    {
+        if (!std::isfinite(amount) || amount < 0.0f || amount > 1.0f)
+        {
+            throw std::runtime_error("setDesaturation expects an amount between 0 and 1");
+        }
+        context.desaturation = amount;
+    };
+    scene["setRenderBudget"] = [&context](int height, sol::optional<int> shadowResolution)
     {
         if (height != 0 && (height < 240 || height > 4320))
         {
             throw std::runtime_error("setRenderBudget expects zero or a height from 240 to 4320");
         }
+        const auto resolution = static_cast<uint32_t>(shadowResolution.value_or(0));
+        if (resolution != 0 && (resolution < 256 || resolution > 4096 || !std::has_single_bit(resolution)))
+        {
+            throw std::runtime_error("Shadow resolution must be zero or a power of two from 256 to 4096");
+        }
         context.renderBudget = static_cast<uint32_t>(height);
+        context.shadowResolution = resolution;
     };
     scene["setFog"] = [&context](glm::vec3 color, float start, float end)
     {
@@ -460,7 +609,49 @@ void bindScriptApi(sol::state& lua, ScriptApiContext& context)
     };
     rm["scene"] = scene;
 
+    sol::table guest = lua.create_table();
+    guest["start"] = [&context](const std::string& name)
+    {
+        if (name.empty() || name.size() > 64 ||
+            !std::ranges::all_of(name, [](unsigned char c) { return std::isalnum(c) || c == '_' || c == '-'; }))
+        {
+            throw std::runtime_error("rm.guest.start expects a project folder name of letters, digits, _ or -");
+        }
+        if (context.guestRoot.empty())
+        {
+            RM_LOG_WARN("Script", "This world cannot run guest projects");
+            return false;
+        }
+        std::error_code error;
+        const auto root = std::filesystem::canonical(context.guestRoot, error);
+        const auto descriptor =
+            error ? std::filesystem::path{} : std::filesystem::canonical(root / name / (name + ".rmproject"), error);
+        if (error || !std::filesystem::is_regular_file(descriptor, error) ||
+            std::ranges::mismatch(root, descriptor).in1 != root.end())
+        {
+            RM_LOG_WARN("Script", "No guest project '{}' in the Games folder", name);
+            return false;
+        }
+        context.guestRequest = descriptor;
+        return true;
+    };
+    guest["stop"] = [&context]()
+    {
+        if (!context.guestRoot.empty())
+            context.guestRequest = std::filesystem::path{};
+    };
+    guest["running"] = [&context]() { return context.guestRunning; };
+    guest["focus"] = [&context](bool focused) { context.guestFocused = focused; };
+    bindChannel(lua, guest, context, "rm.guest", &ScriptApiContext::guestRunning);
+    rm["guest"] = guest;
+
+    sol::table host = lua.create_table();
+    host["present"] = [&context]() { return context.hosted; };
+    bindChannel(lua, host, context, "rm.host", &ScriptApiContext::hosted);
+    rm["host"] = host;
+
     bindSaveApi(lua, context);
+    bindScreenApi(lua, context);
 
     sol::function toString = lua["tostring"];
     sol::table log = lua.create_table();

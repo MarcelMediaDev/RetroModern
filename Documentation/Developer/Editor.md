@@ -101,6 +101,10 @@ Clicking in the viewport casts a ray from the editor camera through the pointer 
 
 ## Camera markers
 
+**Game culling** in the Scene View toolbar defaults on during Play and off while editing. Each mode remembers its own choice until the project closes. The primary game camera controls that visibility even during a scripted cutscene or while paused. To see it in action, start Play, pause during a shot and orbit with the free camera. Toggle it off to inspect the whole set from that same angle. The highlighted frustum moves with the game camera. Meshes fully outside its padded bounds disappear even if you orbit towards them. The counter reports rejected mesh draws out of active candidates. Groups that scripts have already disabled never enter this count. The count covers whole meshes only. The renderer also skips hidden sections of large meshes. A section that crosses a plane still draws in full, so a long wall may extend beyond the outline. Shadow casters can still contribute from outside the view.
+
+Inspection disables viewport picking and editing until toggled off. Without a game camera the toolbar reports that and drawing uses the editor camera. The switch is local to the editor session. It does not change the Game View, the saved scene or the player.
+
 The Scene View draws every active camera of the scene it shows (`ViewportPanel::drawCameraMarkers`), both while editing and while playing, so a camera that the game moves can be watched from the editor camera. The marker (`cameraMarkerLines`, `Editor/Viewport/CameraMarker.h`) is a pyramid 0.6 m deep from the camera's position along its view, shaped by its field of view and the Game View's aspect ratio (`EditorContext::gameAspectRatio`, 16:9 until the Game View has been drawn), with a triangle above it on the camera's up side. Its lines are the theme's text colour on a dark edge, so they show on light and dark scenes; a selected camera is drawn in the accent colour (the active one in the lighter accent) and also shows its whole view frustum from the near to the far plane (`cameraFrustumLines`). The camera's view comes from `sceneCamera()`, the same function the scene renderer looks through. Lines are cut where they pass behind the editor camera (`projectSegmentToViewport`).
 
 ## Gizmos
@@ -115,7 +119,9 @@ ImGuizmo gets its own conventional OpenGL projection with the camera's field of 
 
 ## Render preset
 
-The drop-down at the right of the viewport toolbar switches the look between the presets of `renderPresets()` (Authentic PS1, Enhanced Retro, Modern Low-Poly; see [Renderer.md](Renderer.md)). Choosing one replaces `EditorContext::renderSettings` with the preset but keeps the debug view; fog comes from the scene. It also works while playing. The choice is not saved; the editor starts with Modern Low-Poly.
+The viewport toolbar previews [render presets](Renderer.md) in Scene View and in Game View for scenes set to **Inherit** when the project has no default. The Inspector names the inherited project preset when set. You can change the preview while playing, even during a scripted smooth shot. The editor remembers this choice in its preferences. **PS1 Widescreen** uses 640 × 360, a 16:9 frame, dithering and stable geometry.
+
+To assign a look to one scene, stop Play, open that scene and clear the object selection. Choose **Game preset** in the Inspector and save. The choice follows the scene into Game View and standalone playback. It takes priority over the toolbar in Game View. Choose **Inherit** to clear it. The command supports undo and redo. Pointer mapping and the camera guide follow the displayed aspect ratio.
 
 ## Play mode
 
@@ -216,7 +222,7 @@ To add a workspace, add an entry with its panel ids and a layout function to the
 
 The editor starts on the welcome screen (`Editor/UI/WelcomeScreen`), drawn instead of the dock area and panels while no project is open. It lists recent projects (click to open, right-click to remove; missing ones are marked "not found"), opens any `.rmproject` file through the system's file dialog (`Platform::showOpenFileDialog`), and creates a project from a name and a location (default `Documents/RetroModern`, **Browse...** uses `Platform::showOpenFolderDialog`). Names are checked with `projectNameProblem()` as they are typed.
 
-A project is a folder with `<Name>.rmproject` (rm.project v1: `name` and `startupScene`, see `Engine/Serialization/ProjectSerializer.h`) and the standard folders of `ENGINE_ARCHITECTURE.md`. `createProject()` (`Editor/Project/Project.h`) makes the folders, saves the starting scene (empty, so the Scene View shows its starter card) as `Scenes/Main.rmscene` and writes the project file; it refuses a folder that exists and is not empty. Opening loads the startup scene (an empty scene, with a warning, if the file is missing), clears the undo history and selection, and puts the project at the top of the recent list (`RecentProjects`, `%APPDATA%/RetroModern/Editor/RecentProjects.txt`, one UTF-8 path per line, at most 10). It also imports the project's assets; while the project is open, `EditorApplication::onUpdate` calls `AssetDatabase::update` every 0.5 s so added, changed and deleted asset files take effect without reopening it, and redraws the thumbnails of the assets that changed (see "Reimport and hot reload" in `Documentation/Developer/Assets.md`).
+A project is a folder with `<Name>.rmproject` (rm.project v2 with `name`, `startupScene` and optional `defaultRenderPreset`, see `Engine/Serialization/ProjectSerializer.h`) and the standard folders of `ENGINE_ARCHITECTURE.md`. `createProject()` (`Editor/Project/Project.h`) makes the folders, saves the starting scene (empty, so the Scene View shows its starter card) as `Scenes/Main.rmscene` and writes the project file; it refuses a folder that exists and is not empty. Opening loads the startup scene (an empty scene, with a warning, if the file is missing), clears the undo history and selection, and puts the project at the top of the recent list (`RecentProjects`, `%APPDATA%/RetroModern/Editor/RecentProjects.txt`, one UTF-8 path per line, at most 10). It also imports the project's assets; while the project is open, `EditorApplication::onUpdate` calls `AssetDatabase::update` every 0.5 s so added, changed and deleted asset files take effect without reopening it, and redraws the thumbnails of the assets that changed (see "Reimport and hot reload" in `Documentation/Developer/Assets.md`).
 
 Unsaved changes are tracked by `CommandHistory::isModified()`: undoing back to the saved state counts as unchanged. The window title shows the project name and `*` while there are changes. Leaving the project or closing the window with changes shows **Save / Don't Save / Cancel** (`Application::onCloseRequested` lets the editor ask before quitting).
 
@@ -265,3 +271,9 @@ Unsaved changes are tracked by `CommandHistory::isModified()`: undoing back to t
 - Locking the mouse pointer while flying: it is hidden, but turning stops when it reaches the screen edge.
 - Markers for lights in the Scene View (their position, direction, range and cone), and a preview of a selected camera's view inside the Scene View.
 - A setting to make the interface larger or smaller than Windows' scaling. Asset Browser thumbnails are rendered at 128 × 128 pixels, so they are slightly soft at scales above about 125%.
+
+## Running a saved project
+
+Use **Run in Runtime** next to **Play** with a project open and Play stopped. **Save & Run in Runtime** saves a modified scene first. Dirty graphs also save before launch. A failed save cancels the launch. The editor looks for `RetroModernRuntime.exe` beside itself and then in the sibling Runtime directory. Launch errors go to the Console.
+
+The player opens the project's startup scene through `--project`. A temporary Game View preset stays in the editor. Save the scene's **Game preset** to carry a look into the standalone window. Close that window to end its run. The editor's Stop button controls its own play copy only.

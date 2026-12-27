@@ -10,6 +10,7 @@
 #pragma once
 
 #include "Engine/Application/Application.h"
+#include "Engine/Application/ProjectWorld.h"
 #include "Engine/Application/ShowcaseScene.h"
 #include "Engine/Assets/ResourceRegistry.h"
 #include "Engine/Geometry/GeometryLibrary.h"
@@ -19,7 +20,9 @@
 #include "Engine/Scene/GeometrySystem.h"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneRenderer.h"
-#include "Runtime/Application/ProjectPlayer.h"
+
+#include "Runtime/Application/RuntimeMonitor.h"
+#include "Runtime/Application/RuntimeProfile.h"
 
 #include <chrono>
 #include <filesystem>
@@ -30,18 +33,33 @@ namespace rm
 class RuntimeApplication final : public Application
 {
 public:
-    explicit RuntimeApplication(std::filesystem::path projectFile = {});
+    explicit RuntimeApplication(std::filesystem::path projectFile = {}, uint32_t profileFrames = 0,
+                                bool native = true, bool filtered = false, bool probePresentation = true);
+    // Set when native presentation left the client area black and the player should restart on the surface path.
+    [[nodiscard]] bool surfaceFallback() const { return m_surfaceFallback; }
 
 protected:
     Result<void> onInit() override;
     void onFixedUpdate(float stepSeconds) override;
     void onUpdate(float deltaSeconds) override;
+#if defined(RM_ENABLE_ASSERTS)
+    ReloadResult onReloadProject() override;
+    LiveWorld liveWorld(bool guest) override;
+#endif
     void onRender(FrameView& frame) override;
+    void onFramePresented(const FrameView& frame, float total, float readback, float present) override;
     void onShutdown() override;
 
 private:
     std::filesystem::path m_projectFile;
-    ProjectPlayer m_projectPlayer;
+    void startProfile(uint32_t capacity);
+    void finishProfile();
+    uint32_t m_profileFrames;
+    RuntimeMonitor m_monitor;
+    RuntimeWork m_work;
+    std::unique_ptr<RuntimeProfile> m_profile;
+    float m_peakFrame = 0;
+    ProjectWorld m_project;
     ResourceRegistry m_resources;
     ComponentRegistry m_types;
     Scene m_scene;
@@ -58,6 +76,9 @@ private:
     // Starts as the Modern Low-Poly preset; keys change single fields or switch presets. Fog comes from the scene.
     RenderSettings m_settings;
     bool m_relativeMouse = false;
+    bool m_probePresentation = false;
+    bool m_surfaceFallback = false;
+    uint32_t m_blackFrames = 0;
     std::chrono::steady_clock::time_point m_statsStart{};
     uint32_t m_statsFrames = 0;
 };

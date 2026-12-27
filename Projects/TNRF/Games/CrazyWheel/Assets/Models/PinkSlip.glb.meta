@@ -1,0 +1,15 @@
+{
+  "format": "rm.meta",
+  "version": 1,
+  "data": {
+    "id": "7e7b6d5b3f1b57cb8b8eebdeca3a6c95",
+    "importer": "gltf",
+    "importerVersion": 1,
+    "settings": {
+      "scale": 1
+    },
+    "subAssets": {
+      "mesh/PinkSlipBall": "d45a789304eb5c339c8c719a78a36c8e"
+    }
+  }
+}

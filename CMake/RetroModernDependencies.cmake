@@ -14,6 +14,7 @@ include_guard(GLOBAL)
 # single module that owns it; see .cursor/rules/architecture.mdc.
 
 find_package(SDL3 CONFIG REQUIRED)
+find_package(RmlUi CONFIG REQUIRED)
 find_package(glad CONFIG REQUIRED)
 find_package(glm CONFIG REQUIRED)
 find_package(EnTT CONFIG REQUIRED)

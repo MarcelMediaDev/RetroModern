@@ -7,7 +7,9 @@
 //  Description: Implementation of the editor application.
 // =====================================================================================================================
 
+#include "Engine/UI/WorldScreens.h"
 #include "Editor/Application/EditorApplication.h"
+#include "Engine/Application/ProjectWorld.h"
 
 #include "Editor/Commands/CommandGroup.h"
 #include "Editor/Commands/SceneCommands.h"
@@ -68,7 +70,9 @@ namespace
 
 constexpr const char* kRecentProjectsFile = "RecentProjects.txt";
 constexpr const char* kPreferencesFile = "Preferences.txt";
+#if !defined(RM_ENABLE_ASSERTS)
 constexpr float kAssetCheckSeconds = 0.5f;
+#endif
 
 // W, A, S and D walk, Space jumps, Shift sprints and the mouse looks.
 PlayerInput playerInputFrom(const InputState& state)
@@ -186,43 +190,86 @@ void EditorApplication::onUpdate(float deltaSeconds)
     if (running && !relativeMouse && m_gameView->mouse())
     {
         const UiMouse& mouse = *m_gameView->mouse();
-        pointer = scriptPointerAt(m_context.renderSettings, m_gameView->frameWidth(), m_gameView->frameHeight(),
+        pointer = scriptPointerAt(m_context.gameRenderSettings(), m_gameView->frameWidth(), m_gameView->frameHeight(),
                                   mouse.position, mouse.down);
     }
-    play.update(deltaSeconds, captured ? playerInputFrom(input().state()) : PlayerInput{},
-                captured ? &input().state() : nullptr, pointer);
+    const auto ready = play.update(deltaSeconds, captured ? playerInputFrom(input().state()) : PlayerInput{},
+                                   captured ? &input().state() : nullptr, pointer);
+    if (ready)
+        resumeAfterSceneLoad(*ready);
     play.interpolate(fixedStepAlpha());
     updateInterface(captured);
     m_preferences.saveIfChanged(m_context.gizmo, m_context.place, m_context.guidance, m_context.renderPreset);
+#if !defined(RM_ENABLE_ASSERTS)
     m_secondsSinceAssetCheck += deltaSeconds;
-    if (m_project && (m_secondsSinceAssetCheck >= kAssetCheckSeconds || m_context.refreshAssetsNow))
+    if (m_secondsSinceAssetCheck >= kAssetCheckSeconds)
     {
         m_secondsSinceAssetCheck = 0.0f;
-        m_context.refreshAssetsNow = false;
-        const std::vector<Guid> changedAssets =
-            m_context.assets.update(m_context.importers, renderer(), m_context.resources);
-        for (const Guid& changed : changedAssets)
+        m_context.refreshAssetsNow = true;
+    }
+#endif
+    if (m_project && m_context.refreshAssetsNow) { refreshImports(); }
+}
+
+#if defined(RM_ENABLE_ASSERTS)
+Application::LiveWorld EditorApplication::liveWorld(bool guest)
+{
+    if (!guest)
+    {
+        return {&m_context.activeScene(), &m_context.components, &m_context.assets,
+                m_project ? m_project->descriptor.name : "Editor", &m_context.resources, m_context.gameRenderSettings()};
+    }
+    auto* world = m_context.play.guest().active();
+    if (!world || !world->scripts()) { return {}; }
+    return {world->liveScene(), &world->liveTypes(), &world->liveAssets(), std::string(world->sceneName()),
+            &world->liveResources(), world->renderSettings()};
+}
+
+Application::ReloadResult EditorApplication::onReloadProject()
+{
+    ReloadResult result{refreshImports(), 0};
+    auto* guest = m_context.play.guest().active();
+    if (guest) { result.applied += guest->reloadResources(result.failed); }
+    for (auto* scripts : {m_context.play.scripts(), guest ? guest->scripts() : nullptr})
+    {
+        if (scripts)
         {
-            m_context.thumbnails.invalidate(changed);
-        }
-        if (!changedAssets.empty())
-        {
-            loadGeometryAssets(m_context.assets, m_context.geometry, changedAssets);
-            loadTerrainAssets(m_context.assets, m_context.terrains, changedAssets);
-        }
-        std::vector<std::function<void()>> afterRefresh = std::move(m_context.afterAssetRefresh);
-        m_context.afterAssetRefresh.clear();
-        for (const std::function<void()>& action : afterRefresh)
-        {
-            action();
+            result.applied += scripts->reloadChanged(result.failed);
+            result.applied += scripts->screens().reloadChanged(result.failed);
         }
     }
+    return result;
+}
+#endif
+
+uint32_t EditorApplication::refreshImports()
+{
+    m_context.refreshAssetsNow = false;
+    const std::vector<Guid> changedAssets =
+        m_context.assets.update(m_context.importers, renderer(), m_context.resources);
+    for (const Guid& changed : changedAssets)
+    {
+        m_context.thumbnails.invalidate(changed);
+    }
+    if (!changedAssets.empty())
+    {
+        loadGeometryAssets(m_context.assets, m_context.geometry, changedAssets);
+        loadTerrainAssets(m_context.assets, m_context.terrains, changedAssets);
+    }
+    std::vector<std::function<void()>> afterRefresh = std::move(m_context.afterAssetRefresh);
+    m_context.afterAssetRefresh.clear();
+    for (const std::function<void()>& action : afterRefresh)
+    {
+        action();
+    }
+    return static_cast<uint32_t>(changedAssets.size());
 }
 
 void EditorApplication::onRender(FrameView& frame)
 {
     // Shapes get their meshes before anything is drawn from the scene.
     m_geometry.update(m_context.activeScene(), renderer(), m_context.resources, m_context.geometry, m_context.terrains);
+    m_context.play.renderGuest(renderer(), fixedStepAlpha());
     // Rendered first: the scene renderer's draw lists are reused for the Scene View's frame below.
     renderGameView(frame.clearColor);
     m_context.thumbnails.renderNext(renderer(), m_context.assets, m_context.resources);
@@ -238,9 +285,14 @@ void EditorApplication::onRender(FrameView& frame)
         return;
     }
     frame.settings = m_context.renderSettings;
-    m_sceneRenderer.buildFrame(m_context.activeScene(), m_context.resources, frame);
+    auto* screens = m_context.play.screens();
+    if (screens)
+    {
+        screens = screens->prepare(renderer());
+    }
+    const bool hasCamera = m_sceneRenderer.buildFrame(m_context.activeScene(), m_context.resources, frame, screens);
     frame.grid = GridSettings{};
-    frame.camera = m_context.camera.camera();
+    m_context.prepareSceneView(frame, hasCamera);
 }
 
 void EditorApplication::renderGameView(const glm::vec4& clearColor)
@@ -248,7 +300,7 @@ void EditorApplication::renderGameView(const glm::vec4& clearColor)
     FrameView frame{.width = m_gameView->frameWidth(),
                     .height = m_gameView->frameHeight(),
                     .clearColor = clearColor,
-                    .settings = m_context.renderSettings,
+                    .settings = m_context.gameRenderSettings(),
                     .output = FrameOutput::Texture,
                     .target = view_targets::kGame};
     if (frame.width == 0 || frame.height == 0)
@@ -260,14 +312,23 @@ void EditorApplication::renderGameView(const glm::vec4& clearColor)
         m_context.gameAspectRatio = image->aspectRatio;
     }
     // The game's own camera, as in the runtime; no grid.
-    const bool hasCamera = m_sceneRenderer.buildFrame(m_context.activeScene(), m_context.resources, frame);
-    m_context.play.applyPresentation(frame.settings);
+    auto* screens = m_context.play.screens();
+    if (screens)
+    {
+        screens = screens->prepare(renderer());
+    }
+    const bool hasCamera = m_sceneRenderer.buildFrame(m_context.activeScene(), m_context.resources, frame, screens);
     // A game with only an interface (a menu, say) has no camera, but still has something to show.
     frame.ui = m_interfaceFrame.quads;
     m_gameView->setHasCamera(hasCamera || !frame.ui.empty());
     if (hasCamera || !frame.ui.empty())
     {
         renderer().render(frame);
+        const auto& stats = renderer().stats(frame.target);
+        if (stats.internalHeight)
+        {
+            m_context.gameAspectRatio = static_cast<float>(stats.internalWidth) / static_cast<float>(stats.internalHeight);
+        }
     }
 }
 
@@ -392,6 +453,13 @@ bool EditorApplication::openProject(const std::filesystem::path& file)
     loadTerrainAssets(m_context.assets, m_context.terrains);
     m_project = std::move(project);
     m_context.projectRoot = m_project->root();
+#if defined(RM_ENABLE_ASSERTS)
+    watchProject(m_context.projectRoot);
+#endif
+    m_context.inspectEditCulling = false;
+    m_context.inspectPlayCulling = true;
+    m_context.inspectedCamera.reset();
+    m_context.projectRenderPreset = m_project->descriptor.defaultRenderPreset;
     m_recent.add(m_project->file);
     m_recent.save();
     RM_LOG_INFO("Editor", "Opened project {} ({})", m_project->descriptor.name, pathToUtf8(m_project->file));
@@ -441,7 +509,14 @@ void EditorApplication::closeProject()
     m_context.terrains.clear();
     m_context.thumbnails.clear();
     m_context.projectRoot.clear();
+    m_context.inspectEditCulling = false;
+    m_context.inspectPlayCulling = true;
+    m_context.inspectedCamera.reset();
+    m_context.projectRenderPreset.clear();
     m_context.afterAssetRefresh.clear();
+#if defined(RM_ENABLE_ASSERTS)
+    watchProject({});
+#endif
     m_project.reset();
 }
 
@@ -615,8 +690,8 @@ void EditorApplication::drawPlayControls()
     // Centred in the menu bar, away from the menus.
     const ImGuiStyle& style = ImGui::GetStyle();
     const float width = ImGui::CalcTextSize("Stop").x + ImGui::CalcTextSize("Resume").x +
-                        ImGui::CalcTextSize("Reload Scripts").x + style.FramePadding.x * 6.0f +
-                        style.ItemSpacing.x * 2.0f;
+                        ImGui::CalcTextSize("Reload Scripts").x + ImGui::CalcTextSize("Save & Run in Runtime").x +
+                        style.FramePadding.x * 8.0f + style.ItemSpacing.x * 3.0f;
     ImGui::SetCursorPosX(std::max(ImGui::GetCursorPosX(), (ImGui::GetWindowWidth() - width) * 0.5f));
     const EditorTheme& theme = defaultTheme();
     // The button toggles play, so the colours are pushed and popped by the state it was drawn in.
@@ -637,6 +712,38 @@ void EditorApplication::drawPlayControls()
     ImGui::SetItemTooltip("%s", playing ? "Stop playing and return to the scene as it was before Play (Ctrl+P)."
                                         : "Play the scene in the Game View. Play runs on a copy: everything that "
                                           "happens while playing is discarded when you stop (Ctrl+P).");
+    ImGui::BeginDisabled(!m_project || play.isPlaying());
+    const bool modified = m_context.history.isModified();
+    if (ImGui::Button(modified ? "Save & Run in Runtime" : "Run in Runtime"))
+    {
+        m_context.history.endEdit();
+        const auto directory = platform().executableDirectory();
+        auto runtime = directory / "RetroModernRuntime.exe";
+        std::error_code error;
+        if (!std::filesystem::is_regular_file(runtime, error))
+        {
+            runtime = (directory / ".." / "Runtime" / "RetroModernRuntime.exe").lexically_normal();
+        }
+        if (!std::filesystem::is_regular_file(runtime, error))
+        {
+            RM_LOG_ERROR("Editor", "Build RetroModernRuntime or install it beside the editor. Missing {}",
+                         pathToUtf8(runtime));
+        }
+        else if (m_graph->saveIfDirty() && (!modified || saveCurrentScene()))
+        {
+            if (auto result = platform().launchWithFile(runtime, "--project", m_project->file); !result)
+            {
+                RM_LOG_ERROR("Editor", "{}", result.error().message);
+            }
+            else
+            {
+                RM_LOG_INFO("Editor", "Launched {} in Runtime", pathToUtf8(m_project->file));
+            }
+        }
+    }
+    ImGui::SetItemTooltip("Save changes and launch the project's startup scene in a separate window. "
+                          "Close that window to end the run. Editor preview settings stay here.");
+    ImGui::EndDisabled();
     ImGui::BeginDisabled(!play.isPlaying());
     if (ImGui::Button(play.isPaused() ? "Resume" : "Pause"))
     {

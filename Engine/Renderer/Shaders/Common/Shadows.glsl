@@ -30,7 +30,18 @@ bool insideShadowMap(vec3 coord)
     return all(greaterThanEqual(coord, vec3(0.0))) && all(lessThanEqual(coord, vec3(1.0)));
 }
 
-// Hard: the single texel under the point. Soft: nine bilinear comparisons around it.
+// Pair adjacent weights of a sliding five-texel tent. Hardware bilinear comparison
+// reconstructs each pair, giving a smooth separable kernel with nine samples.
+void shadowTent(vec2 uv, float texel, out vec3 xs, out vec3 ys, out vec3 wx, out vec3 wy)
+{
+    vec2 p = uv / texel - 0.5;
+    vec2 f = fract(p);
+    vec2 origin = floor(p) + 0.5;
+    wx = vec3(3.0 - 2.0 * f.x, 5.0, 1.0 + 2.0 * f.x);
+    wy = vec3(3.0 - 2.0 * f.y, 5.0, 1.0 + 2.0 * f.y);
+    xs = (origin.x + vec3(-2, 0, 2) + vec3(2.0 - f.x, 2.0 + f.x, f.x) / wx) * texel;
+    ys = (origin.y + vec3(-2, 0, 2) + vec3(2.0 - f.y, 2.0 + f.y, f.y) / wy) * texel;
+}
 float filterSunShadow(vec3 coord)
 {
     float texel = uShadowFilter.y;
@@ -38,15 +49,17 @@ float filterSunShadow(vec3 coord)
     {
         return texture(uSunShadowMap, vec3((floor(coord.xy / texel) + 0.5) * texel, coord.z));
     }
+    vec3 xs, ys, wx, wy;
+    shadowTent(coord.xy, texel, xs, ys, wx, wy);
     float lit = 0.0;
-    for (int y = -1; y <= 1; ++y)
+    for (int y = 0; y < 3; ++y)
     {
-        for (int x = -1; x <= 1; ++x)
+        for (int x = 0; x < 3; ++x)
         {
-            lit += texture(uSunShadowMap, vec3(coord.xy + vec2(x, y) * texel, coord.z));
+            lit += wx[x] * wy[y] * texture(uSunShadowMap, vec3(xs[x], ys[y], coord.z));
         }
     }
-    return lit / 9.0;
+    return lit / 81.0;
 }
 
 float filterSpotShadow(vec3 coord, int layer)
@@ -56,20 +69,22 @@ float filterSpotShadow(vec3 coord, int layer)
     {
         return texture(uSpotShadowMaps, vec4((floor(coord.xy / texel) + 0.5) * texel, layer, coord.z));
     }
+    vec3 xs, ys, wx, wy;
+    shadowTent(coord.xy, texel, xs, ys, wx, wy);
     float lit = 0.0;
-    for (int y = -1; y <= 1; ++y)
+    for (int y = 0; y < 3; ++y)
     {
-        for (int x = -1; x <= 1; ++x)
+        for (int x = 0; x < 3; ++x)
         {
-            lit += texture(uSpotShadowMaps, vec4(coord.xy + vec2(x, y) * texel, layer, coord.z));
+            lit += wx[x] * wy[y] * texture(uSpotShadowMaps, vec4(xs[x], ys[y], layer, coord.z));
         }
     }
-    return lit / 9.0;
+    return lit / 81.0;
 }
 
 // `normal` is normalised. The position is pushed along the normal by about a texel so surfaces do not shadow
 // themselves.
-float sunShadow(vec3 position, vec3 normal)
+float sunShadow(vec3 position, vec3 normal, float contactStrength)
 {
     if (uSunShadow.x == 0.0)
     {
@@ -81,8 +96,31 @@ float sunShadow(vec3 position, vec3 normal)
     {
         return 1.0;
     }
-    float fade = smoothstep(uSunShadow.z, uSunShadow.w, distance(position, uCameraPosition.xyz));
-    return mix(filterSunShadow(coord), 1.0, fade);
+    float cameraDistance = distance(position, uCameraPosition.xyz);
+    float fade = smoothstep(uSunShadow.z, uSunShadow.w, cameraDistance);
+    float lit = filterSunShadow(coord);
+    if (contactStrength > 0.0 && uShadowFilter.x > 0.0 && cameraDistance < 14.0)
+    {
+        // The wide tent and its normal bias can lose the shadow where a shoe or tyre meets the
+        // ground. One bilinear comparison needs less bias. Restore only the darker part of that
+        // core, retaining the soft outer penumbra. Avoid grazing surfaces and coarse shadow maps.
+        float facing = smoothstep(0.45, 0.85, dot(normal, uSunDirection.xyz));
+        float detail = (1.0 - smoothstep(5.0, 14.0, cameraDistance))
+                     * (1.0 - smoothstep(0.07, 0.15, uSunShadow.y));
+        vec3 core = (uSunShadowMatrix * vec4(position + normal * (0.30 * uSunShadow.y), 1.0)).xyz;
+        core.xy = core.xy * 0.5 + 0.5;
+        if (facing * detail > 0.0 && insideShadowMap(core))
+        {
+            float centre = textureLod(uSunShadowMap, core, 0.0);
+            lit = mix(lit, min(lit, centre), 0.36 * contactStrength * facing * detail);
+        }
+    }
+    return mix(lit, 1.0, fade);
+}
+
+float sunShadow(vec3 position, vec3 normal)
+{
+    return sunShadow(position, normal, 0.0);
 }
 
 float spotShadow(int layer, vec3 position, vec3 normal)

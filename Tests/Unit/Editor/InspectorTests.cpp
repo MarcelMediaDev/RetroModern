@@ -90,6 +90,21 @@ TEST_CASE("Light properties are shown for the light types they affect", "[editor
     CHECK_FALSE(lightPropertyApplies("castsShadows", LightType::Point));
 }
 
+TEST_CASE("A game preset assignment can be undone back to inherit", "[editor][commands]")
+{
+    rm::Scene scene;
+    rm::editor::CommandHistory history;
+    auto after = scene.environment();
+    after.renderPreset = "PS1 Widescreen";
+    history.execute(std::make_unique<rm::editor::SetEnvironmentCommand>(scene, scene.environment(), after,
+                                                                      "Change Game Preset"));
+    CHECK(scene.environment().renderPreset == "PS1 Widescreen");
+    history.undo();
+    CHECK(scene.environment().renderPreset.empty());
+    history.redo();
+    CHECK(scene.environment().renderPreset == "PS1 Widescreen");
+}
+
 TEST_CASE("Environment changes undo, redo and merge within one edit", "[editor][commands]")
 {
     rm::Scene scene;

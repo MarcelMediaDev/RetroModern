@@ -1,0 +1,44 @@
+.ev2 { font-size:19px; line-height:26px; color:#ece5d3; }
+.evTitle { font-family:PT Serif; font-size:44px; line-height:56px; font-weight:bold; color:#fff2d3; }
+.evCup { position:absolute; left:46px; top:67px; width:428px; height:500px; font-effect:shadow(1px 2px #020710); }
+.evInfo { color:#b5d2d3; }
+.evTeam { margin-top:21px; font-size:16px; line-height:33px; color:#dbbf81; font-weight:bold; letter-spacing:2px; border-bottom:1px #b69255; }
+.evMate { position:relative; padding-left:86px; line-height:51px; border-bottom:1px #b6925545; background-color:#03132299; }
+.evAv { width:40px; height:40px; left:7px; top:5px; }
+.evLane { width:21px; height:21px; left:54px; top:15px; }
+.evMate div { position:absolute; right:11px; top:0; font-size:16px; color:#73dcce; }
+.evCup .riseButton { left:0; top:446px; text-align:center; width:220px; }
+.evMore { position:absolute; top:446px; left:261px; letter-spacing:2px; font-size:17px; color:#d4b375; line-height:55px; }
+.evMore:hover { color:#fff; }
+.evRules { font-size:18px; line-height:24px; }
+.evRules b { display:block; margin-top:10px; color:#efc579; font-size:16px; }
+.evBook { position:absolute; top:0; left:0; width:305px; height:555px; padding:37px 30px 0 30px; background-color:#041020ea; border-right:1px #987548; }
+.evBook .evTitle { margin-bottom:29px; }
+.evRow { position:relative; line-height:78px; font-size:21px; font-weight:bold; padding-left:73px; border-top:1px #a2895555; }
+.evRow .evAv { top:14px; width:50px; height:50px; }
+.evRow:hover,.evRow.selected { background-color:#344251ba; color:#ffe6a6; }
+.evRow.selected { border-right:3px #ebc57a; }
+.evRow div { position:absolute; right:12px; top:0; font-size:15px; letter-spacing:1px; color:#8dc7ee; }
+.evRow .evBUFF,.evStat b { color:#70e6c3; }
+.evRow .evNERF { color:#ff9680; }
+.evArticle { position:absolute; left:366px; width:686px; height:592px; overflow:hidden; background-color:#020912; }
+.evHero { width:686px; height:887px; top:-60px; left:0; animation:14s sine-in-out infinite alternate lrDrift; }
+.evMask { width:686px; height:425px; top:40px; left:0; }
+.evCopy { position:absolute; left:0; top:298px; width:590px; height:298px; padding:0 48px; font-size:21px; line-height:28px; background-color:#020912ea; animation:.3s cubic-out lrRise1; }
+.evCopy .riseKicker { margin-top:16px; }
+.evCopy .evTitle { font-size:38px; line-height:49px; }
+.evStat { margin:8px 0 13px 0; color:#e8cb8d; border-top:1px #ab8a50; border-bottom:1px #ab8a5080; line-height:44px; }
+.evStat span { color:#dadde3; margin-left:20px; }
+.evPromo { position:absolute; top:66px; left:31px; width:487px; height:324px; text-align:center; font-effect:shadow(1px 2px #020710); }
+.evPromo .evTitle { font-size:47px; line-height:71px; }
+.evPromo.trolley .evTitle { font-size:56px; color:#ffde85; }
+.evDesc { margin:14px 28px 0 28px; font-size:22px; line-height:29px; }
+.evPromo .riseButton { left:112px; top:233px; width:254px; }
+.evShot { position:absolute; top:395px; width:318px; height:162px; border:2px #876e41; overflow:hidden; animation:.38s cubic-out lrRise1; }
+.evShot:hover,.evShot.selected { border-color:#ffe4a1; }
+.evPhoto { top:-9px; left:0; width:318px; height:179px; transition:transform .2s cubic-out; }
+.evShot:hover .evPhoto { transform:scale(1.08); }
+.evFade { bottom:0; left:0; width:318px; height:132px; }
+.evShot div { position:absolute; bottom:13px; left:20px; font-family:PT Serif; font-size:24px; font-weight:bold; color:#fff1d2; font-effect:shadow(1px 2px #030810); }
+
+.ev2 .riseButton { animation:none; }

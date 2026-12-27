@@ -105,7 +105,7 @@ The renderer cannot free resources yet, so an unloaded project's meshes, materia
 
 ## Reimport and hot reload
 
-`update(importers, renderer, resources)` brings the registry up to date with the files on disk and returns the GUIDs of the assets it imported, imported again or removed. The editor calls it every 0.5 s while a project is open (`EditorApplication::onUpdate`). It is cheap when nothing changed: it lists the Assets folder with each file's write time and size and checks the stamps of every asset's dependencies, and returns at once if all are the same as last time. Otherwise it scans again (only files whose stamp changed are hashed again) and then:
+`update(importers, renderer, resources)` brings the registry up to date with the files on disk and returns the GUIDs of the assets it imported, imported again or removed. Debug and Dev editors call it on project notifications or an explicit refresh. Release Editor polls every 0.5 s (`EditorApplication::onUpdate`). It is cheap when nothing changed: it lists the Assets folder with each file's write time and size and checks the stamps of every asset's dependencies, and returns at once if all are the same as last time. Otherwise it scans again (only files whose stamp changed are hashed again) and then:
 
 - assets whose file is gone are unregistered ("Removed ..."), and their `.meta` files are reported as `MissingSource`;
 - new assets are imported;
@@ -114,6 +114,20 @@ The renderer cannot free resources yet, so an unloaded project's meshes, materia
 A reimport keeps every GUID and handle: parts that still exist are updated behind their renderer handles (`Renderer::updateMesh`, `updateTexture`, `updateMaterial`), and a mesh's triangles in the registry are replaced, so scene objects and picking see the new version at once. New parts get GUIDs saved to the `.meta` file, parts the file no longer has are unregistered (objects using them show the stand-ins). If the reimport fails, the previous version stays registered and `ImportFailed` says so. Problems are logged only when they are new, so a broken file does not repeat its warning on every check.
 
 **Dependencies** are the other files an import read or looked for (`ImportedAsset::dependencies`, absolute paths, including missing ones): an OBJ's MTL files and textures, a glTF's buffer and image files. `dependencies(id)` returns them project-relative (or absolute when outside the project) with whether each exists; the Asset Browser lists them. Importers must record every file they open other than the source, or changes to it will not be noticed. A dependency that is itself an asset (a texture next to the model) is also imported as its own asset.
+
+### Development player reload
+
+The shared project watcher requests a check between updates and rendering. In Debug and Dev, `ProjectWorld::reloadResources` reads the descriptor with the project serializer and applies a changed, known default render preset. The scene and script overrides still take precedence. Changing the startup scene takes effect on the next launch. Invalid descriptors and unrecognized changes keep the last preset.
+
+`AssetDatabase::update` in Runtime metadata mode checks the source, sidecar and importer dependencies of resident assets only. It reuses the registered importer and existing renderer handles. Replacing a texture updates all materials drawing that handle. Shape and terrain libraries receive the new CPU data. Audio metadata and font bytes update in the registry. Already playing sounds and baked glyphs can still use the previous version. No metadata is authored by this path. A missing file, incompatible identity, changed model part set or failed import leaves the previous registration in place. Restore the files and save again to retry. Reopen the project for catalogue changes and newly referenced textures that are not resident.
+
+Debug and Dev compare Windows file IDs and metadata change times as well as file size and modification time. A same-size atomic replacement with the old modification time is therefore visible even to the editor's hash cache. These checks query metadata without rereading the asset payload. Filesystems without usable file IDs or change times can still miss a same-stamp edit. Release retains the original stamp comparison.
+
+Import and GPU work remain synchronous during a check. `Renderer::uploadBatch` retains the previous GPU objects while uploading one asset's textures, materials and meshes. On failure it restores replaced slots in reverse order, discards new slots and restores memory counters. The original registry entries are untouched until all uploads succeed. Successful commits release the old objects. The extra memory during the check is proportional to changed parts. This scope covers a single asset. It does not rewind a successful previous asset, the shader cache, source files or sidecars.
+
+ The runtime checks use the existing project and importer formats. Unregistered JSON files are not interpreted as gameplay configuration.
+
+For a GPU regression run the `[reload]` tests. The texture test reads actual preview pixels through valid, malformed, deleted and restored files, checks the original handle and sidecar, and confirms an unused texture stays unloaded.
 
 ## Missing resources
 
@@ -143,11 +157,19 @@ An importer implements `IAssetImporter`: `id()` (stored in `.meta` files, never 
 | Importer | Files | Settings |
 |---|---|---|
 | `texture` | `.png`, `.jpg`, `.jpeg` | `srgb` (default `true`): the image holds colours. Set it to `false` for data such as masks. |
+| `material` | `.rmmat` | `water`, `display`, `wind`, `relief`, `glazing`, `window` and `particle` all default to `false`. Enable at most one effect in the material’s `.meta` settings. With none selected the renderer uses `Lit/Standard`. |
 | `obj` | `.obj` | `scale` (default `1`): multiplies every position. |
 | `gltf` | `.gltf`, `.glb` | `scale` (default `1`): multiplies every position and node translation. |
 | `audio` | `.wav`, `.ogg` | None. |
 
 Images are decoded to RGBA8 with the bottom row first (stb_image, whose implementation is compiled in `TextureImporter.cpp` only).
+
+These material effects reuse the material's existing texture GUID. Set the colour space on the **texture's** `.meta` file.
+
+- **Relief** (`"relief": true`, `Lit/Relief`) uses a packed RGBA texture with `"srgb": false`. Store OpenGL tangent-space normal X and Y in red and green, each remapped from −1…1 to 0…1. Blue stores linear reflectance tinted by the mesh's vertex colours. Alpha stores perceptual roughness. Use an RGBA PNG to preserve the roughness channel.
+- **Glazing** (`"glazing": true`, `Lit/Glazing`) adds specular highlights to opaque windows. Use an ordinary base colour texture with the default `"srgb": true`. The surface remains opaque.
+- **Particle** (`"particle": true`, `Lit/Particle`) adds tinted light to the scene. UVs spanning the unit square give a soft radial falloff. A constant (0.5, 0.5) keeps the shape of a spark mesh. Texture alpha and vertex alpha control strength. The surface fades within 0.48 metres of opaque geometry along the viewing direction.
+- **Window** (`"window": true`, `Lit/Window`) makes a thin pane transparent, with stronger reflections at grazing angles. Use one sheet with `"doubleSided": true` in the material to see through it from either side. An optional sRGB colour texture tints the reflection. The renderer blends panes after opaque surfaces and sky, testing depth without writing it or casting shadows. It preserves scene alpha for post-processing. Separate overlapping panes into individual draws for back-to-front sorting by mesh centre. Intersecting triangles within a single mesh have no per-triangle sorting.
 
 Model importers return keyed parts (`ImportedAsset`: textures, materials, meshes, and nodes that refer to them by index, parents first). `PartKeys` makes the keys: `kind/name`, or `kind#index` for unnamed parts, with `#index` added when a name repeats. Keys must stay the same when the same file is imported again, because they hold the parts' GUIDs. A mesh without normals gets flat ones (`withFlatNormals`).
 
@@ -174,7 +196,7 @@ Model importers return keyed parts (`ImportedAsset`: textures, materials, meshes
 - Playing sounds (Phase 8); other sound formats (MP3, FLAC, Opus).
 - Skinning, animation, cameras, lights, morph targets and PBR properties other than the base colour in models.
 - Texture and sound fields to drop textures and sounds on (no component has one yet); editing materials.
-- File change notifications (changes are found by polling, in the editor only); hot reload in the runtime, which does not load project assets yet.
+- Runtime discovery of entirely new assets after startup.
 - Freeing the GPU memory of removed parts and unloaded projects.
 - Adding new model nodes to objects already placed from that model (placed objects are not linked to it).
 - Renaming and moving assets from the editor, editing import settings in the editor, the processed-asset cache (Phase 10).

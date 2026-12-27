@@ -1,0 +1,30 @@
+{
+  "format": "rm.meta",
+  "version": 1,
+  "data": {
+    "id": "933d0b9c0cbd5ff7a1e50616fb9526f1",
+    "importer": "gltf",
+    "importerVersion": 1,
+    "settings": {},
+    "subAssets": {
+      "mesh/ArmL": "c70b306d870c56e7a53e30e06e9645d3",
+      "mesh/ArmR": "23c1fbd87efb5c8bb6a67fe1165c86dc",
+      "mesh/Attack": "e962574bd0ee5f6d81b6cc55f3a38234",
+      "mesh/Blast": "83abc232b99354db8055e524c1a389db",
+      "mesh/Burn": "f901d53195e35090b8ca3ef200aa4465",
+      "mesh/Cape": "62c11bd863ac52b9a762925c4eca9d44",
+      "mesh/Cast": "95b7ae39caa45c389cf0a6a6ce2d4680",
+      "mesh/Chain": "4216632aeb435f5a9817dd8e10895cfb",
+      "mesh/Footing": "1084b4e08cc45c41b6e901f2d7e0a1f8",
+      "mesh/Guard": "560625c1624456a589ad03eab7838f9e",
+      "mesh/Head": "37e1635d99b2593690d3047fd58cf421",
+      "mesh/Hit": "806a699cbe685272b88db3320d7d380e",
+      "mesh/LegL": "8d125ac84396574c9bd82bd470800694",
+      "mesh/LegR": "89870086b9385d4db1471a79928a1311",
+      "mesh/Move": "0c1f54105d415f4ea9b8604ff9cb0f43",
+      "mesh/Straw": "45eebd66b5245cd797003c4e178ee73f",
+      "mesh/Torso": "3804ae817f12518090f34f2b9446e148",
+      "mesh/Weapon": "bd29e21a9b45581faee0154a26c1c03a"
+    }
+  }
+}

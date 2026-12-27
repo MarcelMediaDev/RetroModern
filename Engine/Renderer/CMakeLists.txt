@@ -13,6 +13,7 @@ add_library(RetroModern::Renderer ALIAS rm_renderer)
 target_sources(rm_renderer PRIVATE
     Camera.h
     Camera.cpp
+    DocumentRenderer.h
     Primitives.h
     Primitives.cpp
     Renderer.h
@@ -30,6 +31,8 @@ target_sources(rm_renderer PRIVATE
     UpscaleLayout.cpp
     Backend/OpenGL/GLFrameTimer.h
     Backend/OpenGL/GLFrameTimer.cpp
+    Backend/OpenGL/GLDocumentRenderer.h
+    Backend/OpenGL/GLDocumentRenderer.cpp
     Backend/OpenGL/GLObjects.h
     Backend/OpenGL/GLObjects.cpp
     Backend/OpenGL/GLRenderer.cpp
@@ -47,6 +50,7 @@ target_link_libraries(rm_renderer
         RetroModern::Core
         glm::glm
     PRIVATE
+        RmlUi::Core
         glad::glad)
 
 set(RM_ENGINE_SHADER_DIR "${CMAKE_CURRENT_SOURCE_DIR}/Shaders" CACHE INTERNAL "Engine shader source directory")

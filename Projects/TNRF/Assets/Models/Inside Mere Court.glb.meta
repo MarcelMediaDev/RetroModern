@@ -1,0 +1,38 @@
+{
+  "format": "rm.meta",
+  "version": 1,
+  "data": {
+    "id": "9de16fcd350b5729a430c85d2b3d79ce",
+    "importer": "gltf",
+    "importerVersion": 1,
+    "settings": {},
+    "subAssets": {
+      "mesh/Full-height window and plaster returns": "a53f52b094045cb8b4c25afcd37fc928",
+      "mesh/Marcel at the keyboard": "fe1f946fda0c540a9b22a84c29d78d94",
+      "mesh/Radiator and skirting": "ca685f0b2aef5080aaa4aea22912ce10",
+      "mesh/Festoon cable": "56b9e4d1eb2e58ac9d0b9c1bda8636d8",
+      "mesh/String lights": "7da8edfb6695547ba081942f60402ab4",
+      "mesh/gaming-chair": "c1d9b905d096540dad64220385bcb0d9",
+      "mesh/desktop-3d-printer": "fe79f97aa73652b7b958356fa8be2c59",
+      "mesh/chest-of-drawers": "1c8a82549e975a46a67b7c9f4cbb88f5",
+      "mesh/desktop-computer-monitor": "142325328b0a53299495c71fcfa030c1",
+      "mesh/gaming-desk": "9e7962b9ba0d5af789c982213c6ea54b",
+      "mesh/mechanical-keyboard": "192bcc59365e5f21987e0e4f47fa6e29",
+      "mesh/rgb-gaming-mouse": "c7bed03b98db52de859c03885b46de58",
+      "mesh/gaming-pc-tower": "796a280beec05360bdb8ad6e8770c558",
+      "mesh/desktop-computer-speakers": "5c646967d3a45fe6a7a8c5989b037558",
+      "mesh/vintage-wooden-radio": "7a259f2195055f489085a7a23339b579",
+      "mesh/desk-lamp": "0349684b6e5657e49143d6d9e5f58e96",
+      "mesh/stack-of-books": "b312b5991aea5a0db5a168f93a8f4d55",
+      "mesh/window-curtains": "5714ec0564d852ada82cbe1b65de7bc2",
+      "mesh/modern-floor-lamp": "178156a342e1587980e1c5c94297e9cc",
+      "mesh/potted-monstera-plant": "a3b85b59cc7a5e4c989799a2f18b2d93",
+      "mesh/spider-plant-in-pot": "f2df9ae474cd5a43b2eacb9a2af19a7f",
+      "mesh/framed-painting": "26a286e9f48e54bea05afe55013265d9",
+      "mesh/light-switch": "a5ad255d71ab5477a0e5774c488a0b1d",
+      "mesh/Mug": "de8193ff0f8555b2a0c3612a49b0277b",
+      "mesh/composition-notebook": "5602f1f2367555f783e35f23dc8a3e7c",
+      "mesh/Carpet": "fb2fa16e83d15a368b011acd3c0cb7d0"
+    }
+  }
+}

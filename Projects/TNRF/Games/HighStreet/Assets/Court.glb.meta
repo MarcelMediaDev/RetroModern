@@ -1,0 +1,18 @@
+{
+  "format": "rm.meta",
+  "version": 1,
+  "data": {
+    "id": "87a5276e22ec5c27963b881400c406d9",
+    "importer": "gltf",
+    "importerVersion": 1,
+    "settings": {},
+    "subAssets": {
+      "mesh/CourtAzureNorth": "57170a04768651f0990253804ef393dc",
+      "mesh/CourtAzureReturn": "6da3ba8e4c0c543e8d91df56d6992f78",
+      "mesh/CourtAzureSouth": "8500e423dcd55bc0b7b3cc0dcbef04cd",
+      "mesh/CourtCrimsonNorth": "aff4047f24315cfa9702b3e98899002d",
+      "mesh/CourtCrimsonReturn": "4652be2ee6765e5e8f9e12089dc984dd",
+      "mesh/CourtCrimsonSouth": "8b1fb526a7445d2c8f2ed69800984601"
+    }
+  }
+}

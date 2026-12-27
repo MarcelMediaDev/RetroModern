@@ -186,7 +186,12 @@ function Director:onStart()
     stage.scale=Vec3(.22,.22,.22)
     Books.readBooks(self)
     local slot=rm.scene.arrival()
-    if slot>=1 and slot<=3 then
+    if slot==4 then
+        -- Match the final white frame in the flat, then reveal the playable title.
+        self.time=15
+        self.pageTint=o.flare:getProperty("UiPanel","color")
+        o.flare:setProperty("UiPanel","color",Vec3(1,1,1))
+    elseif slot>=1 and slot<=3 then
         self.time,self.music,self.trip,self.index,self.mode=15,true,1,slot,"library"
         self.direction=1
         o.studio.active=false
@@ -474,6 +479,15 @@ function Director:onUpdate(dt)
     local confirm = keyOrPad("Enter","South") or keyOrPad("Space","Start")
     local cancel = keyOrPad("Backspace","East") or rm.input.wasKeyPressed("Escape")
     self.time = self.time + dt
+    if self.pageTint then
+        local opacity=1-span(self.time,15,.75)
+        o.flare.active=opacity>0
+        o.flare:setProperty("UiPanel","opacity",opacity)
+        if opacity==0 then
+            o.flare:setProperty("UiPanel","color",self.pageTint)
+            self.pageTint=nil
+        end
+    end
     if self.mode=="page" then
         Books.page(self,dt,confirm or cancel)
         return

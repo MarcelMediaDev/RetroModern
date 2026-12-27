@@ -1,0 +1,39 @@
+{
+  "format": "rm.meta",
+  "version": 1,
+  "data": {
+    "id": "eb43d3efbb7f548796df3e39c4b0a961",
+    "importer": "gltf",
+    "importerVersion": 1,
+    "settings": {},
+    "subAssets": {
+      "mesh/Kit_badgerCape": "672b20d742c55d07ad0c8b8dcbe8138c",
+      "mesh/Kit_badgerHead": "241057e9d4355e66a8e35b7c2693fd47",
+      "mesh/Kit_badgerWeapon": "af2d5ae240005ba281d21a2f8e94e5b7",
+      "mesh/Kit_dartCape": "c15d91797258505fb63354dac9b23d4a",
+      "mesh/Kit_dartHead": "73c0a07a62dd5f919686ffa83fa30b42",
+      "mesh/Kit_dartWeapon": "27028a8dcba4555697a0b195229fe2db",
+      "mesh/Kit_forkliftCape": "3e31c37c90435f7eb9cd9cf770390416",
+      "mesh/Kit_forkliftHead": "ffa14a4aba0f533dbd17abae6f3a258a",
+      "mesh/Kit_forkliftWeapon": "4b285f61bf2954adbca31223fe867d89",
+      "mesh/Kit_hedgeCape": "aa8bd20675315d03a11e7286072f8235",
+      "mesh/Kit_hedgeHead": "869967c5716557acb38b83bce5b49f11",
+      "mesh/Kit_hedgeWeapon": "c7b2d1a0d73b56c592a2053c663fd823",
+      "mesh/Kit_kettleCape": "b0eb1f3236d758c6aae3308106bcf3c4",
+      "mesh/Kit_kettleHead": "34366ff8ab175349a7b1f31aa99f6a1b",
+      "mesh/Kit_kettleWeapon": "b93f9bed2f8f56569d8dc226b902bc3d",
+      "mesh/Kit_lollipopCape": "09357698ff6653b58b21e3bb363ccd5e",
+      "mesh/Kit_lollipopHead": "2c156f0cb0f35cedb5ca421c4006bca8",
+      "mesh/Kit_lollipopWeapon": "5b38b679fd74547d8bc79be232b0833e",
+      "mesh/Kit_pylonCape": "84daf303349e5d96beae681d264df0ea",
+      "mesh/Kit_pylonHead": "9dd56f1b4a515d05939486db40895f3b",
+      "mesh/Kit_pylonWeapon": "5d66191c24b15df3afc607f4123c5ffd",
+      "mesh/Kit_seerCape": "3a491a63e8185f4096c75b2f1350170d",
+      "mesh/Kit_seerHead": "f96a337a521a51d4938781f9fc89bdcc",
+      "mesh/Kit_seerWeapon": "04bfb2d8a51352acb5f9f9847b395363",
+      "mesh/Kit_wardenCape": "d7871bee25b756c19682f42f6229495f",
+      "mesh/Kit_wardenHead": "9ec7723661bd5c0ebbfde6bcdbe5953a",
+      "mesh/Kit_wardenWeapon": "2f07cac9ae295fc4b1f911af52579358"
+    }
+  }
+}

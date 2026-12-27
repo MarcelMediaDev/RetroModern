@@ -1,0 +1,9 @@
+{
+  "format": "rm.project",
+  "version": 2,
+  "data": {
+    "name": "HighStreet",
+    "startupScene": "Scenes/HighStreet.rmscene",
+    "defaultRenderPreset": "Modern Low-Poly"
+  }
+}

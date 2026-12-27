@@ -1,0 +1,27 @@
+.pfRoot { position:relative; width:1052px; height:592px; background-color:#06111c; color:#f1e6c9; }
+.pfRoot div { position:absolute; white-space:nowrap; }
+.pfRoot .riseLink { position:relative; }
+.pfVeil { width:1052px; height:592px; background-color:#010c1b72; }
+.pfLabel, .pfMotto, .pfResult, .pfCount { letter-spacing:1px; color:#e7c184; font-weight:bold; font-size:16px; line-height:25px; }
+.pfName, .pfBig { font-family:PT Serif; font-weight:bold; font-size:44px; line-height:55px; color:#fff0d3; font-effect:shadow(1px 2px #00080f); }
+.pfName, .pfMotto { width:444px; text-align:center; }
+.pfLevel { width:70px; line-height:28px; font-weight:bold; font-size:18px; text-align:center; background-color:#061323; border:1px #ddbb73; border-radius:15px; }
+.pfBadge { width:330px; height:65px; margin-left:63px; }
+.pfMatch, .pfStat { width:520px; height:68px; background-color:#051528e8; border-left:4px #40daca; border-bottom:1px #597a84; transition:background-color .14s cubic-out; }
+.pfMatch.loss { background-color:#231522ea; border-left-color:#e8786f; border-bottom-color:#70444b; }
+.pfMatch.win .pfResult { color:#6ae4d2; }
+.pfMatch.loss .pfResult { color:#ff9483; }
+.pfMatch.current, .pfMatch:hover, .pfStat:hover, .pfLane.current, .pfLane:hover { background-color:#23394a; border-left-color:#ffdb94; }
+.pfStat { height:40px; border-left:4px #577382; }
+.pfBar { height:8px; background-color:#66cfce; top:16px; left:189px; }
+.pfNum { color:#fff1d7; font-size:19px; font-weight:bold; line-height:25px; }
+.pfSmall { color:#b4bfcd; line-height:24px; font-size:17px; }
+.pfRoot .pfText { color:#e4ddd0; font-size:19px; line-height:25px; white-space:normal; width:375px; }
+.pfButton { width:248px; text-align:center; font-size:16px; font-weight:bold; line-height:40px; letter-spacing:1px; border:1px #c6a165; background-color:#051526e6; color:#f1d092; }
+.pfButton:hover { background-color:#193149; border-color:#fff0ba; color:#fff2be; }
+.pfButton.narrow { width:172px; font-size:15px; }
+.pfLane { width:172px; height:46px; border-left:3px #937440; background-color:#05142399; }
+.pfCard { width:150px; height:231px; background-color:#061423; border:1px #87704b; transition:transform .14s cubic-out; }
+.pfCard:hover { border-color:#ffe491; transform:translateY(-5px); }
+.pfCaption { font-family:PT Serif; font-weight:bold; width:150px; text-align:center; line-height:32px; font-size:19px; font-effect:shadow(1px 2px #050a12); }
+.pfCount { width:150px; line-height:30px; text-align:center; font-size:13px; }

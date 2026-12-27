@@ -1,0 +1,163 @@
+/* =====================================================================================================================
+   RetroModern Engine
+   ---------------------------------------------------------------------------------------------------------------------
+   Author:      Marcel Ratajewski
+   Date:        2026-12-16
+   File:        Projects/TNRF/Interfaces/Desktop/wire.css
+   Description: Worcester Wire night edition for monitor and handset.
+   ===================================================================================================================== */
+.ww { background-color:white; color:#101f32; font-size:23px; line-height:29px; padding-top:1px; }
+.wwline { width:1180px; margin:0 auto; }
+.wwbrand,.wwnavrow,.wwticker,.wwflex,.wwreader,.wwweather,.wwbyline,.wwfoot { display:flex; align-items:center; }
+.wwbrand { height:90px; justify-content:space-between; }
+.wwweather,.wwreader { width:270px; }
+.wwreader { justify-content:flex-end; }
+.wwsun { width:32px; height:32px; background-color:#ffb919; border-radius:16px; margin-right:17px; }
+.wwcloud { width:35px; height:16px; background-color:#bacade; border-radius:9px; margin:17px 0 0 9px; }
+.wwdegrees { font-size:30px; font-weight:bold; }
+.wwweathertext { color:#415770; font-size:17px; line-height:21px; padding-left:12px; }
+.wwlogo { width:476px; }
+.wwmark { width:476px; height:72px; }
+.wwsub,.wwlogin,.wwmenu { padding:7px 17px; font-size:21px; font-weight:bold; }
+.wwsub { background-color:#ffdb42; color:#061834; }
+.wwnav { background-color:#092b50; }
+.wwnavrow { justify-content:space-between; }
+.wwtab { font-weight:bold; font-size:21px; line-height:42px; padding:0 13px; color:white; }
+.wwactive { border-bottom:4px #ffcf26; line-height:38px; }
+.wwticker { height:43px; border-bottom:1px #ccd4dc; }
+.wwbreaking { background-color:#c61631; color:white; padding:0px 12px; font-size:17px; line-height:28px; font-weight:bold; }
+.wwstrap { font-size:21px; font-weight:bold; padding-left:14px; }
+.wwlate { color:#4d5e73; font-size:16px; margin-left:auto; font-weight:bold; }
+.wwspread, .wwlead,.wwstrip,.wwrow,.wwrank { display:flex; align-items:flex-start; }
+.wwspread { padding-top:17px; }
+.wwmain { width:833px; }
+.wwrail { margin-left:22px; padding-left:22px; border-left:1px #c5cfd8; width:302px; }
+.wwlead { border-bottom:1px #adb9c4; padding-bottom:16px; }
+.wwhero { width:478px; height:269px; flex-shrink:0; }
+.wwintro { width:334px; margin-left:21px; }
+.wwflash,.wwtag { color:#be1730; font-weight:bold; font-size:18px; line-height:24px; }
+.wwtitle,.wwheadline,.wwsmalltitle,.wwrule,.wwnumber { font-family:PT Serif; font-weight:bold; }
+.wwtitle { font-size:43px; line-height:45px; margin:4px 0 10px; }
+.wwdeck { font-size:22px; line-height:27px; color:#364452; }
+.wwmeta { font-size:18px; line-height:24px; margin-top:8px; color:#52647a; }
+.wwadvert { background-color:#f3f4f5; margin-bottom:18px; }
+.wwpaid { text-align:center; font-size:14px; line-height:20px; color:#535d69; }
+.wwad { width:100%; height:200px; }
+.wwrule { font-size:30px; line-height:40px; border-top:5px #073d72; margin-top:20px; padding:6px 0 7px; }
+.wwrank { padding:10px 0; border-top:1px #ccd3de; }
+.wwnumber { font-size:38px; color:#bf1630; width:40px; line-height:42px; }
+.wwranktitle { width:251px; font-size:22px; line-height:25px; font-weight:bold; }
+.wwstrip { margin:16px 0 26px; justify-content:space-between; }
+.wwcard { width:32%; }
+.wwthumb { width:100%; height:209px; margin-bottom:8px; }
+.wwmain .wwthumb { height:148px; }
+.wwsmalltitle { font-size:27px; line-height:32px; }
+.wwrow { padding:16px 0; border-top:1px #c5cfd8; }
+.wwrow .wwthumb { width:232px; height:131px; flex-shrink:0; margin:0 19px 0 0; }
+.wwletter, .wwpoll, .wwlost { background-color:#e9f2fb; border-top:4px #073d72; padding:18px; margin:21px 0; }
+.wwlost { background-color:#fff3b8; border-top-color:#efac07; }
+.wwheadline { font-size:52px; line-height:57px; margin:4px 0 12px; }
+.wwstand { font-size:26px; line-height:33px; color:#455563; }
+.wwbyline { padding:12px 0; margin:14px 0; border-top:1px #ced5dc; font-weight:bold; }
+.wwname { color:#184369; margin-right:auto; font-size:20px; }
+.wwtool,.wwvote,.wwoption,.wwbutton,.wwcross { font-weight:bold; color:#063e73; background-color:#e6eff8; padding:8px 14px; margin:4px 5px 4px 0; font-size:21px; }
+.wwvote { background-color:white; }
+.wwselected,.wwbutton,.wwcross { background-color:#073d72; color:white; }
+.wwcover { width:100%; height:auto; }
+.wwcaption { background-color:#eff2f6; color:#3b4e62; font-size:19px; line-height:25px; padding:9px; }
+.wwcopy { font-size:26px; line-height:36px; margin:19px 0; }
+.wwsummary { margin:6px 0 14px; }
+.wwcomment { padding-top:12px; border-top:1px #c5cfd8; }
+.wwuser,.wwtext { color:#073d72; font-weight:bold; }
+.wwindent { margin:6px 0 20px 20px; border-left:4px #c4d4df; padding-left:15px; }
+.wwlocalwrap { width:1130px; margin:20px auto; }
+.wwfoot { background-color:#092b50; color:white; margin-top:25px; justify-content:center; }
+.wwbottom { padding:13px; font-weight:bold; }
+.wwhit:hover,.wwtext:hover,.wwlogin:hover,.wwmenu:hover,.wwoption:hover { background-color:#f0f6fe; color:#044775; }
+.wwtab:hover,.wwtool:hover,.wwbottom:hover,.wwsub:hover,.wwvote:hover,.wwbutton:hover,.wwcross:hover { background-color:#ffdd48; color:#101f32; }
+.ww #netpick { background-color:#ffe583; color:#0d1b2d; }
+
+.netmobile .ww { font-size:20px; line-height:26px; }
+.netmobile .wwline { width:358px; }
+.netmobile .wwlocalwrap { width:346px; }
+.netmobile .wwbrand { height:61px; }
+.netmobile .wwreader,.netmobile .wwweather { width:49px; }
+.netmobile .wwsun,.netmobile .wwlate { display:none; }
+.netmobile .wwmenu,.netmobile .wwdegrees { padding:0; font-size:17px; }
+.netmobile .wwlogo,.netmobile .wwmark { width:245px; height:37px; }
+.netmobile .wwtab { font-size:18px; padding:0 7px; line-height:37px; }
+.netmobile .wwactive { line-height:33px; }
+.netmobile .wwticker { height:40px; }
+.netmobile .wwbreaking { font-size:14px; padding:0 6px; line-height:24px; flex-shrink:0; }
+.netmobile .wwstrap { font-size:16px; line-height:18px; padding-left:7px; }
+.netmobile .wwspread,.netmobile .wwstrip,.netmobile .wwlead { display:block; }
+.netmobile .wwspread { padding-top:12px; }
+.netmobile .wwmain,.netmobile .wwcard { width:100%; }
+.netmobile .wwhero { width:358px; height:201px; }
+.netmobile .wwintro { width:358px; margin:10px 0 0; }
+.netmobile .wwtitle,.netmobile .wwheadline { font-size:34px; line-height:37px; margin:1px 0 7px; }
+.netmobile .wwtitle { font-size:41px; line-height:43px; }
+.netmobile .wwdeck,.netmobile .wwstand { font-size:20px; line-height:25px; }
+.netmobile .wwmeta { font-size:16px; margin-top:5px; }
+.netmobile .wwflash,.netmobile .wwtag { font-size:15px; line-height:21px; }
+.netmobile .wwad { height:238px; }
+.netmobile .wwcard,.netmobile .wwrow { display:flex; padding:13px 0; border-top:1px #c7d2dd; }
+.netmobile .wwthumb { flex-shrink:0; width:125px; height:71px; margin:4px 12px 0 0; }
+.netmobile .wwblurb { width:220px; }
+.netmobile .wwsmalltitle { font-size:21px; line-height:25px; }
+.netmobile .wwrule { font-size:27px; line-height:32px; }
+.netmobile .wwname { width:160px; font-size:16px; line-height:20px; }
+.netmobile .wwtool,.netmobile .wwvote,.netmobile .wwbottom { font-size:17px; padding:7px 9px; }
+.netmobile .wwcopy { font-size:21px; line-height:29px; }
+.netmobile .wwcaption { font-size:16px; line-height:22px; }
+.wwcredits { font-size:16px; line-height:23px; color:#485870; background-color:#f1f4f6; padding:12px; text-align:center; }
+
+/* Desktop late edition. */
+.weEdition .wwline { width:1216px; }
+.weEdition .wwbrand { height:73px; }
+.weEdition .wwlogo,.weEdition .wwmark { width:400px; height:60px; }
+.weEdition .wwtab { line-height:36px; }
+.weEdition .wwactive { line-height:32px; }
+.weEdition .wwticker { height:39px; }
+.weEdition .wwbreaking { font-size:17px; line-height:26px; }
+.weEdition .wwstrap { font-size:21px; }
+.weEdition .wwlate { color:#073d72; font-size:17px; }
+.weColumns,.weTabs,.weBrief,.weLinks { display:flex; align-items:flex-start; }
+.weColumns { padding:12px 0; justify-content:space-between; }
+.weLead { width:524px; position:relative; }
+.weRiver { width:524px; height:232px; }
+.weExclusive { position:absolute; top:12px; left:12px; background-color:#ce1231; color:white; padding:0 11px; font-size:17px; line-height:29px; font-weight:bold; }
+.weMainTitle { font-family:PT Serif; font-weight:bold; color:#0d1d32; font-size:36px; line-height:43px; padding:6px 0 3px; }
+.weSummary { font-size:21px; line-height:25px; color:#273948; }
+.weCredit { font-size:17px; line-height:22px; color:#4a5e78; margin-top:6px; font-weight:bold; }
+.weDesk { width:350px; padding:0 13px; border-left:1px #cad1db; border-right:1px #cad1db; }
+.weTab { width:50%; font-weight:bold; text-align:center; background-color:#e7ebf0; color:#384c67; font-size:20px; line-height:36px; }
+.weOn { background-color:#073d72; color:white; }
+.weBrief { height:66px; padding:8px 0; border-bottom:1px #cbd6de; }
+.weSquare { width:103px; height:64px; margin:2px 11px 0 0; flex-shrink:0; }
+.weBriefCopy { width:235px; }
+.weBrow { font-size:16px; line-height:19px; font-weight:bold; color:#b8102b; }
+.weBriefTitle { font-size:21px; font-weight:bold; line-height:23px; }
+.weAds { width:284px; }
+.weAds .wwadvert { margin-bottom:0; }
+.weAds .wwad { height:180px; }
+.weAds .wwpaid { font-size:14px; line-height:18px; }
+.weBill { width:100%; height:69px; }
+.weBanner { margin-top:8px; }
+.weSponsor { margin:0 0 17px; }
+.weSponsor .weBill { height:205px; }
+.weLinks { border-top:2px #092b50; border-bottom:1px #bbc9d5; align-items:center; justify-content:space-between; }
+.weNow,.weTopic { line-height:42px; font-size:21px; font-weight:bold; padding:0 15px; color:#073d72; }
+.weNow { background-color:#092b50; color:#ffdf51; }
+.weTopic:hover,.weTab:hover { background-color:#ffdb42; color:#101f32; }
+.weEdition .wwspread { justify-content:space-between; }
+.weEdition .wwmain { width:870px; }
+.weEdition .wwmain .wwstrip { margin-top:0; }
+
+.weEdition .wwlate { display:none; }
+.weTicker { display:flex; align-items:center; border-bottom:1px #ccd4dc; }
+.weEdition .weTicker .wwticker { width:680px; border-bottom:0px #ffffff; margin-left:0; }
+.wePlus { display:flex; width:505px; padding-left:17px; border-left:1px #b3bfce; align-items:center; }
+.wePlusTag { color:#06764d; font-weight:bold; font-size:18px; padding-right:10px; }
+.wePlusTitle { font-size:21px; font-weight:bold; }
+.weEdition .weColumns { padding-top:11px; }

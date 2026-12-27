@@ -92,6 +92,53 @@ TEST_CASE("Version 1 material files find their image's GUID through its .meta fi
     CHECK_FALSE(rm::MaterialImporter().import(materials / "Brick.rmmat", effects));
 }
 
+TEST_CASE("Material effects select one surface shader and preserve the texture GUID", "[serialization][material]")
+{
+    const rm::MaterialImporter importer;
+    rm::AssetMeta defaults;
+    for (const auto& option : importer.settings())
+    {
+        defaults.settings.emplace(option.name, option.defaultValue);
+    }
+    const auto standard = importer.import(fixture("v2.json"), defaults);
+    REQUIRE(standard);
+    CHECK(standard->materials.at(0).surfaceShader.empty());
+
+    struct Selection
+    {
+        const char* name;
+        const char* shader;
+    };
+    constexpr Selection kSelections[] = {
+        {"water", "Lit/Water"},
+        {"display", "Lit/Display"},
+        {"wind", "Lit/Wind"},
+        {"relief", "Lit/Relief"},
+        {"glazing", "Lit/Glazing"},
+        {"window", "Lit/Window"},
+        {"particle", "Lit/Particle"},
+    };
+    for (const auto& selection : kSelections)
+    {
+        CAPTURE(selection.name);
+        REQUIRE(defaults.settings.contains(selection.name));
+        CHECK(defaults.settings.at(selection.name) == rm::ImportSettingValue{false});
+        rm::AssetMeta meta = defaults;
+        meta.settings[selection.name] = true;
+        const auto imported = importer.import(fixture("v2.json"), meta);
+        REQUIRE(imported);
+        CHECK(imported->textures.empty());
+        CHECK(imported->materials.at(0).textureAsset == kBrick);
+        CHECK(imported->materials.at(0).surfaceShader == selection.shader);
+    }
+
+    defaults.settings["glazing"] = true;
+    defaults.settings["relief"] = true;
+    const auto conflict = importer.import(fixture("v2.json"), defaults);
+    REQUIRE_FALSE(conflict);
+    CHECK(conflict.error().code == rm::ErrorCode::ParseError);
+}
+
 TEST_CASE("Damaged material files are refused with the problem", "[serialization][material]")
 {
     const std::string text = fixtureText("v2.json");

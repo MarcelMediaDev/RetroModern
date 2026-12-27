@@ -1,0 +1,28 @@
+{
+  "format": "rm.meta",
+  "version": 1,
+  "data": {
+    "id": "cb683d1619bc5829aecbb709faf1563b",
+    "importer": "gltf",
+    "importerVersion": 1,
+    "settings": {},
+    "subAssets": {
+      "mesh/Volt_FootL_CastVolt": "fe8794467caa5e45a2e632b27bff5a20",
+      "mesh/Volt_FootR_CastVolt": "d3b41acf02715ccfa852f57aba6264a2",
+      "mesh/Volt_ForearmL_CastVolt": "11bb5a93891e5e41a896dc197ac311b7",
+      "mesh/Volt_ForearmR_CastVolt": "8e8bd01137385a3db5ec2358c792bfa9",
+      "mesh/Volt_HandL_CastVolt": "22c4ac86597051d0a4eff9d44f31d931",
+      "mesh/Volt_HandR_CastVolt": "35ec1ec5bd035bd5927d69aa059dd248",
+      "mesh/Volt_Head_CastVolt": "1f84e780aa7d55a9b54fd312f4c1d03e",
+      "mesh/Volt_Hips_CastVolt": "ce775d2a450959c893408dea03fe03bf",
+      "mesh/Volt_ShinL_CastVolt": "b18d70d2fac65b50be66b068da5f619d",
+      "mesh/Volt_ShinR_CastVolt": "e97dc14a3da65f27a157a4ae8242ddb4",
+      "mesh/Volt_Staff_CastVolt": "a76de87b130557518e6837ed674d46ab",
+      "mesh/Volt_ThighL_CastVolt": "be6faf6733ae5f738223b6e6b2b6fa75",
+      "mesh/Volt_ThighR_CastVolt": "18832afa64645850a81df44ac53c9726",
+      "mesh/Volt_Torso_CastVolt": "2b6c9f494a4c5bbbaa7a23d2d2af8853",
+      "mesh/Volt_UpperL_CastVolt": "57a1d3ea852851348932bafc564e1438",
+      "mesh/Volt_UpperR_CastVolt": "3e89d2b697875c1c95661ac20a6f6ed1"
+    }
+  }
+}

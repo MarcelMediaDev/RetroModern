@@ -24,6 +24,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <format>
 #include <string>
 #include <unordered_map>
@@ -129,6 +130,20 @@ struct AudioWorld::State
     std::array<float, 4> volumes{1.0f, 1.0f, 1.0f, 1.0f};
     std::unordered_map<Guid, Source> sources;
     std::vector<OneShot> oneShots;
+    struct Track
+    {
+        std::shared_ptr<const std::vector<int16_t>> pcm;
+        ma_audio_buffer buffer{};
+        SoundPtr sound;
+        bool initialized = false, requested = false, held = false;
+        ~Track()
+        {
+            sound.reset();
+            if (initialized)
+                ma_audio_buffer_uninit(&buffer);
+        }
+    };
+    std::unique_ptr<Track> track;
 
     State(const ResourceRegistry& registry, AudioOutput output)
         : resources(registry)
@@ -159,6 +174,7 @@ struct AudioWorld::State
             return;
         }
         sources.clear();
+        track.reset();
         oneShots.clear();
         for (std::size_t index = 0; index < groups.size(); ++index)
         {
@@ -266,12 +282,57 @@ bool AudioWorld::available() const
     return m_state->ready;
 }
 
+void AudioWorld::screenTrack(const std::shared_ptr<const std::vector<int16_t>>& pcm, float seconds, float gain)
+{
+    auto& s = *m_state;
+    if (!s.ready || s.paused || !pcm || pcm->empty() || !std::isfinite(seconds) || seconds < 0 ||
+        !std::isfinite(gain) || seconds >= static_cast<float>(pcm->size()) / 24000.f)
+        return;
+    if (!s.track || s.track->pcm != pcm)
+    {
+        s.track = std::make_unique<State::Track>();
+        auto& track = *s.track;
+        track.pcm = pcm;
+        auto cfg = ma_audio_buffer_config_init(ma_format_s16, 1, pcm->size(), pcm->data(), nullptr);
+        cfg.sampleRate = 24000;
+        track.initialized = ma_audio_buffer_init(&cfg, &track.buffer) == MA_SUCCESS;
+        auto sound = std::make_unique<ma_sound>();
+        if (!track.initialized ||
+            ma_sound_init_from_data_source(&s.engine, &track.buffer, MA_SOUND_FLAG_NO_SPATIALIZATION, nullptr,
+                                           sound.get()) != MA_SUCCESS)
+        {
+            RM_LOG_WARN("Audio", "Could not initialize screen soundtrack");
+            return;
+        }
+        track.sound.reset(sound.release());
+        ma_node_attach_output_bus(track.sound.get(), 0, s.outputOf(AudioBus::Effects), 0);
+    }
+    if (!s.track->sound)
+        return;
+    s.track->requested = true;
+    auto* sound = s.track->sound.get();
+    ma_sound_set_volume(sound, std::clamp(gain, 0.f, 1.f));
+    ma_uint64 cursor = 0;
+    ma_sound_get_cursor_in_pcm_frames(sound, &cursor);
+    const bool running = playing(*sound);
+    if (!running || std::abs(static_cast<double>(cursor) / 24000. - seconds) > .085)
+        ma_sound_seek_to_pcm_frame(sound, static_cast<ma_uint64>(seconds * 24000.f));
+    if (!running)
+        ma_sound_start(sound);
+}
+
 void AudioWorld::update(Scene& scene)
 {
     State& state = *m_state;
     if (!state.ready || state.paused)
     {
         return;
+    }
+    if (state.track && state.track->sound)
+    {
+        if (!state.track->requested && playing(*state.track->sound))
+            ma_sound_stop(state.track->sound.get());
+        state.track->requested = false;
     }
     scene.updateWorldTransforms();
     const entt::registry& registry = scene.registry();
@@ -342,6 +403,8 @@ void AudioWorld::setPaused(bool paused)
             ma_sound_start(&sound);
         }
     };
+    if (state.track && state.track->sound)
+        hold(*state.track->sound, state.track->held);
     for (auto& [id, source] : state.sources)
     {
         if (source.sound)

@@ -1,0 +1,54 @@
+<div class="lr lrClient {anim}">
+    <div class="lrMain">[[main]]</div>
+    <div class="lrNav">
+        <img class="navRail" src="art/lr/nav2-rail.png"/>
+        <div class="lrDrag" style="width:1052px;height:80px;" data-action="drag12"></div>
+        <div class="lrPlay {playState}" data-action="12:play">
+            <img class="glow" src="art/lr/nav2-glow.png"/>
+            <img class="shape" src="art/lr/nav2-{playImg}.png"/>
+            <div class="clip"><img class="sheen" src="art/lr/sheen.png"/></div>
+            <img class="crest" src="art/lr/nav2-crest.png"/>
+            <div class="lrPlayText">{playLabel}</div>
+            <div class="lrPlaySub">{playSub}</div>
+        </div>
+        <div class="lrTabs">[[tabs]]</div>
+        <div class="lrIcons">[[icons]]</div>
+        <div class="lrWallet">
+            <img class="navCoin" src="art/lr/nav2-coin.png"/>
+            <div class="lrRow" style="top:0px;">{coins}</div>
+            <img class="navCrystal" src="art/lr/nav2-crystal.png"/>
+            <div class="lrRow" style="top:26px;">{crystals}</div>
+            <div class="add" data-action="12:tab:store">+</div>
+        </div>
+    </div>
+    <div class="lrSocial">
+        <div class="lrDrag" style="width:104px;height:30px;" data-action="drag12">
+            <img class="lrTopIcon" data-action="12:so:help" src="art/lr/i-g-help.png" style="left:14px;"/>
+            <img class="lrTopIcon" data-action="12:so:bell" src="art/lr/i-g-bell.png" style="left:50px;"/>
+            [[alert]]
+        </div>
+        <div class="lrProfile" data-action="12:tab:profile">
+            <img class="lrLandscape" src="art/lr/lobby.jpg"/>
+            <img class="lrMeIcon" src="art/lr/me.png"/>
+            <div class="lrMeLevel">127</div>
+            <div class="lrMeName">Marcel</div>
+            <div class="lrMeStatus {meTone}"><span></span>{meStatus}</div>
+        </div>
+        <div class="lrSocialHead">SOCIAL
+            <img data-action="12:so:addfriend" src="art/lr/i-g-addfriend.png" style="left:94px;"/>
+            <img data-action="12:so:folder" src="art/lr/i-g-folder.png" style="left:126px;"/>
+            <img data-action="12:so:list" src="art/lr/i-g-list.png" style="left:158px;"/>
+            <img data-action="12:so:search" src="art/lr/i-g-search.png" style="left:190px;"/>
+        </div>
+        <div class="lrGroup" data-action="12:so:fold"><img src="art/lr/i-g-caret.png"/>{group}<div class="lrCount">{online} / {total}</div></div>
+        <div class="lrFriends {density}">[[friends]]</div>
+        <div class="lrSocialFoot {muted}">
+            <div class="btn" data-action="12:so:chat"><img src="art/lr/i-g-chat.png"/></div>
+            <div class="btn" data-action="12:so:missions"><img src="art/lr/i-g-missions.png"/>[[badge]]</div>
+            <div class="btn" data-action="12:so:mic"><img src="art/lr/i-g-mic.png"/></div>
+            <div class="ver" data-action="12:tab:notes">26.24</div>
+            <div class="btn bug" data-action="12:so:bug"><img src="art/lr/i-g-bug.png"/></div>
+        </div>
+    </div>
+    [[flyout]][[modal]]
+</div>
